@@ -1,0 +1,65 @@
+# Roulette Wheel Demo
+
+A desktop-first European roulette prototype with Blender-authored GLB models and a fixed-step Rapier simulation. React and Three.js load and display the exported assets. The European pocket order and colors live in `src/wheel-data.ts`.
+
+## Run
+
+Requires Node.js `^22.18.0`, `^24.11.0`, or `>=26.0.0`.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the integrated roulette table at [http://127.0.0.1:5191/](http://127.0.0.1:5191/). The wheel-only view is [http://127.0.0.1:5191/?demo=roulette](http://127.0.0.1:5191/?demo=roulette).
+
+## Checks
+
+```sh
+npm run typecheck
+npm run build
+npm run diagnose:physics
+```
+
+The physics diagnostic runs 50 seeded starts at 30, 60 and 144 FPS, then 50 consecutive launches at 60 FPS. It checks that each ball settles inside the pocket band and that the observed result is one of the 37 European pockets.
+
+## Rebuild the roulette models
+
+The browser loads the prebuilt assets in `public/roulette`. Use Python 3.13 when editing and regenerating them.
+
+```sh
+python3.13 -m venv .venv-roulette
+. .venv-roulette/bin/activate
+python -m pip install -r scripts/roulette-model/requirements.txt
+python scripts/roulette-model/build.py
+```
+
+The generator writes the wheel and ball GLBs and the studio HDR environment to `public/roulette`. It saves the editable scene, finish textures, and review images to `assets/roulette-review`. Use `--renders none` for a model-only export, or `--renders final` for the seven assembled views.
+
+The wheel-only profile view is [http://127.0.0.1:5191/?demo=roulette&profile=1](http://127.0.0.1:5191/?demo=roulette&profile=1). Preview links: [betting board](http://127.0.0.1:5191/?demo=board), [chips](http://127.0.0.1:5191/?demo=chips), and [table model](http://127.0.0.1:5191/?demo=table).
+
+[Model and browser verification report](assets/roulette-review/REPORT.md)
+# Bet board input
+
+Open [http://127.0.0.1:5191/?demo=board](http://127.0.0.1:5191/?demo=board) for the interactive board. During development, use `/?demo=board&debug=1` to show hit-test diagnostics.
+
+Drag chips onto the layout to place wagers. Pointer raycasting identifies the board surface, then the input helper resolves the nearest valid wager area. Street and six-line wagers use the near-player edge only; the far edge remains part of the number cells. Stop betting to lock the session. The wager ledger is local to this board demo and is not shared with the wheel, table, or chip demos.
+
+[Bet board verification report](assets/bet-board-review/REPORT.md)
+
+## Integrated table preview
+
+Open `/` to view the integrated roulette wheel, betting layout, and chip trays on the modeled table. The standalone table model preview is available at `/?demo=table`. Both use the same meter-based X/Z layout anchors and Y-up felt datum in `src/table-model.ts`.
+
+The integrated scene loads `public/table/casino-table.glb`, `public/roulette/roulette-wheel.glb`, `public/roulette/roulette-ball.glb`, and `public/chips/casino-chip.glb`, with `public/roulette/salon.hdr` as the shared environment image. The table model includes a walnut top and legs, green felt, a padded armrest, brass trim, and divided chip trays. The betting layout is drawn as a canvas texture from shared data; it is not a GLB. The table GLB is 2.82 × 1.48 m, with the felt at Y=0 and tray contact surfaces at Y=0.016 m.
+
+The four camera buttons switch between table, wheel, betting layout, and result views. Chips can be dragged from the player tray to place bets; the controls also provide undo, stop betting, spin, reset, and fullscreen. In development, `/?debug=1` shows FPS and rendering counters; no browser FPS measurement or visual interaction check is claimed in this report.
+
+The table is built from Blender source in `scripts/table-model/build.py`. The application loads prebuilt GLB assets from `public/`; Python and Blender are only needed when editing and regenerating the models. A Node-based layout and asset diagnostic can be run without browser automation:
+
+```sh
+node --experimental-strip-types scripts/table-diagnostics.mjs
+```
+
+[Integrated table verification report](assets/table-review/REPORT.md)
+# Roulette
