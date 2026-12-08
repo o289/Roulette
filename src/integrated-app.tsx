@@ -5,7 +5,7 @@ import type { RouletteBet } from './board-model.ts';
 import { IntegratedTableScene, type TableFocus } from './integrated-scene.ts';
 import { ResultReveal, unlockResultAudio } from './result-reveal.tsx';
 
-export function IntegratedTableDemo() {
+export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDebug?: boolean } = {}) {
   const host = useRef<HTMLDivElement>(null), scene = useRef<IntegratedTableScene | null>(null);
   const pointer = useRef<{ id: number; owner: ChipOwner } | null>(null);
   const revealActive = useRef(false);
@@ -13,13 +13,24 @@ export function IntegratedTableDemo() {
   const [owner, setOwner] = useState<ChipOwner>('red'), [open, setOpen] = useState(true), [hover, setHover] = useState<RouletteBet | null>(null), [debugOverlay, setDebugOverlay] = useState(false);
   const [status, setStatus] = useState('読込中'), [result, setResult] = useState<number | null>(null), [metrics, setMetrics] = useState({ cssWidth: 0, cssHeight: 0, pixelWidth: 0, pixelHeight: 0, dpr: 0, calls: 0, triangles: 0, fps: 0 });
   const [reveal, setReveal] = useState<number | null>(null), lastResult = useRef<number | null>(null);
+  const [environmentVisible, setEnvironmentVisible] = useState(true), [vipVisible, setVipVisible] = useState(true), [farVisible, setFarVisible] = useState(true);
+  const [backgroundLights, setBackgroundLights] = useState(true), [backgroundBrightness, setBackgroundBrightness] = useState(1), [tableBrightness, setTableBrightness] = useState(1);
+  const [fogEnabled, setFogEnabled] = useState(false), [fogStrength, setFogStrength] = useState(.04), [wireframe, setWireframe] = useState(false);
   const debug = import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === '1';
+  const showMetrics = debug || backgroundDebug;
   useEffect(() => {
     if (!host.current) return;
     const instance = new IntegratedTableScene(host.current, (snapshot) => { setStatus(snapshot.state); setResult(snapshot.result); if (snapshot.state === '結果' && snapshot.result !== null && lastResult.current !== snapshot.result) { lastResult.current = snapshot.result; revealActive.current = true; if (pointer.current) { if (host.current?.hasPointerCapture(pointer.current.id)) host.current.releasePointerCapture(pointer.current.id); pointer.current = null; instance.cancelBoardDrag(); } setReveal(snapshot.result); setFocus('result'); instance.setCameraFocus('result'); } if (snapshot.result === null) lastResult.current = null; }, setHover); scene.current = instance;
-    const resize = () => { if (debug) setMetrics(instance.getMetrics()); }; window.addEventListener('resize', resize); const timer = debug ? window.setInterval(resize, 500) : 0;
+    const resize = () => { if (showMetrics) setMetrics(instance.getMetrics()); }; window.addEventListener('resize', resize); const timer = showMetrics ? window.setInterval(resize, 500) : 0;
     return () => { if (timer) clearInterval(timer); window.removeEventListener('resize', resize); instance.dispose(); scene.current = null; };
   }, []);
+  useEffect(() => { scene.current?.setBackgroundVisible(environmentVisible); }, [environmentVisible]);
+  useEffect(() => { scene.current?.setVipVisible(vipVisible); }, [vipVisible]);
+  useEffect(() => { scene.current?.setCasinoFloorVisible(farVisible); }, [farVisible]);
+  useEffect(() => { scene.current?.setBackgroundLighting(backgroundLights, backgroundBrightness); }, [backgroundLights, backgroundBrightness]);
+  useEffect(() => { scene.current?.setTableLighting(tableBrightness); }, [tableBrightness]);
+  useEffect(() => { scene.current?.setBackgroundFog(fogEnabled, fogStrength); }, [fogEnabled, fogStrength]);
+  useEffect(() => { scene.current?.setBackgroundWireframe(wireframe); }, [wireframe]);
   useEffect(() => { scene.current?.setBets(bets); }, [bets]);
   useEffect(() => { scene.current?.setPreviewOwner(owner); }, [owner]);
   useEffect(() => {
@@ -43,9 +54,21 @@ export function IntegratedTableDemo() {
       <div className="integrated-hint">プレイヤー側トレイのチップを盤面へドラッグ</div>
       <div className="integrated-colors"><i style={{ '--chip-color': CHIP_OWNERS[owner].color } as React.CSSProperties} />{CHIP_OWNERS[owner].name} · トレイから選択</div>
       <div className="integrated-bet">{hover ? <><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></> : <><b>盤面を選択</b><span>ベット内容がここに表示されます</span></>}</div>
-      <div className="integrated-actions"><button onClick={() => setOpen((value) => !value)} className={open ? '' : 'locked'}>{open ? '受付中' : '受付停止'}</button><button onClick={() => { unlockResultAudio(); scene.current?.spin(); }}>回転</button><button onClick={() => scene.current?.reset()}>リセット</button><button disabled={!bets.length} onClick={() => setBets((items) => undoBetChip(items))}>1枚取消 · {bets.length}</button></div>
+      <div className="integrated-actions"><button onClick={() => setOpen((value) => !value)} className={open ? '' : 'locked'}>{open ? '受付中' : '受付停止'}</button><button onClick={() => { unlockResultAudio(); setFocus('wheel'); scene.current?.setCameraFocus('wheel'); scene.current?.spin(); }}>回転</button><button onClick={() => scene.current?.reset()}>リセット</button><button disabled={!bets.length} onClick={() => setBets((items) => undoBetChip(items))}>1枚取消 · {bets.length}</button></div>
     </section>
-    {debug && <aside className="dev-panel integrated-debug"><div className="dev-title"><span className="dev-dot" /> INTEGRATED LAB · DEV</div><div className="dev-readout"><span>CSS / px / DPR</span><b>{metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} / {metrics.dpr}</b></div><div className="dev-readout"><span>draw calls / triangles / FPS</span><b>{metrics.calls} / {metrics.triangles} / {metrics.fps}</b></div><div className="dev-readout"><span>committed chips</span><b>{bets.length}</b></div><div className="dev-readout"><span>wheel / result</span><b>{status} / {result ?? '—'}</b></div><label className="dev-readout"><span>bet overlay</span><input type="checkbox" checked={debugOverlay} onChange={(e) => { setDebugOverlay(e.target.checked); scene.current?.setBoardDebug(e.target.checked); }} /></label><button onClick={() => scene.current?.captureImage()}>描画を保存</button></aside>}
+    {(debug || backgroundDebug) && <aside className="dev-panel integrated-debug"><div className="dev-title"><span className="dev-dot" /> INTEGRATED LAB · DEV</div><div className="dev-readout"><span>CSS / px / DPR</span><b>{metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} / {metrics.dpr}</b></div><div className="dev-readout"><span>draw calls / triangles / FPS</span><b>{metrics.calls} / {metrics.triangles} / {metrics.fps}</b></div><div className="dev-readout"><span>committed chips</span><b>{bets.length}</b></div><div className="dev-readout"><span>wheel / result</span><b>{status} / {result ?? '—'}</b></div><label className="dev-readout"><span>bet overlay</span><input type="checkbox" checked={debugOverlay} onChange={(e) => { setDebugOverlay(e.target.checked); scene.current?.setBoardDebug(e.target.checked); }} /></label><button onClick={() => scene.current?.captureImage()}>描画を保存</button></aside>}
+    {backgroundDebug && <aside className="casino-background-panel"><strong>CASINO ENVIRONMENT LAB</strong>
+      <label><input type="checkbox" checked={environmentVisible} onChange={e => setEnvironmentVisible(e.target.checked)} /> 背景ON</label>
+      <label><input type="checkbox" checked={vipVisible} onChange={e => setVipVisible(e.target.checked)} /> VIPエリア</label>
+      <label><input type="checkbox" checked={farVisible} onChange={e => setFarVisible(e.target.checked)} /> 大型カジノ遠景</label>
+      <label><input type="checkbox" checked={backgroundLights} onChange={e => setBackgroundLights(e.target.checked)} /> 背景照明</label>
+      <label>背景明るさ <input type="range" min="0" max="2" step=".1" value={backgroundBrightness} onChange={e => setBackgroundBrightness(Number(e.target.value))} /></label>
+      <label>テーブル明るさ <input type="range" min=".4" max="1.5" step=".05" value={tableBrightness} onChange={e => setTableBrightness(Number(e.target.value))} /></label>
+      <label><input type="checkbox" checked={fogEnabled} onChange={e => setFogEnabled(e.target.checked)} /> Fog</label>
+      <label>Fog濃度 <input type="range" min=".005" max=".1" step=".005" value={fogStrength} onChange={e => setFogStrength(Number(e.target.value))} /></label>
+      <label><input type="checkbox" checked={wireframe} onChange={e => setWireframe(e.target.checked)} /> Wireframe</label>
+      <div className="casino-camera-buttons">{([['table','通常'],['board','BET'],['wheel','ホイール'],['result','当選ポケット'],['background','背景全体']] as const).map(([mode,label]) => <button key={mode} onClick={() => chooseFocus(mode)}>{label}</button>)}</div>
+    </aside>}
     </div>
     {reveal !== null && <ResultReveal number={reveal} onFadeStart={() => { setFocus('table'); scene.current?.setCameraFocus('table'); }} onComplete={() => { revealActive.current = false; setReveal(null); }} onStop={() => { revealActive.current = false; setReveal(null); setFocus('table'); scene.current?.setCameraFocus('table'); }} />}
   </main>;

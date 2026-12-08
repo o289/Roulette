@@ -6,13 +6,14 @@ import { createChipVisualFactory } from './chip-scene.ts';
 import { RouletteWheel, type SceneSnapshot } from './wheel-component.ts';
 import { RouletteBoardComponent } from './board-component.ts';
 import { createTrayChipLayout, disposeObjectTree, loadCasinoTable, trayTargets } from './table-assets.ts';
+import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from './casino-background.ts';
 import type { PlacedBetChip } from './board-bets.ts';
 
-export type TableFocus = 'table' | 'wheel' | 'board' | 'result';
+export type TableFocus = 'table' | 'wheel' | 'board' | 'result' | 'background';
 export class IntegratedTableScene {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(38, 1, .01, 30);
+  readonly camera = new THREE.PerspectiveCamera(44, 1, .01, 30);
   readonly wheel: RouletteWheel;
   readonly board: RouletteBoardComponent;
   readonly chipFactory = createChipVisualFactory();
@@ -29,6 +30,17 @@ export class IntegratedTableScene {
   private fromPosition = this.targetPosition.clone();
   private fromLook = this.targetLook.clone();
   private table: THREE.Group | null = null;
+  private casino: CasinoEnvironmentAreas | null = null;
+  private backgroundLight: THREE.PointLight | null = null;
+  private tableKeyLight: THREE.DirectionalLight | null = null;
+  private tableFillLight: THREE.DirectionalLight | null = null;
+  private readonly backgroundFog = new THREE.FogExp2('#120a08', .04);
+  private backgroundVisible = true;
+  private vipVisible = true;
+  private farVisible = true;
+  private backgroundLightsEnabled = true;
+  private backgroundBrightness = 1;
+  private backgroundWireframe = false;
   private environmentTarget: THREE.WebGLRenderTarget | null = null;
   private cameraUp = new THREE.Vector3(0, 1, 0);
   private targetUp = this.cameraUp.clone();
@@ -55,11 +67,14 @@ export class IntegratedTableScene {
     this.board = new RouletteBoardComponent({ camera: this.camera, canvas: this.renderer.domElement, chipFactory: this.chipFactory, bindPointerHandlers: false, transparentOutsideMarkings: true, onHover: (bet) => this.onHover?.(bet), diagnosticsEnabled: import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === '1' });
     this.board.root.position.set(TABLE_ANCHORS.board.x, 0, TABLE_ANCHORS.board.z); this.scene.add(this.board.root);
     void this.loadTable(); void this.loadWheelEnvironment(); this.buildTrays(); this.resize();
+    void this.loadCasinoBackground();
     this.resizeObserver = new ResizeObserver(() => this.resize()); this.resizeObserver.observe(host);
     this.frame = requestAnimationFrame(this.animate);
   }
 
   setCameraFocus(focus: TableFocus) {
+    this.camera.fov = focus === 'table' || focus === 'background' ? 44 : 38;
+    this.camera.updateProjectionMatrix();
     this.fromPosition.copy(this.camera.position); this.fromLook.copy(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2).add(this.camera.position));
     this.fromUp.copy(this.camera.up); this.focus = focus; this.focusBlend = 0; this.focusStarted = performance.now();
     const tanVertical = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
@@ -72,16 +87,37 @@ export class IntegratedTableScene {
       this.targetUp.set(0, 1, 0);
     } else if (focus === 'wheel') {
       this.targetPosition.set(-1.12, 1.72, 1.48); this.targetLook.set(-.79, .04, 0); this.targetUp.set(0, 1, 0);
+    } else if (focus === 'background') {
+      this.camera.fov = 58; this.camera.updateProjectionMatrix();
+      this.targetPosition.set(0, 4.6, 7.4); this.targetLook.set(0, 1.0, -6.2); this.targetUp.set(0, 1, 0);
     } else if (focus === 'board') {
       const distance = Math.max(2.25, .82 / (2 * tanVertical), 1.68 / (2 * Math.tan(horizontalFov / 2)));
       this.targetPosition.set(.4, distance, .06); this.targetLook.set(.4, 0, .06); this.targetUp.set(0, 0, -1);
     } else {
-      const distance = Math.max(3.65, 2.15 / (2 * tanVertical), 3.08 / (2 * Math.tan(horizontalFov / 2)));
-      this.targetPosition.set(0, distance * .64, distance * .78); this.targetLook.set(0, 0, 0); this.targetUp.set(0, 1, 0);
+      const distance = Math.max(3.5, 2.15 / (2 * tanVertical), 3.08 / (2 * Math.tan(horizontalFov / 2)));
+      this.targetPosition.set(0, distance * .42, distance * .92); this.targetLook.set(0, .38, -.15); this.targetUp.set(0, 1, 0);
     }
   }
   setBets(bets: readonly PlacedBetChip[]) { this.board.setCommittedBets(bets); }
   setBoardDebug(enabled: boolean) { this.board.setDebugOverlay(enabled); }
+  setBackgroundVisible(enabled: boolean) { this.backgroundVisible = enabled; if (this.casino) this.casino.root.visible = enabled; if (this.backgroundLight) this.backgroundLight.visible = enabled && this.backgroundLightsEnabled; }
+  setVipVisible(enabled: boolean) { this.vipVisible = enabled; if (this.casino) this.casino.vip.visible = enabled; }
+  setCasinoFloorVisible(enabled: boolean) { this.farVisible = enabled; if (this.casino) { this.casino.middle.visible = enabled; this.casino.far.visible = enabled; } }
+  setBackgroundLighting(enabled: boolean, brightness = 1) {
+    this.backgroundLightsEnabled = enabled; this.backgroundBrightness = brightness;
+    if (this.backgroundLight) { this.backgroundLight.intensity = 1.6 * brightness; this.backgroundLight.visible = enabled && this.backgroundVisible; }
+    this.casino?.root.traverse((object) => {
+      const mesh = object as THREE.Mesh; if (!mesh.isMesh) return;
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        const standard = material as THREE.MeshStandardMaterial;
+        standard.userData.casinoBaseEmissive ??= standard.emissiveIntensity;
+        standard.emissiveIntensity = enabled ? standard.userData.casinoBaseEmissive * brightness : 0;
+      }
+    });
+  }
+  setTableLighting(brightness: number) { if (this.tableKeyLight) this.tableKeyLight.intensity = 2.4 * brightness; if (this.tableFillLight) this.tableFillLight.intensity = .75 * brightness; }
+  setBackgroundFog(enabled: boolean, strength = .04) { this.backgroundFog.density = strength; this.scene.fog = enabled ? this.backgroundFog : null; }
+  setBackgroundWireframe(enabled: boolean) { this.backgroundWireframe = enabled; this.casino?.root.traverse((object) => { const mesh = object as THREE.Mesh; if (!mesh.isMesh) return; for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) (material as THREE.MeshStandardMaterial).wireframe = enabled; }); }
   setPreviewOwner(owner: ChipOwner) { this.board.setPreviewOwner(owner); }
   beginBoardDrag(owner: ChipOwner) { this.board.beginDrag(owner); }
   previewBoardAt(x: number, y: number) { return this.board.previewAt(x, y); }
@@ -102,11 +138,31 @@ export class IntegratedTableScene {
     try { const model = await loadCasinoTable(); if (this.disposed) { disposeObjectTree(model); return; } this.table = model; this.scene.add(this.table); }
     catch (error) { if (!this.disposed) console.error('Integrated casino table model failed to load', error); }
   }
+  private async loadCasinoBackground() {
+    try {
+      const environment = await loadCasinoEnvironment();
+      if (this.disposed) { disposeObjectTree(environment.root); return; }
+      this.casino = environment;
+      environment.root.visible = this.backgroundVisible;
+      environment.vip.visible = this.vipVisible;
+      environment.middle.visible = this.farVisible;
+      environment.far.visible = this.farVisible;
+      this.setBackgroundWireframe(this.backgroundWireframe);
+      this.setBackgroundLighting(this.backgroundLightsEnabled, this.backgroundBrightness);
+      if (this.backgroundLight) this.backgroundLight.visible = this.backgroundVisible && this.backgroundLightsEnabled;
+      this.scene.add(environment.root);
+    } catch (error) { if (!this.disposed) console.error('VIP casino background failed to load', error); }
+  }
   private buildTrays() {
     this.trayTargets = trayTargets(); this.trayTargets.forEach((target) => this.scene.add(target));
     this.scene.add(createTrayChipLayout(this.chipFactory));
   }
-  private lighting() { this.scene.add(new THREE.HemisphereLight(0xf0e5ce, 0x16100b, 1.05)); const key = new THREE.DirectionalLight(0xffdfaa, 2.4); key.position.set(-2.6, 3.5, 1.8); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); this.scene.add(key); const fill = new THREE.DirectionalLight(0x9fae9e, .75); fill.position.set(2.5, 2.2, -2); this.scene.add(fill); }
+  private lighting() {
+    this.scene.add(new THREE.HemisphereLight(0xf0e5ce, 0x16100b, 1.05));
+    const key = new THREE.DirectionalLight(0xffdfaa, 2.4); key.position.set(-2.6, 3.5, 1.8); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); this.tableKeyLight = key; this.scene.add(key);
+    const fill = new THREE.DirectionalLight(0x9fae9e, .75); fill.position.set(2.5, 2.2, -2); this.tableFillLight = fill; this.scene.add(fill);
+    const background = new THREE.PointLight(0xffb968, 1.6 * this.backgroundBrightness, 12, 2); background.position.set(0, 1.8, -3); background.visible = this.backgroundVisible && this.backgroundLightsEnabled; this.backgroundLight = background; this.scene.add(background);
+  }
   private resize() { const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1; this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); const dpr = Math.min(devicePixelRatio, Math.sqrt(5_000_000 / (w * h))); this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.setCameraFocus(this.focus); }
   private animate = (now = performance.now()) => {
     if (this.disposed) return;

@@ -24,7 +24,9 @@ const app = demo === 'roulette'
           ? <ChipBenchmark />
     : resultDemo
       ? <ResultReveal number={readResultDemoNumber()} demo />
-      : <IntegratedTableDemo />;
+      : demo === 'casino'
+        ? <IntegratedTableDemo backgroundDebug />
+        : <IntegratedTableDemo />;
 
 function readResultDemoNumber() {
   const value = Number(new URLSearchParams(window.location.search).get('number') ?? 0);
