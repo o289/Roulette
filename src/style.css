@@ -184,6 +184,14 @@ button { font: inherit; }
 .integrated-debug { top:85px; left:12px; bottom:auto; width:max-content; max-width:min(360px,40vw); }
 @media(max-width:760px) { .integrated-topbar { height:58px; padding:0 3vw; }.integrated-tag { display:none; }.integrated-title { top:68px; }.integrated-title h1 { font-size:16px; }.integrated-focus { top:65px; right:2vw; max-width:52vw; }.integrated-focus button { padding:5px 6px; font-size:9px; }.integrated-controls { bottom:1%; justify-content:center; gap:7px; padding:7px; }.integrated-hint { flex-basis:100%; text-align:center; }.integrated-bet { min-width:150px; padding:0 6px; }.integrated-actions { justify-content:center; }.integrated-actions button { padding:5px 6px; font-size:9px; } }
 @media(max-height:720px) { .integrated-title { top:72px; }.integrated-title h1 { font-size:16px; }.integrated-controls { bottom:1%; }.integrated-focus { top:69px; } }
+.casino-background-panel { position:absolute; z-index:5; top:142px; right:14px; width:min(270px,32vw); max-height:calc(100% - 260px); overflow:auto; display:grid; gap:7px; padding:11px 12px; border:1px solid #caa46066; color:#eee0c7; background:#080907ee; box-shadow:0 8px 28px #000a; font:10px system-ui,sans-serif; }
+.casino-background-panel strong { color:#dfc38e; font:10px Baskerville,'Times New Roman',serif; letter-spacing:.13em; }
+.casino-background-panel label { display:flex; align-items:center; justify-content:space-between; gap:8px; white-space:nowrap; }
+.casino-background-panel input[type=range] { width:115px; accent-color:#c4a267; }
+.casino-background-panel input[type=checkbox] { accent-color:#c4a267; }
+.casino-camera-buttons { display:flex; flex-wrap:wrap; gap:5px; padding-top:4px; border-top:1px solid #caa4603a; }
+.casino-background-panel button { padding:5px 7px; border:1px solid #caa46055; color:#eee0c7; background:#18150f; font:inherit; cursor:pointer; }
+@media(max-width:760px) { .casino-background-panel { top:150px; right:8px; width:min(245px,55vw); max-height:calc(100% - 240px); font-size:9px; }.casino-background-panel input[type=range] { width:85px; } }
 .result-reveal { position:fixed; z-index:1000; inset:0; display:grid; place-items:center; overflow:hidden; color:#e9d6af; background:transparent; font-family:Baskerville,'Times New Roman','Yu Mincho',serif; isolation:isolate; }
 .result-reveal-backdrop { position:absolute; inset:0; z-index:-1; background:#000; opacity:0; animation:result-backdrop-in .3s ease-out .5s both,result-backdrop-out .5s linear calc(var(--result-duration) - .5s) forwards; }
 .result-reveal-rule { position:absolute; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,#866638 13%,#ead094 50%,#866638 87%,transparent); opacity:.7; box-shadow:0 0 10px #c59b5355; transform:scaleX(0); animation:result-rule .6s ease-out .43s forwards,result-content-out .5s linear calc(var(--result-duration) - .5s) both; }
