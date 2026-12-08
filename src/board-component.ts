@@ -44,6 +44,7 @@ export class RouletteBoardComponent {
   private activeBet: RouletteBet | null = null;
   private hoveredBet: RouletteBet | null = null;
   private committedCounts = new Map<string, number>();
+  private hiddenCommittedChips?: ReadonlySet<string>;
   private betLayouts = new Map<string, { bet: RouletteBet; items: readonly PlacedBetChip[]; placement: BetStackLayout }>();
   private readonly hoverRay = new THREE.Ray();
   private readonly inverseBoard = new THREE.Matrix4();
@@ -102,7 +103,7 @@ export class RouletteBoardComponent {
     }
   }
 
-  setCommittedBets(items: readonly PlacedBetChip[]) {
+  setCommittedBets(items: readonly PlacedBetChip[], hidden?: ReadonlySet<string>) {
     const grouped = new Map<string, PlacedBetChip[]>();
     for (const item of items) {
       const group = grouped.get(item.betId);
@@ -111,7 +112,7 @@ export class RouletteBoardComponent {
     }
 
     const layouts = new Map<string, { bet: RouletteBet; items: readonly PlacedBetChip[]; placement: BetStackLayout }>();
-    let changed = grouped.size !== this.betLayouts.size;
+    let changed = grouped.size !== this.betLayouts.size || this.hiddenCommittedChips !== hidden;
     for (const [id, stack] of grouped) {
       const cached = this.betLayouts.get(id);
       if (cached?.items.length === stack.length && cached.items.every((chip, i) => chip === stack[i])) {
@@ -124,9 +125,13 @@ export class RouletteBoardComponent {
       }
     }
     if (!changed && layouts.size === this.betLayouts.size) return;
+    this.hiddenCommittedChips = hidden;
     this.betLayouts = layouts;
     this.committedCounts = new Map([...layouts].map(([id, entry]) => [id, entry.items.length]));
-    this.chipFactory.replaceLayout(this.committedChips, [...layouts.values()].flatMap((entry) => entry.placement.stacks));
+    const stacks = [...layouts.values()].flatMap((entry) => entry.placement.stacks);
+    this.chipFactory.replaceLayout(this.committedChips, hidden
+      ? stacks.map((stack) => ({ ...stack, chips: stack.chips.filter((coin) => !hidden.has(coin.id)) }))
+      : stacks);
     this.committedChips.position.y = this.boardPlane.position.y;
     if (this.dragging && this.previewBet) this.positionSnappedPreview(this.previewBet);
   }
@@ -223,6 +228,11 @@ export class RouletteBoardComponent {
   }
   cancelDrag() { if (!this.dragging) return; if (this.diagnosticsEnabled) this.dragDebug.cancel++; this.dragging = false; this.previewBet = null; this.onHover(null); this.updateHighlight(this.activeBet); this.previewChip.visible = false; }
   getDebugDiagnostics() { const bet = this.lastResolvedBet; return { point: this.lastPoint, clientPoint: this.lastClientPoint, candidates: this.lastCandidates, bet, anchorDistance: this.lastAnchorDistance, resolveMicros: this.resolveMicros, stackCount: bet ? (this.committedCounts.get(bet.id) ?? 0) : 0 }; }
+  showPayoutHighlights(bets: readonly RouletteBet[]) {
+    this.activeBet = null;
+    this.updateHighlight(null);
+    for (const bet of bets) drawBoardHighlight(this.overlayCanvas, bet, false);
+  }
   setDebugOverlay(enabled: boolean) { this.debugOverlay = enabled; this.debugPlane.visible = enabled; if (enabled) { drawBoardDebugOverlay(this.debugCanvas); this.debugTexture.needsUpdate = true; } }
   getDebugOverlay() { return this.debugOverlay; }
 

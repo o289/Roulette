@@ -8,10 +8,10 @@ export function createBoardTextureCanvas({ printed = false }: { printed?: boolea
   return canvas;
 }
 
-export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet | null) {
+export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet | null, clear = true) {
   const ctx = canvas.getContext('2d')!;
   const { width, height } = BOARD_TEXTURE_SIZE;
-  ctx.clearRect(0, 0, width, height);
+  if (clear) ctx.clearRect(0, 0, width, height);
   if (!bet) return;
   const covered: Rect[] = [];
   if (bet.numbers.includes(0)) covered.push(BOARD.zero);

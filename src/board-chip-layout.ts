@@ -11,8 +11,8 @@ const STACK_PITCH = STACK_DIAMETER + STACK_GAP;
 
 export type BetStackLayout = { mode: 'stack' | 'row' | 'grid'; stacks: readonly StackSpec[] };
 
-export function chipsByPlayer(items: readonly PlacedBetChip[]) {
-  const byPlayer = new Map<ChipOwner, PlacedBetChip[]>();
+export function chipsByPlayer<T extends PlacedBetChip>(items: readonly T[]) {
+  const byPlayer = new Map<ChipOwner, T[]>();
   for (const item of items) {
     const group = byPlayer.get(item.owner);
     if (group) group.push(item);

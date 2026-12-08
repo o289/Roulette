@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { CHIP_OWNERS, chipPose, type ChipDenomination, type ChipOwner, type ChipRecord } from "./chip-model.ts";
+import { CHIP_OWNERS, CHIP_THICKNESS_M, chipPose, type ChipDenomination, type ChipOwner, type ChipRecord } from "./chip-model.ts";
 
 const OWNER_KEYS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const CHIP_ASSET_URL = "/chips/casino-chip.glb";
@@ -189,7 +189,8 @@ export class ChipDemoScene {
   }
 }
 
-export type StackSpec = { chips: readonly ChipRecord[]; x: number; z: number };
+export type StackSpec = { chips: readonly ChipRecord[]; x: number; z: number; uprightY?: number };
+type DrawPose = ReturnType<typeof chipPose> & { upright?: boolean };
 type Primitive = {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
@@ -199,7 +200,7 @@ type Primitive = {
 };
 export function createChipVisualFactory() {
   const groups = new Map<THREE.Group, readonly StackSpec[]>();
-  const stackPoses = new WeakMap<StackSpec, ReturnType<typeof chipPose>[]>();
+  const stackPoses = new WeakMap<StackSpec, DrawPose[]>();
   let environment: THREE.Texture | null = null;
   let environmentTarget: THREE.WebGLRenderTarget | null = null;
   let pmrem: THREE.PMREMGenerator | null = null;
@@ -221,32 +222,42 @@ export function createChipVisualFactory() {
     if (!primitives) return;
     const transform = new THREE.Object3D();
     const stacks = specs.map((spec) => {
-      const { chips, x, z } = spec;
+      const { chips, x, z, uprightY } = spec;
       let poses = stackPoses.get(spec);
       if (!poses) {
-        poses = chips.map((chip, index) => chipPose(chip, index, x, z));
+        poses = chips.map((chip, index) => uprightY === undefined ? chipPose(chip, index, x, z) : ({
+          x: x + (index - (chips.length - 1) / 2) * CHIP_THICKNESS_M,
+          y: uprightY, z, yaw: 0, upright: true,
+        }));
         stackPoses.set(spec, poses);
       }
-      return { chips, poses };
+      return { chips, poses, upright: uprightY !== undefined };
     });
+    const castsShadow = stacks.some((stack) => !stack.upright);
     for (const primitive of primitives) {
-      const slices = stacks.map(({ chips, poses }) => {
-        // Face ornaments of lower chips are fully covered by the flat stack above them.
-        const start = primitive.centerOrnament && chips.at(-1)?.denomination !== undefined ? chips.length - 1 : 0;
-        return { chips, poses, start };
+      const slices = stacks.map(({ chips, poses, upright }) => {
+        const last = chips.length - 1;
+        // The tray shows the edges of its upright coins and the face of each end coin.
+        // Omit the tiny relief from stock only, where the denomination label covers it.
+        if (upright && primitive.centerOrnament) return { chips, poses, last, start: chips.length, hideInteriorFaces: false };
+        const hideInteriorFaces = upright && (primitive.name.startsWith("Chip_Face") || primitive.name.startsWith("Champagne_Gold"));
+        const topOnly = primitive.centerOrnament && chips.at(-1)?.denomination !== undefined;
+        return { chips, poses, last, start: topOnly ? Math.max(0,last) : 0, hideInteriorFaces };
       });
-      const total = slices.reduce((sum, stack) => sum + stack.chips.length - stack.start, 0);
+      const total = slices.reduce((sum, stack) => sum + (stack.hideInteriorFaces ? Math.min(2,stack.chips.length) : stack.chips.length - stack.start), 0);
       if (!total) continue;
       const mesh = new THREE.InstancedMesh(primitive.geometry, primitive.material, total);
       mesh.userData.sharedChipAsset = true;
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.castShadow = castsShadow;
+      mesh.receiveShadow = true;
       const matrix = new THREE.Matrix4();
       let index = 0;
-      for (const { chips, poses, start } of slices) {
+      for (const { chips, poses, start, last, hideInteriorFaces } of slices) {
         for (let i = start; i < chips.length; i++) {
+          if (hideInteriorFaces && i > 0 && i < last) continue;
           const pose = poses[i];
           transform.position.set(pose.x, pose.y, pose.z);
-          transform.rotation.y = pose.yaw;
+          transform.rotation.set(0, pose.yaw, pose.upright ? -Math.PI / 2 : 0);
           transform.updateMatrix();
           matrix.multiplyMatrices(transform.matrix, primitive.matrix);
           mesh.setMatrixAt(index, matrix);
@@ -262,7 +273,7 @@ export function createChipVisualFactory() {
       group.add(mesh);
     }
 
-    const labels = new Map<ChipDenomination, ReturnType<typeof chipPose>[]>();
+    const labels = new Map<ChipDenomination, DrawPose[]>();
     for (const { chips, poses } of stacks) {
       const top = chips.at(-1);
       if (top?.denomination === undefined) continue;
@@ -280,8 +291,8 @@ export function createChipVisualFactory() {
       mesh.userData.sharedChipAsset = true;
       mesh.userData.denomination = value;
       poses.forEach((pose, index) => {
-        transform.position.set(pose.x, pose.y + .00164, pose.z);
-        transform.rotation.y = pose.yaw;
+        transform.position.set(pose.x + (pose.upright ? .00164 : 0), pose.y + (pose.upright ? 0 : .00164), pose.z);
+        transform.rotation.set(0, pose.yaw, pose.upright ? -Math.PI / 2 : 0);
         transform.updateMatrix();
         mesh.setMatrixAt(index, transform.matrix);
       });
@@ -346,6 +357,10 @@ export function createChipVisualFactory() {
     setRenderer,
     createLayout,
     replaceLayout: layout,
+    releaseLayout: (group: THREE.Group) => {
+      if (groups.delete(group)) clear(group);
+      group.removeFromParent();
+    },
     createStack: (chips: readonly ChipRecord[], x: number, z: number) =>
       createLayout([{ chips, x, z }]),
     replaceStack: (group: THREE.Group, chips: readonly ChipRecord[], x: number, z: number) =>

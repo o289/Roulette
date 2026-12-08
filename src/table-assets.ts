@@ -11,15 +11,21 @@ export async function loadCasinoTable(): Promise<THREE.Group> {
   return gltf.scene;
 }
 
+export async function loadDealerTray() {
+  const { scene } = await new GLTFLoader().loadAsync('/table/dealer-tray.glb');
+  scene.traverse((object) => { if ((object as THREE.Mesh).isMesh) object.receiveShadow = true; });
+  return scene;
+}
+
 export function disposeObjectTree(root: THREE.Object3D) {
   disposeMeshes(root);
 }
 
-export function trayChipStacks(kind: 'dealer' | 'player', selection?: { owner: ChipOwner; chips: readonly ChipRecord[] }): StackSpec[] {
+export function trayChipStacks(kind: 'dealer' | 'player', selection?: ReadonlyMap<ChipOwner, readonly ChipRecord[]>): StackSpec[] {
   return traySlotAnchors(kind).map((slot) => ({
     x: slot.x,
     z: slot.z,
-    chips: selection?.owner === slot.owner ? selection.chips : Array.from(
+    chips: selection?.get(slot.owner) ?? Array.from(
       { length: kind === 'dealer' ? 3 : 2 },
       (_, i) => ({ id: `${kind}-${slot.owner}-${i}`, owner: slot.owner, location: `${kind}-slot-${slot.index}` }),
     ),
