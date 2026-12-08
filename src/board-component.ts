@@ -9,6 +9,7 @@ import type { PlacedBetChip } from './board-bets.ts';
 
 export type BoardComponentOptions = {
   camera: THREE.Camera;
+  setPickRay?: (raycaster: THREE.Raycaster, point: THREE.Vector2) => void;
   canvas: HTMLCanvasElement;
   root?: THREE.Group;
   chipFactory?: ReturnType<typeof createChipVisualFactory>;
@@ -24,7 +25,7 @@ export type BoardComponentOptions = {
 export class RouletteBoardComponent {
   readonly root: THREE.Group;
   readonly boardPlane: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial | THREE.MeshStandardMaterial>;
-  private camera: THREE.Camera;
+  private setPickRay: NonNullable<BoardComponentOptions['setPickRay']>;
   private canvas: HTMLCanvasElement;
   private overlayCanvas: HTMLCanvasElement;
   private overlayTexture: THREE.CanvasTexture;
@@ -57,7 +58,11 @@ export class RouletteBoardComponent {
   private dragDebug = { start: 0, move: 0, drop: 0, cancel: 0, previewId: '—', finalId: '—', reject: '—' };
 
   constructor(options: BoardComponentOptions) {
-    this.camera = options.camera; this.canvas = options.canvas;
+    this.setPickRay = options.setPickRay ?? ((raycaster, point) => {
+      options.camera.updateMatrixWorld(true);
+      raycaster.setFromCamera(point, options.camera);
+    });
+    this.canvas = options.canvas;
     this.root = options.root ?? new THREE.Group();
     this.onHover = options.onHover ?? (() => {}); this.onSelect = options.onSelect ?? (() => {});
     this.diagnosticsEnabled = options.diagnosticsEnabled ?? false;
@@ -139,7 +144,7 @@ export class RouletteBoardComponent {
     if (this.diagnosticsEnabled) this.lastClientPoint = { x: clientX, y: clientY };
     const rect = this.canvas.getBoundingClientRect(); if (!rect.width || !rect.height) return null;
     this.pointer.set((clientX - rect.left) / rect.width * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
-    this.root.updateMatrixWorld(true); this.camera.updateMatrixWorld(true); this.raycaster.setFromCamera(this.pointer, this.camera);
+    this.root.updateMatrixWorld(true); this.setPickRay(this.raycaster, this.pointer);
     const hit = this.raycaster.intersectObject(this.boardPlane, false)[0];
     if (!hit) { this.lastPoint = null; this.lastCandidates = []; this.lastResolvedBet = null; this.lastAnchorDistance = 0; this.resolveMicros = 0; return null; }
     const local = this.boardPlane.worldToLocal(hit.point.clone());
