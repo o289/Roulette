@@ -2,15 +2,15 @@ import * as THREE from 'three';
 import type { PlacedBetChip } from './board-bets.ts';
 import { layoutBetChips } from './board-chip-layout.ts';
 import type { RouletteBet } from './board-model.ts';
-import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination, type ChipOwner, type ChipRecord } from './chip-model.ts';
+import { CHIP_DENOMINATIONS, CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination, type ChipOwner, type ChipRecord } from './chip-model.ts';
 import type { createChipVisualFactory, StackSpec } from './chip-scene.ts';
 import { ChipSettlementMotion, type CoinPoint } from './chip-settlement-motion.ts';
 import bounds from './dealer-tray-layout.json' with { type: 'json' };
 import {
-  DealerStock, DEALER_OWNERS, DEALER_STOCK_LIMITS, DEALER_VALUES, planSettlement,
+  DealerStock, DEALER_OWNERS, DEALER_STOCK_LIMITS, DEALER_VALUES, type planSettlement,
   type LosingBet, type SettlementCoin, type WinningBet,
 } from './roulette-settlement.ts';
-import { TABLE_ANCHORS, TRAY_SURFACE_Y, traySlotAnchors } from './table-model.ts';
+import { TABLE_ANCHORS, TABLE_SIZE, TRAY_SURFACE_Y } from './table-model.ts';
 
 export type SettlementStage = 'collect' | 'pay' | 'return';
 
@@ -25,7 +25,6 @@ const UPRIGHT = -Math.PI / 2;
 const slotWidth = (bounds.width - 2 * bounds.border - bounds.labelWidth) / bounds.columns;
 const slotDepth = (bounds.depth - 2 * bounds.border) / bounds.rows;
 const firstSlotX = bounds.centerX - bounds.width / 2 + bounds.border + bounds.labelWidth;
-const players = new Map(traySlotAnchors('player').map((slot) => [slot.owner, slot]));
 const record = (coin: SettlementCoin): ChipRecord => ({
   id: coin.id, owner: coin.owner, denomination: coin.amount, location: coin.betId,
 });
@@ -43,11 +42,13 @@ function rowEdge(slot: CoinPoint, index: number) {
 }
 
 type Factory = ReturnType<typeof createChipVisualFactory>;
+type Arrival = { point: CoinPoint; count: number; arrive: () => void };
 type Hosts = {
   boardY: () => number;
   updateBoard: (chips: readonly PlacedBetChip[], hidden?: ReadonlySet<string>) => void;
   highlight: (bets: readonly RouletteBet[]) => void;
-  receive: (owner: ChipOwner, chips: readonly ChipRecord[]) => void;
+  visibleReceiver: (owner: ChipOwner) => boolean;
+  reserveReturn: (owner: ChipOwner, value: ChipDenomination, remaining: number) => Arrival | null;
   stage: (value: SettlementStage) => void;
 };
 
@@ -58,8 +59,8 @@ export class ChipSettlementScene {
   private readonly motion: ChipSettlementMotion;
   private live: readonly PlacedBetChip[] = [];
   private parkedIds?: ReadonlySet<string>;
-  private readonly received = new Map<ChipOwner, number>();
   private readonly incoming = new Map<string, number>();
+  private readonly returnLanes = new Map<ChipDenomination, Promise<void>>();
   private running = false;
   private disposed = false;
 
@@ -78,17 +79,16 @@ export class ChipSettlementScene {
     }
   }
 
-  async run(chips: readonly PlacedBetChip[], winningNumber: number, context: AudioContext | null, demonstration = false) {
+  async run(chips: readonly PlacedBetChip[], { winning, losing }: ReturnType<typeof planSettlement>, context: AudioContext | null, demonstration = false) {
     if (this.running || this.disposed) return false;
-    const { winning, losing } = planSettlement(chips, winningNumber);
     const previousStock = this.stock;
     this.stock = demonstration ? new DealerStock() : previousStock.copy();
     if (demonstration) this.updateStock();
     let committed = false;
     this.running = true;
     this.live = chips;
-    this.received.clear();
     this.incoming.clear();
+    this.returnLanes.clear();
     this.motion.useAudio(context);
     this.hosts.highlight(winning.map((group) => group.bet));
     try {
@@ -121,6 +121,7 @@ export class ChipSettlementScene {
     } finally {
       this.running = false;
       this.parkedIds = undefined;
+      this.returnLanes.clear();
       if (demonstration || !committed) this.stock = previousStock;
       if (!this.disposed) {
         this.hosts.highlight([]);
@@ -134,8 +135,8 @@ export class ChipSettlementScene {
     this.motion.dispose();
     this.factory.releaseLayout(this.dealer);
     this.live = [];
-    this.received.clear();
     this.incoming.clear();
+    this.returnLanes.clear();
   }
 
   private setBoard(chips: readonly PlacedBetChip[]) {
@@ -306,15 +307,38 @@ export class ChipSettlementScene {
     if (!stack) throw new Error('Missing returned stack');
     const ids = new Set(coins.map((coin) => coin.id));
     const from = this.stackPoint(stack, stack.chips.findIndex((chip) => chip.owner === owner));
-    const slot = players.get(owner)!;
-    const height = this.received.get(owner) ?? 0;
-    this.received.set(owner, height + coins.length);
     this.setBoard(this.live.filter((coin) => !ids.has(coin.id)));
-    const returned = coins.map(record);
-    await this.motion.fly({
-      chips: returned, from, to: { x: slot.x, y: TRAY_SURFACE_Y + height * CHIP_THICKNESS_M, z: slot.z },
-      duration: TIMING.return, lift: BASIC_LIFT, clearance: this.stepClearance(),
+    const clearance = this.stepClearance();
+    const move = (items: readonly SettlementCoin[], to: CoinPoint, offset = 0) => this.motion.fly({
+      chips: items.map(record), from: { ...from, y: from.y + offset * CHIP_THICKNESS_M },
+      to, duration: TIMING.return, lift: BASIC_LIFT, clearance,
     });
-    if (!this.disposed) this.hosts.receive(owner, returned);
+    if (!this.hosts.visibleReceiver(owner)) {
+      // Other owners' coins leave the visible table without entering the current player's tray.
+      await move(coins, { x: from.x, y: TRAY_SURFACE_Y, z: TABLE_SIZE.depth / 2 + .18 });
+      return;
+    }
+    const batches: Promise<void>[] = [];
+    let offset = 0;
+    for (const value of CHIP_DENOMINATIONS) {
+      const denomination = coins.filter((coin) => coin.amount === value);
+      if (!denomination.length) continue;
+      const height = offset;
+      const previous = this.returnLanes.get(value) ?? Promise.resolve();
+      const batch = previous.then(async () => {
+        for (let start = 0; start < denomination.length && !this.disposed;) {
+          const landing = this.hosts.reserveReturn(owner, value, denomination.length - start);
+          if (!landing) throw new Error('The player tray changed during settlement');
+          const end = start + landing.count;
+          await move(denomination.slice(start, end), landing.point, height + start);
+          if (!this.disposed) landing.arrive();
+          start = end;
+        }
+      });
+      this.returnLanes.set(value, batch);
+      batches.push(batch);
+      offset += denomination.length;
+    }
+    await Promise.all(batches);
   }
 }

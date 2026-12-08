@@ -1,15 +1,18 @@
 import * as THREE from 'three';
 import { PMREMGenerator } from 'three';
-import { TABLE_ANCHORS, TRAY_SURFACE_Y } from './table-model.ts';
-import type { ChipDenomination, ChipOwner, ChipRecord } from './chip-model.ts';
+import { TABLE_ANCHORS } from './table-model.ts';
+import type { ChipDenomination, ChipOwner } from './chip-model.ts';
 import { createChipVisualFactory } from './chip-scene.ts';
 import { RouletteWheel, type SceneSnapshot } from './wheel-component.ts';
 import { RouletteBoardComponent } from './board-component.ts';
 import { applyBoardPrint } from './board-print.ts';
 import { ChipSettlementScene, type SettlementStage } from './chip-settlement-scene.ts';
-import { disposeObjectTree, loadCasinoTable, loadDealerTray, trayChipStacks, trayTargets } from './table-assets.ts';
+import { disposeObjectTree, loadCasinoTable, loadDealerTray, loadPlayerTrayDividers } from './table-assets.ts';
 import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from './casino-background.ts';
 import type { PlacedBetChip } from './board-bets.ts';
+import { planSettlement } from './roulette-settlement.ts';
+import type { ChipCounts } from './player-chip-wallet.ts';
+import { PlayerChipTray } from './player-chip-tray.ts';
 import wheelGeometry from './wheel-geometry.json' with { type: 'json' };
 
 const WHEEL_FRAME_FRACTION = .90;
@@ -63,11 +66,8 @@ export class IntegratedTableScene {
   private cameraUp = new THREE.Vector3(0, 1, 0);
   private targetUp = this.cameraUp.clone();
   private fromUp = this.cameraUp.clone();
-  private trayTargets: THREE.Mesh[] = [];
-  private readonly playerTrayChips = this.chipFactory.createLayout([]);
+  private readonly playerTray = new PlayerChipTray(this.chipFactory);
   private readonly settlement: ChipSettlementScene;
-  private readonly playerReturns = new Map<ChipOwner, readonly ChipRecord[]>();
-  private prepared: { owner: ChipOwner; coins: readonly ChipRecord[] } | null = null;
   private onSettlementStage: ((stage: SettlementStage) => void) | null = null;
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
@@ -93,13 +93,12 @@ export class IntegratedTableScene {
       boardY: () => this.board.boardPlane.position.y + this.board.root.position.y,
       updateBoard: (items, hidden) => this.board.setCommittedBets(items, hidden),
       highlight: (bets) => this.board.showPayoutHighlights(bets),
-      receive: (owner, items) => {
-        this.playerReturns.set(owner, [...(this.playerReturns.get(owner) ?? []), ...items]);
-        this.updatePlayerTray();
-      },
+      visibleReceiver: (owner) => this.playerTray.belongsTo(owner),
+      reserveReturn: (owner, value, remaining) => this.playerTray.reserve(owner, value, remaining),
       stage: (stage) => this.onSettlementStage?.(stage),
     }, this.scene);
-    void this.loadTable(); void this.loadWheelEnvironment(); this.buildTrays(); this.resize();
+    this.scene.add(this.playerTray.root);
+    void this.loadTable(); void this.loadWheelEnvironment(); this.resize();
     void this.loadCasinoBackground();
     this.resizeObserver = new ResizeObserver(() => this.resize()); this.resizeObserver.observe(host);
     this.frame = requestAnimationFrame(this.animate);
@@ -216,31 +215,21 @@ export class IntegratedTableScene {
   setBackgroundFog(enabled: boolean, strength = .04) { this.backgroundFog.density = strength; this.scene.fog = enabled ? this.backgroundFog : null; }
   setBackgroundWireframe(enabled: boolean) { this.backgroundWireframe = enabled; this.casino?.root.traverse((object) => { const mesh = object as THREE.Mesh; if (!mesh.isMesh) return; for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) (material as THREE.MeshStandardMaterial).wireframe = enabled; }); }
   beginBoardDrag(owner: ChipOwner, denominations: readonly ChipDenomination[]) { this.board.beginDrag(owner, denominations); }
-  setPreparedChips(owner: ChipOwner, denominations: readonly ChipDenomination[], dragging: boolean) {
-    const chips = dragging ? [] : denominations.map((denomination, index) => ({
-      id: `prepared-chip-${index}`, owner, denomination, location: 'player-tray',
-    }));
-    this.prepared = denominations.length ? { owner, coins: chips } : null;
-    this.updatePlayerTray();
-  }
-  clearPlayerReturns() {
-    if (!this.playerReturns.size) return;
-    this.playerReturns.clear();
-    this.updatePlayerTray();
-  }
+  setPlayerTray(owner: ChipOwner, held: ChipCounts) { this.playerTray.show(owner, held); }
+  clearPlayerReturns() { this.playerTray.clearReturns(); }
   async settleChips(chips: readonly PlacedBetChip[], number: number, audio: AudioContext | null, stage: (stage: SettlementStage) => void, demonstration = false) {
+    const plan = planSettlement(chips, number);
     this.clearPlayerReturns();
     this.onSettlementStage = stage;
-    try { return await this.settlement.run(chips, number, audio, demonstration); }
+    let completed = false;
+    try {
+      completed = await this.settlement.run(chips, plan, audio, demonstration);
+      return completed ? plan : null;
+    }
     finally {
       this.onSettlementStage = null;
-      if (demonstration && !this.disposed) this.clearPlayerReturns();
+      if ((demonstration || !completed) && !this.disposed) this.clearPlayerReturns();
     }
-  }
-  private updatePlayerTray() {
-    const slots = new Map(this.playerReturns);
-    if (this.prepared) slots.set(this.prepared.owner, this.prepared.coins);
-    this.chipFactory.replaceLayout(this.playerTrayChips, trayChipStacks('player', slots));
   }
   previewBoardAt(x: number, y: number) { return this.board.previewAt(x, y); }
   dropBoardAt(x: number, y: number, accepting: boolean) { return this.board.dropAt(x, y, accepting); }
@@ -252,7 +241,7 @@ export class IntegratedTableScene {
   async toggleFullscreen() { const target = this.host.closest('.integrated-demo') as HTMLElement | null; if (!target) return; if (document.fullscreenElement === target) await document.exitFullscreen(); else await target.requestFullscreen(); this.resize(); }
   captureImage() { this.renderer.render(this.scene, this.activeCamera); this.renderer.domElement.toBlob((blob) => { if (!blob) return; const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = 'roulette-table-integrated.jpg'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }, 'image/jpeg', .94); }
   getMetrics() { return { cssWidth: this.host.clientWidth, cssHeight: this.host.clientHeight, pixelWidth: this.renderer.domElement.width, pixelHeight: this.renderer.domElement.height, dpr: this.renderer.getPixelRatio(), calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, fps: this.fps }; }
-  dispose() { this.disposed = true; document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.settlement.dispose(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.boardInk?.dispose(); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose() { this.disposed = true; document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.settlement.dispose(); this.playerTray.dispose(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.boardInk?.dispose(); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 
   private async loadWheelEnvironment() {
     try { const texture = await this.wheel.initialize(); if (this.disposed) { texture.dispose(); return; } const pmrem = new PMREMGenerator(this.renderer); try { this.environmentTarget = pmrem.fromEquirectangular(texture); this.scene.environment = this.environmentTarget.texture; } finally { texture.dispose(); pmrem.dispose(); } }
@@ -269,6 +258,10 @@ export class IntegratedTableScene {
       if (this.disposed) { disposeObjectTree(dealerTray); return; }
       this.table.traverse((object) => { if (object.name.startsWith('Dealer_Tray')) object.visible = false; });
       this.scene.add(dealerTray);
+      const dividers = await loadPlayerTrayDividers();
+      if (this.disposed) { disposeObjectTree(dividers); return; }
+      this.table.traverse((object) => { if (object.name.startsWith('Player_Tray_Brass_Divider')) object.visible = false; });
+      this.scene.add(dividers);
     } catch (error) { if (!this.disposed) console.error('Integrated casino table or dealer tray failed to load', error); }
   }
   private async loadCasinoBackground() {
@@ -285,12 +278,6 @@ export class IntegratedTableScene {
       if (this.backgroundLight) this.backgroundLight.visible = this.backgroundVisible && this.backgroundLightsEnabled;
       this.scene.add(environment.root);
     } catch (error) { if (!this.disposed) console.error('VIP casino background failed to load', error); }
-  }
-  private buildTrays() {
-    this.trayTargets = trayTargets(); this.trayTargets.forEach((target) => this.scene.add(target));
-    this.playerTrayChips.position.y = TRAY_SURFACE_Y;
-    this.updatePlayerTray();
-    this.scene.add(this.playerTrayChips);
   }
   private lighting() {
     this.scene.add(new THREE.HemisphereLight(0xf0e5ce, 0x16100b, 1.05));
@@ -344,6 +331,6 @@ export class IntegratedTableScene {
 
   pickTray(x: number, y: number) {
     const rect = this.renderer.domElement.getBoundingClientRect(); this.pointer.set((x - rect.left) / rect.width * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1); this.setPickRay(this.raycaster, this.pointer);
-    const hit = this.raycaster.intersectObjects(this.trayTargets, false)[0]; return hit?.object.userData.kind === 'player' ? hit.object.userData.owner as ChipOwner : null;
+    return this.playerTray.pick(this.raycaster.ray);
   }
 }
