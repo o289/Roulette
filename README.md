@@ -53,7 +53,7 @@ Open `/` to view the integrated roulette wheel, betting layout, and chip trays o
 
 The integrated scene loads `public/table/casino-table.glb`, `public/roulette/roulette-wheel.glb`, `public/roulette/roulette-ball.glb`, and `public/chips/casino-chip.glb`, with `public/roulette/salon.hdr` as the shared environment image. The table model includes a walnut top and legs, green felt, a padded armrest, brass trim, and divided chip trays. The betting layout is drawn as a canvas texture from shared data; it is not a GLB. The table GLB is 2.82 × 1.48 m, with the felt at Y=0 and tray contact surfaces at Y=0.016 m.
 
-The four camera buttons switch between table, wheel, betting layout, and result views. Chips can be dragged from the player tray to place bets; the controls also provide undo, stop betting, spin, reset, and fullscreen. In development, `/?debug=1` shows FPS and rendering counters; no browser FPS measurement or visual interaction check is claimed in this report.
+The four camera buttons switch between table, wheel, betting layout, and result views. Select denominations in the bottom panel, then drag the selected chips from the player tray to the board. Undo and fullscreen are available in both modes. In development, `/?debug=1` shows the player selector, round controls, FPS, and rendering counters.
 
 The table is built from Blender source in `scripts/table-model/build.py`. The application loads prebuilt GLB assets from `public/`; Python and Blender are only needed when editing and regenerating the models. A Node-based layout and asset diagnostic can be run without browser automation:
 

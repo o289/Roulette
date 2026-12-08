@@ -198,10 +198,9 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     startSettlement(15, sample, true);
   };
   const startBetDrag = (event: React.PointerEvent<HTMLElement>, player: ChipOwner) => {
-    if (revealActive.current || phase.current !== 'open' || !event.isPrimary || event.button !== 0 || pointer.current) return;
+    if (revealActive.current || phase.current !== 'open' || !event.isPrimary || event.button !== 0 || pointer.current || !selection.length) return;
     setOwner(player);
     setChipHover(null);
-    if (!selection.length) return;
     event.preventDefault();
     const target = event.currentTarget;
     pointer.current = { id: event.pointerId, owner: player, target, denominations: selection };
@@ -211,7 +210,12 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
   };
   const startTrayDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     const picked = scene.current?.pickTray(event.clientX, event.clientY);
-    if (picked) startBetDrag(event, picked);
+    if (picked && (debug || picked === owner)) startBetDrag(event, picked);
+  };
+  const undo = () => {
+    if (phase.current !== 'open' || revealActive.current || pointer.current) return;
+    if (selection.length) setSelection((items) => items.slice(0, -1));
+    else setBets((items) => undoBetChip(items, owner));
   };
   const hoverChipStack = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || pointer.current || revealActive.current || closing) return;
@@ -223,24 +227,28 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     <div className="integrated-game-layer" inert={reveal !== null || closing || settling}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startTrayDrag} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />
     <div className="integrated-shade" />
-    <header className="integrated-topbar"><div className="brand"><span className="brand-mark">✦</span><span>MAISON <i>DU</i> JEU</span></div><span className="integrated-tag"><i className="live-dot" /> EUROPEAN ROULETTE · LIVE TABLE</span><span className="integrated-size">2.82 × 1.48 m</span></header>
-    <section className="integrated-title"><div className="eyebrow">THE TABLE OF FORTUNE</div><h1>ルーレットテーブル</h1><span role="status">{settlementStatus || settlementError || status}{result !== null && !settlementStatus ? ` · ${result}` : ''}</span></section>
     <nav className="integrated-focus" aria-label="カメラ視点">{([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>
     <section className="integrated-controls">
-      <div className="integrated-colors"><i style={{ '--chip-color': CHIP_OWNERS[owner].color } as React.CSSProperties} />
-        <select aria-label="プレイヤーのチップ色" value={owner} disabled={!open || dragging}
-          onChange={(event) => setOwner(event.target.value as ChipOwner)}>
-          {(Object.keys(CHIP_OWNERS) as ChipOwner[]).map((key) => <option key={key} value={key}>Player {CHIP_PLAYER_NUMBERS[key]} · {CHIP_OWNERS[key].name}</option>)}
-        </select>
-      </div>
-      <div className="integrated-bet">{hover ? <><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></> : <><b>盤面を選択</b><span>ベット内容がここに表示されます</span></>}</div>
-      <div className="integrated-actions"><button onClick={() => closeBets(false)} className={open ? '' : 'locked'} disabled={!open}>{open ? '受付中' : '受付停止'}</button><button onClick={spin} disabled={closing || status === '回転中'}>回転</button><button onClick={resetRound} disabled={closing}>リセット</button><button disabled={!open || dragging || !bets.some((chip) => chip.owner === owner)} onClick={() => setBets((items) => undoBetChip(items, owner))}>自分の直前BETを取消</button></div>
+      {debug && <div className="integrated-debug-controls">
+        <div className="integrated-colors"><i style={{ '--chip-color': CHIP_OWNERS[owner].color } as React.CSSProperties} />
+          <select aria-label="プレイヤーのチップ色" value={owner} disabled={!open || dragging}
+            onChange={(event) => setOwner(event.target.value as ChipOwner)}>
+            {(Object.keys(CHIP_OWNERS) as ChipOwner[]).map((key) => <option key={key} value={key}>Player {CHIP_PLAYER_NUMBERS[key]} · {CHIP_OWNERS[key].name}</option>)}
+          </select>
+        </div>
+        <div className="integrated-actions">
+          <button onClick={() => closeBets(false)} className={open ? '' : 'locked'} disabled={!open}>{open ? '受付中' : '受付停止'}</button>
+          <button onClick={spin} disabled={closing || status === '回転中'}>回転</button>
+          <button onClick={resetRound} disabled={closing}>リセット</button>
+        </div>
+      </div>}
+      {hover && <div className="integrated-bet"><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></div>}
       <BetAmountControls owner={owner} selection={selection} locked={!open} dragging={dragging}
+        canUndo={selection.length > 0 || bets.some((chip) => chip.owner === owner)}
         onAdd={(value) => setSelection((items) => [...items, value])}
-        onUndo={() => setSelection((items) => items.slice(0, -1))}
-        onClear={() => setSelection([])} onDrag={(event) => startBetDrag(event, owner)} />
+        onUndo={undo} onClear={() => setSelection([])} />
     </section>
-    {(debug || backgroundDebug) && <aside className="dev-panel integrated-debug"><div className="dev-title"><span className="dev-dot" /> INTEGRATED LAB · DEV</div><div className="dev-readout"><span>CSS / px / DPR</span><b>{metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} / {metrics.dpr}</b></div><div className="dev-readout"><span>draw calls / triangles / FPS</span><b>{metrics.calls} / {metrics.triangles} / {metrics.fps}</b></div><div className="dev-readout"><span>committed chips</span><b>{bets.length}</b></div><div className="dev-readout"><span>wheel / result</span><b>{status} / {result ?? '—'}</b></div><label className="dev-readout"><span>bet overlay</span><input type="checkbox" checked={debugOverlay} onChange={(e) => { setDebugOverlay(e.target.checked); scene.current?.setBoardDebug(e.target.checked); }} /></label><button disabled={!open} onClick={() => closeBets(false)}>受付終了演出を試す</button><button disabled={!open || !!bets.length || !!selection.length || status !== '静かな卓'} onClick={previewSettlement}>配当演出を試す</button><button onClick={() => scene.current?.captureImage()}>描画を保存</button></aside>}
+    {debug && <aside className="dev-panel integrated-debug"><div className="dev-title"><span className="dev-dot" /> INTEGRATED LAB · DEV</div><div className="dev-readout"><span>CSS / px / DPR</span><b>{metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} / {metrics.dpr}</b></div><div className="dev-readout"><span>draw calls / triangles / FPS</span><b>{metrics.calls} / {metrics.triangles} / {metrics.fps}</b></div><div className="dev-readout"><span>committed chips</span><b>{bets.length}</b></div><div className="dev-readout"><span>wheel / result</span><b>{status} / {result ?? '—'}</b></div><label className="dev-readout"><span>bet overlay</span><input type="checkbox" checked={debugOverlay} onChange={(e) => { setDebugOverlay(e.target.checked); scene.current?.setBoardDebug(e.target.checked); }} /></label><button disabled={!open} onClick={() => closeBets(false)}>受付終了演出を試す</button><button disabled={!open || !!bets.length || !!selection.length || status !== '静かな卓'} onClick={previewSettlement}>配当演出を試す</button><button onClick={() => scene.current?.captureImage()}>描画を保存</button></aside>}
     {backgroundDebug && <aside className="casino-background-panel"><strong>CASINO ENVIRONMENT LAB</strong>
       <label><input type="checkbox" checked={environmentVisible} onChange={e => setEnvironmentVisible(e.target.checked)} /> 背景ON</label>
       <label><input type="checkbox" checked={vipVisible} onChange={e => setVipVisible(e.target.checked)} /> VIPエリア</label>
@@ -254,6 +262,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
       <div className="casino-camera-buttons">{([['table','通常'],['board','BET'],['wheel','ルーレット'],['result','当選ポケット'],['background','背景全体']] as const).map(([mode,label]) => <button key={mode} onClick={() => chooseFocus(mode)}>{label}</button>)}</div>
     </aside>}
     </div>
+    {(settlementStatus || settlementError) && <div className="integrated-feedback" role="status">{settlementError || settlementStatus}</div>}
     {chipHover && hoveredChips.length > 0 && !dragging && !closing && !settling && reveal === null && <BetStackTooltip hover={chipHover} chips={hoveredChips} />}
     {betPhase === 'presenting' && <NoMoreBets context={betCloseAudio.current} onComplete={handleBetClosePresentationComplete} />}
     {reveal !== null && <ResultReveal number={reveal}
@@ -261,4 +270,4 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
       onStop={() => startSettlement(reveal, bets)} />}
   </main>;
 }
-function isUiAt(x: number, y: number) { return !!document.elementFromPoint(x, y)?.closest('.integrated-topbar,.integrated-title,.integrated-focus,.integrated-controls,.integrated-debug'); }
+function isUiAt(x: number, y: number) { return !!document.elementFromPoint(x, y)?.closest('.integrated-focus,.integrated-controls,.integrated-debug,.casino-background-panel'); }

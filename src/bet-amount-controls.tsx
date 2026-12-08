@@ -1,4 +1,4 @@
-import type { CSSProperties, PointerEvent } from 'react';
+import type { CSSProperties } from 'react';
 import { CHIP_DENOMINATIONS, CHIP_OWNERS, type ChipDenomination, type ChipOwner } from './chip-model.ts';
 
 type Props = {
@@ -6,14 +6,14 @@ type Props = {
   selection: readonly ChipDenomination[];
   locked: boolean;
   dragging: boolean;
+  canUndo: boolean;
   onAdd: (value: ChipDenomination) => void;
   onUndo: () => void;
   onClear: () => void;
-  onDrag: (event: PointerEvent<HTMLButtonElement>) => void;
 };
 
 const format = new Intl.NumberFormat('ja-JP');
-export function BetAmountControls({ owner, selection, locked, dragging, onAdd, onUndo, onClear, onDrag }: Props) {
+export function BetAmountControls({ owner, selection, locked, dragging, canUndo, onAdd, onUndo, onClear }: Props) {
   const count = { 1: 0, 10: 0, 100: 0, 1000: 0 };
   let sum = 0;
   for (const value of selection) {
@@ -35,10 +35,8 @@ export function BetAmountControls({ owner, selection, locked, dragging, onAdd, o
       <output aria-label="BET予定金額">{format.format(sum)}</output>
     </div>
     <div className="bet-amount-actions">
-      <button type="button" disabled={disabled || !selection.length} onClick={onUndo}>1つ戻す</button>
+      <button type="button" disabled={disabled || !canUndo} onClick={onUndo}>1つ戻す</button>
       <button type="button" disabled={disabled || !selection.length} onClick={onClear}>クリア</button>
-      <button type="button" disabled={locked || !selection.length} className="bet-amount-drag"
-        onPointerDown={onDrag} onDragStart={(event) => event.preventDefault()}>ドラッグしてBET</button>
     </div>
   </div>;
 }
