@@ -295,3 +295,18 @@ button { font: inherit; }
   .bet-amount-actions { grid-column:1/-1; grid-template-columns:auto auto 1fr; }
   .bet-amount-actions .bet-amount-drag { grid-column:auto; }
 }
+
+.bet-stack-tooltip {
+  position:fixed; z-index:5; width:max-content; max-width:min(250px,calc(100vw - 16px));
+  border:1px solid #a98651; border-radius:5px; box-shadow:0 8px 28px #0008;
+  background:#0d0b09f5; color:#f3e2c0; padding:9px 11px; pointer-events:none;
+  font:13px/1.35 system-ui,sans-serif; overflow-wrap:anywhere;
+}
+.bet-stack-tooltip strong { color:#eed19a; font-family:Georgia,'Yu Mincho',serif; }
+.bet-stack-target { color:#d3bd99; margin:2px 0 4px; }
+.bet-stack-tooltip dl, .bet-stack-tooltip dd { margin:0; }
+.bet-stack-tooltip-row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:4px 0; }
+.bet-stack-tooltip-row dt { display:flex; gap:7px; align-items:center; }
+.bet-stack-tooltip-row i { width:9px; height:9px; border:1px solid #f0d5a18c; border-radius:50%; }
+.bet-stack-tooltip-row dd { font-variant-numeric:tabular-nums; text-align:right; }
+.bet-stack-total { border-top:1px solid #a9865180; margin-bottom:0; padding-top:5px; font-weight:700; }

@@ -37,8 +37,12 @@ export function addBetBatch(
   return [...chips, ...batch];
 }
 
-export function undoBetChip(chips: readonly PlacedBetChip[]): readonly PlacedBetChip[] {
-  const last = chips.at(-1);
+export function undoBetChip(chips: readonly PlacedBetChip[], owner?: ChipOwner): readonly PlacedBetChip[] {
+  let index = chips.length - 1;
+  while (index >= 0 && owner && chips[index].owner !== owner) index--;
+  const last = chips[index];
   if (!last) return chips;
-  return last.batchId ? chips.filter((item) => item.batchId !== last.batchId) : chips.slice(0, -1);
+  return last.batchId
+    ? chips.filter((item) => item.owner !== last.owner || item.batchId !== last.batchId)
+    : chips.filter((item) => item.id !== last.id);
 }

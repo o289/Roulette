@@ -117,3 +117,8 @@ export function resolveBoardBet(point: Point, previousId?: string | null): { bet
 }
 
 export function hitTestBoard(point: Point): RouletteBet | null { return resolveBoardBet(point).bet; }
+
+export function betKindName(bet: RouletteBet) {
+  return ({ straight: 'ストレート', split: 'スプリット', street: 'ストリート', corner: 'コーナー', line: 'シックスライン',
+    dozen: 'ダズン', column: '縦列', outside: 'アウトサイド', zeroSplit: 'ゼロスプリット', zeroTrio: 'ゼロトリオ', zeroFour: '0-1-2-3' } satisfies Record<RouletteBet['type'], string>)[bet.type];
+}

@@ -3,9 +3,10 @@ import { BOARD_METERS, BOARD_TEXTURE_SIZE, getBoardBet, resolveBoardBet, type Po
 import { createBoardTextureCanvas, drawBoardHighlight, drawBoardDebugOverlay } from './board-texture.ts';
 import { createChipVisualFactory } from './chip-scene.ts';
 import type { ChipOwner } from './chip-model.ts';
-import { CHIP_THICKNESS_M, isChipDenomination, type ChipDenomination } from './chip-model.ts';
-import { boardAnchorToLocal, boardTexturePointFromLocal } from './board-world.ts';
+import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination } from './chip-model.ts';
+import { boardTexturePointFromLocal } from './board-world.ts';
 import type { PlacedBetChip } from './board-bets.ts';
+import { layoutBetChips, stackRayDistance, type BetStackLayout } from './board-chip-layout.ts';
 
 export type BoardComponentOptions = {
   camera: THREE.Camera;
@@ -43,6 +44,9 @@ export class RouletteBoardComponent {
   private activeBet: RouletteBet | null = null;
   private hoveredBet: RouletteBet | null = null;
   private committedCounts = new Map<string, number>();
+  private betLayouts = new Map<string, { bet: RouletteBet; items: readonly PlacedBetChip[]; placement: BetStackLayout }>();
+  private readonly hoverRay = new THREE.Ray();
+  private readonly inverseBoard = new THREE.Matrix4();
   private debugOverlay = false;
   private lastCandidates: readonly RouletteBet[] = [];
   private lastPoint: Point | null = null;
@@ -105,21 +109,46 @@ export class RouletteBoardComponent {
       if (group) group.push(item);
       else grouped.set(item.betId, [item]);
     }
-    this.committedCounts = new Map([...grouped].map(([id, stack]) => [id, stack.length]));
-    const layouts = [...grouped].flatMap(([id, stack]) => {
-      const bet = getBoardBet(id); if (!bet) return [];
-      return [{ x: boardX(bet), z: boardZ(bet), chips: stack.map((item) => ({
-        id: item.id, owner: item.owner, location: `board-${bet.id}`,
-        denomination: item.batchId && isChipDenomination(item.amount) ? item.amount : undefined,
-      })) }];
-    });
-    this.chipFactory.replaceLayout(this.committedChips, layouts);
+
+    const layouts = new Map<string, { bet: RouletteBet; items: readonly PlacedBetChip[]; placement: BetStackLayout }>();
+    let changed = grouped.size !== this.betLayouts.size;
+    for (const [id, stack] of grouped) {
+      const cached = this.betLayouts.get(id);
+      if (cached?.items.length === stack.length && cached.items.every((chip, i) => chip === stack[i])) {
+        layouts.set(id, cached);
+      } else {
+        const bet = getBoardBet(id);
+        if (!bet) continue;
+        changed = true;
+        layouts.set(id, { bet, items: stack, placement: layoutBetChips(bet, stack) });
+      }
+    }
+    if (!changed && layouts.size === this.betLayouts.size) return;
+    this.betLayouts = layouts;
+    this.committedCounts = new Map([...layouts].map(([id, entry]) => [id, entry.items.length]));
+    this.chipFactory.replaceLayout(this.committedChips, [...layouts.values()].flatMap((entry) => entry.placement.stacks));
     this.committedChips.position.y = this.boardPlane.position.y;
+    if (this.dragging && this.previewBet) this.positionSnappedPreview(this.previewBet);
+  }
+
+  pickCommittedStack(clientX: number, clientY: number) {
+    if (this.dragging || !this.betLayouts.size || !this.setPointerRay(clientX, clientY)) return null;
+    this.hoverRay.copy(this.raycaster.ray).applyMatrix4(this.inverseBoard.copy(this.root.matrixWorld).invert());
+    const { origin, direction } = this.hoverRay;
+    let closest = Infinity;
+    let picked: RouletteBet | null = null;
+    for (const { bet, placement } of this.betLayouts.values()) {
+      for (const stack of placement.stacks) {
+        const distance = stackRayDistance(origin, direction, stack, this.boardPlane.position.y);
+        if (distance < closest) { closest = distance; picked = bet; }
+      }
+    }
+    return picked;
   }
   setPreviewOwner(owner: ChipOwner) {
     if (owner === this.previewOwner) return;
     this.previewOwner = owner;
-    if (this.dragging) this.rebuildPreview();
+    if (this.dragging) { this.rebuildPreview(); if (this.previewBet) this.positionSnappedPreview(this.previewBet); }
   }
   getDragDebug() { return { ...this.dragDebug }; }
   beginDrag(owner: ChipOwner, denominations?: readonly ChipDenomination[]) {
@@ -140,14 +169,27 @@ export class RouletteBoardComponent {
       this.dragDebug.previewId = bet?.id ?? '—';
       this.updateHighlight(bet ?? this.activeBet);
       this.onHover(bet);
+      if (bet) this.positionSnappedPreview(bet);
     }
-    if (bet) {
-      this.previewChip.position.set(boardX(bet), this.boardPlane.position.y + (this.committedCounts.get(bet.id) ?? 0) * CHIP_THICKNESS_M, boardZ(bet));
-      this.previewChip.visible = true;
-    } else {
-      this.previewChip.visible = this.positionFreePreview(clientX, clientY);
-    }
+    this.previewChip.visible = !!bet || this.positionFreePreview(clientX, clientY);
     return bet;
+  }
+
+  private positionSnappedPreview(bet: RouletteBet) {
+    const committed = this.betLayouts.get(bet.id);
+    const placed = committed?.items ?? [];
+    const provisional = (this.previewDenominations ?? [1]).map((amount, index) => ({
+      id: `preview:${index}`, owner: this.previewOwner, betId: bet.id, amount,
+    }));
+    const stack = layoutBetChips(bet, [...placed, ...provisional]).stacks.find((item) => item.chips.some((chip) => chip.id === 'preview:0'));
+    if (!stack) return;
+    let height = stack.chips.findIndex((chip) => chip.id === 'preview:0');
+    for (const occupied of committed?.placement.stacks ?? []) {
+      if (Math.hypot(occupied.x - stack.x, occupied.z - stack.z) < CHIP_DIAMETER_M + .001) {
+        height = Math.max(height, occupied.chips.length);
+      }
+    }
+    this.previewChip.position.set(stack.x, this.boardPlane.position.y + height * CHIP_THICKNESS_M, stack.z);
   }
 
   private rebuildPreview() {
@@ -192,11 +234,18 @@ export class RouletteBoardComponent {
   private handlePointerDown = (event: PointerEvent) => {
     const bet = this.hitAt(event.clientX, event.clientY); this.activeBet = bet; this.onSelect(bet); this.updateHighlight(bet); this.previewChip.visible = false;
   };
+  private setPointerRay(clientX: number, clientY: number) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    this.pointer.set((clientX - rect.left) / rect.width * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.root.updateMatrixWorld(true);
+    this.setPickRay(this.raycaster, this.pointer);
+    return true;
+  }
+
   private hitAt(clientX: number, clientY: number, previousId?: string | null): RouletteBet | null {
     if (this.diagnosticsEnabled) this.lastClientPoint = { x: clientX, y: clientY };
-    const rect = this.canvas.getBoundingClientRect(); if (!rect.width || !rect.height) return null;
-    this.pointer.set((clientX - rect.left) / rect.width * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
-    this.root.updateMatrixWorld(true); this.setPickRay(this.raycaster, this.pointer);
+    if (!this.setPointerRay(clientX, clientY)) return null;
     const hit = this.raycaster.intersectObject(this.boardPlane, false)[0];
     if (!hit) { this.lastPoint = null; this.lastCandidates = []; this.lastResolvedBet = null; this.lastAnchorDistance = 0; this.resolveMicros = 0; return null; }
     const local = this.boardPlane.worldToLocal(hit.point.clone());
@@ -220,6 +269,4 @@ export class RouletteBoardComponent {
 }
 function makeCanvas() { const canvas = document.createElement('canvas'); canvas.width = BOARD_TEXTURE_SIZE.width; canvas.height = BOARD_TEXTURE_SIZE.height; return canvas; }
 function makeTexture(canvas: HTMLCanvasElement) { const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8; return texture; }
-function boardX(bet: RouletteBet) { return boardAnchorToLocal(bet.anchor).x; }
-function boardZ(bet: RouletteBet) { return boardAnchorToLocal(bet.anchor).z; }
 function sameBet(a: RouletteBet | null, b: RouletteBet | null) { return a === b || (!!a && !!b && a.id === b.id); }

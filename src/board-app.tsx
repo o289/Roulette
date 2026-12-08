@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { RouletteBoardScene } from './board-scene.ts';
-import type { RouletteBet } from './board-model.ts';
+import { betKindName, type RouletteBet } from './board-model.ts';
 import { CHIP_OWNERS, type ChipOwner } from './chip-model.ts';
 import { addBetChip, undoBetChip, type PlacedBetChip } from './board-bets.ts';
 
@@ -93,7 +93,7 @@ export function BoardDemo() {
           {!dragActive && selectedBet === shownBet && <button className="board-place" disabled={!open} onClick={() => setBets((items) => addBetChip(items, { playerId: owner, betId: shownBet.id, chipId: `bet-chip-${crypto.randomUUID()}`, amount: 1 }, open))}>{open ? `${CHIP_OWNERS[owner].name}チップを配置` : '受付停止中'}</button>}
         </> : <><span className="selection-overline">BET AREA</span><strong>{dragActive ? '現在候補なし' : '区画を選択'}</strong><span className="selection-detail">{dragActive ? '有効なBET位置に合わせてください' : 'チップ配置位置を確認できます'}</span></>}
       </div>
-      <div className="board-ledger"><span>このセッションのBET {bets.length} 枚</span><button disabled={!bets.length} onClick={() => setBets((all) => undoBetChip(all))}>1枚取消</button><button disabled={!bets.length} onClick={() => setBets([])}>全取消</button></div>
+      <div className="board-ledger"><span>このセッションのBET {bets.length} 枚</span><button disabled={!open || !bets.some((chip) => chip.owner === owner)} onClick={() => setBets((all) => undoBetChip(all, owner))}>自分の1枚を取消</button><button disabled={!open || !bets.some((chip) => chip.owner === owner)} onClick={() => setBets((all) => all.filter((chip) => chip.owner !== owner))}>自分のBETを全取消</button></div>
     </footer>
     {debugEnabled && <aside className="dev-panel board-dev-panel"><details>
       <summary><span className="dev-dot" /> BOARD LAB · DEV</summary>
@@ -116,11 +116,6 @@ export function BoardDemo() {
       </div>
     </details></aside>}
   </main>;
-}
-
-function betKindName(bet: RouletteBet) {
-  return ({ straight: 'ストレート', split: 'スプリット', street: 'ストリート', corner: 'コーナー', line: 'シックスライン',
-    dozen: 'ダズン', column: '縦列', outside: 'アウトサイド', zeroSplit: 'ゼロスプリット', zeroTrio: 'ゼロトリオ', zeroFour: '0-1-2-3' } satisfies Record<RouletteBet['type'], string>)[bet.type];
 }
 
 function isBoardUiAt(x: number, y: number) {

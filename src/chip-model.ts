@@ -11,6 +11,7 @@ export const CHIP_OWNERS = {
 } as const;
 
 export type ChipOwner = keyof typeof CHIP_OWNERS;
+export const CHIP_PLAYER_NUMBERS: Readonly<Record<ChipOwner, number>> = { red: 1, blue: 2, green: 3, black: 4, gold: 5, purple: 6 };
 export type ChipUnitValues = Record<ChipOwner, number>;
 export const DEFAULT_CHIP_UNIT_VALUES: Readonly<ChipUnitValues> = { red: 1, blue: 1, green: 1, black: 1, gold: 1, purple: 1 };
 export const CHIP_DENOMINATIONS = [1, 10, 100, 1000] as const;

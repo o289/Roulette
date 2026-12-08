@@ -199,6 +199,7 @@ type Primitive = {
 };
 export function createChipVisualFactory() {
   const groups = new Map<THREE.Group, readonly StackSpec[]>();
+  const stackPoses = new WeakMap<StackSpec, ReturnType<typeof chipPose>[]>();
   let environment: THREE.Texture | null = null;
   let environmentTarget: THREE.WebGLRenderTarget | null = null;
   let pmrem: THREE.PMREMGenerator | null = null;
@@ -219,10 +220,15 @@ export function createChipVisualFactory() {
     clear(group);
     if (!primitives) return;
     const transform = new THREE.Object3D();
-    const stacks = specs.map(({ chips, x, z }) => ({
-      chips,
-      poses: chips.map((chip, index) => chipPose(chip, index, x, z)),
-    }));
+    const stacks = specs.map((spec) => {
+      const { chips, x, z } = spec;
+      let poses = stackPoses.get(spec);
+      if (!poses) {
+        poses = chips.map((chip, index) => chipPose(chip, index, x, z));
+        stackPoses.set(spec, poses);
+      }
+      return { chips, poses };
+    });
     for (const primitive of primitives) {
       const slices = stacks.map(({ chips, poses }) => {
         // Face ornaments of lower chips are fully covered by the flat stack above them.

@@ -210,6 +210,7 @@ export class IntegratedTableScene {
   previewBoardAt(x: number, y: number) { return this.board.previewAt(x, y); }
   dropBoardAt(x: number, y: number, accepting: boolean) { return this.board.dropAt(x, y, accepting); }
   cancelBoardDrag() { this.board.cancelDrag(); }
+  pickBetStack(x: number, y: number) { return this.board.pickCommittedStack(x, y); }
   prepareSpinAudio() { this.wheel.prepareAudio(); }
   spin() { this.wheel.spin(); }
   reset() { this.wheel.reset(); }
