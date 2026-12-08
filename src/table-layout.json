@@ -1,0 +1,11 @@
+{
+  "size": { "width": 2.82, "depth": 1.48, "height": 0.8, "feltY": 0 },
+  "anchors": {
+    "wheel": { "x": -0.85, "z": 0, "radius": 0.415 },
+    "board": { "x": 0.4, "z": 0, "width": 1.55, "depth": 0.678 },
+    "dealerTray": { "x": 0.4, "z": -0.465, "width": 1.36, "depth": 0.135 },
+    "playerTray": { "x": 0.4, "z": 0.465, "width": 1.36, "depth": 0.135 }
+  },
+  "traySurfaceY": 0.016,
+  "traySlotInset": 0.01
+}

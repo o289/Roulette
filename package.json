@@ -1,0 +1,30 @@
+{
+  "name": "roulette-wheel-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "vp dev --host 127.0.0.1 --port 5191 --strictPort",
+    "build": "vp build",
+    "typecheck": "tsc --noEmit",
+    "diagnose:physics": "node --experimental-strip-types scripts/physics-diagnostics.mjs",
+    "diagnose:board": "node --experimental-strip-types scripts/board-diagnostics.mjs",
+    "diagnose:chips": "node --experimental-strip-types scripts/chip-diagnostics.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "@types/three": "0.187.0",
+    "typescript": "7.0.2",
+    "vite-plus": "1.7.0"
+  }
+}

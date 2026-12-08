@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { performance } from 'node:perf_hooks';
+import { BOARD, BOARD_HIT_TOLERANCE, BOARD_HIT_TUNING, BOARD_BETS, PAYOUT_MULTIPLIERS, getBoardBet, hitTestBoard, resolveBoardBet } from '../src/board-model.ts';
+import { addBetChip, undoBetChip } from '../src/board-bets.ts';
+import { EUROPEAN_RED_NUMBERS } from '../src/wheel-data.ts';
+
+const byId = new Map(BOARD_BETS.map((bet) => [bet.id, bet]));
+const pointFor = (bet) => bet.anchor;
+const expectAt = (x, y, type, nums) => {
+  const actual = hitTestBoard({x,y});
+  assert.equal(actual?.type, type, `${type} at ${x},${y}`);
+  assert.deepEqual(actual?.numbers, nums);
+};
+assert.equal(BOARD_BETS.length, 157);
+assert.equal(byId.size, BOARD_BETS.length);
+assert.deepEqual(PAYOUT_MULTIPLIERS, { straight:35, split:17, street:11, corner:8, line:5, dozen:2, column:2, outside:1, zeroSplit:17, zeroTrio:11, zeroFour:8 });
+for (const bet of BOARD_BETS) {
+  assert.ok(bet.id && bet.regions.length && Number.isFinite(bet.priority));
+  assert.equal(bet.multiplier, PAYOUT_MULTIPLIERS[bet.type]);
+  assert.equal(resolveBoardBet(pointFor(bet)).bet?.id, bet.id, `anchor ${bet.id}`);
+  assert.equal(getBoardBet(bet.id), bet);
+  assert.ok(bet.numbers.length && bet.numbers.every((n) => Number.isInteger(n) && n >= 0 && n <= 36));
+  const rowCol = (n) => [2 - ((n - 1) % 3), Math.floor((n - 1) / 3)];
+  const sorted = (ns) => [...ns].sort((a,b)=>a-b);
+  let expected;
+  if (bet.type === 'straight') expected = bet.label === '0' ? [0] : [Number(bet.label)];
+  else if (bet.type === 'zeroSplit') expected = [0, [3,2,1][Math.floor((bet.anchor.y-BOARD.zero.y) / BOARD.rowHeight)]];
+  else if (bet.type === 'zeroTrio') expected = bet.numbers.includes(3) ? [0,2,3] : [0,1,2];
+  else if (bet.type === 'zeroFour') expected = [0,1,2,3];
+  else if (bet.type === 'split') {
+    const colEdge=Math.round((bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth), rowEdge=Math.round((bet.anchor.y-BOARD.numbers.y)/BOARD.rowHeight);
+    const xFraction=(bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth;
+    if(Number.isInteger(xFraction)&&colEdge>0&&colEdge<12) { const row=Math.max(0,Math.min(2,Math.floor((bet.anchor.y-BOARD.numbers.y)/BOARD.rowHeight))); expected=[(colEdge-1)*3+[3,2,1][row],colEdge*3+[3,2,1][row]]; }
+    else { const col=Math.max(0,Math.min(11,Math.floor((bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth))), r=rowEdge===0?0:rowEdge-1; expected=[col*3+[3,2,1][r],col*3+[3,2,1][r+1]]; }
+  }
+  else if (bet.type === 'corner') { const c=Math.round((bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth),r=Math.round((bet.anchor.y-BOARD.numbers.y)/BOARD.rowHeight), nAt=(rr,cc)=>cc*3+[3,2,1][rr]; expected=sorted([nAt(r-1,c-1),nAt(r-1,c),nAt(r,c-1),nAt(r,c)]); }
+  else if (bet.type === 'street') { const c=Math.floor((bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth); expected=[c*3+1,c*3+2,c*3+3]; }
+  else if (bet.type === 'line') { const c=Math.round((bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth); expected=Array.from({length:6},(_,i)=>3*c-2+i); }
+  else if (bet.type === 'dozen') { const d=Number.parseInt(bet.label,10);expected=Array.from({length:12},(_,i)=>(d-1)*12+i+1); }
+  else if (bet.type === 'column') { const row=bet.numbers.map(rowCol)[0][0];expected=Array.from({length:12},(_,c)=>[3,2,1][row]+3*c); }
+  else if (bet.type === 'outside') {
+    const all=Array.from({length:36},(_,i)=>i+1), label=bet.label;
+    expected=label==='1 to 18'?all.filter(n=>n<=18):label==='19 to 36'?all.filter(n=>n>=19):label==='EVEN'?all.filter(n=>n%2===0):label==='ODD'?all.filter(n=>n%2===1):label==='RED'?all.filter(n=>EUROPEAN_RED_NUMBERS.has(n)):all.filter(n=>!EUROPEAN_RED_NUMBERS.has(n));
+    assert.ok(!bet.numbers.includes(0));
+  }
+  if(expected) assert.deepEqual(bet.numbers,sorted(expected),`numbers ${bet.id}`);
+  for (const rect of bet.regions) {
+    const mid={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+    assert.ok(resolveBoardBet(mid).candidates.some((candidate)=>candidate.id===bet.id),`region midpoint ${bet.id}`);
+    for (const edge of [{x:rect.x,y:mid.y},{x:rect.x+rect.width,y:mid.y},{x:mid.x,y:rect.y},{x:mid.x,y:rect.y+rect.height}])
+      assert.ok(resolveBoardBet(edge).candidates.some((candidate)=>candidate.id===bet.id),`region edge ${bet.id}`);
+    for (const outside of [{x:rect.x-1,y:mid.y},{x:rect.x+rect.width+1,y:mid.y},{x:mid.x,y:rect.y-1},{x:mid.x,y:rect.y+rect.height+1}]) {
+      const shouldContain=bet.regions.some((other)=>outside.x>=other.x&&outside.x<=other.x+other.width&&outside.y>=other.y&&outside.y<=other.y+other.height);
+      assert.equal(resolveBoardBet(outside).candidates.some((candidate)=>candidate.id===bet.id),shouldContain,`region outside ${bet.id}`);
+    }
+  }
+}
+// Every normal cell center, seam midpoint, and supported near-player anchor.
+for (let n=1;n<=36;n++) {
+  const c=Math.floor((n-1)/3), r=2-((n-1)%3);
+  expectAt(BOARD.numbers.x+(c+.5)*BOARD.cellWidth,BOARD.numbers.y+(r+.5)*BOARD.rowHeight,'straight',[n]);
+}
+expectAt(BOARD.zero.x+BOARD.zero.width/2,BOARD.zero.y+BOARD.zero.height/2,'straight',[0]);
+expectAt(BOARD.numbers.x+BOARD.cellWidth,BOARD.numbers.y+105,'split',[3,6]);
+expectAt(BOARD.numbers.x+100,BOARD.numbers.y+BOARD.rowHeight,'split',[2,3]);
+expectAt(BOARD.numbers.x+BOARD.cellWidth,BOARD.numbers.y+BOARD.rowHeight,'corner',[2,3,5,6]);
+for(let c=0;c<12;c++) expectAt(BOARD.numbers.x+(c+.5)*BOARD.cellWidth,BOARD.numbers.y+BOARD.numbers.height,'street',[c*3+1,c*3+2,c*3+3]);
+for(let b=1;b<12;b++) expectAt(BOARD.numbers.x+b*BOARD.cellWidth,BOARD.numbers.y+BOARD.numbers.height,'line',[b*3-2,b*3-1,b*3,b*3+1,b*3+2,b*3+3]);
+expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.numbers.y+BOARD.numbers.height,'zeroFour',[0,1,2,3]);
+for (const [r,nums] of [[0,[0,3]],[1,[0,2]],[2,[0,1]]]) expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.zero.y+(r+.5)*BOARD.rowHeight,'zeroSplit',nums);
+expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.zero.y+BOARD.rowHeight,'zeroTrio',[0,2,3]);
+expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.zero.y+2*BOARD.rowHeight,'zeroTrio',[0,1,2]);
+// Full-length split and street regions; upper cell edge is normal straight, outside top is invalid.
+expectAt(BOARD.numbers.x+BOARD.cellWidth,BOARD.numbers.y+40,'split',[3,6]);
+expectAt(BOARD.numbers.x+40,BOARD.numbers.y,'straight',[3]);
+assert.equal(resolveBoardBet({x:BOARD.numbers.x+40,y:BOARD.numbers.y-1}).bet,null);
+assert.equal(resolveBoardBet({x:100,y:BOARD.numbers.y+100}).bet,null);
+assert.equal(resolveBoardBet({x:3201,y:300}).bet,null);
+assert.equal(resolveBoardBet({x:-1,y:0}).bet,null);
+assert.equal(resolveBoardBet({x:NaN,y:0}).bet,null);
+// Required local precedence at shared intersections.
+const x=BOARD.numbers.x+BOARD.cellWidth, bottom=BOARD.numbers.y+BOARD.numbers.height;
+assert.equal(resolveBoardBet({x:BOARD.zero.x+BOARD.zero.width,y:bottom}).bet?.type,'zeroFour');
+assert.equal(resolveBoardBet({x:BOARD.numbers.x+BOARD.cellWidth,y:BOARD.numbers.y+BOARD.rowHeight}).bet?.type,'corner');
+assert.equal(resolveBoardBet({x:BOARD.numbers.x+BOARD.cellWidth,y:bottom-BOARD_HIT_TOLERANCE/2}).bet?.type,'line');
+assert.equal(resolveBoardBet({x:BOARD.numbers.x+BOARD.cellWidth/2,y:bottom}).bet?.type,'street');
+// Hysteresis is bounded: a stale zero split must not hold over the trio joint.
+const trioJoint={x:BOARD.zero.x+BOARD.zero.width,y:BOARD.zero.y+BOARD.rowHeight};
+assert.equal(resolveBoardBet(trioJoint,'zeroSplit:0-3').bet?.type,'zeroTrio');
+assert.equal(resolveBoardBet(trioJoint,'zeroSplit:0-3').retained,false);
+const seamX=BOARD.numbers.x+BOARD.cellWidth, seamY=BOARD.numbers.y+105;
+assert.equal(resolveBoardBet({x:seamX+BOARD_HIT_TOLERANCE+3,y:seamY},'split:3-6').bet?.id,'split:3-6');
+assert.equal(resolveBoardBet({x:seamX+BOARD_HIT_TOLERANCE+7,y:seamY},'split:3-6').bet?.type,'straight');
+assert.equal(BOARD_HIT_TUNING.splitHalfWidth,BOARD_HIT_TOLERANCE);
+assert.equal(BOARD_HIT_TUNING.cornerHalfWidth,BOARD_HIT_TOLERANCE);
+assert.equal(hitTestBoard({x:NaN,y:0}),null);
+// Actual pure ledger operations: lock, invalid input, registration, different owners, undo.
+const empty=[];
+assert.equal(addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:1},false),empty);
+assert.equal(addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:1},undefined),empty);
+assert.equal(addBetChip(empty,{playerId:'red',betId:'',chipId:'c1',amount:1},true),empty);
+assert.equal(addBetChip(empty,{playerId:'red',betId:'made-up',chipId:'c1',amount:1},true),empty);
+assert.equal(addBetChip(empty,{playerId:'toString',betId:'straight:1',chipId:'c1',amount:1},true),empty);
+assert.equal(addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:1},null),empty);
+let chips=addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:2},true);
+chips=addBetChip(chips,{playerId:'blue',betId:'straight:1',chipId:'c2',amount:2},true);
+chips=addBetChip(chips,{playerId:'red',betId:'outside:1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18',chipId:'c3',amount:5},true);
+assert.equal(chips.length,3); assert.notEqual(chips[0].owner,chips[1].owner);
+assert.equal(addBetChip(chips,{playerId:'red',betId:'straight:1',chipId:'c2',amount:1},true),chips);
+const displayStacks=new Map();
+for(const chip of chips){const bet=getBoardBet(chip.betId);assert.ok(bet);displayStacks.set(chip.betId,[...(displayStacks.get(chip.betId)??[]),{id:chip.id,owner:chip.owner,anchor:bet.anchor}]);}
+assert.equal(displayStacks.get('straight:1').length,2);assert.equal(displayStacks.get('outside:1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18')[0].anchor.x,getBoardBet('outside:1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18').anchor.x);
+assert.equal(undoBetChip(chips).length,2); assert.equal(undoBetChip(empty),empty);
+// Mixed-hit benchmark (10k points, report average and p95 per call).
+const samples=[];
+for(let i=0;i<10000;i++) { const p={x:350+(i*7919%2900),y:140+(i*3571%1120)}; const t=performance.now(); resolveBoardBet(p,i%2?null:'split:3-6'); samples.push(performance.now()-t); }
+samples.sort((a,b)=>a-b);
+const avg=samples.reduce((a,b)=>a+b,0)/samples.length;
+console.log(`PASS 157 bets; shared boundaries, invalid regions, lock/registration/owner/undo. Mixed 10k resolves: avg ${(avg*1000).toFixed(1)}µs, p95 ${(samples[Math.floor(samples.length*.95)]*1000).toFixed(1)}µs`);
