@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { PMREMGenerator } from 'three';
-import { TABLE_ANCHORS } from './table-model.ts';
-import type { ChipOwner } from './chip-model.ts';
+import { TABLE_ANCHORS, TRAY_SURFACE_Y } from './table-model.ts';
+import type { ChipDenomination, ChipOwner } from './chip-model.ts';
 import { createChipVisualFactory } from './chip-scene.ts';
 import { RouletteWheel, type SceneSnapshot } from './wheel-component.ts';
 import { RouletteBoardComponent } from './board-component.ts';
 import { applyBoardPrint } from './board-print.ts';
-import { createTrayChipLayout, disposeObjectTree, loadCasinoTable, trayTargets } from './table-assets.ts';
+import { disposeObjectTree, loadCasinoTable, trayChipStacks, trayTargets } from './table-assets.ts';
 import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from './casino-background.ts';
 import type { PlacedBetChip } from './board-bets.ts';
 import wheelGeometry from './wheel-geometry.json' with { type: 'json' };
@@ -63,6 +63,7 @@ export class IntegratedTableScene {
   private targetUp = this.cameraUp.clone();
   private fromUp = this.cameraUp.clone();
   private trayTargets: THREE.Mesh[] = [];
+  private readonly playerTrayChips = this.chipFactory.createLayout([]);
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
   private fps = 0;
@@ -199,8 +200,13 @@ export class IntegratedTableScene {
   setTableLighting(brightness: number) { if (this.tableKeyLight) this.tableKeyLight.intensity = 2.4 * brightness; if (this.tableFillLight) this.tableFillLight.intensity = .75 * brightness; }
   setBackgroundFog(enabled: boolean, strength = .04) { this.backgroundFog.density = strength; this.scene.fog = enabled ? this.backgroundFog : null; }
   setBackgroundWireframe(enabled: boolean) { this.backgroundWireframe = enabled; this.casino?.root.traverse((object) => { const mesh = object as THREE.Mesh; if (!mesh.isMesh) return; for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) (material as THREE.MeshStandardMaterial).wireframe = enabled; }); }
-  setPreviewOwner(owner: ChipOwner) { this.board.setPreviewOwner(owner); }
-  beginBoardDrag(owner: ChipOwner) { this.board.beginDrag(owner); }
+  beginBoardDrag(owner: ChipOwner, denominations: readonly ChipDenomination[]) { this.board.beginDrag(owner, denominations); }
+  setPreparedChips(owner: ChipOwner, denominations: readonly ChipDenomination[], dragging: boolean) {
+    const chips = dragging ? [] : denominations.map((denomination, index) => ({
+      id: `prepared-chip-${index}`, owner, denomination, location: 'player-tray',
+    }));
+    this.chipFactory.replaceLayout(this.playerTrayChips, trayChipStacks('player', denominations.length ? { owner, chips } : undefined));
+  }
   previewBoardAt(x: number, y: number) { return this.board.previewAt(x, y); }
   dropBoardAt(x: number, y: number, accepting: boolean) { return this.board.dropAt(x, y, accepting); }
   cancelBoardDrag() { this.board.cancelDrag(); }
@@ -237,7 +243,9 @@ export class IntegratedTableScene {
   }
   private buildTrays() {
     this.trayTargets = trayTargets(); this.trayTargets.forEach((target) => this.scene.add(target));
-    this.scene.add(createTrayChipLayout(this.chipFactory));
+    const dealer = this.chipFactory.createLayout(trayChipStacks('dealer'));
+    dealer.position.y = this.playerTrayChips.position.y = TRAY_SURFACE_Y;
+    this.scene.add(dealer, this.playerTrayChips);
   }
   private lighting() {
     this.scene.add(new THREE.HemisphereLight(0xf0e5ce, 0x16100b, 1.05));

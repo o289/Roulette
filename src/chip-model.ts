@@ -13,7 +13,12 @@ export const CHIP_OWNERS = {
 export type ChipOwner = keyof typeof CHIP_OWNERS;
 export type ChipUnitValues = Record<ChipOwner, number>;
 export const DEFAULT_CHIP_UNIT_VALUES: Readonly<ChipUnitValues> = { red: 1, blue: 1, green: 1, black: 1, gold: 1, purple: 1 };
-export type ChipRecord = { id: string; owner: ChipOwner; location: string };
+export const CHIP_DENOMINATIONS = [1, 10, 100, 1000] as const;
+export type ChipDenomination = (typeof CHIP_DENOMINATIONS)[number];
+export function isChipDenomination(value: number): value is ChipDenomination {
+  return (CHIP_DENOMINATIONS as readonly number[]).includes(value);
+}
+export type ChipRecord = { id: string; owner: ChipOwner; location: string; denomination?: ChipDenomination };
 export type ChipPose = { x: number; y: number; z: number; yaw: number };
 
 export function chipUnitValue(owner: ChipOwner, unitValues: Readonly<ChipUnitValues> = DEFAULT_CHIP_UNIT_VALUES) {

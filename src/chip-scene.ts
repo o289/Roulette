@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { CHIP_OWNERS, chipPose, type ChipOwner, type ChipRecord } from "./chip-model.ts";
+import { CHIP_OWNERS, chipPose, type ChipDenomination, type ChipOwner, type ChipRecord } from "./chip-model.ts";
 
 const OWNER_KEYS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const CHIP_ASSET_URL = "/chips/casino-chip.glb";
@@ -195,6 +195,7 @@ type Primitive = {
   material: THREE.Material;
   matrix: THREE.Matrix4;
   name: string;
+  centerOrnament: boolean;
 };
 export function createChipVisualFactory() {
   const groups = new Map<THREE.Group, readonly StackSpec[]>();
@@ -203,6 +204,8 @@ export function createChipVisualFactory() {
   let pmrem: THREE.PMREMGenerator | null = null;
   let primitives: Primitive[] | null = null;
   const goldClones = new Map<THREE.Material, THREE.Material>();
+  const denominationMaterials = new Map<ChipDenomination, THREE.MeshBasicMaterial>();
+  const denominationGeometry = new THREE.PlaneGeometry(.017, .0074).rotateX(-Math.PI / 2);
   let disposed = false;
   const clear = (group: THREE.Group) => {
     group.children.forEach((child) => {
@@ -215,36 +218,70 @@ export function createChipVisualFactory() {
     groups.set(group, specs);
     clear(group);
     if (!primitives) return;
-    primitives.forEach((primitive) => {
-      const total = specs.reduce((sum, stack) => sum + stack.chips.length, 0);
-      if (!total) return;
+    const transform = new THREE.Object3D();
+    const stacks = specs.map(({ chips, x, z }) => ({
+      chips,
+      poses: chips.map((chip, index) => chipPose(chip, index, x, z)),
+    }));
+    for (const primitive of primitives) {
+      const slices = stacks.map(({ chips, poses }) => {
+        // Face ornaments of lower chips are fully covered by the flat stack above them.
+        const start = primitive.centerOrnament && chips.at(-1)?.denomination !== undefined ? chips.length - 1 : 0;
+        return { chips, poses, start };
+      });
+      const total = slices.reduce((sum, stack) => sum + stack.chips.length - stack.start, 0);
+      if (!total) continue;
       const mesh = new THREE.InstancedMesh(primitive.geometry, primitive.material, total);
       mesh.userData.sharedChipAsset = true;
       mesh.castShadow = mesh.receiveShadow = true;
       const matrix = new THREE.Matrix4();
       let index = 0;
-      specs.forEach((stack) =>
-        stack.chips.forEach((chip, chipIndex) => {
-          const pose = chipPose(chip, chipIndex, stack.x, stack.z);
-          matrix
-            .compose(
-              new THREE.Vector3(pose.x, pose.y, pose.z),
-              new THREE.Quaternion().setFromEuler(new THREE.Euler(0, pose.yaw, 0)),
-              new THREE.Vector3(1, 1, 1),
-            )
-            .multiply(primitive.matrix);
+      for (const { chips, poses, start } of slices) {
+        for (let i = start; i < chips.length; i++) {
+          const pose = poses[i];
+          transform.position.set(pose.x, pose.y, pose.z);
+          transform.rotation.y = pose.yaw;
+          transform.updateMatrix();
+          matrix.multiplyMatrices(transform.matrix, primitive.matrix);
           mesh.setMatrixAt(index, matrix);
           if (primitive.name.startsWith("Chip_Clay"))
-            mesh.setColorAt(index, new THREE.Color(CHIP_OWNERS[chip.owner].color));
+            mesh.setColorAt(index, new THREE.Color(CHIP_OWNERS[chips[i].owner].color));
           else if (primitive.name.startsWith("Chip_Face"))
-            mesh.setColorAt(index, new THREE.Color(CHIP_OWNERS[chip.owner].face));
+            mesh.setColorAt(index, new THREE.Color(CHIP_OWNERS[chips[i].owner].face));
           index++;
-        }),
-      );
+        }
+      }
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       group.add(mesh);
-    });
+    }
+
+    const labels = new Map<ChipDenomination, ReturnType<typeof chipPose>[]>();
+    for (const { chips, poses } of stacks) {
+      const top = chips.at(-1);
+      if (top?.denomination === undefined) continue;
+      const denominationPoses = labels.get(top.denomination) ?? [];
+      denominationPoses.push(poses[chips.length - 1]);
+      labels.set(top.denomination, denominationPoses);
+    }
+    for (const [value, poses] of labels) {
+      let material = denominationMaterials.get(value);
+      if (!material) {
+        material = makeDenominationMaterial(value);
+        denominationMaterials.set(value, material);
+      }
+      const mesh = new THREE.InstancedMesh(denominationGeometry, material, poses.length);
+      mesh.userData.sharedChipAsset = true;
+      mesh.userData.denomination = value;
+      poses.forEach((pose, index) => {
+        transform.position.set(pose.x, pose.y + .00164, pose.z);
+        transform.rotation.y = pose.yaw;
+        transform.updateMatrix();
+        mesh.setMatrixAt(index, transform.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      group.add(mesh);
+    }
   };
   const setRenderer = (renderer: THREE.WebGLRenderer) => {
     environmentTarget?.dispose();
@@ -286,6 +323,7 @@ export function createChipVisualFactory() {
         material,
         matrix: mesh.matrixWorld.clone(),
         name: mat.name,
+        centerOrnament: mesh.name === "Chip_Ornaments_Gold",
       });
       applyEnvironment(primitives![primitives!.length - 1]);
     });
@@ -314,10 +352,36 @@ export function createChipVisualFactory() {
       pmrem?.dispose();
       goldClones.forEach((material) => material.dispose());
       goldClones.clear();
+      denominationGeometry.dispose();
+      denominationMaterials.forEach((material) => { material.map?.dispose(); material.dispose(); });
+      denominationMaterials.clear();
       primitives = null;
       environment = null;
     },
   };
+}
+
+function makeDenominationMaterial(value: ChipDenomination) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 192;
+  canvas.height = 84;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#261b12";
+  ctx.beginPath();
+  ctx.roundRect(8, 9, 176, 66, 24);
+  ctx.fill();
+  ctx.strokeStyle = "#be914d";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#f8dfa5";
+  ctx.font = "bold 56px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(value.toLocaleString("en-US"), 96, 45, 160);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  return new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: .25, toneMapped: false });
 }
 
 function makeFeltCanvas() {

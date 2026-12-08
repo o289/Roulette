@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CHIP_OWNERS, type ChipOwner } from './chip-model.ts';
+import { CHIP_OWNERS, type ChipOwner, type ChipRecord } from './chip-model.ts';
 import { TABLE_ANCHORS, TRAY_SLOT_INSET, TRAY_SURFACE_Y, traySlotAnchors } from './table-model.ts';
-import type { createChipVisualFactory } from './chip-scene.ts';
+import type { StackSpec, createChipVisualFactory } from './chip-scene.ts';
 import { disposeMeshes } from './roulette-model.ts';
 
 export async function loadCasinoTable(): Promise<THREE.Group> {
@@ -15,13 +15,21 @@ export function disposeObjectTree(root: THREE.Object3D) {
   disposeMeshes(root);
 }
 
+export function trayChipStacks(kind: 'dealer' | 'player', selection?: { owner: ChipOwner; chips: readonly ChipRecord[] }): StackSpec[] {
+  return traySlotAnchors(kind).map((slot) => ({
+    x: slot.x,
+    z: slot.z,
+    chips: selection?.owner === slot.owner ? selection.chips : Array.from(
+      { length: kind === 'dealer' ? 3 : 2 },
+      (_, i) => ({ id: `${kind}-${slot.owner}-${i}`, owner: slot.owner, location: `${kind}-slot-${slot.index}` }),
+    ),
+  }));
+}
+
 export function createTrayChipLayout(factory: ReturnType<typeof createChipVisualFactory>) {
-  const layouts: { x: number; z: number; chips: { id: string; owner: ChipOwner; location: string }[] }[] = [];
-  for (const kind of ['dealer', 'player'] as const) {
-    const count = kind === 'dealer' ? 3 : 2;
-    for (const slot of traySlotAnchors(kind)) layouts.push({ x: slot.x, z: slot.z, chips: Array.from({ length: count }, (_, i) => ({ id: `${kind}-${slot.owner}-${i}`, owner: slot.owner, location: `${kind}-slot-${slot.index}` })) });
-  }
-  const group = factory.createLayout(layouts); group.position.y = TRAY_SURFACE_Y; return group;
+  const group = factory.createLayout([...trayChipStacks('dealer'), ...trayChipStacks('player')]);
+  group.position.y = TRAY_SURFACE_Y;
+  return group;
 }
 
 export function trayTargets() {

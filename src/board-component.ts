@@ -3,7 +3,7 @@ import { BOARD_METERS, BOARD_TEXTURE_SIZE, getBoardBet, resolveBoardBet, type Po
 import { createBoardTextureCanvas, drawBoardHighlight, drawBoardDebugOverlay } from './board-texture.ts';
 import { createChipVisualFactory } from './chip-scene.ts';
 import type { ChipOwner } from './chip-model.ts';
-import { CHIP_THICKNESS_M } from './chip-model.ts';
+import { CHIP_THICKNESS_M, isChipDenomination, type ChipDenomination } from './chip-model.ts';
 import { boardAnchorToLocal, boardTexturePointFromLocal } from './board-world.ts';
 import type { PlacedBetChip } from './board-bets.ts';
 
@@ -36,6 +36,9 @@ export class RouletteBoardComponent {
   private pointer = new THREE.Vector2();
   private dragging = false;
   private previewOwner: ChipOwner = 'red';
+  private previewDenominations: readonly ChipDenomination[] | null = null;
+  private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
+  private readonly dragPoint = new THREE.Vector3();
   private previewBet: RouletteBet | null = null;
   private activeBet: RouletteBet | null = null;
   private hoveredBet: RouletteBet | null = null;
@@ -97,25 +100,73 @@ export class RouletteBoardComponent {
 
   setCommittedBets(items: readonly PlacedBetChip[]) {
     const grouped = new Map<string, PlacedBetChip[]>();
-    for (const item of items) grouped.set(item.betId, [...(grouped.get(item.betId) ?? []), item]);
+    for (const item of items) {
+      const group = grouped.get(item.betId);
+      if (group) group.push(item);
+      else grouped.set(item.betId, [item]);
+    }
     this.committedCounts = new Map([...grouped].map(([id, stack]) => [id, stack.length]));
     const layouts = [...grouped].flatMap(([id, stack]) => {
       const bet = getBoardBet(id); if (!bet) return [];
-      return [{ x: boardX(bet), z: boardZ(bet), chips: stack.map((item) => ({ id: item.id, owner: item.owner, location: `board-${bet.id}` })) }];
+      return [{ x: boardX(bet), z: boardZ(bet), chips: stack.map((item) => ({
+        id: item.id, owner: item.owner, location: `board-${bet.id}`,
+        denomination: item.batchId && isChipDenomination(item.amount) ? item.amount : undefined,
+      })) }];
     });
     this.chipFactory.replaceLayout(this.committedChips, layouts);
     this.committedChips.position.y = this.boardPlane.position.y;
   }
-  setPreviewOwner(owner: ChipOwner) { this.previewOwner = owner; if (this.dragging && this.previewBet) this.placePreview(this.previewBet); }
+  setPreviewOwner(owner: ChipOwner) {
+    if (owner === this.previewOwner) return;
+    this.previewOwner = owner;
+    if (this.dragging) this.rebuildPreview();
+  }
   getDragDebug() { return { ...this.dragDebug }; }
-  beginDrag(owner: ChipOwner) { if (this.diagnosticsEnabled) { this.dragDebug.start++; this.dragDebug.reject = '—'; } this.dragging = true; this.previewOwner = owner; this.previewBet = null; this.previewChip.visible = false; }
+  beginDrag(owner: ChipOwner, denominations?: readonly ChipDenomination[]) {
+    if (this.diagnosticsEnabled) { this.dragDebug.start++; this.dragDebug.reject = '—'; }
+    this.dragging = true;
+    this.previewOwner = owner;
+    this.previewDenominations = denominations ?? null;
+    this.previewBet = null;
+    this.previewChip.visible = false;
+    this.rebuildPreview();
+  }
   previewAt(clientX: number, clientY: number) {
     if (!this.dragging) return null;
     if (this.diagnosticsEnabled) this.dragDebug.move++;
-    const bet = this.hitAt(clientX, clientY, this.previewBet?.id); if (bet?.id === this.previewBet?.id) return bet;
-    this.previewBet = bet; this.dragDebug.previewId = bet?.id ?? '—'; this.updateHighlight(bet ?? this.activeBet);
-    if (bet) this.placePreview(bet); else this.previewChip.visible = false;
-    this.onHover(bet); return bet;
+    const bet = this.hitAt(clientX, clientY, this.previewBet?.id);
+    if (bet?.id !== this.previewBet?.id) {
+      this.previewBet = bet;
+      this.dragDebug.previewId = bet?.id ?? '—';
+      this.updateHighlight(bet ?? this.activeBet);
+      this.onHover(bet);
+    }
+    if (bet) {
+      this.previewChip.position.set(boardX(bet), this.boardPlane.position.y + (this.committedCounts.get(bet.id) ?? 0) * CHIP_THICKNESS_M, boardZ(bet));
+      this.previewChip.visible = true;
+    } else {
+      this.previewChip.visible = this.positionFreePreview(clientX, clientY);
+    }
+    return bet;
+  }
+
+  private rebuildPreview() {
+    const chips = this.previewDenominations?.map((denomination, index) => ({
+      id: `moving-chip-${index}`, owner: this.previewOwner, denomination, location: 'board-drag',
+    })) ?? [{ id: 'board-selection-chip', owner: this.previewOwner, location: 'board-drag' }];
+    this.chipFactory.replaceStack(this.previewChip, chips, 0, 0);
+  }
+
+  private positionFreePreview(clientX: number, clientY: number) {
+    if (!this.previewDenominations) return false;
+    const rect = this.canvas.getBoundingClientRect();
+    if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return false;
+    this.dragPlane.constant = -this.root.getWorldPosition(this.dragPoint).y;
+    const point = this.raycaster.ray.intersectPlane(this.dragPlane, this.dragPoint);
+    if (!point) return false;
+    this.root.worldToLocal(point);
+    this.previewChip.position.set(point.x, .016, point.z);
+    return true;
   }
   dropAt(clientX: number, clientY: number, accepting = true) {
     if (!this.dragging) return null;
@@ -141,10 +192,6 @@ export class RouletteBoardComponent {
   private handlePointerDown = (event: PointerEvent) => {
     const bet = this.hitAt(event.clientX, event.clientY); this.activeBet = bet; this.onSelect(bet); this.updateHighlight(bet); this.previewChip.visible = false;
   };
-  private placePreview(bet: RouletteBet) {
-    this.previewChip.position.set(0, this.boardPlane.position.y + (this.committedCounts.get(bet.id) ?? 0) * CHIP_THICKNESS_M, 0);
-    this.chipFactory.replaceStack(this.previewChip, [{ id: 'board-selection-chip', owner: this.previewOwner, location: `board-preview-${bet.id}` }], boardX(bet), boardZ(bet)); this.previewChip.visible = true;
-  }
   private hitAt(clientX: number, clientY: number, previousId?: string | null): RouletteBet | null {
     if (this.diagnosticsEnabled) this.lastClientPoint = { x: clientX, y: clientY };
     const rect = this.canvas.getBoundingClientRect(); if (!rect.width || !rect.height) return null;

@@ -1,16 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { addBetChip, undoBetChip, type PlacedBetChip } from './board-bets.ts';
-import { CHIP_OWNERS, type ChipOwner } from './chip-model.ts';
+import { addBetBatch, undoBetChip, type PlacedBetChip } from './board-bets.ts';
+import { CHIP_OWNERS, type ChipDenomination, type ChipOwner } from './chip-model.ts';
 import type { RouletteBet } from './board-model.ts';
 import { IntegratedTableScene, type TableFocus } from './integrated-scene.ts';
 import { ResultReveal, unlockResultAudio } from './result-reveal.tsx';
 import { NoMoreBets, unlockBetCloseAudio } from './no-more-bets.tsx';
+import { BetAmountControls } from './bet-amount-controls.tsx';
 
 type BetPhase = 'open' | 'focusing' | 'presenting' | 'closed';
 
 export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDebug?: boolean } = {}) {
   const host = useRef<HTMLDivElement>(null), scene = useRef<IntegratedTableScene | null>(null);
-  const pointer = useRef<{ id: number; owner: ChipOwner } | null>(null);
+  const pointer = useRef<{ id: number; owner: ChipOwner; target: HTMLElement; denominations: readonly ChipDenomination[] } | null>(null);
+  const [selection, setSelection] = useState<readonly ChipDenomination[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const cancelPendingDrag = useCallback(() => {
+    const active = pointer.current;
+    if (!active) return;
+    pointer.current = null;
+    if (active.target.hasPointerCapture(active.id)) active.target.releasePointerCapture(active.id);
+    setDragging(false);
+    scene.current?.cancelBoardDrag();
+  }, []);
   const revealActive = useRef(false);
   const phase = useRef<BetPhase>('open');
   const spinAfterClose = useRef(false);
@@ -30,7 +41,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
   const showMetrics = debug || backgroundDebug;
   useEffect(() => {
     if (!host.current) return;
-    const instance = new IntegratedTableScene(host.current, (snapshot) => { setStatus(snapshot.state); setResult(snapshot.result); if (snapshot.state === '結果' && snapshot.result !== null && lastResult.current !== snapshot.result) { lastResult.current = snapshot.result; revealActive.current = true; if (pointer.current) { if (host.current?.hasPointerCapture(pointer.current.id)) host.current.releasePointerCapture(pointer.current.id); pointer.current = null; instance.cancelBoardDrag(); } setReveal(snapshot.result); setFocus('result'); instance.setCameraFocus('result'); } if (snapshot.result === null) lastResult.current = null; }, setHover); scene.current = instance;
+    const instance = new IntegratedTableScene(host.current, (snapshot) => { setStatus(snapshot.state); setResult(snapshot.result); if (snapshot.state === '結果' && snapshot.result !== null && lastResult.current !== snapshot.result) { lastResult.current = snapshot.result; revealActive.current = true; cancelPendingDrag(); setReveal(snapshot.result); setFocus('result'); instance.setCameraFocus('result'); } if (snapshot.result === null) lastResult.current = null; }, setHover); scene.current = instance;
     const resize = () => { if (showMetrics) setMetrics(instance.getMetrics()); }; window.addEventListener('resize', resize); const timer = showMetrics ? window.setInterval(resize, 500) : 0;
     return () => {
       if (timer) clearInterval(timer);
@@ -49,23 +60,42 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
   useEffect(() => { scene.current?.setBackgroundFog(fogEnabled, fogStrength); }, [fogEnabled, fogStrength]);
   useEffect(() => { scene.current?.setBackgroundWireframe(wireframe); }, [wireframe]);
   useEffect(() => { scene.current?.setBets(bets); }, [bets]);
-  useEffect(() => { scene.current?.setPreviewOwner(owner); }, [owner]);
+  useEffect(() => { scene.current?.setPreparedChips(owner, selection, dragging); }, [owner, selection, dragging]);
   useEffect(() => {
-    const move = (e: PointerEvent) => { const active = pointer.current; if (!active || active.id !== e.pointerId) return; if (revealActive.current) { pointer.current = null; scene.current?.cancelBoardDrag(); return; } if (!isUiAt(e.clientX, e.clientY)) scene.current?.previewBoardAt(e.clientX, e.clientY); else scene.current?.previewBoardAt(-10000, -10000); };
-    const up = (e: PointerEvent) => { const active = pointer.current; if (!active || active.id !== e.pointerId) return; pointer.current = null; if (revealActive.current || phase.current !== 'open') { scene.current?.cancelBoardDrag(); return; } const bet = scene.current?.dropBoardAt(e.clientX, e.clientY, !isUiAt(e.clientX, e.clientY)); if (bet) setBets((items) => addBetChip(items, { playerId: active.owner, betId: bet.id, chipId: `table-chip-${crypto.randomUUID()}`, amount: 1 }, true)); };
-    const cancel = (e: PointerEvent) => { if (pointer.current?.id !== e.pointerId) return; pointer.current = null; scene.current?.cancelBoardDrag(); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && pointer.current) { pointer.current = null; scene.current?.cancelBoardDrag(); } };
-    window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', cancel, true); window.addEventListener('keydown', key);
-    return () => { window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', cancel, true); window.removeEventListener('keydown', key); };
-  }, []);
+    const move = (event: PointerEvent) => {
+      if (pointer.current?.id !== event.pointerId) return;
+      if (revealActive.current || phase.current !== 'open') { cancelPendingDrag(); return; }
+      if (isUiAt(event.clientX, event.clientY)) scene.current?.previewBoardAt(-10000, -10000);
+      else scene.current?.previewBoardAt(event.clientX, event.clientY);
+    };
+    const up = (event: PointerEvent) => {
+      const active = pointer.current;
+      if (!active || active.id !== event.pointerId) return;
+      if (revealActive.current || phase.current !== 'open') { cancelPendingDrag(); return; }
+      pointer.current = null;
+      setDragging(false);
+      const bet = scene.current?.dropBoardAt(event.clientX, event.clientY, !isUiAt(event.clientX, event.clientY));
+      if (!bet) return;
+      const batchId = `table-bet-${crypto.randomUUID()}`;
+      setBets((items) => addBetBatch(items, { playerId: active.owner, betId: bet.id, batchId, denominations: active.denominations }, true));
+      setSelection([]);
+    };
+    const cancel = (event: PointerEvent) => { if (pointer.current?.id === event.pointerId) cancelPendingDrag(); };
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') cancelPendingDrag(); };
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', cancel, true);
+    window.addEventListener('lostpointercapture', cancel, true);
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', cancel, true);
+      window.removeEventListener('lostpointercapture', cancel, true);
+      window.removeEventListener('keydown', key);
+    };
+  }, [cancelPendingDrag]);
   const chooseFocus = (next: TableFocus) => { setFocus(next); scene.current?.setCameraFocus(next); };
-  const cancelPendingDrag = () => {
-    if (pointer.current && host.current?.hasPointerCapture(pointer.current.id)) {
-      host.current.releasePointerCapture(pointer.current.id);
-    }
-    pointer.current = null;
-    scene.current?.cancelBoardDrag();
-  };
   const closeBets = (startSpin: boolean) => {
     const current = scene.current;
     if (phase.current !== 'open' || !current?.snapshot.current) return;
@@ -105,7 +135,21 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     scene.current?.reset();
     changeBetPhase('open');
   };
-  const startTrayDrag = (e: React.PointerEvent<HTMLDivElement>) => { if (revealActive.current || phase.current !== 'open') return; const picked = scene.current?.pickTray(e.clientX, e.clientY); if (!picked || !e.isPrimary || e.button !== 0) return; e.preventDefault(); setOwner(picked); pointer.current = { id: e.pointerId, owner: picked }; scene.current?.beginBoardDrag(picked); e.currentTarget.setPointerCapture(e.pointerId); };
+  const startBetDrag = (event: React.PointerEvent<HTMLElement>, player: ChipOwner) => {
+    if (revealActive.current || phase.current !== 'open' || !event.isPrimary || event.button !== 0 || pointer.current) return;
+    setOwner(player);
+    if (!selection.length) return;
+    event.preventDefault();
+    const target = event.currentTarget;
+    pointer.current = { id: event.pointerId, owner: player, target, denominations: selection };
+    target.setPointerCapture(event.pointerId);
+    setDragging(true);
+    scene.current?.beginBoardDrag(player, selection);
+  };
+  const startTrayDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const picked = scene.current?.pickTray(event.clientX, event.clientY);
+    if (picked) startBetDrag(event, picked);
+  };
   return <main className="integrated-demo">
     <div className="integrated-game-layer" inert={reveal !== null || closing}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startTrayDrag} />
@@ -114,10 +158,18 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     <section className="integrated-title"><div className="eyebrow">THE TABLE OF FORTUNE</div><h1>ルーレットテーブル</h1><span>{status}{result !== null ? ` · ${result}` : ''}</span></section>
     <nav className="integrated-focus" aria-label="カメラ視点">{([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>
     <section className="integrated-controls">
-      <div className="integrated-hint">プレイヤー側トレイのチップを盤面へドラッグ</div>
-      <div className="integrated-colors"><i style={{ '--chip-color': CHIP_OWNERS[owner].color } as React.CSSProperties} />{CHIP_OWNERS[owner].name} · トレイから選択</div>
+      <div className="integrated-colors"><i style={{ '--chip-color': CHIP_OWNERS[owner].color } as React.CSSProperties} />
+        <select aria-label="プレイヤーのチップ色" value={owner} disabled={!open || dragging}
+          onChange={(event) => setOwner(event.target.value as ChipOwner)}>
+          {(Object.keys(CHIP_OWNERS) as ChipOwner[]).map((key) => <option key={key} value={key}>{CHIP_OWNERS[key].name}</option>)}
+        </select>
+      </div>
       <div className="integrated-bet">{hover ? <><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></> : <><b>盤面を選択</b><span>ベット内容がここに表示されます</span></>}</div>
-      <div className="integrated-actions"><button onClick={() => closeBets(false)} className={open ? '' : 'locked'} disabled={!open}>{open ? '受付中' : '受付停止'}</button><button onClick={spin} disabled={closing || status === '回転中'}>回転</button><button onClick={resetRound} disabled={closing}>リセット</button><button disabled={!open || !bets.length} onClick={() => setBets((items) => undoBetChip(items))}>1枚取消 · {bets.length}</button></div>
+      <div className="integrated-actions"><button onClick={() => closeBets(false)} className={open ? '' : 'locked'} disabled={!open}>{open ? '受付中' : '受付停止'}</button><button onClick={spin} disabled={closing || status === '回転中'}>回転</button><button onClick={resetRound} disabled={closing}>リセット</button><button disabled={!open || dragging || !bets.length} onClick={() => setBets((items) => undoBetChip(items))}>直前のBET取消 · {bets.length} 枚</button></div>
+      <BetAmountControls owner={owner} selection={selection} locked={!open} dragging={dragging}
+        onAdd={(value) => setSelection((items) => [...items, value])}
+        onUndo={() => setSelection((items) => items.slice(0, -1))}
+        onClear={() => setSelection([])} onDrag={(event) => startBetDrag(event, owner)} />
     </section>
     {(debug || backgroundDebug) && <aside className="dev-panel integrated-debug"><div className="dev-title"><span className="dev-dot" /> INTEGRATED LAB · DEV</div><div className="dev-readout"><span>CSS / px / DPR</span><b>{metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} / {metrics.dpr}</b></div><div className="dev-readout"><span>draw calls / triangles / FPS</span><b>{metrics.calls} / {metrics.triangles} / {metrics.fps}</b></div><div className="dev-readout"><span>committed chips</span><b>{bets.length}</b></div><div className="dev-readout"><span>wheel / result</span><b>{status} / {result ?? '—'}</b></div><label className="dev-readout"><span>bet overlay</span><input type="checkbox" checked={debugOverlay} onChange={(e) => { setDebugOverlay(e.target.checked); scene.current?.setBoardDebug(e.target.checked); }} /></label><button disabled={!open} onClick={() => closeBets(false)}>受付終了演出を試す</button><button onClick={() => scene.current?.captureImage()}>描画を保存</button></aside>}
     {backgroundDebug && <aside className="casino-background-panel"><strong>CASINO ENVIRONMENT LAB</strong>

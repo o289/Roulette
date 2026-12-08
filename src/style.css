@@ -256,3 +256,42 @@ button { font: inherit; }
   display:block; margin:.18em 0 .22em; font-weight:500; letter-spacing:.12em;
   font-size:clamp(23px, 6vw, 58px); line-height:1.04; text-shadow:0 2px 12px #000;
 }
+
+.bet-amount-controls {
+  flex:1 0 100%; display:grid; grid-template-columns:minmax(0, 1fr) minmax(95px,.35fr) auto;
+  align-items:center; gap:clamp(6px,1.4vw,20px); padding-top:8px; border-top:1px solid #bc9a6352;
+  color:#efddb6; font-size:12px; pointer-events:auto;
+}
+.bet-amount-controls button, .integrated-colors select {
+  border:1px solid #b99b6380; border-radius:4px; background:#16120d; color:#efddb6;
+  font:inherit; cursor:pointer; min-height:28px;
+}
+.bet-amount-controls button:disabled, .integrated-colors select:disabled { opacity:.55; cursor:default; }
+.integrated-colors select { pointer-events:auto; padding:0 4px; }
+.bet-denominations {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px;
+}
+.bet-denominations button { display:grid; place-items:center; gap:3px; padding:4px 2px; }
+.bet-value-chip {
+  display:grid; place-items:center; width:clamp(34px,4.1vw,54px); aspect-ratio:1;
+  border:2px dashed #dec68d; border-radius:50%; background:var(--chip-color);
+  box-shadow:inset 0 0 0 2px #e3c18068, 0 2px 5px #000a;
+  color:#fff0c7; font:bold clamp(11px,1.35vw,17px) Georgia,serif; font-variant-numeric:tabular-nums;
+}
+.bet-amount-total { display:grid; gap:5px; align-content:center; min-width:0; }
+.bet-amount-total output {
+  font:600 clamp(20px,2.45vw,31px) Georgia,serif; font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.bet-amount-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.bet-amount-actions button { padding:3px 8px; }
+.bet-amount-actions .bet-amount-drag {
+  grid-column:1/-1; background:#362817; border-color:#caa463;
+  cursor:grab; touch-action:none; user-select:none; white-space:nowrap;
+}
+.bet-amount-actions .bet-amount-drag:active:not(:disabled) { cursor:grabbing; }
+@media(max-width:560px) {
+  .bet-amount-controls { grid-template-columns:1fr auto; }
+  .bet-amount-actions { grid-column:1/-1; grid-template-columns:auto auto 1fr; }
+  .bet-amount-actions .bet-amount-drag { grid-column:auto; }
+}

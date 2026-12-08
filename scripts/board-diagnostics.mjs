@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { BOARD, BOARD_HIT_TOLERANCE, BOARD_HIT_TUNING, BOARD_BETS, PAYOUT_MULTIPLIERS, getBoardBet, hitTestBoard, resolveBoardBet } from '../src/board-model.ts';
-import { addBetChip, undoBetChip } from '../src/board-bets.ts';
+import { addBetBatch, addBetChip, undoBetChip } from '../src/board-bets.ts';
 import { EUROPEAN_RED_NUMBERS } from '../src/wheel-data.ts';
 
 const byId = new Map(BOARD_BETS.map((bet) => [bet.id, bet]));
@@ -111,9 +111,22 @@ const displayStacks=new Map();
 for(const chip of chips){const bet=getBoardBet(chip.betId);assert.ok(bet);displayStacks.set(chip.betId,[...(displayStacks.get(chip.betId)??[]),{id:chip.id,owner:chip.owner,anchor:bet.anchor}]);}
 assert.equal(displayStacks.get('straight:1').length,2);assert.equal(displayStacks.get('outside:1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18')[0].anchor.x,getBoardBet('outside:1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18').anchor.x);
 assert.equal(undoBetChip(chips).length,2); assert.equal(undoBetChip(empty),empty);
+const denominations = [1, 10, 100, 1000, 10];
+for (const bet of BOARD_BETS) {
+  const request = { playerId: 'red', betId: bet.id, batchId: `batch-${bet.id}`, denominations };
+  const accepted = addBetBatch(chips, request, true);
+  assert.equal(accepted.length, chips.length + denominations.length);
+  const added = accepted.slice(chips.length);
+  assert.deepEqual(added.map((chip) => chip.amount), denominations);
+  assert.ok(added.every((chip) => chip.owner === 'red' && chip.betId === bet.id && chip.batchId === request.batchId));
+  assert.deepEqual(undoBetChip(accepted), chips);
+  assert.equal(addBetBatch(accepted, request, true), accepted);
+  assert.equal(addBetBatch(chips, request, false), chips);
+}
+assert.equal(addBetBatch(chips, { playerId: 'red', betId: 'straight:1', batchId: 'wrong', denominations: [10, 42] }, true), chips);
 // Mixed-hit benchmark (10k points, report average and p95 per call).
 const samples=[];
 for(let i=0;i<10000;i++) { const p={x:350+(i*7919%2900),y:140+(i*3571%1120)}; const t=performance.now(); resolveBoardBet(p,i%2?null:'split:3-6'); samples.push(performance.now()-t); }
 samples.sort((a,b)=>a-b);
 const avg=samples.reduce((a,b)=>a+b,0)/samples.length;
-console.log(`PASS 157 bets; shared boundaries, invalid regions, lock/registration/owner/undo. Mixed 10k resolves: avg ${(avg*1000).toFixed(1)}µs, p95 ${(samples[Math.floor(samples.length*.95)]*1000).toFixed(1)}µs`);
+console.log(`PASS 157 bets; shared boundaries, invalid regions, lock/registration/owner/undo and mixed-denomination batches. Mixed 10k resolves: avg ${(avg*1000).toFixed(1)}µs, p95 ${(samples[Math.floor(samples.length*.95)]*1000).toFixed(1)}µs`);

@@ -1,7 +1,7 @@
-import { CHIP_OWNERS, type ChipOwner } from './chip-model.ts';
+import { CHIP_OWNERS, isChipDenomination, type ChipDenomination, type ChipOwner } from './chip-model.ts';
 import { getBoardBet } from './board-model.ts';
 
-export type PlacedBetChip = Readonly<{ id: string; owner: ChipOwner; betId: string; amount: number }>;
+export type PlacedBetChip = Readonly<{ id: string; owner: ChipOwner; betId: string; amount: number; batchId?: string }>;
 export type AddBetChipInput = Readonly<{ playerId: ChipOwner; betId: string; chipId: string; amount: number }>;
 
 /** Add one chip to the local board ledger; rejected input returns the original array. */
@@ -17,6 +17,28 @@ export function addBetChip(
   return [...chips, { id: chipId, owner: playerId, betId, amount }];
 }
 
+export type AddBetBatchInput = Readonly<{
+  playerId: ChipOwner;
+  betId: string;
+  batchId: string;
+  denominations: readonly ChipDenomination[];
+}>;
+
+export function addBetBatch(
+  chips: readonly PlacedBetChip[],
+  { playerId, betId, batchId, denominations }: AddBetBatchInput,
+  accepting: boolean,
+): readonly PlacedBetChip[] {
+  if (!accepting || !getBoardBet(betId) || !Object.hasOwn(CHIP_OWNERS, playerId)
+    || !batchId.trim() || !denominations.length || !denominations.every(isChipDenomination)) return chips;
+  const batch = denominations.map((amount, index) => ({ id: `${batchId}:${index}`, owner: playerId, betId, amount, batchId }));
+  const ids = new Set(batch.map((item) => item.id));
+  if (chips.some((item) => item.batchId === batchId || ids.has(item.id))) return chips;
+  return [...chips, ...batch];
+}
+
 export function undoBetChip(chips: readonly PlacedBetChip[]): readonly PlacedBetChip[] {
-  return chips.length ? chips.slice(0, -1) : chips;
+  const last = chips.at(-1);
+  if (!last) return chips;
+  return last.batchId ? chips.filter((item) => item.batchId !== last.batchId) : chips.slice(0, -1);
 }
