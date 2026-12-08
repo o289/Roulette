@@ -232,3 +232,27 @@ button { font: inherit; }
 @keyframes gold-drift { 0%,100%{opacity:0;translate:0 5px} 25%{opacity:.45} 55%{opacity:.2;translate:5px -4px} }
 @media (max-width:600px) { .result-medallion { width:min(52vh,72vw); }.medallion-core strong { font-size:calc(min(30vh, 190px) * var(--number-scale)); }.result-demo-panel { left:7px; bottom:7px; max-width:96vw; gap:5px; padding:7px; font-size:9px; }.result-demo-panel input[type=range] { width:45px; } }
 @media (prefers-reduced-motion:reduce) { .result-reveal *, .result-reveal *::before,.result-reveal *::after { animation-duration:.01ms!important; animation-delay:0ms!important; }.result-reveal-backdrop { animation:none!important; opacity:1; }.result-reveal-content,.result-reveal-heading,.result-reveal-caption,.result-reveal-ornament { opacity:1; animation:none!important; }.result-reveal-rule { opacity:.7; transform:scaleX(1); animation:none!important; }.result-medallion { opacity:1; transform:scale(1); animation:none!important; }.medallion-core strong { opacity:1; transform:scale(1); animation:none!important; }.gold-particle,.medallion-sheen::after { animation:none!important; opacity:0; } }
+
+.bet-close-presentation {
+  position:fixed; z-index:900; inset:0; display:grid; place-items:center; isolation:isolate;
+  color:#ead094; font-family:Baskerville,'Times New Roman','Yu Mincho',serif;
+}
+.bet-close-backdrop { position:absolute; z-index:-1; inset:0; background:#000; opacity:0; }
+.bet-close-band {
+  position:relative; width:min(100%, 800px); text-align:center; opacity:0;
+  background:linear-gradient(90deg, #08070516, #080705e8 18% 82%, #08070516);
+  padding:clamp(16px, 4vh, 40px) clamp(16px, 4vw, 36px);
+}
+.bet-close-rule {
+  position:absolute; left:0; right:0; height:1px;
+  background:linear-gradient(90deg, transparent, #87673c 17%, #ead094 50%, #87673c 83%, transparent);
+}
+.bet-close-rule-top { top:0; }
+.bet-close-rule-bottom { bottom:0; }
+.bet-close-copy { opacity:0; }
+.bet-close-copy p { margin:0; font-size:clamp(10px, 1.6vw, 15px); letter-spacing:.28em; }
+.bet-close-copy p:last-child { color:#ddc18a; letter-spacing:.16em; }
+.bet-close-copy strong {
+  display:block; margin:.18em 0 .22em; font-weight:500; letter-spacing:.12em;
+  font-size:clamp(23px, 6vw, 58px); line-height:1.04; text-shadow:0 2px 12px #000;
+}

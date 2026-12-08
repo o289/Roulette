@@ -81,7 +81,7 @@ export class RouletteWheel {
 
   spin() {
     if (!this.physics || this.physics.state().spinning) return;
-    this.startAudioFromGesture();
+    this.prepareAudio();
     this.previousAudioState = this.physics.state();
     this.physics.launch();
     this.dropPlayed = false;
@@ -121,7 +121,7 @@ export class RouletteWheel {
     this.environment?.dispose(); this.environment = null;
   }
 
-  private startAudioFromGesture() {
+  prepareAudio() {
     try {
       const AudioContextConstructor = globalThis.AudioContext;
       if (!AudioContextConstructor) return;

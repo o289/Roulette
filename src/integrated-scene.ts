@@ -32,6 +32,7 @@ export class IntegratedTableScene {
   private focusBlend = 1;
   private focusStarted = performance.now();
   private focusDuration = 450;
+  private onFocusComplete?: () => void;
   private targetPosition = new THREE.Vector3(0, 2.65, 3.15);
   private targetLook = new THREE.Vector3(0, 0, 0);
   private fromPosition = this.targetPosition.clone();
@@ -86,8 +87,13 @@ export class IntegratedTableScene {
     this.frame = requestAnimationFrame(this.animate);
   }
 
-  setCameraFocus(focus: TableFocus) {
-    if (focus === 'wheel' && this.focus === focus) return;
+  setCameraFocus(focus: TableFocus, onComplete?: () => void) {
+    if (this.focus === focus && (focus === 'wheel' || onComplete)) {
+      if (this.focusBlend === 1) onComplete?.();
+      else if (onComplete) this.onFocusComplete = onComplete;
+      return;
+    }
+    this.onFocusComplete = onComplete;
     this.transitionTo(focus);
   }
 
@@ -196,6 +202,7 @@ export class IntegratedTableScene {
   previewBoardAt(x: number, y: number) { return this.board.previewAt(x, y); }
   dropBoardAt(x: number, y: number, accepting: boolean) { return this.board.dropAt(x, y, accepting); }
   cancelBoardDrag() { this.board.cancelDrag(); }
+  prepareSpinAudio() { this.wheel.prepareAudio(); }
   spin() { this.wheel.spin(); }
   reset() { this.wheel.reset(); }
   async toggleFullscreen() { const target = this.host.closest('.integrated-demo') as HTMLElement | null; if (!target) return; if (document.fullscreenElement === target) await document.exitFullscreen(); else await target.requestFullscreen(); this.resize(); }
@@ -256,6 +263,11 @@ export class IntegratedTableScene {
     if (this.disposed) return;
     const dt = Math.max(0, (now - this.lastTime) / 1000); this.lastTime = now; this.wheel.advance(dt);
     this.updateCamera(now);
+    if (this.focusBlend === 1 && this.onFocusComplete) {
+      const complete = this.onFocusComplete;
+      this.onFocusComplete = undefined;
+      complete();
+    }
     this.renderer.render(this.scene, this.activeCamera); this.fpsFrames++; if (now - this.fpsStarted >= 500) { this.fps = Math.round(this.fpsFrames * 1000 / (now - this.fpsStarted)); this.fpsFrames = 0; this.fpsStarted = now; } this.frame = requestAnimationFrame(this.animate);
   };
   private handleVisibility = () => { this.lastTime = performance.now(); };
