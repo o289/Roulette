@@ -5,6 +5,7 @@ import type { ChipOwner } from './chip-model.ts';
 import { createChipVisualFactory } from './chip-scene.ts';
 import { RouletteWheel, type SceneSnapshot } from './wheel-component.ts';
 import { RouletteBoardComponent } from './board-component.ts';
+import { applyBoardPrint } from './board-print.ts';
 import { createTrayChipLayout, disposeObjectTree, loadCasinoTable, trayTargets } from './table-assets.ts';
 import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from './casino-background.ts';
 import type { PlacedBetChip } from './board-bets.ts';
@@ -45,6 +46,7 @@ export class IntegratedTableScene {
   private wheelHalfViewHeight = 0;
   private readonly orthographicProjection = new THREE.Matrix4();
   private table: THREE.Group | null = null;
+  private boardInk: THREE.CanvasTexture | null = null;
   private casino: CasinoEnvironmentAreas | null = null;
   private backgroundLight: THREE.PointLight | null = null;
   private tableKeyLight: THREE.DirectionalLight | null = null;
@@ -79,7 +81,7 @@ export class IntegratedTableScene {
     this.lighting();
     this.wheel = new RouletteWheel((snapshot) => { this.snapshot.current = snapshot; onSnapshot(snapshot); });
     this.wheel.root.position.set(TABLE_ANCHORS.wheel.x, .074, TABLE_ANCHORS.wheel.z); this.scene.add(this.wheel.root);
-    this.board = new RouletteBoardComponent({ camera: this.camera, setPickRay: this.setPickRay, canvas: this.renderer.domElement, chipFactory: this.chipFactory, bindPointerHandlers: false, transparentOutsideMarkings: true, onHover: (bet) => this.onHover?.(bet), diagnosticsEnabled: import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === '1' });
+    this.board = new RouletteBoardComponent({ camera: this.camera, setPickRay: this.setPickRay, canvas: this.renderer.domElement, chipFactory: this.chipFactory, bindPointerHandlers: false, printOnFelt: true, onHover: (bet) => this.onHover?.(bet), diagnosticsEnabled: import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === '1' });
     this.board.root.position.set(TABLE_ANCHORS.board.x, 0, TABLE_ANCHORS.board.z); this.scene.add(this.board.root);
     void this.loadTable(); void this.loadWheelEnvironment(); this.buildTrays(); this.resize();
     void this.loadCasinoBackground();
@@ -208,14 +210,14 @@ export class IntegratedTableScene {
   async toggleFullscreen() { const target = this.host.closest('.integrated-demo') as HTMLElement | null; if (!target) return; if (document.fullscreenElement === target) await document.exitFullscreen(); else await target.requestFullscreen(); this.resize(); }
   captureImage() { this.renderer.render(this.scene, this.activeCamera); this.renderer.domElement.toBlob((blob) => { if (!blob) return; const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = 'roulette-table-integrated.jpg'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }, 'image/jpeg', .94); }
   getMetrics() { return { cssWidth: this.host.clientWidth, cssHeight: this.host.clientHeight, pixelWidth: this.renderer.domElement.width, pixelHeight: this.renderer.domElement.height, dpr: this.renderer.getPixelRatio(), calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, fps: this.fps }; }
-  dispose() { this.disposed = true; document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose() { this.disposed = true; document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.boardInk?.dispose(); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 
   private async loadWheelEnvironment() {
     try { const texture = await this.wheel.initialize(); if (this.disposed) { texture.dispose(); return; } const pmrem = new PMREMGenerator(this.renderer); try { this.environmentTarget = pmrem.fromEquirectangular(texture); this.scene.environment = this.environmentTarget.texture; } finally { texture.dispose(); pmrem.dispose(); } }
     catch (error) { if (!this.disposed) console.error('Integrated roulette wheel failed to load', error); }
   }
   private async loadTable() {
-    try { const model = await loadCasinoTable(); if (this.disposed) { disposeObjectTree(model); return; } this.table = model; this.scene.add(this.table); }
+    try { const model = await loadCasinoTable(); if (this.disposed) { disposeObjectTree(model); return; } this.table = model; this.scene.add(this.table); this.boardInk = applyBoardPrint(model); }
     catch (error) { if (!this.disposed) console.error('Integrated casino table model failed to load', error); }
   }
   private async loadCasinoBackground() {

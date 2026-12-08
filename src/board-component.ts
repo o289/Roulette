@@ -18,7 +18,7 @@ export type BoardComponentOptions = {
   /** Set false when the host (such as a tray drag controller) forwards pointer input. */
   bindPointerHandlers?: boolean;
   diagnosticsEnabled?: boolean;
-  transparentOutsideMarkings?: boolean;
+  printOnFelt?: boolean;
 };
 
 /** Independent roulette betting surface, raycaster, highlights and chip stacks. */
@@ -67,13 +67,18 @@ export class RouletteBoardComponent {
     this.onHover = options.onHover ?? (() => {}); this.onSelect = options.onSelect ?? (() => {});
     this.diagnosticsEnabled = options.diagnosticsEnabled ?? false;
     this.chipFactory = options.chipFactory ?? createChipVisualFactory(); this.ownsChipFactory = !options.chipFactory;
-    const canvas = createBoardTextureCanvas({ transparent: options.transparentOutsideMarkings });
-    const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
-    const boardMaterial = options.transparentOutsideMarkings
-      ? new THREE.MeshStandardMaterial({ map: texture, transparent: true, alphaTest: .01, roughness: .92, metalness: 0 })
-      : new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
+    const boardMaterial = new THREE.MeshBasicMaterial({ toneMapped: false });
+    if (!options.printOnFelt) {
+      const texture = new THREE.CanvasTexture(createBoardTextureCanvas());
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 8;
+      boardMaterial.map = texture;
+    }
     this.boardPlane = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_METERS.width, BOARD_METERS.height), boardMaterial);
-    this.boardPlane.rotation.x = -Math.PI / 2; this.boardPlane.position.y = 0.0005; this.boardPlane.receiveShadow = !!options.transparentOutsideMarkings; this.root.add(this.boardPlane);
+    this.boardPlane.rotation.x = -Math.PI / 2;
+    this.boardPlane.position.y = 0.0005;
+    this.boardPlane.visible = !options.printOnFelt;
+    this.root.add(this.boardPlane);
     this.overlayCanvas = makeCanvas(); this.overlayTexture = makeTexture(this.overlayCanvas);
     const overlay = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_METERS.width, BOARD_METERS.height), new THREE.MeshBasicMaterial({ map: this.overlayTexture, transparent: true, depthWrite: false, toneMapped: false }));
     overlay.rotation.x = -Math.PI / 2; overlay.position.y = 0.0015; this.root.add(overlay);

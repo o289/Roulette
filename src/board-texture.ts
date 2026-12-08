@@ -1,20 +1,10 @@
 import { BOARD, BOARD_BETS, BOARD_TEXTURE_SIZE, type Rect, type RouletteBet, numberCellRect } from './board-model.ts';
 import { EUROPEAN_RED_NUMBERS } from './wheel-data.ts';
 
-export function createBoardTextureCanvas(options: { transparent?: boolean } = {}) {
+export function createBoardTextureCanvas({ printed = false }: { printed?: boolean } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = BOARD_TEXTURE_SIZE.width; canvas.height = BOARD_TEXTURE_SIZE.height;
-  drawBoardBase(canvas);
-  if (options.transparent) {
-    const ctx = canvas.getContext('2d')!;
-    ctx.globalCompositeOperation = 'destination-in';
-    ctx.fillStyle = '#fff';
-    // Keep the printed betting fields and all their text while leaving the surrounding felt visible.
-    ctx.beginPath();
-    for (const rect of [BOARD.zero, BOARD.numbers, BOARD.payout, BOARD.dozens, BOARD.outside]) ctx.rect(rect.x, rect.y, rect.width, rect.height);
-    ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-  }
+  drawBoardBase(canvas, printed);
   return canvas;
 }
 
@@ -54,69 +44,85 @@ export function drawBoardDebugOverlay(canvas: HTMLCanvasElement) {
   });
 }
 
-function drawBoardBase(canvas: HTMLCanvasElement) {
+function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
   const ctx = canvas.getContext('2d')!, { width, height } = BOARD_TEXTURE_SIZE;
-  const felt = ctx.createLinearGradient(0, 0, width, height);
-  felt.addColorStop(0, '#0a3427'); felt.addColorStop(0.48, '#06402d'); felt.addColorStop(1, '#092f23');
-  ctx.fillStyle = felt; ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = ctx.createPattern(makeFeltTexture(), 'repeat')!; ctx.globalAlpha = 0.32; ctx.fillRect(0, 0, width, height); ctx.globalAlpha = 1;
-  const edgeShade = ctx.createRadialGradient(width / 2, height / 2, height * 0.12, width / 2, height / 2, width * 0.72);
-  edgeShade.addColorStop(0, 'rgba(0,0,0,0)'); edgeShade.addColorStop(1, 'rgba(0,0,0,.32)'); ctx.fillStyle = edgeShade; ctx.fillRect(0, 0, width, height);
+  if (!printed) {
+    const felt = ctx.createLinearGradient(0, 0, width, height);
+    felt.addColorStop(0, '#0a3427'); felt.addColorStop(0.48, '#06402d'); felt.addColorStop(1, '#092f23');
+    ctx.fillStyle = felt; ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = ctx.createPattern(makeFeltTexture(), 'repeat')!; ctx.globalAlpha = 0.32; ctx.fillRect(0, 0, width, height); ctx.globalAlpha = 1;
+    const edgeShade = ctx.createRadialGradient(width / 2, height / 2, height * 0.12, width / 2, height / 2, width * 0.72);
+    edgeShade.addColorStop(0, 'rgba(0,0,0,0)'); edgeShade.addColorStop(1, 'rgba(0,0,0,.32)'); ctx.fillStyle = edgeShade; ctx.fillRect(0, 0, width, height);
 
-  // Recessed brass perimeter and thin inner pinstripe, built from warm layered strokes.
-  roundedRect(ctx, 84, 74, 3032, 1252, 40);
-  ctx.fillStyle = '#092e22'; ctx.fill();
-  ctx.lineWidth = 15; ctx.strokeStyle = goldGradient(ctx, 74, 1326); ctx.stroke();
-  roundedRect(ctx, 105, 95, 2990, 1210, 29); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,224,153,.72)'; ctx.stroke();
-  roundedRect(ctx, 120, 110, 2960, 1180, 24); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(117,76,31,.85)'; ctx.stroke();
-  drawOrnament(ctx, width / 2, 126, 1); drawOrnament(ctx, width / 2, 1280, -1);
+    // Recessed brass perimeter and thin inner pinstripe, built from warm layered strokes.
+    roundedRect(ctx, 84, 74, 3032, 1252, 40);
+    ctx.fillStyle = '#092e22'; ctx.fill();
+    ctx.lineWidth = 15; ctx.strokeStyle = goldGradient(ctx, 74, 1326); ctx.stroke();
+    roundedRect(ctx, 105, 95, 2990, 1210, 29); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,224,153,.72)'; ctx.stroke();
+    roundedRect(ctx, 120, 110, 2960, 1180, 24); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(117,76,31,.85)'; ctx.stroke();
+    drawOrnament(ctx, width / 2, 126, 1); drawOrnament(ctx, width / 2, 1280, -1);
+  }
 
-  drawRectCell(ctx, BOARD.zero, '#0c583c', true);
+  drawRectCell(ctx, BOARD.zero, '#0c583c', true, printed);
   ctx.save(); ctx.fillStyle = '#f6e5b7'; ctx.font = 'italic 170px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.shadowColor = '#d2a960'; ctx.shadowBlur = 7; ctx.fillText('0', BOARD.zero.x + BOARD.zero.width * 0.44, BOARD.zero.y + BOARD.zero.height / 2 + 4); ctx.restore();
+  ctx.shadowColor = '#d2a960'; ctx.shadowBlur = printed ? 0 : 7; ctx.fillText('0', BOARD.zero.x + BOARD.zero.width * 0.44, BOARD.zero.y + BOARD.zero.height / 2 + 4); ctx.restore();
   const cellH = BOARD.rowHeight, cellW = BOARD.cellWidth;
   for (let col = 0; col < 12; col++) for (let row = 0; row < 3; row++) {
     const number = row === 0 ? col * 3 + 3 : row === 1 ? col * 3 + 2 : col * 3 + 1;
     const rect = { x: BOARD.numbers.x + col * cellW, y: BOARD.numbers.y + row * cellH, width: cellW, height: cellH };
-    drawRectCell(ctx, rect, EUROPEAN_RED_NUMBERS.has(number) ? '#911d18' : '#101514', false);
+    drawRectCell(ctx, rect, EUROPEAN_RED_NUMBERS.has(number) ? '#911d18' : '#101514', false, printed);
     ctx.fillStyle = '#f8f0dc'; ctx.font = 'bold 101px Georgia, "Times New Roman", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.shadowColor = '#fff0cc'; ctx.shadowBlur = 3; ctx.fillText(String(number), rect.x + rect.width / 2, rect.y + rect.height / 2 + 1); ctx.shadowBlur = 0;
+    ctx.shadowColor = '#fff0cc'; ctx.shadowBlur = printed ? 0 : 3; ctx.fillText(String(number), rect.x + rect.width / 2, rect.y + rect.height / 2 + 1); ctx.shadowBlur = 0;
   }
   for (let row = 0; row < 3; row++) {
     const rect = { x: BOARD.payout.x, y: BOARD.payout.y + row * cellH, width: BOARD.payout.width, height: cellH };
-    drawRectCell(ctx, rect, '#0b3d2b', true);
+    drawRectCell(ctx, rect, '#0b3d2b', true, printed);
     ctx.fillStyle = '#f3e1b9'; ctx.font = 'italic 51px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('2 to 1', rect.x + rect.width / 2, rect.y + rect.height / 2);
   }
   for (let i = 0; i < 3; i++) {
     const rect = { x: BOARD.dozens.x + i * 800, y: BOARD.dozens.y, width: 800, height: BOARD.dozens.height };
-    drawRectCell(ctx, rect, '#0b422f', true);
+    drawRectCell(ctx, rect, '#0b422f', true, printed);
     ctx.fillStyle = '#f4e1b5'; ctx.font = 'italic 60px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(`${['1st', '2nd', '3rd'][i]} 12`, rect.x + rect.width / 2, rect.y + rect.height / 2 + 2);
   }
   const outsideLabels = ['1 to 18', 'EVEN', 'RED', 'BLACK', 'ODD', '19 to 36'];
   outsideLabels.forEach((label, i) => {
     const rect = { x: BOARD.outside.x + i * 400, y: BOARD.outside.y, width: 400, height: BOARD.outside.height };
-    drawRectCell(ctx, rect, '#0a3b2b', true);
-    if (label === 'RED' || label === 'BLACK') drawDiamond(ctx, rect.x + rect.width / 2, rect.y + rect.height / 2, label === 'RED' ? '#9e1515' : '#0d1110');
+    drawRectCell(ctx, rect, '#0a3b2b', true, printed);
+    if (label === 'RED' || label === 'BLACK') drawDiamond(ctx, rect.x + rect.width / 2, rect.y + rect.height / 2, label === 'RED' ? '#9e1515' : '#0d1110', printed);
     else {
       ctx.fillStyle = '#f4e1b5'; ctx.font = 'italic 47px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, rect.x + rect.width / 2, rect.y + rect.height / 2);
     }
   });
-  // Fine pinlines close the board design without cluttering the betting fields.
-  ctx.lineWidth = 4; ctx.strokeStyle = goldGradient(ctx, 130, 1270);
-  ctx.beginPath(); ctx.moveTo(148, 133); ctx.lineTo(width - 148, 133); ctx.moveTo(148, 1267); ctx.lineTo(width - 148, 1267); ctx.stroke();
+  if (!printed) {
+    ctx.lineWidth = 4; ctx.strokeStyle = goldGradient(ctx, 130, 1270);
+    ctx.beginPath(); ctx.moveTo(148, 133); ctx.lineTo(width - 148, 133); ctx.moveTo(148, 1267); ctx.lineTo(width - 148, 1267); ctx.stroke();
+  }
 }
 
-function drawRectCell(ctx: CanvasRenderingContext2D, rect: Rect, base: string, greenCell: boolean) {
+const PRINTED_GOLD = '#d5b678';
+function drawRectCell(ctx: CanvasRenderingContext2D, rect: Rect, base: string, greenCell: boolean, printed: boolean) {
+  if (printed) {
+    if (!greenCell) {
+      ctx.fillStyle = base;
+      ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+    }
+    ctx.strokeStyle = PRINTED_GOLD;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6);
+    return;
+  }
   const gradient = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.height);
   gradient.addColorStop(0, greenCell ? '#13583d' : base); gradient.addColorStop(0.55, base); gradient.addColorStop(1, greenCell ? '#093622' : '#101211');
   ctx.fillStyle = gradient; ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
   ctx.lineWidth = 5; ctx.strokeStyle = goldGradient(ctx, rect.y, rect.y + rect.height); ctx.strokeRect(rect.x + 2.5, rect.y + 2.5, rect.width - 5, rect.height - 5);
   ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,226,166,.52)'; ctx.strokeRect(rect.x + 9, rect.y + 9, rect.width - 18, rect.height - 18);
 }
-function drawDiamond(ctx: CanvasRenderingContext2D, cx: number, cy: number, color: string) {
+function drawDiamond(ctx: CanvasRenderingContext2D, cx: number, cy: number, color: string, printed: boolean) {
   ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy - 46); ctx.lineTo(cx + 92, cy); ctx.lineTo(cx, cy + 46); ctx.lineTo(cx - 92, cy); ctx.closePath();
-  ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = '#d4a751'; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = '#f6d789';
+  ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = printed ? PRINTED_GOLD : '#d4a751'; ctx.stroke();
+  if (printed) { ctx.restore(); return; }
+  ctx.lineWidth = 2; ctx.strokeStyle = '#f6d789';
   ctx.beginPath(); ctx.moveTo(cx, cy - 35); ctx.lineTo(cx + 70, cy); ctx.lineTo(cx, cy + 35); ctx.lineTo(cx - 70, cy); ctx.closePath(); ctx.stroke(); ctx.restore();
 }
 function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
