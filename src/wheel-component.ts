@@ -4,6 +4,7 @@ import { WheelPhysics } from './wheel-physics.ts';
 import { enteredPocketRegion, writeDropSamples, writeRollingSamples } from './wheel-audio.ts';
 
 const TAU = Math.PI * 2;
+const BALL_SOUND_GAIN_MULTIPLIER = 2;
 
 export type SceneSnapshot = { state: '読み込み中' | '読込エラー' | '結果' | '回転中' | '再試行' | '静かな卓'; elapsed: number; rotorSpeed: number; ballSpeed: number; result: number | null };
 type OnSnapshot = (snapshot: SceneSnapshot) => void;
@@ -160,7 +161,7 @@ export class RouletteWheel {
       filter.frequency.cancelScheduledValues(now);
       filter.frequency.setTargetAtTime(1800 + speed * 2200, now, 0.08);
       gain.gain.cancelScheduledValues(now);
-      gain.gain.setTargetAtTime(0.024 + speed * 0.052, now, 0.09);
+      gain.gain.setTargetAtTime((0.024 + speed * 0.052) * BALL_SOUND_GAIN_MULTIPLIER, now, 0.09);
     } else this.stopRollingAudio();
 
     if (state.spinning && !this.dropPlayed && this.previousAudioState && enteredPocketRegion(this.previousAudioState, state)) {
@@ -194,7 +195,7 @@ export class RouletteWheel {
       writeDropSamples(buffer.getChannelData(0), context.sampleRate);
       const transient = context.createBufferSource(); transient.buffer = buffer;
       const transientFilter = context.createBiquadFilter(); transientFilter.type = 'lowpass'; transientFilter.frequency.value = 4200;
-      const transientGain = context.createGain(); transientGain.gain.value = 0.07;
+      const transientGain = context.createGain(); transientGain.gain.value = 0.07 * BALL_SOUND_GAIN_MULTIPLIER;
       transient.connect(transientFilter); transientFilter.connect(transientGain); transientGain.connect(context.destination);
       transient.onended = () => { transient.disconnect(); transientFilter.disconnect(); transientGain.disconnect(); };
       transient.start(now); transient.stop(now + duration);
