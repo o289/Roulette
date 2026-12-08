@@ -23,6 +23,7 @@ export class IntegratedTableScene {
   private lastTime = performance.now();
   private focus: TableFocus = 'table';
   private focusBlend = 1;
+  private focusStarted = performance.now();
   private targetPosition = new THREE.Vector3(0, 2.65, 3.15);
   private targetLook = new THREE.Vector3(0, 0, 0);
   private fromPosition = this.targetPosition.clone();
@@ -60,11 +61,17 @@ export class IntegratedTableScene {
 
   setCameraFocus(focus: TableFocus) {
     this.fromPosition.copy(this.camera.position); this.fromLook.copy(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2).add(this.camera.position));
-    this.fromUp.copy(this.camera.up); this.focus = focus; this.focusBlend = 0;
+    this.fromUp.copy(this.camera.up); this.focus = focus; this.focusBlend = 0; this.focusStarted = performance.now();
     const tanVertical = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const horizontalFov = 2 * Math.atan(tanVertical * this.camera.aspect);
-    if (focus === 'wheel' || focus === 'result') {
-      this.targetPosition.set(-1.12, focus === 'result' ? 1.25 : 1.72, focus === 'result' ? 1.05 : 1.48); this.targetLook.set(-.79, .04, 0); this.targetUp.set(0, 1, 0);
+    if (focus === 'result') {
+      const ball = this.wheel.resultBallWorldPosition(new THREE.Vector3());
+      this.targetLook.copy(ball);
+      // A close, elevated angle puts the confirmed pocket and ball in the center of the reveal shot.
+      this.targetPosition.copy(ball).add(new THREE.Vector3(.38, .62, .92));
+      this.targetUp.set(0, 1, 0);
+    } else if (focus === 'wheel') {
+      this.targetPosition.set(-1.12, 1.72, 1.48); this.targetLook.set(-.79, .04, 0); this.targetUp.set(0, 1, 0);
     } else if (focus === 'board') {
       const distance = Math.max(2.25, .82 / (2 * tanVertical), 1.68 / (2 * Math.tan(horizontalFov / 2)));
       this.targetPosition.set(.4, distance, .06); this.targetLook.set(.4, 0, .06); this.targetUp.set(0, 0, -1);
@@ -104,7 +111,7 @@ export class IntegratedTableScene {
   private animate = (now = performance.now()) => {
     if (this.disposed) return;
     const dt = Math.max(0, (now - this.lastTime) / 1000); this.lastTime = now; this.wheel.advance(dt);
-    if (this.focusBlend < 1) { this.focusBlend = Math.min(1, this.focusBlend + Math.min(dt, .05) * 2.3); const t = this.focusBlend * this.focusBlend * (3 - 2 * this.focusBlend); this.camera.position.lerpVectors(this.fromPosition, this.targetPosition, t); this.camera.up.lerpVectors(this.fromUp, this.targetUp, t).normalize(); this.camera.lookAt(this.fromLook.clone().lerp(this.targetLook, t)); }
+    if (this.focusBlend < 1) { this.focusBlend = Math.min(1, (now - this.focusStarted) / 450); const t = this.focusBlend * this.focusBlend * (3 - 2 * this.focusBlend); this.camera.position.lerpVectors(this.fromPosition, this.targetPosition, t); this.camera.up.lerpVectors(this.fromUp, this.targetUp, t).normalize(); this.camera.lookAt(this.fromLook.clone().lerp(this.targetLook, t)); }
     this.renderer.render(this.scene, this.camera); this.fpsFrames++; if (now - this.fpsStarted >= 500) { this.fps = Math.round(this.fpsFrames * 1000 / (now - this.fpsStarted)); this.fpsFrames = 0; this.fpsStarted = now; } this.frame = requestAnimationFrame(this.animate);
   };
   private handleVisibility = () => { this.lastTime = performance.now(); };

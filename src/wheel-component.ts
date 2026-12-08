@@ -99,6 +99,12 @@ export class RouletteWheel {
     this.publish(state);
   }
 
+  /** World position of the settled ball, used by result reveal camera hosts. */
+  resultBallWorldPosition(target = new THREE.Vector3()) {
+    this.root.updateMatrixWorld(true);
+    return this.root.localToWorld(target.copy(this.ballVisual.position));
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;

@@ -6,10 +6,12 @@ import { ChipDemo } from './chip-app.tsx';
 import { TableDemo } from './table-app.tsx';
 import { IntegratedTableDemo } from './integrated-app.tsx';
 import { ChipBenchmark } from './chip-benchmark.tsx';
+import { ResultReveal } from './result-reveal.tsx';
 import './style.css';
 
 const demo = new URLSearchParams(window.location.search).get('demo');
 const benchmark = import.meta.env.DEV && demo === 'chip-benchmark';
+const resultDemo = import.meta.env.DEV && demo === 'result';
 const app = demo === 'roulette'
   ? <RouletteApp />
   : demo === 'board'
@@ -20,6 +22,13 @@ const app = demo === 'roulette'
         ? <TableDemo />
         : benchmark
           ? <ChipBenchmark />
-          : <IntegratedTableDemo />;
+    : resultDemo
+      ? <ResultReveal number={readResultDemoNumber()} demo />
+      : <IntegratedTableDemo />;
+
+function readResultDemoNumber() {
+  const value = Number(new URLSearchParams(window.location.search).get('number') ?? 0);
+  return Number.isInteger(value) && value >= 0 && value <= 36 ? value : 0;
+}
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode>{app}</React.StrictMode>);

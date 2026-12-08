@@ -1,26 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { RouletteScene, type SceneSnapshot } from './scene';
+import { ResultReveal, unlockResultAudio } from './result-reveal.tsx';
 import { pocketColor } from './wheel-data.ts';
 
 export function RouletteApp() {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<RouletteScene | null>(null);
   const [snapshot, setSnapshot] = useState<SceneSnapshot>({ state: '読み込み中', elapsed: 0, rotorSpeed: 0.35, ballSpeed: 0, result: null });
+  const [reveal, setReveal] = useState<number | null>(null);
+  const lastResult = useRef<number | null>(null);
 
   useEffect(() => {
     if (!hostRef.current) return;
-    const scene = new RouletteScene(hostRef.current, setSnapshot);
+    const scene = new RouletteScene(hostRef.current, (next) => { setSnapshot(next); if (next.state === '結果' && next.result !== null && lastResult.current !== next.result) { lastResult.current = next.result; setReveal(next.result); scene.focusWinningPocket(); } if (next.result === null) lastResult.current = null; });
     sceneRef.current = scene;
     return () => { scene.dispose(); sceneRef.current = null; };
   }, []);
 
-  const spin = () => sceneRef.current?.spin();
+  const spin = () => { unlockResultAudio(); sceneRef.current?.spin(); };
   const reset = () => sceneRef.current?.reset();
 
   const unavailable = snapshot.state === '読み込み中' || snapshot.state === '読込エラー';
   const spinUnavailable = unavailable || snapshot.state === '回転中';
 
   return <main className="salon">
+    <div className="roulette-game-layer" inert={reveal !== null}>
     <div className="scene" ref={hostRef} aria-label="3Dルーレット" />
     <div className="vignette" />
     <header className="topbar">
@@ -33,7 +37,7 @@ export function RouletteApp() {
       <h1>ルーレット</h1>
       <div className="gold-rule"><span>◇</span></div>
     </section>
-    {snapshot.result !== null && <div className="result-card"><span className="result-label">WINNING NUMBER</span><strong className={pocketColor(snapshot.result)}>{snapshot.result}</strong><span className="result-caption">{pocketColor(snapshot.result).toUpperCase()}</span></div>}
+    {snapshot.result !== null && reveal === null && <div className="result-card"><span className="result-label">WINNING NUMBER</span><strong className={pocketColor(snapshot.result)}>{snapshot.result}</strong><span className="result-caption">{pocketColor(snapshot.result).toUpperCase()}</span></div>}
     <footer className="controls">
       <div className="hint"><span className="hint-icon">◉</span><span role="status">{unavailable ? (snapshot.state === '読み込み中' ? 'ルーレットを読み込み中' : 'ルーレットを読み込めませんでした。ページを再読み込みしてください') : snapshot.state === '回転中' ? 'ボールの行方をお楽しみください' : snapshot.state === '再試行' ? 'もう一度スピンしてください' : snapshot.result !== null ? '結果を確認して、次のスピンへ' : 'ボールを放ち、運命の行方を見届ける'}</span></div>
       <div className="actions">
@@ -49,6 +53,8 @@ export function RouletteApp() {
       <button onClick={spin} disabled={spinUnavailable}>物理スピン</button><button onClick={reset} disabled={unavailable}>リセット</button><button disabled={unavailable} onClick={() => sceneRef.current?.captureImage()}>描画を保存</button>
       <small>固定Δt · CCD · Rapier 3D</small>
     </aside>
+    </div>
+    {reveal !== null && <ResultReveal number={reveal} onFadeStart={() => sceneRef.current?.restoreCameraFocus()} onComplete={() => setReveal(null)} onStop={() => { setReveal(null); sceneRef.current?.restoreCameraFocus(); }} />}
   </main>;
 }
 

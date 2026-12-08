@@ -14,6 +14,15 @@ export class RouletteScene {
   private wheel: RouletteWheel;
   private frame = 0;
   private previousFrameTime = 0;
+  private cameraProgress = 1;
+  private cameraMotionStarted = 0;
+  private cameraFromPosition = new THREE.Vector3();
+  private cameraTargetPosition = new THREE.Vector3();
+  private cameraFromLook = new THREE.Vector3();
+  private cameraTargetLook = new THREE.Vector3();
+  private restoreCameraPosition = new THREE.Vector3();
+  private restoreCameraLook = new THREE.Vector3();
+  private cameraIsAtResult = false;
   private onSnapshot: (snapshot: SceneSnapshot) => void;
   private disposed = false;
   private readonly profile = new URLSearchParams(window.location.search).has('profile');
@@ -94,6 +103,28 @@ export class RouletteScene {
     this.wheel.reset();
   }
 
+  focusWinningPocket() {
+    if (!this.cameraIsAtResult) {
+      this.restoreCameraPosition.copy(this.camera.position);
+      this.restoreCameraLook.copy(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2).add(this.camera.position));
+    }
+    const ball = this.wheel.resultBallWorldPosition(new THREE.Vector3());
+    this.cameraIsAtResult = true;
+    this.moveCameraTo(ball.clone().add(new THREE.Vector3(.34, .46, .8)), ball);
+  }
+
+  restoreCameraFocus() {
+    if (!this.cameraIsAtResult) return;
+    this.cameraIsAtResult = false;
+    this.moveCameraTo(this.restoreCameraPosition, this.restoreCameraLook);
+  }
+
+  private moveCameraTo(position: THREE.Vector3, look: THREE.Vector3) {
+    this.cameraFromPosition.copy(this.camera.position);
+    this.cameraFromLook.copy(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2).add(this.camera.position));
+    this.cameraTargetPosition.copy(position); this.cameraTargetLook.copy(look); this.cameraMotionStarted = performance.now(); this.cameraProgress = 0;
+  }
+
   captureImage() {
     this.renderer.render(this.scene, this.camera);
     this.renderer.domElement.toBlob((blob) => {
@@ -111,6 +142,12 @@ export class RouletteScene {
     const dt = Math.max((timestamp - this.previousFrameTime) / 1000, 0);
     this.previousFrameTime = timestamp;
     this.wheel.advance(dt);
+    if (this.cameraProgress < 1) {
+      this.cameraProgress = Math.min(1, (timestamp - this.cameraMotionStarted) / 450);
+      const t = this.cameraProgress * this.cameraProgress * (3 - 2 * this.cameraProgress);
+      this.camera.position.lerpVectors(this.cameraFromPosition, this.cameraTargetPosition, t);
+      this.camera.lookAt(this.cameraFromLook.clone().lerp(this.cameraTargetLook, t));
+    }
     this.renderer.render(this.scene, this.camera);
     if (this.profile) this.measureRendering(timestamp);
   };
@@ -133,8 +170,10 @@ export class RouletteScene {
     const width = this.host.clientWidth || 1, height = this.host.clientHeight || 1;
     this.camera.aspect = width / height;
     const distance = Math.max(1, 1.28 / this.camera.aspect);
-    this.camera.position.set(0.21 * distance, 1.33 * distance, 1.03 * distance);
-    this.camera.lookAt(0, 0.055, 0);
+    if (!this.cameraIsAtResult && this.cameraProgress >= 1) {
+      this.camera.position.set(0.21 * distance, 1.33 * distance, 1.03 * distance);
+      this.camera.lookAt(0, 0.055, 0);
+    }
     this.camera.updateProjectionMatrix();
     // Keep a Retina canvas sharp while bounding the cost of very large viewports.
     const pixelRatio = Math.max(1, Math.min(devicePixelRatio, 2,
