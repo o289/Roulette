@@ -1,0 +1,22 @@
+import type { RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
+import type { ChipOwner } from '../../../src/game/state/chip-model.ts';
+import { createPlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
+import type { SettlementPlan } from '../../../src/game/state/roulette-settlement.ts';
+import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
+import type { BetLedger } from './bets.ts';
+
+export interface RoomState {
+  ledger: BetLedger;
+  round: RoomRound;
+  wheel: WheelPhysicsState | null;
+  settlement: SettlementPlan | null;
+}
+
+export function createRoomState(): RoomState {
+  return { ledger: createPlayerRound(), round: { id: 1, phase: 'open' }, wheel: null, settlement: null };
+}
+
+export function roomSnapshot(state: RoomState, owner: ChipOwner): RoomSnapshot {
+  const { round, wheel, settlement, ledger } = state;
+  return { round, wheel, settlement, bets: ledger.bets, owner, held: ledger.wallets[owner].held };
+}

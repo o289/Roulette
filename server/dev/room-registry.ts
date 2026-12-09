@@ -1,0 +1,47 @@
+import { createRoom } from '../core/room/room-service.ts';
+import { createRoomState, type RoomState } from '../core/room/room-state.ts';
+import type { RoomStore } from '../core/ports/room-store.ts';
+import { createWheelRuntime } from './runtime.ts';
+
+function createMemoryRoomStore(): RoomStore {
+  const states = new Map<string, RoomState>();
+  return {
+    getOrCreate(id, initialize) {
+      const existing = states.get(id);
+      if (existing) return existing;
+      const state = initialize();
+      states.set(id, state);
+      return state;
+    },
+    delete(id) {
+      states.delete(id);
+    },
+  };
+}
+
+type ActiveRoom = {
+  room: ReturnType<typeof createRoom>;
+  runtime: ReturnType<typeof createWheelRuntime>;
+};
+
+export function createRoomRegistry(logger: Parameters<typeof createWheelRuntime>[1], store = createMemoryRoomStore()) {
+  const activeRooms = new Map<string, ActiveRoom>();
+  return {
+    getOrCreate(id: string): ActiveRoom {
+      const existing = activeRooms.get(id);
+      if (existing) return existing;
+
+      const room = createRoom(store.getOrCreate(id, createRoomState));
+      const active = { room, runtime: createWheelRuntime(room, logger) };
+      activeRooms.set(id, active);
+      return active;
+    },
+    dispose() {
+      for (const [id, { runtime }] of activeRooms) {
+        runtime.dispose();
+        store.delete(id);
+      }
+      activeRooms.clear();
+    },
+  };
+}

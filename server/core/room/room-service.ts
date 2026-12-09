@@ -1,51 +1,44 @@
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
-import type { RoomCommand, RoomMessage, RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
-import { CHIP_DENOMINATIONS, CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
-import { createPlayerRound, placePlayerBet, updatePlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
-import { planSettlement, type SettlementPlan } from '../../../src/game/state/roulette-settlement.ts';
-import { advanceRound, type RoundAction } from './round.ts';
+import type { RoomCommand } from '../../../shared/protocol.ts';
+import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
+import type { RoomConnection, SendRoomMessage } from '../ports/connection.ts';
+import { broadcast } from '../websocket/broadcast.ts';
 import { parseRoomRequest } from '../websocket/handle-message.ts';
+import { applyBetCommand, canReleaseSeat, prepareSettlement, settleBets } from './bets.ts';
+import { createRoomState, roomSnapshot, type RoomState } from './room-state.ts';
+import { advanceRound, type RoundAction } from './round.ts';
 
-type Send = (message: RoomMessage) => void;
-type Seat = { owner: ChipOwner; token: string; send: Send | null };
+type Seat = { owner: ChipOwner; token: string; send: SendRoomMessage | null };
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
 
-export function createRoom() {
+export function createRoom(state: RoomState = createRoomState()) {
   const seats = new Map<ChipOwner, Seat>();
-  let ledger = createPlayerRound();
-  const openingWallets = ledger.wallets;
-  let round: RoomRound = { id: 1, phase: 'open' };
-  let wheel: WheelPhysicsState | null = null;
-  let settlement: SettlementPlan | null = null;
   const awaitingPlayback = new Set<Seat>();
-  const snapshot = (owner: ChipOwner): RoomSnapshot => ({
-    round, wheel, settlement, bets: ledger.bets, owner, held: ledger.wallets[owner].held,
-  });
 
-  function broadcast(sender?: Seat, accepted?: RoomCommand['type']) {
-    for (const entry of seats.values()) {
-      entry.send?.({ type: 'state', state: snapshot(entry.owner), accepted: entry === sender ? accepted : undefined });
-    }
+  function publishState(sender?: Seat, accepted?: RoomCommand['type']) {
+    broadcast(seats.values(), (entry) => ({
+      type: 'state', state: roomSnapshot(state, entry.owner), accepted: entry === sender ? accepted : undefined,
+    }));
   }
 
   function advance(action: RoundAction, sender?: Seat) {
-    const next = advanceRound(round, action, wheel?.result ?? null);
+    const next = advanceRound(state.round, action, state.wheel?.result ?? null);
     if (!next) return null;
     if (action === 'settle' && next.phase === 'settling') {
-      settlement = planSettlement(ledger.bets, next.number);
-      if (ledger.bets.length) for (const seat of seats.values()) {
+      state.settlement = prepareSettlement(state.ledger, next.number);
+      if (state.ledger.bets.length) for (const seat of seats.values()) {
         if (seat.send) awaitingPlayback.add(seat);
       }
     }
-    if (action === 'next' && settlement) {
-      ledger = updatePlayerRound(ledger, { type: 'settle', bets: ledger.bets, winning: settlement.winning });
-      settlement = null;
+    if (action === 'next' && state.settlement) {
+      state.ledger = settleBets(state.ledger, state.settlement);
+      state.settlement = null;
       awaitingPlayback.clear();
     }
-    if (action === 'spin') wheel = null;
-    round = next;
-    broadcast(sender, sender ? 'start' : undefined);
-    return round;
+    if (action === 'spin') state.wheel = null;
+    state.round = next;
+    publishState(sender, sender ? 'start' : undefined);
+    return next;
   }
 
   return {
@@ -57,19 +50,19 @@ export function createRoom() {
       return true;
     },
     expireSettlement(roundId: number) {
-      if (round.id === roundId) advance('next');
+      if (state.round.id === roundId) advance('next');
     },
     publishWheel(roundId: number, frame: WheelPhysicsState) {
-      if (round.phase !== 'spinning' || round.id !== roundId || wheel?.finished) return;
-      wheel = frame;
-      for (const seat of seats.values()) seat.send?.({ type: 'wheel', roundId, frame });
+      if (state.round.phase !== 'spinning' || state.round.id !== roundId || state.wheel?.finished) return;
+      state.wheel = frame;
+      broadcast(seats.values(), () => ({ type: 'wheel', roundId, frame }));
     },
     failSpin(roundId: number) {
-      if (round.phase !== 'spinning' || round.id !== roundId || wheel?.finished) return;
-      round = { id: round.id, phase: 'retry' };
-      broadcast();
+      if (state.round.phase !== 'spinning' || state.round.id !== roundId || state.wheel?.finished) return;
+      state.round = { id: roundId, phase: 'retry' };
+      publishState();
     },
-    connect(send: Send, startRound?: (roundId: number) => void) {
+    connect(send: SendRoomMessage, startRound?: (roundId: number) => void): RoomConnection {
       let seat: Seat | undefined;
       return {
         receive(raw: string) {
@@ -90,40 +83,37 @@ export function createRoom() {
             }
             seat.send = send;
             seats.set(seat.owner, seat);
-            send({ type: 'joined', token: seat.token, state: snapshot(seat.owner) });
+            send({ type: 'joined', token: seat.token, state: roomSnapshot(state, seat.owner) });
             return;
           }
 
           if (!seat) return;
           if (command.type === 'settlementDone') {
-            if (round.id === command.roundId && awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) {
+            if (state.round.id === command.roundId && awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) {
               advance('next');
             }
             return;
           }
           if (command.type === 'start') {
-            if (!startRound || command.roundId !== round.id || !advance('close', seat)) {
+            if (!startRound || command.roundId !== state.round.id || !advance('close', seat)) {
               send({ type: 'error', code: 'rejected' });
               return;
             }
-            startRound(round.id);
+            startRound(state.round.id);
             return;
           }
-          if (round.phase !== 'open' || command.roundId !== round.id) {
+          if (state.round.phase !== 'open' || command.roundId !== state.round.id) {
             send({ type: 'error', code: 'rejected' });
             return;
           }
-          const { owner } = seat;
-          const next = command.type === 'place'
-            ? placePlayerBet(ledger, { ...command, owner, batchId: crypto.randomUUID() })
-            : updatePlayerRound(ledger, { type: 'undo', owner });
-          if (next === ledger) {
+          const next = applyBetCommand(state.ledger, seat.owner, command.type === 'place' ? command : { type: 'undo' });
+          if (next === state.ledger) {
             send({ type: 'error', code: 'rejected' });
             return;
           }
 
-          ledger = next;
-          broadcast(seat, command.type);
+          state.ledger = next;
+          publishState(seat, command.type);
         },
         disconnect() {
           if (!seat) return;
@@ -131,10 +121,7 @@ export function createRoom() {
           seat.send = null;
           if (awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) advance('next');
           // Retain the session while chips are wagered or the wallet differs from its opening balance.
-          if (!ledger.bets.some((chip) => chip.owner === owner)
-            && CHIP_DENOMINATIONS.every((value) => ledger.wallets[owner].held[value] === openingWallets[owner].held[value])) {
-            seats.delete(owner);
-          }
+          if (canReleaseSeat(state.ledger, owner)) seats.delete(owner);
           seat = undefined;
         },
       };

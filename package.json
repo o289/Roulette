@@ -10,6 +10,7 @@
     "dev": "vp dev --host 127.0.0.1 --port 5191 --strictPort",
     "build": "vp build",
     "typecheck": "tsc --noEmit",
+    "test:server": "node --experimental-strip-types --test tests/server/*.test.ts",
     "diagnose:physics": "node --experimental-strip-types scripts/physics-diagnostics.mjs",
     "diagnose:board": "node --experimental-strip-types scripts/board-diagnostics.mjs",
     "diagnose:chips": "node --experimental-strip-types scripts/chip-diagnostics.mjs"
@@ -21,9 +22,11 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@types/node": "22.20.7",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "@types/three": "0.187.0",
+    "@types/ws": "8.18.2",
     "typescript": "7.0.2",
     "vite-plus": "1.7.0",
     "ws": "8.23.0"
