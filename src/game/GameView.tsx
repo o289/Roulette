@@ -15,7 +15,7 @@ import { ROOM_ID, type RoomCommand, type RoomRound, type RoomSnapshot } from '..
 import { connectRoom } from '../network/room-client.ts';
 
 const ROUND_STATUS: Record<RoomRound['phase'], string> = {
-  open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '精算済み', retry: '回転をやり直せます',
+  open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '結果発表', settling: '精算中', retry: '回転をやり直せます',
 };
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
 type BetPhase = 'open' | 'focusing' | 'presenting' | 'closed';
@@ -60,6 +60,8 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
   const bets = online ? room?.bets ?? EMPTY_BETS : round.bets;
   const roomRoundId = room?.round.id;
   const roomPhase = room?.round.phase;
+  const settlementPlan = room?.settlement;
+  const presentedSettlement = useRef<number | undefined>(undefined);
   const [revealedRound, setRevealedRound] = useState<number>();
   const onlineResult = room?.round.phase === 'result' ? room.round.number : null;
   const showOnlineResult = onlineResult !== null && revealedRound !== roomRoundId;
@@ -86,7 +88,11 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
       }
       if (message.state.wheel) scene.current?.wheel.receiveRoomFrame(message.state.wheel, true);
       setRoom(message.state);
-      if (message.state.round.phase === 'open') setRevealedRound(undefined);
+      if (message.state.round.phase === 'open') {
+        presentedSettlement.current = undefined;
+        setRevealedRound(undefined);
+        setSettlementError('');
+      }
       else {
         cancelPendingDrag();
         closeGuide();
@@ -168,8 +174,59 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
   useEffect(() => { scene.current?.setTableLighting(tableBrightness); }, [tableBrightness]);
   useEffect(() => { scene.current?.setBackgroundFog(fogEnabled, fogStrength); }, [fogEnabled, fogStrength]);
   useEffect(() => { scene.current?.setBackgroundWireframe(wireframe); }, [wireframe]);
-  useEffect(() => { scene.current?.setBets(bets); }, [bets]);
-  useEffect(() => { scene.current?.setPlayerTray(owner, held); }, [owner, held]);
+  const playingRoomSettlement = online && settling;
+  useEffect(() => {
+    if (!playingRoomSettlement && !(roomPhase === 'settling' && presentedSettlement.current === roomRoundId)) {
+      scene.current?.setBets(bets);
+    }
+  }, [bets, playingRoomSettlement, roomPhase, roomRoundId]);
+  useEffect(() => {
+    if (!playingRoomSettlement) scene.current?.setPlayerTray(owner, held);
+  }, [owner, held, playingRoomSettlement]);
+  useEffect(() => {
+    const current = scene.current;
+    if (roomPhase !== 'settling' || roomRoundId === undefined || !settlementPlan || !current || !bets.length) return;
+    const connection = roomConnection.current;
+    if (document.hidden || presentedSettlement.current === roomRoundId) {
+      connection?.completeSettlement(roomRoundId);
+      return;
+    }
+
+    presentedSettlement.current = roomRoundId;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setSettling(true);
+    setSettlementStatus('精算準備中');
+    chooseFocus('board', () => {
+      if (signal.aborted) return;
+      void current.playSettlement(bets, settlementPlan, betCloseAudio.current, (stage) => {
+        setSettlementStatus(SETTLEMENT_STATUS[stage]);
+      }, false, signal).catch((error: unknown) => {
+        if (signal.aborted) return;
+        console.error('Roulette settlement playback failed', error);
+        setSettlementError('コイン演出を再生できませんでした');
+      }).finally(() => {
+        if (signal.aborted) return;
+        setSettling(false);
+        setSettlementStatus('');
+        connection?.completeSettlement(roomRoundId);
+      });
+    });
+    const stopWhenHidden = () => {
+      if (!document.hidden) return;
+      controller.abort();
+      setSettling(false);
+      setSettlementStatus('');
+      connection?.completeSettlement(roomRoundId);
+    };
+    document.addEventListener('visibilitychange', stopWhenHidden);
+    return () => {
+      document.removeEventListener('visibilitychange', stopWhenHidden);
+      controller.abort();
+      setSettling(false);
+      setSettlementStatus('');
+    };
+  }, [roomPhase, roomRoundId, settlementPlan, bets, chooseFocus]);
   useEffect(() => {
     const move = (event: PointerEvent) => {
       if (pointer.current?.id !== event.pointerId) return;
@@ -318,7 +375,7 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
     setChipHover(bet ? { bet, x: clientX, y: clientY } : null);
   };
   return <main className="integrated-demo">
-    <div className="integrated-game-layer" inert={reveal !== null || showOnlineResult || roomPhase === 'closed' || closing || settling}>
+    <div className="integrated-game-layer" inert={reveal !== null || showOnlineResult || (roomPhase === 'closed' || roomPhase === 'settling') || closing || settling}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startTrayDrag} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />
     <div className="integrated-shade" />
     <nav className="integrated-focus" aria-label="カメラ視点">{([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>
@@ -379,9 +436,10 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
       卓 {ROOM_ID} · {roomStatus || `接続済み · Player ${CHIP_PLAYER_NUMBERS[owner]}`}
       {room && ` · ラウンド ${room.round.id} · ${room.round.phase === 'spinning' && room.wheel?.finished
         ? '着地済み・結果待ち' : ROUND_STATUS[room.round.phase]}`}
-      {onlineResult !== null && ` · 当選 ${onlineResult}`}
+      {room && 'number' in room.round && ` · 当選 ${room.round.number}`}
+      {(settlementError || settlementStatus) && ` · ${settlementError || settlementStatus}`}
     </div>}
-    {(settlementStatus || settlementError) && <div className="integrated-feedback" role="status">{settlementError || settlementStatus}</div>}
+    {!online && (settlementStatus || settlementError) && <div className="integrated-feedback" role="status">{settlementError || settlementStatus}</div>}
     {chipHover && hoveredChips.length > 0 && !dragging && !closing && !settling && reveal === null && <BetStackTooltip hover={chipHover} chips={hoveredChips} />}
     {roomPhase === 'closed' && <NoMoreBets context={betCloseAudio.current} />}
     {betPhase === 'presenting' && <NoMoreBets context={betCloseAudio.current} onComplete={handleBetClosePresentationComplete} />}

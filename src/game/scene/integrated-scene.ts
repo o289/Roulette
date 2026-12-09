@@ -10,7 +10,7 @@ import { ChipSettlementScene, type SettlementStage } from './chip-settlement-sce
 import { disposeObjectTree, loadCasinoTable, loadDealerTray, loadPlayerTrayDividers } from './table-assets.ts';
 import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from './casino-background.ts';
 import type { PlacedBetChip } from '../state/board-bets.ts';
-import { planSettlement } from '../state/roulette-settlement.ts';
+import { type SettlementPlan, planSettlement } from '../state/roulette-settlement.ts';
 import type { ChipCounts } from '../state/player-chip-wallet.ts';
 import { PlayerChipTray } from './player-chip-tray.ts';
 import wheelGeometry from '../wheel/wheel-geometry.json' with { type: 'json' };
@@ -219,12 +219,17 @@ export class IntegratedTableScene {
   clearPlayerReturns() { this.playerTray.clearReturns(); }
   async settleChips(chips: readonly PlacedBetChip[], number: number, audio: AudioContext | null, stage: (stage: SettlementStage) => void, demonstration = false) {
     const plan = planSettlement(chips, number);
+    return await this.playSettlement(chips, plan, audio, stage, demonstration) ? plan : null;
+  }
+
+  async playSettlement(chips: readonly PlacedBetChip[], plan: SettlementPlan, audio: AudioContext | null,
+    stage: (stage: SettlementStage) => void, demonstration = false, signal?: AbortSignal) {
     this.clearPlayerReturns();
     this.onSettlementStage = stage;
     let completed = false;
     try {
-      completed = await this.settlement.run(chips, plan, audio, demonstration);
-      return completed ? plan : null;
+      completed = await this.settlement.run(chips, plan, audio, demonstration, signal);
+      return completed;
     }
     finally {
       this.onSettlementStage = null;

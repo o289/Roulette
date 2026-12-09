@@ -1,3 +1,4 @@
+import type { SettlementPlan } from '../src/game/state/roulette-settlement.ts';
 import type { WheelPhysicsState } from '../src/game/wheel/wheel-physics.ts';
 import type { PlacedBetChip } from '../src/game/state/board-bets.ts';
 import type { ChipDenomination, ChipOwner } from '../src/game/state/chip-model.ts';
@@ -10,15 +11,17 @@ export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
   | { type: 'undo' | 'start' };
 
-export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; token?: string };
+export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; token?: string }
+  | { type: 'settlementDone'; roundId: number };
 
 export type RoomRound =
   | { id: number; phase: 'open' | 'closed' | 'spinning' | 'retry' }
-  | { id: number; phase: 'result'; number: number };
+  | { id: number; phase: 'result' | 'settling'; number: number };
 
 export type RoomSnapshot = {
   round: RoomRound;
   wheel: WheelPhysicsState | null;
+  settlement: SettlementPlan | null;
   bets: readonly PlacedBetChip[];
   owner: ChipOwner;
   held: ChipCounts;

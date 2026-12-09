@@ -2,7 +2,7 @@ import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts
 import type { RoomCommand, RoomMessage, RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
 import { CHIP_DENOMINATIONS, CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { createPlayerRound, placePlayerBet, updatePlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
-import { planSettlement } from '../../../src/game/state/roulette-settlement.ts';
+import { planSettlement, type SettlementPlan } from '../../../src/game/state/roulette-settlement.ts';
 import { advanceRound, type RoundAction } from './round.ts';
 import { parseRoomRequest } from '../websocket/handle-message.ts';
 
@@ -16,8 +16,10 @@ export function createRoom() {
   const openingWallets = ledger.wallets;
   let round: RoomRound = { id: 1, phase: 'open' };
   let wheel: WheelPhysicsState | null = null;
+  let settlement: SettlementPlan | null = null;
+  const awaitingPlayback = new Set<Seat>();
   const snapshot = (owner: ChipOwner): RoomSnapshot => ({
-    round, wheel, bets: ledger.bets, owner, held: ledger.wallets[owner].held,
+    round, wheel, settlement, bets: ledger.bets, owner, held: ledger.wallets[owner].held,
   });
 
   function broadcast(sender?: Seat, accepted?: RoomCommand['type']) {
@@ -29,9 +31,16 @@ export function createRoom() {
   function advance(action: RoundAction, sender?: Seat) {
     const next = advanceRound(round, action, wheel?.result ?? null);
     if (!next) return null;
-    if (next.phase === 'result') {
-      const { winning } = planSettlement(ledger.bets, next.number);
-      ledger = updatePlayerRound(ledger, { type: 'settle', bets: ledger.bets, winning });
+    if (action === 'settle' && next.phase === 'settling') {
+      settlement = planSettlement(ledger.bets, next.number);
+      if (ledger.bets.length) for (const seat of seats.values()) {
+        if (seat.send) awaitingPlayback.add(seat);
+      }
+    }
+    if (action === 'next' && settlement) {
+      ledger = updatePlayerRound(ledger, { type: 'settle', bets: ledger.bets, winning: settlement.winning });
+      settlement = null;
+      awaitingPlayback.clear();
     }
     if (action === 'spin') wheel = null;
     round = next;
@@ -40,7 +49,16 @@ export function createRoom() {
   }
 
   return {
-    advance: (action: RoundAction) => advance(action),
+    advance: (action: 'spin' | 'result') => advance(action),
+    beginSettlement() {
+      const active = advance('settle');
+      if (!active) return false;
+      if (awaitingPlayback.size === 0) { advance('next'); return false; }
+      return true;
+    },
+    expireSettlement(roundId: number) {
+      if (round.id === roundId) advance('next');
+    },
     publishWheel(roundId: number, frame: WheelPhysicsState) {
       if (round.phase !== 'spinning' || round.id !== roundId || wheel?.finished) return;
       wheel = frame;
@@ -77,6 +95,12 @@ export function createRoom() {
           }
 
           if (!seat) return;
+          if (command.type === 'settlementDone') {
+            if (round.id === command.roundId && awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) {
+              advance('next');
+            }
+            return;
+          }
           if (command.type === 'start') {
             if (!startRound || command.roundId !== round.id || !advance('close', seat)) {
               send({ type: 'error', code: 'rejected' });
@@ -105,6 +129,7 @@ export function createRoom() {
           if (!seat) return;
           const { owner } = seat;
           seat.send = null;
+          if (awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) advance('next');
           // Retain the session while chips are wagered or the wallet differs from its opening balance.
           if (!ledger.bets.some((chip) => chip.owner === owner)
             && CHIP_DENOMINATIONS.every((value) => ledger.wallets[owner].held[value] === openingWallets[owner].held[value])) {

@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { BET_CLOSE_MS, RESULT_REVEAL_MS } from '../../shared/round-timing.ts';
 import { WheelPhysics } from '../../src/game/wheel/wheel-physics.ts';
 
+const MAX_SETTLEMENT_WAIT_MS = 60_000;
 const BROADCAST_INTERVAL_MS = 1000 / 30;
 
 export function createWheelRuntime(room, logger) {
@@ -39,7 +40,11 @@ export function createWheelRuntime(room, logger) {
             return;
           }
           if (room.advance('result')) {
-            transition = setTimeout(() => room.advance('next'), RESULT_REVEAL_MS);
+            transition = setTimeout(() => {
+              if (room.beginSettlement()) {
+                transition = setTimeout(() => room.expireSettlement(roundId), MAX_SETTLEMENT_WAIT_MS);
+              }
+            }, RESULT_REVEAL_MS);
           }
         } catch (error) {
           clearInterval(timer);
@@ -53,6 +58,7 @@ export function createWheelRuntime(room, logger) {
 
   return {
     playRound(roundId) {
+      clearTimeout(transition);
       transition = setTimeout(() => {
         if (room.advance('spin')) void spin(roundId);
       }, BET_CLOSE_MS);

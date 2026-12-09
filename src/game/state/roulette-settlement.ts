@@ -23,7 +23,9 @@ export function makeDenominations(amount: number): ChipDenomination[] {
   return coins;
 }
 
-export function planSettlement(items: readonly PlacedBetChip[], number: number) {
+export type SettlementPlan = { losing: readonly LosingBet[]; winning: readonly WinningBet[] };
+
+export function planSettlement(items: readonly PlacedBetChip[], number: number): SettlementPlan {
   if (!Number.isInteger(number) || number < 0 || number > 36) throw new RangeError('Invalid winning pocket');
   const stakes = new Map<string, SettlementCoin[]>();
   const ids = new Set(items.map((item) => item.id));

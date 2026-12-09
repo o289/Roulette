@@ -51,6 +51,11 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
       timeout = window.setTimeout(() => socket.close(), 8000);
       return true;
     },
+    completeSettlement(roundId: number) {
+      if (joined && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: 'settlementDone', roundId } satisfies RoomRequest));
+      }
+    },
     close() {
       stopped = true;
       clearTimeout(timeout);

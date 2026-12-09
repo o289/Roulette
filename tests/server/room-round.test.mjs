@@ -11,7 +11,7 @@ function join(room, token, startRound) {
   return { send, disconnect: connection.disconnect, token: message.token, latest: () => message };
 }
 
-test('manual rounds lock wagers, settle once, and retain balances on reconnect', () => {
+test('server sends a shared settlement plan, waits for playback, and applies balances once', () => {
   const room = createRoom();
   const starts = [];
   const startRound = (id) => starts.push(id);
@@ -55,11 +55,26 @@ test('manual rounds lock wagers, settle once, and retain balances on reconnect',
   const resumed = join(room, a.token);
   assert.deepEqual(resumed.latest().state.round, b.latest().state.round);
   assert.deepEqual(resumed.latest().state.wheel, settled);
+  assert.equal(resumed.latest().state.bets.length, 2);
+  assert.equal(resumed.latest().state.held[10], openingA[10] - 1);
+  assert.equal(room.beginSettlement(), true);
+  const plan = resumed.latest().state.settlement;
+  assert.deepEqual(b.latest().state.settlement, plan);
+  assert.equal(plan.winning[0].bet.id, 'straight:0');
+  assert.equal(plan.winning[0].players[0].amount, 350);
+  assert.equal(plan.losing[0].bet.id, 'straight:11');
+  resumed.send({ type: 'settlementDone', roundId: 1 });
+  resumed.send({ type: 'settlementDone', roundId: 1 });
+  b.send({ type: 'settlementDone', roundId: 2 });
+  assert.equal(b.latest().state.round.phase, 'settling');
+  b.send({ type: 'settlementDone', roundId: 1 });
+  assert.deepEqual(resumed.latest().state.round, { id: 2, phase: 'open' });
   assert.deepEqual(resumed.latest().state.bets, []);
+  assert.equal(resumed.latest().state.settlement, null);
   assert.deepEqual(resumed.latest().state.held, { ...openingA, 10: openingA[10] + 5, 100: openingA[100] + 3 });
   assert.deepEqual(b.latest().state.held, { ...openingB, 10: openingB[10] - 1 });
 
-  assert.deepEqual(room.advance('next'), { id: 2, phase: 'open' });
+  room.expireSettlement(1);
   resumed.send(place);
   assert.equal(resumed.latest().code, 'rejected');
   resumed.send({ ...place, roundId: 2 });
@@ -76,4 +91,20 @@ test('a timed-out spin can be retried without opening BET', () => {
   assert.equal(room.advance('result'), null);
   player.send({ type: 'start', roundId: 1 });
   assert.equal(room.advance('spin').phase, 'spinning');
+});
+
+test('settlement timeout advances even without a playback acknowledgement', () => {
+  const room = createRoom();
+  const player = join(room, undefined, () => {});
+  player.send({ type: 'place', roundId: 1, betId: 'straight:0', values: [10] });
+  player.send({ type: 'start', roundId: 1 });
+  room.advance('spin');
+  room.publishWheel(1, { finished: true, result: 0 });
+  room.advance('result');
+  assert.equal(room.beginSettlement(), true);
+  room.expireSettlement(2);
+  assert.equal(player.latest().state.round.phase, 'settling');
+  room.expireSettlement(1);
+  assert.deepEqual(player.latest().state.round, { id: 2, phase: 'open' });
+  assert.equal(player.latest().state.held[100], 123);
 });

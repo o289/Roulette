@@ -7,7 +7,7 @@ import type { createChipVisualFactory, StackSpec } from './chip-scene.ts';
 import { ChipSettlementMotion, type CoinPoint } from './chip-settlement-motion.ts';
 import bounds from './dealer-tray-layout.json' with { type: 'json' };
 import {
-  DealerStock, DEALER_OWNERS, DEALER_STOCK_LIMITS, DEALER_VALUES, type planSettlement,
+  DealerStock, DEALER_OWNERS, DEALER_STOCK_LIMITS, DEALER_VALUES, type SettlementPlan,
   type LosingBet, type SettlementCoin, type WinningBet,
 } from '../state/roulette-settlement.ts';
 import { TABLE_ANCHORS, TABLE_SIZE, TRAY_SURFACE_Y } from './table-model.ts';
@@ -63,6 +63,9 @@ export class ChipSettlementScene {
   private readonly returnLanes = new Map<ChipDenomination, Promise<void>>();
   private running = false;
   private disposed = false;
+  private signal?: AbortSignal;
+
+  private get interrupted() { return this.disposed || this.signal?.aborted; }
 
   constructor(private factory: Factory, private hosts: Hosts, scene: THREE.Scene) {
     this.dealer = factory.createLayout([]);
@@ -79,8 +82,11 @@ export class ChipSettlementScene {
     }
   }
 
-  async run(chips: readonly PlacedBetChip[], { winning, losing }: ReturnType<typeof planSettlement>, context: AudioContext | null, demonstration = false) {
-    if (this.running || this.disposed) return false;
+  async run(chips: readonly PlacedBetChip[], { winning, losing }: SettlementPlan, context: AudioContext | null, demonstration = false, signal?: AbortSignal) {
+    if (this.running || this.disposed || signal?.aborted) return false;
+    this.signal = signal;
+    const cancel = () => this.motion.cancel();
+    signal?.addEventListener('abort', cancel, { once: true });
     const previousStock = this.stock;
     this.stock = demonstration ? new DealerStock() : previousStock.copy();
     if (demonstration) this.updateStock();
@@ -93,18 +99,18 @@ export class ChipSettlementScene {
     this.hosts.highlight(winning.map((group) => group.bet));
     try {
       if (chips.length) await this.motion.wait(TIMING.highlight);
-      if (losing.length && !this.disposed) {
+      if (losing.length && !this.interrupted) {
         this.hosts.stage('collect');
         const gap = Math.min(TIMING.pickupGap, 800 / losing.length);
         await Promise.all(losing.map((group, index) => this.collect(group, index * gap)));
       }
-      if (winning.length && !this.disposed) {
+      if (winning.length && !this.interrupted) {
         this.hosts.stage('pay');
         for (const group of winning) {
-          if (this.disposed) return false;
+          if (this.interrupted) return false;
           await this.pay(group);
         }
-        if (this.disposed) return false;
+        if (this.interrupted) return false;
         this.hosts.stage('return');
         const gap = Math.min(TIMING.returnGap, 800 / winning.length);
         const entries = winning.flatMap((group, betIndex) => [...group.players].reverse().map(
@@ -112,18 +118,20 @@ export class ChipSettlementScene {
         ));
         await Promise.all(entries.map(({ bet, player, delay }) => this.sendToPlayer(bet, player.owner, [...player.stake,...player.payout], delay)));
       }
-      if (this.disposed) return false;
+      if (this.interrupted) return false;
       this.setBoard([]);
       this.stock.tidy();
       this.updateStock();
       committed = true;
       return true;
     } finally {
+      signal?.removeEventListener('abort', cancel);
+      this.signal = undefined;
       this.running = false;
       this.parkedIds = undefined;
       this.returnLanes.clear();
       if (demonstration || !committed) this.stock = previousStock;
-      if (!this.disposed) {
+      if (!this.interrupted) {
         this.hosts.highlight([]);
         if (demonstration || !committed) this.updateStock();
       }
@@ -187,7 +195,7 @@ export class ChipSettlementScene {
 
   private async collect(group: LosingBet, delay: number) {
     if (delay) await this.motion.wait(delay);
-    if (this.disposed) return;
+    if (this.interrupted) return;
     const stacks = this.currentStacks(group.bet);
     const denominations = new Map(group.coins.map((coin) => [coin.id,coin.amount]));
     this.setBoard(this.live.filter((coin) => coin.betId !== group.bet.id));
@@ -200,7 +208,7 @@ export class ChipSettlementScene {
         chips: records, from, to: midpoint, duration: TIMING.collect,
         slide: true, lift: .012, clearance,
       });
-      if (this.disposed) return;
+      if (this.interrupted) return;
       const batches: { coins: ChipRecord[]; index: number }[] = [];
       for (const [index, coin] of records.entries()) {
         const tail = batches.at(-1);
@@ -209,7 +217,7 @@ export class ChipSettlementScene {
       }
       await Promise.all(batches.reverse().map(async ({ coins, index }, order) => {
         if (order) await this.motion.wait(order * Math.min(56, 400 / batches.length));
-        if (this.disposed) return;
+        if (this.interrupted) return;
         const { owner, denomination } = coins[0];
         const value = denomination ?? 1;
         const key = `${owner}:${value}`;
@@ -224,7 +232,7 @@ export class ChipSettlementScene {
           to: stowUpright ? target : { ...slot, y: slot.y + RADIUS },
           duration: TIMING.sort, lift: .018, clearance: .038, toAngle: stowUpright ? UPRIGHT : 0,
         });
-        if (this.disposed) return;
+        if (this.interrupted) return;
         this.incoming.set(key, (this.incoming.get(key) ?? 0) - coins.length);
         this.stock.add(owner, value, coins.length);
         this.stockDirty = true;
@@ -234,7 +242,7 @@ export class ChipSettlementScene {
 
   private async pay(group: WinningBet) {
     for (const { owner, stake, payout } of group.players) {
-      if (this.disposed) return;
+      if (this.interrupted) return;
       const stack = this.currentStacks(group.bet).find((item) => item.chips.some((coin) => coin.owner === owner));
       if (!stack) throw new Error('Missing winning stack');
       const upper = stack.chips.slice(stack.chips.findIndex((coin) => coin.owner === owner) + stake.length);
@@ -249,13 +257,13 @@ export class ChipSettlementScene {
           await this.motion.fly({
             chips: upper, from, to: park, duration: TIMING.stackShift, lift: .012, clearance: park.y,
           });
-          if (this.disposed) return;
+          if (this.interrupted) return;
           parked = this.factory.createStack(upper, park.x, park.z);
           parked.position.y = park.y;
           this.motion.root.add(parked);
         }
         for (const value of DEALER_VALUES) {
-          if (this.disposed) return;
+          if (this.interrupted) return;
           const batch = payout.filter((coin) => coin.amount === value);
           if (!batch.length) continue;
           const featured = value === 100 || value === 1000 ? value : undefined;
@@ -265,20 +273,20 @@ export class ChipSettlementScene {
             remaining = batch.slice(1);
           }
           const waveSize = Math.ceil(remaining.length / TIMING.maxFollowingWaves);
-          for (let offset = 0; offset < remaining.length && !this.disposed; offset += waveSize) {
+          for (let offset = 0; offset < remaining.length && !this.interrupted; offset += waveSize) {
             await this.payWave(group.bet, owner, value, remaining.slice(offset, offset + waveSize), featured ? TIMING.following : TIMING.ordinary);
           }
         }
       } finally {
         if (parked) this.factory.releaseLayout(parked);
       }
-      if (upper.length && !this.disposed) {
+      if (upper.length && !this.interrupted) {
         await this.motion.fly({
           chips: upper, from: park, to: { ...from, y: from.y + payout.length * CHIP_THICKNESS_M },
           duration: TIMING.stackShift, lift: .012, clearance: park.y,
         });
         this.parkedIds = undefined;
-        if (!this.disposed) this.setBoard(this.live);
+        if (!this.interrupted) this.setBoard(this.live);
       }
     }
   }
@@ -297,12 +305,12 @@ export class ChipSettlementScene {
       to: this.stackPoint(stack, stack.chips.length), duration,
       lift: tier === 1000 ? GRAND_LIFT : BASIC_LIFT, clearance: this.stepClearance(), fromAngle: upright ? UPRIGHT : 0, tier,
     });
-    if (!this.disposed) this.setBoard([...this.live, ...wave]);
+    if (!this.interrupted) this.setBoard([...this.live, ...wave]);
   }
 
   private async sendToPlayer(bet: RouletteBet, owner: ChipOwner, coins: readonly SettlementCoin[], delay: number) {
     if (delay) await this.motion.wait(delay);
-    if (this.disposed) return;
+    if (this.interrupted) return;
     const stack = this.currentStacks(bet).find((item) => item.chips.some((coin) => coin.owner === owner));
     if (!stack) throw new Error('Missing returned stack');
     const ids = new Set(coins.map((coin) => coin.id));
@@ -326,12 +334,12 @@ export class ChipSettlementScene {
       const height = offset;
       const previous = this.returnLanes.get(value) ?? Promise.resolve();
       const batch = previous.then(async () => {
-        for (let start = 0; start < denomination.length && !this.disposed;) {
+        for (let start = 0; start < denomination.length && !this.interrupted;) {
           const landing = this.hosts.reserveReturn(owner, value, denomination.length - start);
           if (!landing) throw new Error('The player tray changed during settlement');
           const end = start + landing.count;
           await move(denomination.slice(start, end), landing.point, height + start);
-          if (!this.disposed) landing.arrive();
+          if (!this.interrupted) landing.arrive();
           start = end;
         }
       });

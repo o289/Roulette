@@ -20,7 +20,7 @@ const ease = (v: number) => THREE.MathUtils.smoothstep(v, 0, 1);
 const GOLD = 0xffc979;
 
 export class ChipSettlementMotion {
-  private readonly running = new Set<(now: number) => void>();
+  private readonly running = new Set<(now: number, canceled?: boolean) => void>();
   private readonly sources = new Set<AudioScheduledSourceNode>();
   private lastCue = -Infinity;
   private context: AudioContext | null = null;
@@ -100,14 +100,18 @@ export class ChipSettlementMotion {
     }
   }
 
-  dispose() {
-    this.disposed = true;
-    this.update(Infinity);
+  cancel() {
+    for (const update of this.running) update(0, true);
     for (const source of this.sources) {
       try { source.stop(); } catch { /* The cue may already have finished. */ }
       source.disconnect();
     }
     this.sources.clear();
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.cancel();
     this.glow?.dispose();
     this.root.removeFromParent();
   }
@@ -116,11 +120,11 @@ export class ChipSettlementMotion {
     if (this.disposed) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => {
       const start = performance.now();
-      const update = (now: number) => {
-        if (!this.disposed) render(THREE.MathUtils.clamp((now - start) / duration, 0, 1));
-        if (this.disposed || now >= start + duration) {
+      const update = (now: number, canceled = false) => {
+        if (!this.disposed && !canceled) render(THREE.MathUtils.clamp((now - start) / duration, 0, 1));
+        if (this.disposed || canceled || now >= start + duration) {
           this.running.delete(update);
-          resolve(!this.disposed);
+          resolve(!this.disposed && !canceled);
         }
       };
       this.running.add(update);
