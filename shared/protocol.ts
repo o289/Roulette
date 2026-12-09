@@ -9,7 +9,9 @@ export const ROOM_ID = 'roulette';
 export const ROOMS_PATH = '/api/rooms';
 export const roomSocketPath = (id: string) => `${ROOMS_PATH}/${encodeURIComponent(id)}/ws`;
 export const ROOM_SOCKET_PATH = roomSocketPath(ROOM_ID);
-export const isRoomId = (id: string) => id === ROOM_ID || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
+export const ROOM_CODE_LENGTH = 6;
+const ROOM_CODE = new RegExp(`^(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*[0-9])[A-Z0-9]{${ROOM_CODE_LENGTH}}$`);
+export const isRoomId = (id: string) => id === ROOM_ID || ROOM_CODE.test(id) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
 export type CreatedRoom = { roomId: string; token: string };
 
 export type RoomCommand =

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRoom } from '../../server/core/room/room-service.ts';
 import { createWaitingRoomState } from '../../server/core/room/room-state.ts';
-import type { RoomMessage, RoomRequest } from '../../shared/protocol.ts';
+import { isRoomId, type RoomMessage, type RoomRequest } from '../../shared/protocol.ts';
+import { createRoomRegistry } from '../../server/dev/room-registry.ts';
 
 function connect(room: ReturnType<typeof createRoom>, token?: string) {
   const messages: RoomMessage[] = [];
@@ -39,4 +40,30 @@ test('full rooms reject further participants', () => {
   const room = createRoom(createWaitingRoomState('11111111-1111-4111-8111-111111111111'));
   const connections = Array.from({ length: 10 }, () => connect(room));
   assert.ok(connections.some((entry) => entry.messages.at(-1)?.type === 'error' && (entry.messages.at(-1) as { code: string }).code === 'full'));
+});
+
+test('new rooms use six uppercase letters and digits and retry occupied IDs', () => {
+  const occupied = createWaitingRoomState(crypto.randomUUID());
+  const attempts: string[] = [];
+  const registry = createRoomRegistry(console, {
+    getOrCreate(id, initialize) {
+      attempts.push(id);
+      return attempts.length === 1 ? occupied : initialize();
+    },
+    delete() {},
+  });
+  const result = registry.create();
+  assert.ok(result);
+  assert.equal(attempts.length, 2);
+  assert.match(result.roomId, /^[A-Z0-9]{6}$/);
+  assert.match(result.roomId, /[A-Z]/);
+  assert.match(result.roomId, /[0-9]/);
+  assert.ok(isRoomId(result.roomId));
+  assert.ok(isRoomId('roulette'));
+  assert.ok(isRoomId('11111111-1111-4111-8111-111111111111'));
+  assert.equal(isRoomId('123456'), false);
+  assert.equal(isRoomId('ABCDEF'), false);
+  assert.equal(isRoomId('AB-123'), false);
+  assert.equal(isRoomId('AB12345'), false);
+  registry.dispose();
 });

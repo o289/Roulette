@@ -23,7 +23,12 @@ export function rouletteRoom(): Plugin {
           response.writeHead(403).end('Origin not allowed');
           return;
         }
-        response.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(registry.create()));
+        const created = registry.create();
+        if (!created) {
+          response.writeHead(503).end('Room ID allocation failed');
+          return;
+        }
+        response.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(created));
       });
 
       const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {

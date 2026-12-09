@@ -1,3 +1,4 @@
+import { generateRoomId, ROOM_ID_ATTEMPTS } from '../core/room/room-id.ts';
 import { createRoom } from '../core/room/room-service.ts';
 import { createRoomState, createWaitingRoomState, type RoomState } from '../core/room/room-state.ts';
 import type { RoomStore } from '../core/ports/room-store.ts';
@@ -29,11 +30,17 @@ export function createRoomRegistry(logger: Parameters<typeof createWheelRuntime>
   const activeRooms = new Map<string, ActiveRoom>();
   return {
     create() {
-      const roomId = crypto.randomUUID();
       const token = crypto.randomUUID();
-      const room = createRoom(store.getOrCreate(roomId, () => createWaitingRoomState(token)));
-      activeRooms.set(roomId, { room, runtime: createWheelRuntime(room, logger, nodeScheduler) });
-      return { roomId, token };
+      for (let attempt = 0; attempt < ROOM_ID_ATTEMPTS; attempt++) {
+        const roomId = generateRoomId();
+        if (activeRooms.has(roomId)) continue;
+        const state = createWaitingRoomState(token);
+        if (store.getOrCreate(roomId, () => state) !== state) continue;
+        const room = createRoom(state);
+        activeRooms.set(roomId, { room, runtime: createWheelRuntime(room, logger, nodeScheduler) });
+        return { roomId, token };
+      }
+      return null;
     },
     get(id: string) { return activeRooms.get(id); },
     getOrCreate(id: string): ActiveRoom {

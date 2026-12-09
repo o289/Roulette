@@ -1,3 +1,4 @@
+import { generateRoomId, ROOM_ID_ATTEMPTS } from '../core/room/room-id.ts';
 import type { DurableObjectNamespace, ExportedHandler, Response as WorkerResponse } from '@cloudflare/workers-types';
 import { ROOMS_PATH, isRoomId } from '../../shared/protocol.ts';
 
@@ -25,12 +26,18 @@ export default {
       return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'POST' } });
     }
     if (path === ROOMS_PATH && request.method === 'POST') {
-      const roomId = crypto.randomUUID();
       const token = crypto.randomUUID();
-      const object = env.ROOMS.get(env.ROOMS.idFromName(roomId));
-      const result = await object.fetch('https://room.internal/create', { method: 'POST', body: token });
-      if (!result.ok) return new Response('Room creation failed', { status: 500, headers: cors });
-      return new Response(JSON.stringify({ roomId, token }), { status: 201, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      for (let attempt = 0; attempt < ROOM_ID_ATTEMPTS; attempt++) {
+        const roomId = generateRoomId();
+        const object = env.ROOMS.get(env.ROOMS.idFromName(roomId));
+        const result = await object.fetch('https://room.internal/create', { method: 'POST', body: token });
+        if (result.status === 409) continue;
+        if (!result.ok) return new Response('Room creation failed', { status: 500, headers: cors });
+        return new Response(JSON.stringify({ roomId, token }), {
+          status: 201, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        });
+      }
+      return new Response('Room ID allocation failed', { status: 503, headers: cors });
     }
     const object = env.ROOMS.get(env.ROOMS.idFromName(match![1]));
     return object.fetch(request);

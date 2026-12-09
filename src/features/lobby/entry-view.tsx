@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { CreatedRoom } from '../../../shared/protocol.ts';
-import { isRoomId } from '../../../shared/protocol.ts';
+import { isRoomId, ROOM_CODE_LENGTH } from '../../../shared/protocol.ts';
 import { createRoom, enterRoom, RoomAdmissionError, type EnteredRoom } from '../../network/room-client.ts';
 import { EntranceScene, type Placard, type PlacardLayout } from './entrance-scene.ts';
 import type { EntrancePhase } from './entrance-motion.ts';
@@ -93,7 +93,8 @@ export function EntryView({ onEnter }: { onEnter: (room: EnteredRoom) => void })
 
   function submitJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const id = String(new FormData(event.currentTarget).get('roomId') ?? '').trim().toLowerCase();
+    const input = String(new FormData(event.currentTarget).get('roomId') ?? '').trim();
+    const id = input.length === ROOM_CODE_LENGTH ? input.toUpperCase() : input.toLowerCase();
     if (!isRoomId(id)) {
       setMessage('部屋IDを確認してください。');
       return;
@@ -160,7 +161,7 @@ function JoinRoomForm({ busy, message, onSubmit, onClose }: {
         <h1 id="join-room-heading">部屋に参加</h1>
         <label>部屋ID
           <input name="roomId" type="text" required autoComplete="off" spellCheck={false}
-            maxLength={36} disabled={busy} />
+            placeholder="英数字6文字" maxLength={36} disabled={busy} />
         </label>
         {message && <p role="alert">{message}</p>}
         <div className="casino-entry-join-actions">
