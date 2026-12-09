@@ -11,6 +11,7 @@ import type { EnteredRoom } from '../network/room-client.ts';
 const IntegratedTableDemo = lazy(() => import('../game/GameView.tsx').then((module) => ({ default: module.IntegratedTableDemo })));
 const Room = lazy(() => import('./routes/room.tsx').then((module) => ({ default: module.Room })));
 const Lobby = lazy(() => import('./routes/lobby.tsx').then((module) => ({ default: module.Lobby })));
+const EliminationDemo = import.meta.env.DEV ? lazy(() => import('../game/presentation/deathmatch/elimination-demo.tsx')) : null;
 const SettingsDemo = import.meta.env.DEV ? lazy(() => import('../game/presentation/game-settings-demo.tsx')) : null;
 
 export function App() {
@@ -37,6 +38,7 @@ function AppRoutes() {
     case 'settings':
       if (SettingsDemo) return <SettingsDemo participant={query.get('view') === 'participant'} />;
       return <IntegratedTableDemo />;
+    case 'elimination': return EliminationDemo ? <EliminationDemo /> : <IntegratedTableDemo />;
     case 'casino': return <IntegratedTableDemo backgroundDebug />;
     case 'entry': return <Lobby onEnter={setEntered} />;
     default: return <IntegratedTableDemo />;

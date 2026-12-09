@@ -1,4 +1,5 @@
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
+import { ELIMINATION_MS, SHOWDOWN_MS } from '../../../shared/round-timing.ts';
 import { readGameSettings } from '../../../shared/game-modes/settings.ts';
 import type { RoomCommand } from '../../../shared/protocol.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
@@ -30,6 +31,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
   const awaitingPlayback = new Set<Seat>();
   let driver: RoundDriver | undefined;
   let cancelDeadline: CancelTimer | undefined;
+  let cancelElimination: CancelTimer | undefined;
   const connectedOwners = () => [...seats.values()].filter((seat) => seat.send).map((seat) => seat.owner);
   const snapshot = (owner: ChipOwner) => roomSnapshot(state, owner, connectedOwners());
 
@@ -67,6 +69,32 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     else scheduleDeadline();
   }
 
+  function scheduleElimination() {
+    cancelElimination?.();
+    const event = state.deathmatch?.elimination;
+    if (!event || state.round.phase !== 'elimination') return;
+    cancelElimination = driver?.after(Math.max(0, event.endsAt - now()), () => expireElimination(event.id));
+  }
+
+  function expireElimination(id: number) {
+    const match = state.deathmatch;
+    const event = match?.elimination;
+    if (!match || !event || event.id !== id || !state.room || state.round.phase !== 'elimination') return;
+    if (now() < event.endsAt) { scheduleElimination(); return; }
+
+    const { elimination: _, ...completed } = match;
+    if (match.result) {
+      state.round = { ...state.round, phase: 'finished' };
+      state.room = { ...state.room, phase: 'finished' };
+      state.deathmatch = completed;
+    } else {
+      state.round = { id: id + 1, phase: 'open' };
+      state.deathmatch = { ...completed, endsAt: now() + state.room.settings.values.betDurationSeconds * 1000 };
+      scheduleDeadline();
+    }
+    publishState();
+  }
+
   function advance(action: RoundAction, sender?: Seat) {
     const previous = state.round;
     let next = advanceRound(previous, action, state.wheel?.result ?? null);
@@ -82,16 +110,24 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       state.settlement = null;
       awaitingPlayback.clear();
       if (state.deathmatch && state.room && previous.phase === 'settling') {
-        state.deathmatch = finishRound(state.deathmatch, state.ledger, state.room.settings.values, now());
-        if (state.deathmatch.result) {
-          next = { ...previous, phase: 'finished' };
-          state.room = { ...state.room, phase: 'finished' };
+        const before = state.deathmatch;
+        const startsAt = now();
+        const after = finishRound(before, state.ledger, state.room.settings.values, startsAt);
+        const roster = participants(after);
+        const eliminated = roster.filter(([owner, player]) => player.eliminated && !before.players[owner]?.eliminated)
+          .map(([owner]) => owner);
+        state.deathmatch = after;
+        if (eliminated.length) {
+          const survivors = roster.length - roster.filter(([, player]) => player.eliminated).length;
+          const endsAt = startsAt + ELIMINATION_MS + (survivors === 0 ? SHOWDOWN_MS : 0);
+          state.deathmatch = { ...after, endsAt: null, elimination: { id: previous.id, startsAt, endsAt, eliminated, survivors } };
+          next = { ...previous, phase: 'elimination' };
         }
       }
     }
     if (action === 'spin') state.wheel = null;
     state.round = next;
-    if (action === 'next') scheduleDeadline();
+    if (action === 'next') { scheduleDeadline(); scheduleElimination(); }
     publishState(sender, sender ? 'start' : undefined);
     return next;
   }
@@ -100,9 +136,13 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     bindRoundDriver(next: RoundDriver) {
       driver = next;
       scheduleDeadline();
-      return () => { if (driver === next) { cancelDeadline?.(); driver = undefined; } };
+      scheduleElimination();
+      return () => {
+        if (driver === next) { cancelDeadline?.(); cancelElimination?.(); driver = undefined; }
+      };
     },
     expireBetting,
+    expireElimination,
     advance: (action: 'spin' | 'result') => advance(action),
     beginSettlement() {
       const active = advance('settle');

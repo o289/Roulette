@@ -6,6 +6,7 @@ import { BOARD_BETS } from '../../src/game/board/board-model.ts';
 import { applyBetCommand } from '../../server/core/room/bets.ts';
 import { createRoom } from '../../server/core/room/room-service.ts';
 import { createWaitingRoomState } from '../../server/core/room/room-state.ts';
+import { ELIMINATION_MS, SHOWDOWN_MS } from '../../shared/round-timing.ts';
 import { DEFAULT_GAME_SETTINGS } from '../../shared/game-modes/settings.ts';
 import type { RoomCommand, RoomMessage, RoomRequest } from '../../shared/protocol.ts';
 import type { WheelPhysicsState } from '../../src/game/wheel/wheel-physics.ts';
@@ -202,7 +203,7 @@ test('elimination allows equality, freezes prior spectators and ranks the last s
 });
 
 test('spectators keep their seat without blocking later bets; results stop rounds and restart resets the match', () => {
-  const { host, connect, room, state, showResult } = game();
+  const { host, connect, room, state, showResult, elapse } = game();
   const guest = connect();
   const spectator = connect();
   host.send({ type: 'startGame' });
@@ -216,6 +217,13 @@ test('spectators keep their seat without blocking later bets; results stop round
   assert.equal(state.deathmatch?.players.green?.eliminated, true);
   spectator.send({ type: 'exchange', from: 10, to: 1 });
   assert.deepEqual(spectator.last(), { type: 'error', code: 'rejected' });
+  assert.equal(host.snapshot().round.phase, 'elimination');
+  assert.equal(state.deathmatch?.endsAt, null);
+  assert.deepEqual(state.deathmatch?.elimination?.eliminated, ['green']);
+  elapse(ELIMINATION_MS - 1);
+  host.send({ type: 'place', betId: 'straight:0', values: [1000] });
+  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
+  elapse(1);
   host.send({ type: 'place', betId: 'straight:0', values: [1000] });
   const holding = guest.snapshot().held;
   const all = ([1000, 100, 10, 1] as const).flatMap((value) => Array<typeof value>(holding[value]).fill(value));
@@ -224,6 +232,8 @@ test('spectators keep their seat without blocking later bets; results stop round
   guest.send({ type: 'confirmBet' });
   assert.equal(state.round.phase, 'closed');
   room.expireSettlement(showResult());
+  assert.equal(host.snapshot().round.phase, 'elimination');
+  elapse(ELIMINATION_MS);
   assert.equal(state.room?.phase, 'finished');
   assert.deepEqual(state.deathmatch?.result, { kind: 'win', winners: ['red'] });
   assert.equal(state.deathmatch?.players.green?.totalBet, 5000);
@@ -300,4 +310,33 @@ test('waiting rooms synchronize only confirmed host settings, have no starting c
   assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
   assert.equal(state.ledger, playing);
   assert.deepEqual(host.snapshot().room?.settings, settings);
+});
+
+test('an all-out settlement publishes one showdown event with just the latest players', () => {
+  const { host, connect, room, state, showResult, elapse, spins } = game();
+  const guest = connect();
+  host.send({ type: 'startGame' });
+  const all = [1000, 1000, ...Array<100>(25).fill(100), ...Array<10>(45).fill(10), ...Array<1>(50).fill(1)] as const;
+  for (const member of [host, guest]) {
+    member.send({ type: 'place', betId: 'straight:11', values: all });
+    member.send({ type: 'confirmBet' });
+  }
+  const id = showResult();
+  room.expireSettlement(id);
+  const event = state.deathmatch?.elimination;
+  assert.ok(event);
+  assert.equal(event.survivors, 0);
+  assert.deepEqual(event.eliminated, ['red', 'blue']);
+  assert.deepEqual(state.deathmatch?.result, { kind: 'draw', winners: ['red', 'blue'] });
+  room.expireSettlement(id);
+  room.expireElimination(id - 1);
+  elapse(ELIMINATION_MS + SHOWDOWN_MS - 1);
+  assert.equal(state.deathmatch?.elimination, event);
+  assert.equal(state.deathmatch?.endsAt, null);
+  elapse(1);
+  assert.equal(state.round.phase, 'finished');
+  assert.equal(state.deathmatch?.elimination, undefined);
+  room.expireElimination(id);
+  assert.deepEqual(spins, [id]);
+  assert.equal(state.deathmatch?.roundNumber, 1);
 });

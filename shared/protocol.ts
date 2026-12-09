@@ -26,7 +26,7 @@ export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; 
 
 export type RoomRound =
   | { id: number; phase: 'open' | 'closed' | 'spinning' | 'retry' }
-  | { id: number; phase: 'result' | 'settling' | 'finished'; number: number };
+  | { id: number; phase: 'result' | 'settling' | 'elimination' | 'finished'; number: number };
 
 export type RoomSnapshot = {
   round: RoomRound;

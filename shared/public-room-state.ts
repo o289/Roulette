@@ -23,6 +23,14 @@ export type DeathmatchResult = {
   readonly winners: readonly ChipOwner[];
 };
 
+export type EliminationEvent = {
+  readonly id: number;
+  readonly startsAt: number;
+  readonly endsAt: number;
+  readonly eliminated: readonly ChipOwner[];
+  readonly survivors: number;
+};
+
 export type DeathmatchState = {
   readonly roundNumber: number;
   readonly minimumBet: number;
@@ -30,4 +38,5 @@ export type DeathmatchState = {
   readonly endsAt: number | null;
   readonly players: Readonly<Partial<Record<ChipOwner, DeathmatchPlayer>>>;
   readonly result: DeathmatchResult | null;
+  readonly elimination?: EliminationEvent;
 };
