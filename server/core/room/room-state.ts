@@ -1,3 +1,5 @@
+import type { PublicRoomSettings } from '../../../shared/public-room-state.ts';
+import { DEFAULT_GAME_SETTINGS } from '../../../shared/game-modes/settings.ts';
 import type { RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
 import type { ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { createPlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
@@ -6,6 +8,8 @@ import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts
 import type { BetLedger } from './bets.ts';
 
 export interface RoomState {
+  room?: PublicRoomSettings;
+  hostToken?: string;
   ledger: BetLedger;
   sessions: Partial<Record<ChipOwner, string>>;
   round: RoomRound;
@@ -17,7 +21,11 @@ export function createRoomState(): RoomState {
   return { ledger: createPlayerRound(), sessions: {}, round: { id: 1, phase: 'open' }, wheel: null, settlement: null };
 }
 
+export function createWaitingRoomState(hostToken: string): RoomState {
+  return { ...createRoomState(), room: { phase: 'waiting', settings: DEFAULT_GAME_SETTINGS }, hostToken };
+}
+
 export function roomSnapshot(state: RoomState, owner: ChipOwner): RoomSnapshot {
   const { round, wheel, settlement, ledger } = state;
-  return { round, wheel, settlement, bets: ledger.bets, owner, held: ledger.wallets[owner].held };
+  return { round, wheel, settlement, ...(state.room ? { room: state.room, role: state.sessions[owner] === state.hostToken ? 'host' as const : 'participant' as const } : {}), bets: ledger.bets, owner, held: ledger.wallets[owner].held };
 }

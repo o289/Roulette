@@ -1,12 +1,24 @@
-import { ROOM_ID, ROOM_SOCKET_PATH, type RoomCommand, type RoomMessage, type RoomRequest } from '../../shared/protocol.ts';
+import { ROOM_ID, ROOMS_PATH, roomSocketPath, type CreatedRoom, type RoomCommand, type RoomMessage, type RoomRequest } from '../../shared/protocol.ts';
 
-export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconnect: () => void) {
+export async function createRoom(): Promise<CreatedRoom> {
   const endpoint = import.meta.env.PROD ? import.meta.env.VITE_ROOM_WS_URL : location.href;
-  const url = new URL(ROOM_SOCKET_PATH, endpoint);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  const key = `roulette-room:${ROOM_ID}`;
-  let token: string | undefined;
-  try { token = sessionStorage.getItem(key) ?? undefined; } catch { /* private storage unavailable */ }
+  const url = new URL(ROOMS_PATH, endpoint);
+  if (url.protocol === 'wss:') url.protocol = 'https:';
+  if (url.protocol === 'ws:') url.protocol = 'http:';
+  const response = await fetch(url, { method: 'POST' });
+  if (!response.ok) throw new Error(`Room creation failed: ${response.status}`);
+  const created = await response.json() as CreatedRoom;
+  try { sessionStorage.setItem(`roulette-room:${created.roomId}`, created.token); } catch { /* private storage unavailable */ }
+  return created;
+}
+
+export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconnect: () => void, roomId = ROOM_ID, initialToken?: string) {
+  const endpoint = import.meta.env.PROD ? import.meta.env.VITE_ROOM_WS_URL : location.href;
+  const url = new URL(roomSocketPath(roomId), endpoint);
+  url.protocol = url.protocol === 'https:' || url.protocol === 'wss:' ? 'wss:' : 'ws:';
+  const key = `roulette-room:${roomId}`;
+  let token: string | undefined = initialToken;
+  try { token ??= sessionStorage.getItem(key) ?? undefined; } catch { /* private storage unavailable */ }
   let socket: WebSocket;
   let retry: number | undefined;
   let timeout: number | undefined;
@@ -32,6 +44,10 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
       if (message.type === 'joined' || message.type === 'error' || (message.type === 'state' && message.accepted)) {
         clearTimeout(timeout);
         timeout = undefined;
+      }
+      if (message.type === 'error' && (message.code === 'full' || message.code === 'not_found')) {
+        stopped = true;
+        socket.close();
       }
       onMessage(message);
     };

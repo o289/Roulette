@@ -1,11 +1,14 @@
-import type { DurableObjectState, Request, Response } from '@cloudflare/workers-types';
+import type { DurableObjectState, Request, Response as WorkerResponse } from '@cloudflare/workers-types';
 import { createRoom } from '../core/room/room-service.ts';
-import { createRoomState, type RoomState } from '../core/room/room-state.ts';
+import { createRoomState, createWaitingRoomState, type RoomState } from '../core/room/room-state.ts';
 import { canReleaseSeat } from '../core/room/bets.ts';
 import type { ChipOwner } from '../../src/game/state/chip-model.ts';
 import { createWheelRuntime } from '../core/room/wheel-runtime.ts';
 import { upgradeRoomConnection } from './connection.ts';
+import { ROOM_ID } from '../../shared/protocol.ts';
 import { roundAlarmDelay, workerScheduler } from './runtime.ts';
+
+declare const Response: typeof WorkerResponse;
 
 const STATE_KEY = 'room';
 type Checkpoint = { state: RoomState; alarmAt: number | null };
@@ -13,6 +16,7 @@ type GameRoom = ReturnType<typeof createRoom>;
 
 export class RouletteRoom {
   private state = createRoomState();
+  private initialized = false;
   private alarmAt: number | null = null;
   private room!: GameRoom;
   private runtime!: ReturnType<typeof createWheelRuntime>;
@@ -21,6 +25,7 @@ export class RouletteRoom {
     void context.blockConcurrencyWhile(async () => {
       const saved = await context.storage.get<Checkpoint>(STATE_KEY);
       if (saved) {
+        this.initialized = true;
         this.state = saved.state;
         this.alarmAt = saved.alarmAt;
       }
@@ -28,25 +33,45 @@ export class RouletteRoom {
         if (canReleaseSeat(this.state.ledger, owner)) delete this.state.sessions[owner];
       }
       const phase = this.state.round.phase;
-      let checkpoint = this.state.round;
-      this.room = createRoom(this.state, (state) => {
-        if (checkpoint !== state.round) {
-          checkpoint = state.round;
-          const delay = roundAlarmDelay(state.round.phase);
-          this.alarmAt = delay === undefined ? null : Date.now() + delay;
-          if (this.alarmAt === null) void context.storage.deleteAlarm();
-          else void context.storage.setAlarm(this.alarmAt);
-        }
-        // Storage writes are covered by the Durable Object output gate.
-        void context.storage.put(STATE_KEY, { state, alarmAt: this.alarmAt } satisfies Checkpoint);
-      });
-      this.runtime = createWheelRuntime(this.room, console, workerScheduler);
+      this.bindRoom();
       // A restored WASM simulation cannot resume mid-spin. Keep frozen wagers for a retry.
       if (phase === 'spinning') this.room.failSpin(this.state.round.id);
     });
   }
 
-  fetch(_request: Request): Response {
+  private bindRoom() {
+    let checkpoint = this.state.round;
+    this.room = createRoom(this.state, (state) => {
+      if (checkpoint !== state.round) {
+        checkpoint = state.round;
+        const delay = roundAlarmDelay(state.round.phase);
+        this.alarmAt = delay === undefined ? null : Date.now() + delay;
+        if (this.alarmAt === null) void this.context.storage.deleteAlarm();
+        else void this.context.storage.setAlarm(this.alarmAt);
+      }
+      void this.context.storage.put(STATE_KEY, { state, alarmAt: this.alarmAt } satisfies Checkpoint);
+    });
+    this.runtime = createWheelRuntime(this.room, console, workerScheduler);
+  }
+
+  async fetch(request: Request): Promise<WorkerResponse> {
+    const path = new URL(request.url).pathname;
+    if (path === '/create' && request.method === 'POST') {
+      const token = await request.text();
+      if (this.initialized) return new Response('Already created', { status: 409 });
+      this.state = createWaitingRoomState(token);
+      this.initialized = true;
+      this.runtime.dispose();
+      this.bindRoom();
+      await this.context.storage.put(STATE_KEY, { state: this.state, alarmAt: null } satisfies Checkpoint);
+      return new Response(null, { status: 201 });
+    }
+    if (!this.initialized && path !== `/api/rooms/${ROOM_ID}/ws`) {
+      return upgradeRoomConnection((send) => {
+        send({ type: 'error', code: 'not_found' });
+        return { receive() {}, disconnect() {} };
+      });
+    }
     return upgradeRoomConnection((send) => this.room.connect(send, (id) => this.runtime.playRound(id)));
   }
 

@@ -17,6 +17,10 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     const token = state.sessions[owner];
     if (token) seats.set(owner, { owner, token, send: null });
   }
+  if (state.hostToken && !seats.has(owners[0])) {
+    state.sessions[owners[0]] = state.hostToken;
+    seats.set(owners[0], { owner: owners[0], token: state.hostToken, send: null });
+  }
   const awaitingPlayback = new Set<Seat>();
 
   function publishState(sender?: Seat, accepted?: RoomCommand['type']) {
@@ -103,6 +107,10 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             }
             return;
           }
+          if (state.room?.phase === 'waiting') {
+            send({ type: 'error', code: 'rejected' });
+            return;
+          }
           if (command.type === 'start') {
             if (!startRound || command.roundId !== state.round.id || !advance('close', seat)) {
               send({ type: 'error', code: 'rejected' });
@@ -130,7 +138,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           seat.send = null;
           if (awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) advance('next');
           // Retain the session while chips are wagered or the wallet differs from its opening balance.
-          if (canReleaseSeat(state.ledger, owner)) {
+          if (seat.token !== state.hostToken && canReleaseSeat(state.ledger, owner)) {
             seats.delete(owner);
             delete state.sessions[owner];
             save?.(state);

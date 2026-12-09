@@ -1,5 +1,5 @@
 import { createRoom } from '../core/room/room-service.ts';
-import { createRoomState, type RoomState } from '../core/room/room-state.ts';
+import { createRoomState, createWaitingRoomState, type RoomState } from '../core/room/room-state.ts';
 import type { RoomStore } from '../core/ports/room-store.ts';
 import { createWheelRuntime } from '../core/room/wheel-runtime.ts';
 import { nodeScheduler } from './runtime.ts';
@@ -28,6 +28,14 @@ type ActiveRoom = {
 export function createRoomRegistry(logger: Parameters<typeof createWheelRuntime>[1], store = createMemoryRoomStore()) {
   const activeRooms = new Map<string, ActiveRoom>();
   return {
+    create() {
+      const roomId = crypto.randomUUID();
+      const token = crypto.randomUUID();
+      const room = createRoom(store.getOrCreate(roomId, () => createWaitingRoomState(token)));
+      activeRooms.set(roomId, { room, runtime: createWheelRuntime(room, logger, nodeScheduler) });
+      return { roomId, token };
+    },
+    get(id: string) { return activeRooms.get(id); },
     getOrCreate(id: string): ActiveRoom {
       const existing = activeRooms.get(id);
       if (existing) return existing;

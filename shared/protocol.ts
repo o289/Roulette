@@ -1,3 +1,4 @@
+import type { PublicRoomSettings, RoomRole } from './public-room-state.ts';
 import type { SettlementPlan } from '../src/game/state/roulette-settlement.ts';
 import type { WheelPhysicsState } from '../src/game/wheel/wheel-physics.ts';
 import type { PlacedBetChip } from '../src/game/state/board-bets.ts';
@@ -5,7 +6,11 @@ import type { ChipDenomination, ChipOwner } from '../src/game/state/chip-model.t
 import type { ChipCounts } from '../src/game/state/player-chip-wallet.ts';
 
 export const ROOM_ID = 'roulette';
-export const ROOM_SOCKET_PATH = `/api/rooms/${ROOM_ID}/ws`;
+export const ROOMS_PATH = '/api/rooms';
+export const roomSocketPath = (id: string) => `${ROOMS_PATH}/${encodeURIComponent(id)}/ws`;
+export const ROOM_SOCKET_PATH = roomSocketPath(ROOM_ID);
+export const isRoomId = (id: string) => id === ROOM_ID || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
+export type CreatedRoom = { roomId: string; token: string };
 
 export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
@@ -25,10 +30,12 @@ export type RoomSnapshot = {
   bets: readonly PlacedBetChip[];
   owner: ChipOwner;
   held: ChipCounts;
+  role?: RoomRole;
+  room?: PublicRoomSettings;
 };
 
 export type RoomMessage =
   | { type: 'wheel'; roundId: number; frame: WheelPhysicsState }
   | { type: 'joined'; token: string; state: RoomSnapshot }
   | { type: 'state'; state: RoomSnapshot; accepted?: RoomCommand['type'] }
-  | { type: 'error'; code: 'invalid' | 'rejected' | 'full' };
+  | { type: 'error'; code: 'invalid' | 'rejected' | 'full' | 'not_found' };
