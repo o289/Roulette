@@ -6,6 +6,7 @@ import { IntegratedTableScene, type TableFocus } from './scene/integrated-scene.
 import { ResultReveal, unlockResultAudio } from './presentation/result-reveal.tsx';
 import { NoMoreBets, unlockBetCloseAudio } from './presentation/no-more-bets.tsx';
 import { BetAmountControls } from './presentation/bet-amount-controls.tsx';
+import { MatchControls } from './presentation/deathmatch/match-controls.tsx';
 import { BetGuide } from './presentation/bet-guide.tsx';
 import { BetStackTooltip, type BetStackHover } from './presentation/bet-stack-tooltip.tsx';
 import type { SettlementStage } from './scene/chip-settlement-scene.ts';
@@ -15,7 +16,7 @@ import { ROOM_ID, type RoomCommand, type RoomMessage, type RoomRound, type RoomS
 import { connectRoom, type EnteredRoom } from '../network/room-client.ts';
 
 const ROUND_STATUS: Record<RoomRound['phase'], string> = {
-  open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '結果発表', settling: '精算中', retry: '回転をやり直せます',
+  open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '結果発表', settling: '精算中', retry: '回転をやり直せます', finished: 'ゲーム終了',
 };
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
 type BetPhase = 'open' | 'focusing' | 'presenting' | 'closed';
@@ -68,11 +69,11 @@ export function IntegratedTableDemo({
   const onlineResult = room?.round.phase === 'result' ? room.round.number : null;
   const showOnlineResult = onlineResult !== null && revealedRound !== roomRoundId;
   const sendRoomCommand = useCallback((command: RoomCommand) => {
-    if (roomRoundId === undefined || (roomPhase !== 'open' && !(roomPhase === 'retry' && command.type === 'start'))
-      || !roomConnection.current?.send(command, roomRoundId)) return;
+    if (roomRoundId === undefined || !roomConnection.current?.send(command, roomRoundId)) return false;
     setRoomStatus('');
     setRoomPending(true);
-  }, [roomRoundId, roomPhase]);
+    return true;
+  }, [roomRoundId]);
   useEffect(() => {
     if (!online) return;
     if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
@@ -94,7 +95,8 @@ export function IntegratedTableDemo({
       }
       if (message.state.wheel) scene.current?.wheel.receiveRoomFrame(message.state.wheel, true);
       setRoom(message.state);
-      if (message.state.round.phase === 'open') {
+      const matchPlayer = message.state.deathmatch?.players[message.state.owner];
+      if (message.state.round.phase === 'open' && !matchPlayer?.confirmed && !matchPlayer?.eliminated) {
         presentedSettlement.current = undefined;
         setRevealedRound(undefined);
         setSettlementError('');
@@ -103,7 +105,8 @@ export function IntegratedTableDemo({
         cancelPendingDrag();
         closeGuide();
       }
-      if (message.type === 'joined' || message.accepted === 'place' || message.state.round.phase !== 'open') {
+      if (message.type === 'joined' || message.accepted === 'place' || message.accepted === 'exchange'
+        || message.accepted === 'startGame' || matchPlayer?.confirmed || matchPlayer?.eliminated || message.state.round.phase !== 'open') {
         updateRound({ type: 'clear', owner: message.state.owner });
       }
       if (message.type === 'joined' || message.accepted) {
@@ -127,7 +130,9 @@ export function IntegratedTableDemo({
     roomConnection.current = connection;
     return () => { roomConnection.current = null; connection.close(); };
   }, [online, entry, cancelPendingDrag, closeGuide]);
-  const betInputReady = !online || (roomPhase === 'open' && !roomPending);
+  const matchPlayer = room?.deathmatch?.players[room.owner];
+  const betInputReady = !online || (roomPhase === 'open' && !roomPending
+    && room?.room?.phase !== 'waiting' && !matchPlayer?.confirmed && !matchPlayer?.eliminated);
   const [focus, setFocus] = useState<TableFocus>('table');
   const betControlsBlockedByCamera = useRef(false);
   const [hideBetControls, setHideBetControls] = useState(false);
@@ -256,6 +261,7 @@ export function IntegratedTableDemo({
       const bet = scene.current?.dropBoardAt(event.clientX, event.clientY, !isUiAt(event.clientX, event.clientY));
       if (!bet) return;
       if (online) {
+        if (!betInputReady) return;
         sendRoomCommand({ type: 'place', betId: bet.id, values: active.denominations });
         return;
       }
@@ -276,7 +282,7 @@ export function IntegratedTableDemo({
       window.removeEventListener('lostpointercapture', cancel, true);
       window.removeEventListener('keydown', key);
     };
-  }, [cancelPendingDrag, online, sendRoomCommand]);
+  }, [cancelPendingDrag, online, sendRoomCommand, betInputReady]);
   const closeBets = (startSpin: boolean) => {
     const current = scene.current;
     if (settlementActive.current || phase.current !== 'open' || !current?.snapshot.current) return;
@@ -387,12 +393,17 @@ export function IntegratedTableDemo({
     const bet = !isUiAt(clientX, clientY) && scene.current?.pickBetStack(clientX, clientY);
     setChipHover(bet ? { bet, x: clientX, y: clientY } : null);
   };
-  return <main className="integrated-demo">
+  const unlockGameAudio = () => {
+    betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
+    scene.current?.prepareSpinAudio();
+    unlockResultAudio();
+  };
+  return <main className="integrated-demo" onPointerDown={room?.room ? unlockGameAudio : undefined}>
     <div className="integrated-game-layer" inert={reveal !== null || showOnlineResult || (roomPhase === 'closed' || roomPhase === 'settling') || closing || settling}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startTrayDrag} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />
     <div className="integrated-shade" />
     <nav className="integrated-focus" aria-label="カメラ視点">{([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>
-    {!hideBetControls && <section className="integrated-controls">
+    {!hideBetControls && room?.room?.phase !== 'waiting' && roomPhase !== 'finished' && <section className="integrated-controls">
       {hover && <div className="integrated-bet"><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></div>}
       <BetAmountControls owner={owner} held={held} selection={selection} locked={!open || !betInputReady} dragging={dragging}
         canUndo={selection.length > 0 || bets.some((chip) => chip.owner === owner)}
@@ -420,12 +431,10 @@ export function IntegratedTableDemo({
             <button onClick={resetRound} disabled={closing}>リセット</button>
           </div>
         </div>} />
-      {online && <div className="integrated-actions">
+      {online && (!room?.room || (roomPhase === 'retry' && room.role === 'host')) && <div className="integrated-actions">
         <button type="button" disabled={roomPending || dragging || (roomPhase !== 'open' && roomPhase !== 'retry')}
           onClick={() => {
-            betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
-            scene.current?.prepareSpinAudio();
-            unlockResultAudio();
+            unlockGameAudio();
             sendRoomCommand({ type: 'start' });
           }}>{roomPhase === 'retry' ? 'もう一度回す' : 'ルーレットを回す'}</button>
       </div>}
@@ -444,10 +453,12 @@ export function IntegratedTableDemo({
       <div className="casino-camera-buttons">{([['table','通常'],['board','BET'],['wheel','ルーレット'],['result','当選ポケット'],['background','背景全体']] as const).map(([mode,label]) => <button key={mode} onClick={() => chooseFocus(mode)}>{label}</button>)}</div>
     </aside>}
     </div>
+    {room?.room && <MatchControls state={room} pending={roomPending} canBet={betInputReady && !dragging}
+      send={sendRoomCommand} />}
     {guideOpen && betInputReady && open && !hideBetControls && !settling && reveal === null && <BetGuide onClose={closeGuide} />}
     {online && <div className="integrated-feedback" role="status">
       卓 {entry?.roomId ?? ROOM_ID} · {roomStatus || `接続済み · Player ${CHIP_PLAYER_NUMBERS[owner]}`}
-      {room && ` · ラウンド ${room.round.id} · ${room.round.phase === 'spinning' && room.wheel?.finished
+      {room && room.room?.phase !== 'waiting' && ` · ラウンド ${room.deathmatch?.roundNumber ?? room.round.id} · ${room.round.phase === 'spinning' && room.wheel?.finished
         ? '着地済み・結果待ち' : ROUND_STATUS[room.round.phase]}`}
       {room && 'number' in room.round && ` · 当選 ${room.round.number}`}
       {(settlementError || settlementStatus) && ` · ${settlementError || settlementStatus}`}
@@ -463,4 +474,4 @@ export function IntegratedTableDemo({
       onStop={() => startSettlement(reveal, bets)} />}
   </main>;
 }
-function isUiAt(x: number, y: number) { return !!document.elementFromPoint(x, y)?.closest('.integrated-focus,.integrated-controls,.integrated-debug,.casino-background-panel'); }
+function isUiAt(x: number, y: number) { return !!document.elementFromPoint(x, y)?.closest('.integrated-focus,.integrated-controls,.match-controls,.integrated-debug,.casino-background-panel'); }

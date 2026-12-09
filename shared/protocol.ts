@@ -1,4 +1,5 @@
-import type { PublicRoomSettings, RoomRole } from './public-room-state.ts';
+import type { DeathmatchState, PublicRoomSettings, RoomRole } from './public-room-state.ts';
+import type { GameSettings } from './game-modes/settings.ts';
 import type { SettlementPlan } from '../src/game/state/roulette-settlement.ts';
 import type { WheelPhysicsState } from '../src/game/wheel/wheel-physics.ts';
 import type { PlacedBetChip } from '../src/game/state/board-bets.ts';
@@ -16,14 +17,16 @@ export type CreatedRoom = { roomId: string; token: string };
 
 export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
-  | { type: 'undo' | 'start' };
+  | { type: 'undo' | 'start' | 'confirmBet' }
+  | { type: 'startGame'; settings?: GameSettings }
+  | { type: 'exchange'; from: ChipDenomination; to: ChipDenomination };
 
 export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; token?: string }
   | { type: 'settlementDone'; roundId: number };
 
 export type RoomRound =
   | { id: number; phase: 'open' | 'closed' | 'spinning' | 'retry' }
-  | { id: number; phase: 'result' | 'settling'; number: number };
+  | { id: number; phase: 'result' | 'settling' | 'finished'; number: number };
 
 export type RoomSnapshot = {
   round: RoomRound;
@@ -34,6 +37,8 @@ export type RoomSnapshot = {
   held: ChipCounts;
   role?: RoomRole;
   room?: PublicRoomSettings;
+  players?: readonly ChipOwner[];
+  deathmatch?: DeathmatchState;
 };
 
 export type RoomMessage =

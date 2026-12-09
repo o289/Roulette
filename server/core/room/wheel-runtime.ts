@@ -63,13 +63,17 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
     if (!disposed && room.advance('spin')) await spin(roundId);
   }
 
+  const playRound = (roundId: number) => {
+    cancelTransition?.();
+    cancelTransition = scheduler.after(BET_CLOSE_MS, () => { void startSpin(roundId); });
+  };
+  const unbind = room.bindRoundDriver({ after: scheduler.after, playRound });
+
   return {
     startSpin,
-    playRound(roundId: number) {
-      cancelTransition?.();
-      cancelTransition = scheduler.after(BET_CLOSE_MS, () => { void startSpin(roundId); });
-    },
+    playRound,
     dispose() {
+      unbind();
       disposed = true;
       stopTick?.();
       cancelTransition?.();

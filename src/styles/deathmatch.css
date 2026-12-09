@@ -1,0 +1,39 @@
+.match-controls {
+  position: absolute;
+  inset: 16px auto auto 3vw;
+  z-index: 4;
+  width: min(238px, 44vw);
+  max-height: 62vh;
+  overflow: auto;
+  padding: 13px 15px;
+  border: 1px solid #caa46077;
+  background: #070b08f0;
+  color: #f3e8d2;
+  box-shadow: 0 12px 38px #0009;
+  font-size: 12px;
+}
+.match-controls h2 { margin: 0 0 9px; color: #f1d18c; font-size: 16px; letter-spacing: .14em; }
+.match-controls p { margin: 8px 0; }
+.match-controls dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 9px; margin: 9px 0; }
+.match-controls dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.match-controls ul { display: grid; gap: 4px; list-style: none; padding: 0; margin: 8px 0; }
+.match-controls li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; }
+.match-controls li i { width: 10px; height: 10px; border: 1px solid #f1d18c77; border-radius: 50%; }
+.match-status { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.match-controls button,.match-controls select {
+  padding: 6px 8px;
+  color: #f3e8d2;
+  border: 1px solid #caa46088;
+  background: #172016;
+  font: inherit;
+}
+.match-controls button { cursor: pointer; }
+.match-controls button:disabled { opacity: .55; cursor: default; }
+.match-controls button + button { margin-left: 5px; }
+.match-controls :is(button,summary,select):focus-visible { outline: 2px solid #f1d18c; outline-offset: 2px; }
+.match-controls .match-confirm { width: 100%; margin: 2px 0 6px; }
+.match-result { color: #f1d18c; font-weight: 700; }
+.match-exchange summary { cursor: pointer; }
+.match-exchange form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.match-exchange label { display: grid; gap: 3px; }
+.match-exchange button { grid-column: span 2; }

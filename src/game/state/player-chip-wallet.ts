@@ -23,9 +23,9 @@ export function countChips(values: readonly ChipDenomination[]): ChipCounts {
   return counts;
 }
 
-export function createPlayerRound(): Round {
+export function createPlayerRound(openingWallet: (owner: ChipOwner) => ChipCounts = () => OPENING_CHIP_COUNTS): Round {
   const wallets = Object.fromEntries(owners.map((owner) => [
-    owner, { held: OPENING_CHIP_COUNTS, selected: [] },
+    owner, { held: openingWallet(owner), selected: [] },
   ])) as unknown as Wallets;
   return { wallets, bets: [] };
 }

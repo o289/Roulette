@@ -1,4 +1,5 @@
 import type { RoomRequest } from '../../../shared/protocol.ts';
+import { readGameSettings } from '../../../shared/game-modes/settings.ts';
 import { isChipDenomination } from '../../../src/game/state/chip-model.ts';
 
 export function parseRoomRequest(raw: string): RoomRequest | null {
@@ -20,6 +21,19 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
       return roundId !== null && Array.isArray(values) && values.length > 0 && values.every(isChipDenomination)
         ? { type: 'place', betId, values, roundId } : null;
     }
+    case 'startGame': {
+      if (roundId === null) return null;
+      if (!('settings' in message)) return { type: 'startGame', roundId };
+      const settings = readGameSettings(message.settings);
+      return settings ? { type: 'startGame', roundId, settings } : null;
+    }
+    case 'exchange': {
+      if (roundId === null || !('from' in message) || !('to' in message)) return null;
+      const { from, to } = message;
+      return typeof from === 'number' && typeof to === 'number' && isChipDenomination(from) && isChipDenomination(to)
+        ? { type: 'exchange', from, to, roundId } : null;
+    }
+    case 'confirmBet':
     case 'undo':
     case 'start':
     case 'settlementDone':

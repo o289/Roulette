@@ -30,7 +30,7 @@ export class RouletteRoom {
         this.alarmAt = saved.alarmAt;
       }
       for (const owner of Object.keys(this.state.sessions) as ChipOwner[]) {
-        if (canReleaseSeat(this.state.ledger, owner)) delete this.state.sessions[owner];
+        if (!this.state.deathmatch && canReleaseSeat(this.state.ledger, owner)) delete this.state.sessions[owner];
       }
       const phase = this.state.round.phase;
       this.bindRoom();
@@ -45,7 +45,8 @@ export class RouletteRoom {
       if (checkpoint !== state.round) {
         checkpoint = state.round;
         const delay = roundAlarmDelay(state.round.phase);
-        this.alarmAt = delay === undefined ? null : Date.now() + delay;
+        this.alarmAt = state.round.phase === 'open' ? state.deathmatch?.endsAt ?? null
+          : delay === undefined ? null : Date.now() + delay;
         if (this.alarmAt === null) void this.context.storage.deleteAlarm();
         else void this.context.storage.setAlarm(this.alarmAt);
       }
@@ -83,6 +84,9 @@ export class RouletteRoom {
     }
     const { phase, id } = this.state.round;
     switch (phase) {
+      case 'open':
+        this.room.expireBetting(id);
+        break;
       case 'closed':
         await this.runtime.startSpin(id);
         break;
