@@ -24,13 +24,13 @@
 
 テーブルはX/Z面に広がり、Y軸を高さに使います。フェルト面をY=0とし、テーブル寸法は幅2.82 m、奥行き1.48 mです。ルーレットはX=−0.85 m、半径0.415 m、ベット盤はX=0.40 m、幅1.55 m・奥行き0.678 mに配置しています。ディーラー側とプレイヤー側のトレイはX=0.40 m、Z=−0.465 m／+0.465 mです。チップが載るトレイ内側の高さはY=0.016 mです。
 
-GLBの実形状を調べると、外形はX=±1.41 m、Z=±0.74 m、Y=−0.80〜+0.0465 mでした。ルーレットと内側の真鍮レールの最小間隔は34 mmです。チップ寸法は直径39 mm、厚さ3.3 mmです。レイアウト値は [`src/table-layout.json`](../../src/table-layout.json) にまとめ、Blender生成コードとアプリ側で共有しています。
+GLBの実形状を調べると、外形はX=±1.41 m、Z=±0.74 m、Y=−0.80〜+0.0465 mでした。ルーレットと内側の真鍮レールの最小間隔は34 mmです。チップ寸法は直径39 mm、厚さ3.3 mmです。レイアウト値は [`src/game/scene/table-layout.json`](../../src/game/scene/table-layout.json) にまとめ、Blender生成コードとアプリ側で共有しています。
 
 最終テーブルGLBは36メッシュ、三角形16,348個、1,631,928バイトです。SHA-256: `b4d34d3f4800c9ee7101a7e2ff5afbc97a1ddd7875429afa83e236a1625c582d`。実行時モデルは [casino-table.glb](../../public/table/casino-table.glb)、Blender編集シーンは [table.blend](table.blend)、生成コードは [build.py](../../scripts/table-model/build.py) です。真鍮の上端を革の上面より1.5 mm高くし、同じ平面に重なる描画を解消しました。
 
 主な部品はウォールナットの天板と脚・幕板、深緑フェルト、丸みをつけた革張り風アームレスト、細い真鍮飾り、区画付きチップトレイです。Blenderの生成コードで形状と素材を作り、GLBにして実行時に読み込みます。実行時のテーブルGLBは [`../../public/table/casino-table.glb`](../../public/table/casino-table.glb) で、配信URLは `/table/casino-table.glb` です。
 
-統合画面はThree.jsの単一シーンにテーブル、ホイール、ボール、チップの4つのGLBを読み込みます。実行時ファイルは `public/table/casino-table.glb`、`public/roulette/roulette-wheel.glb`、`public/roulette/roulette-ball.glb`、`public/chips/casino-chip.glb` です。環境画像には `public/roulette/salon.hdr` を使います。ベット盤は共有レイアウトデータから描くキャンバステクスチャとして重ねます。画面の操作やカメラ切り替えはReactから同じシーンを制御します。関連する実装は [table layout](../../src/table-layout.json)、[table model](../../src/table-model.ts)、[integrated scene](../../src/integrated-scene.ts)、[wheel component](../../src/wheel-component.ts)、[board mapping](../../src/board-world.ts) にあります。
+統合画面はThree.jsの単一シーンにテーブル、ホイール、ボール、チップの4つのGLBを読み込みます。実行時ファイルは `public/table/casino-table.glb`、`public/roulette/roulette-wheel.glb`、`public/roulette/roulette-ball.glb`、`public/chips/casino-chip.glb` です。環境画像には `public/roulette/salon.hdr` を使います。ベット盤は共有レイアウトデータから描くキャンバステクスチャとして重ねます。画面の操作やカメラ切り替えはReactから同じシーンを制御します。関連する実装は [table layout](../../src/game/scene/table-layout.json)、[table model](../../src/game/scene/table-model.ts)、[integrated scene](../../src/game/scene/integrated-scene.ts)、[wheel component](../../src/game/wheel/wheel-component.ts)、[board mapping](../../src/game/board/board-world.ts) にあります。
 
 ## 操作
 

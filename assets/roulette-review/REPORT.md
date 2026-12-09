@@ -80,7 +80,7 @@ Classic と同一構成の厳密な真上・真横の実写、製品図面、内
 | [変更前](browser-before.jpg)・[変更後](browser-after.jpg)・[着地時](browser-result.jpg)・[比較](comparison.jpg) | Chromeのキャンバスを既存UIから保存した画像と完成図との比較。比較用の画像では変更前後を同じ比率で切り出した |
 | [真上](top.png)・[斜め上](three-quarter.png)・[側面](side.png)・[ローター](rotor.png)・[ポケット](pockets.png)・[トラック](track.png)・[断面](section.png) | Blenderでの7つの確認画像。個別部品の確認画像は `parts/` に収録 |
 
-既存の編集箇所は、描画とカメラの `src/scene.ts`、読み込み状態を扱う `src/roulette-app.tsx`、衝突形状の `src/wheel-physics.ts`、再生成手順の `README.md`。新規に `src/roulette-model.ts` と `src/wheel-geometry.json` を追加した。ベットボードとチップの診断はそれぞれ通過した。ローカルのプロジェクトにGit管理情報が存在しないため、Gitへの登録は未実施。
+既存の編集箇所は、描画とカメラの `src/game/scene/roulette-scene.ts`、読み込み状態を扱う `src/game/presentation/roulette-app.tsx`、衝突形状の `src/game/wheel/wheel-physics.ts`、再生成手順の `README.md`。新規に `src/game/wheel/roulette-model.ts` と `src/game/wheel/wheel-geometry.json` を追加した。ベットボードとチップの診断はそれぞれ通過した。ローカルのプロジェクトにGit管理情報が存在しないため、Gitへの登録は未実施。
 
 ## 次に精度を上げる場合
 

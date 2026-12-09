@@ -6,8 +6,8 @@ from pathlib import Path
 import bpy
 
 root = Path(__file__).resolve().parents[2]
-table = json.loads((root / "src/table-layout.json").read_text())
-layout = json.loads((root / "src/player-tray-layout.json").read_text())
+table = json.loads((root / "src/game/scene/table-layout.json").read_text())
+layout = json.loads((root / "src/game/scene/player-tray-layout.json").read_text())
 tray = table["anchors"]["playerTray"]
 inset = table["traySlotInset"]
 left = tray["x"] - tray["width"] / 2 + inset

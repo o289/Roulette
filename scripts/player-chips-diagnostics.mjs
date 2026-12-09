@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { CHIP_DENOMINATIONS, CHIP_DIAMETER_M, CHIP_THICKNESS_M } from '../src/chip-model.ts';
-import { createPlayerRound, updatePlayerRound } from '../src/player-chip-wallet.ts';
-import { PLAYER_TRAY_VISIBLE_LIMIT, displayedStackSizes, playerTrayLanding, playerTrayStackPoint } from '../src/player-tray-layout.ts';
-import { TABLE_ANCHORS, TRAY_SLOT_INSET, TRAY_SURFACE_Y } from '../src/table-model.ts';
-import { planSettlement } from '../src/roulette-settlement.ts';
+import { CHIP_DENOMINATIONS, CHIP_DIAMETER_M, CHIP_THICKNESS_M } from '../src/game/state/chip-model.ts';
+import { createPlayerRound, updatePlayerRound } from '../src/game/state/player-chip-wallet.ts';
+import { PLAYER_TRAY_VISIBLE_LIMIT, displayedStackSizes, playerTrayLanding, playerTrayStackPoint } from '../src/game/scene/player-tray-layout.ts';
+import { TABLE_ANCHORS, TRAY_SLOT_INSET, TRAY_SURFACE_Y } from '../src/game/scene/table-model.ts';
+import { planSettlement } from '../src/game/state/roulette-settlement.ts';
 
 let round = createPlayerRound();
 const send = (action) => { round = updatePlayerRound(round, action); };

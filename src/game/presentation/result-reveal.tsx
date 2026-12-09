@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { pocketColor } from './wheel-data.ts';
+import { pocketColor } from '../../../shared/roulette.ts';
 
 export const RESULT_REVEAL_TIMING = { totalMs: 4000, dimMs: 500, frameMs: 500, numberMs: 800, tailMs: 1170, holdMs: 2400, fadeMs: 500 } as const;
 type Props = { number: number; demo?: boolean; onFadeStart?: () => void; onComplete?: () => void; onStop?: () => void };

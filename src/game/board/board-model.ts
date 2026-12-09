@@ -1,4 +1,4 @@
-import { EUROPEAN_RED_NUMBERS } from './wheel-data.ts';
+import { EUROPEAN_RED_NUMBERS } from '../../../shared/roulette.ts';
 
 export const BOARD_TEXTURE_SIZE = { width: 3200, height: 1400 } as const;
 export const BOARD_METERS = { width: 1.55, height: 0.678 } as const;

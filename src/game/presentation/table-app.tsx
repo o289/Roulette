@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { TABLE_ANCHORS, TABLE_SIZE } from './table-model.ts';
-import { TableDemoScene } from './table-scene.ts';
+import { TABLE_ANCHORS, TABLE_SIZE } from '../scene/table-model.ts';
+import { TableDemoScene } from '../scene/table-scene.ts';
 
 export function TableDemo() {
   const host = useRef<HTMLDivElement>(null), scene = useRef<TableDemoScene | null>(null);

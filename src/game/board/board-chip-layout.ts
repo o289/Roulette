@@ -1,8 +1,8 @@
-import type { PlacedBetChip } from './board-bets.ts';
+import type { PlacedBetChip } from '../state/board-bets.ts';
 import { BOARD_METERS, BOARD_TEXTURE_SIZE, type RouletteBet } from './board-model.ts';
 import { boardAnchorToLocal } from './board-world.ts';
-import { CHIP_DIAMETER_M, CHIP_PLAYER_NUMBERS, CHIP_THICKNESS_M, isChipDenomination, type ChipOwner } from './chip-model.ts';
-import type { StackSpec } from './chip-scene.ts';
+import { CHIP_DIAMETER_M, CHIP_PLAYER_NUMBERS, CHIP_THICKNESS_M, isChipDenomination, type ChipOwner } from '../state/chip-model.ts';
+import type { StackSpec } from '../scene/chip-scene.ts';
 
 const STACK_DIAMETER = CHIP_DIAMETER_M + .001; // Allow the existing chip pose variation.
 const STACK_GAP = .004;

@@ -1,4 +1,4 @@
-import { CHIP_DENOMINATIONS, CHIP_THICKNESS_M, type ChipDenomination } from './chip-model.ts';
+import { CHIP_DENOMINATIONS, CHIP_THICKNESS_M, type ChipDenomination } from '../state/chip-model.ts';
 import { TABLE_ANCHORS, TRAY_SLOT_INSET, TRAY_SURFACE_Y } from './table-model.ts';
 import layout from './player-tray-layout.json' with { type: 'json' };
 

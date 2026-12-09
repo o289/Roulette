@@ -1,6 +1,6 @@
 # Roulette Wheel Demo
 
-A desktop-first European roulette prototype with Blender-authored GLB models and a fixed-step Rapier simulation. React and Three.js load and display the exported assets. The European pocket order and colors live in `src/wheel-data.ts`.
+A desktop-first European roulette prototype with Blender-authored GLB models and a fixed-step Rapier simulation. React and Three.js load and display the exported assets. The European pocket order and colors live in `shared/roulette.ts`.
 
 ## Run
 
@@ -49,7 +49,7 @@ Drag chips onto the layout to place wagers. Pointer raycasting identifies the bo
 
 ## Integrated table preview
 
-Open `/` to view the integrated roulette wheel, betting layout, and chip trays on the modeled table. The standalone table model preview is available at `/?demo=table`. Both use the same meter-based X/Z layout anchors and Y-up felt datum in `src/table-model.ts`.
+Open `/` to view the integrated roulette wheel, betting layout, and chip trays on the modeled table. The standalone table model preview is available at `/?demo=table`. Both use the same meter-based X/Z layout anchors and Y-up felt datum in `src/game/scene/table-model.ts`.
 
 The integrated scene loads `public/table/casino-table.glb`, `public/roulette/roulette-wheel.glb`, `public/roulette/roulette-ball.glb`, and `public/chips/casino-chip.glb`, with `public/roulette/salon.hdr` as the shared environment image. The table model includes a walnut top and legs, green felt, a padded armrest, brass trim, and divided chip trays. The betting layout is drawn as a canvas texture from shared data; it is not a GLB. The table GLB is 2.82 × 1.48 m, with the felt at Y=0 and tray contact surfaces at Y=0.016 m.
 

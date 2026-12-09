@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { ChipDemoScene } from './chip-scene.ts';
-import { CHIP_DIAMETER_M, CHIP_OWNERS, CHIP_THICKNESS_M, chipUnitValue, chipStackHeight, type ChipOwner, type ChipRecord } from './chip-model.ts';
+import { ChipDemoScene } from '../scene/chip-scene.ts';
+import { CHIP_DIAMETER_M, CHIP_OWNERS, CHIP_THICKNESS_M, chipUnitValue, chipStackHeight, type ChipOwner, type ChipRecord } from '../state/chip-model.ts';
 
 const OWNERS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const INITIAL_STACK: ChipRecord[] = [

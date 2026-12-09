@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
-import { BOARD, BOARD_HIT_TOLERANCE, BOARD_HIT_TUNING, BOARD_BETS, PAYOUT_MULTIPLIERS, getBoardBet, hitTestBoard, resolveBoardBet } from '../src/board-model.ts';
-import { addBetBatch, addBetChip, undoBetChip } from '../src/board-bets.ts';
-import { isOutsideBet, layoutBetChips, stackRayDistance } from '../src/board-chip-layout.ts';
-import { BOARD_METERS, BOARD_TEXTURE_SIZE } from '../src/board-model.ts';
-import { boardAnchorToLocal } from '../src/board-world.ts';
-import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from '../src/chip-model.ts';
-import { EUROPEAN_RED_NUMBERS } from '../src/wheel-data.ts';
+import { BOARD, BOARD_HIT_TOLERANCE, BOARD_HIT_TUNING, BOARD_BETS, PAYOUT_MULTIPLIERS, getBoardBet, hitTestBoard, resolveBoardBet } from '../src/game/board/board-model.ts';
+import { addBetBatch, addBetChip, undoBetChip } from '../src/game/state/board-bets.ts';
+import { isOutsideBet, layoutBetChips, stackRayDistance } from '../src/game/board/board-chip-layout.ts';
+import { BOARD_METERS, BOARD_TEXTURE_SIZE } from '../src/game/board/board-model.ts';
+import { boardAnchorToLocal } from '../src/game/board/board-world.ts';
+import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from '../src/game/state/chip-model.ts';
+import { EUROPEAN_RED_NUMBERS } from '../shared/roulette.ts';
 
 const byId = new Map(BOARD_BETS.map((bet) => [bet.id, bet]));
 const pointFor = (bet) => bet.anchor;

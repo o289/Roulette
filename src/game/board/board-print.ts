@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BOARD_METERS } from './board-model.ts';
 import { createBoardTextureCanvas } from './board-texture.ts';
-import { TABLE_ANCHORS } from './table-model.ts';
+import { TABLE_ANCHORS } from '../scene/table-model.ts';
 
 // Linear luminance of the felt's baked yarn texture before lighting.
 const FELT_LUMINANCE = .008;

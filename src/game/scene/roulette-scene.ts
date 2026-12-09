@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { RouletteWheel } from './wheel-component.ts';
-import type { SceneSnapshot } from './wheel-component.ts';
-import { disposeMeshes } from './roulette-model.ts';
-export type { SceneSnapshot } from './wheel-component.ts';
+import { RouletteWheel } from '../wheel/wheel-component.ts';
+import type { SceneSnapshot } from '../wheel/wheel-component.ts';
+import { disposeMeshes } from '../wheel/roulette-model.ts';
+export type { SceneSnapshot } from '../wheel/wheel-component.ts';
 const DRAWING_PIXEL_BUDGET = 5_000_000;
 
 
