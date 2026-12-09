@@ -1,5 +1,4 @@
 import { createWheelRuntime } from './wheel-runtime.mjs';
-import { registerRoundControls } from './round-controls.mjs';
 import { WebSocket, WebSocketServer } from 'ws';
 import { ROOM_SOCKET_PATH } from '../../shared/protocol.ts';
 import { createRoom } from '../core/room/room-service.ts';
@@ -12,7 +11,6 @@ export function rouletteRoom() {
       if (!httpServer) return;
       const room = createRoom();
       const wheel = createWheelRuntime(room, server.config.logger);
-      registerRoundControls(server, room, wheel);
       const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
       const upgrade = (request, socket, head) => {
@@ -37,7 +35,7 @@ export function rouletteRoom() {
             }
             if (message.type === 'wheel' && message.frame.spinning && peer.bufferedAmount > 16_384) return;
             if (peer.readyState === WebSocket.OPEN) peer.send(JSON.stringify(message));
-          });
+          }, wheel.playRound);
           peer.on('message', (data, binary) => {
             if (binary) { peer.close(1003); return; }
             connection.receive(data.toString());

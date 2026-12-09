@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRoom } from '../../server/core/room/room-service.ts';
 
-function join(room, token) {
+function join(room, token, startRound) {
   let message;
-  const connection = room.connect((next) => { message = next; });
+  const connection = room.connect((next) => { message = next; }, startRound);
   const send = (request) => connection.receive(JSON.stringify(request));
   send({ type: 'join', token });
   assert.equal(message.type, 'joined');
@@ -13,8 +13,10 @@ function join(room, token) {
 
 test('manual rounds lock wagers, settle once, and retain balances on reconnect', () => {
   const room = createRoom();
-  const a = join(room);
-  const b = join(room);
+  const starts = [];
+  const startRound = (id) => starts.push(id);
+  const a = join(room, undefined, startRound);
+  const b = join(room, undefined, startRound);
   const openingA = a.latest().state.held;
   const openingB = b.latest().state.held;
   const place = { type: 'place', roundId: 1, betId: 'straight:0', values: [10] };
@@ -22,8 +24,13 @@ test('manual rounds lock wagers, settle once, and retain balances on reconnect',
   b.send({ ...place, betId: 'straight:11' });
 
   assert.equal(room.advance('result'), null);
-  assert.deepEqual(room.advance('close'), { id: 1, phase: 'closed' });
+  a.send({ type: 'start', roundId: 1 });
+  assert.equal(a.latest().accepted, 'start');
+  assert.equal(b.latest().state.round.phase, 'closed');
   assert.equal(b.latest().state.bets.length, 2);
+  b.send({ type: 'start', roundId: 1 });
+  assert.equal(b.latest().code, 'rejected');
+  assert.deepEqual(starts, [1]);
   a.send({ type: 'undo', roundId: 1 });
   assert.equal(a.latest().code, 'rejected');
   b.send(place);
@@ -61,11 +68,12 @@ test('manual rounds lock wagers, settle once, and retain balances on reconnect',
 
 test('a timed-out spin can be retried without opening BET', () => {
   const room = createRoom();
-  const player = join(room);
-  room.advance('close');
+  const player = join(room, undefined, () => {});
+  player.send({ type: 'start', roundId: 1 });
   room.advance('spin');
   room.failSpin(1);
-  assert.equal(player.latest().state.round.phase, 'closed');
+  assert.equal(player.latest().state.round.phase, 'retry');
   assert.equal(room.advance('result'), null);
+  player.send({ type: 'start', roundId: 1 });
   assert.equal(room.advance('spin').phase, 'spinning');
 });

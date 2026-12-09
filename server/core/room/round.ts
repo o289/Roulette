@@ -5,7 +5,7 @@ export type RoundAction = 'close' | 'spin' | 'result' | 'next';
 export function advanceRound(round: RoomRound, action: RoundAction, winningPocket: number | null): RoomRound | null {
   switch (action) {
     case 'close':
-      return round.phase === 'open' ? { ...round, phase: 'closed' } : null;
+      return (round.phase === 'open' || round.phase === 'retry') ? { ...round, phase: 'closed' } : null;
     case 'spin':
       return round.phase === 'closed' ? { ...round, phase: 'spinning' } : null;
     case 'result':

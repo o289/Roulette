@@ -15,7 +15,7 @@ import { ROOM_ID, type RoomCommand, type RoomRound, type RoomSnapshot } from '..
 import { connectRoom } from '../network/room-client.ts';
 
 const ROUND_STATUS: Record<RoomRound['phase'], string> = {
-  open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '精算済み',
+  open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '精算済み', retry: '回転をやり直せます',
 };
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
 type BetPhase = 'open' | 'focusing' | 'presenting' | 'closed';
@@ -64,7 +64,7 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
   const onlineResult = room?.round.phase === 'result' ? room.round.number : null;
   const showOnlineResult = onlineResult !== null && revealedRound !== roomRoundId;
   const sendRoomCommand = useCallback((command: RoomCommand) => {
-    if (roomRoundId === undefined || roomPhase !== 'open'
+    if (roomRoundId === undefined || (roomPhase !== 'open' && !(roomPhase === 'retry' && command.type === 'start'))
       || !roomConnection.current?.send(command, roomRoundId)) return;
     setRoomStatus('');
     setRoomPending(true);
@@ -81,7 +81,7 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
       }
       if (message.type === 'error') {
         setRoomPending(false);
-        setRoomStatus(message.code === 'full' ? '満席です' : 'BETを反映できませんでした');
+        setRoomStatus(message.code === 'full' ? '満席です' : '操作を反映できませんでした');
         return;
       }
       if (message.state.wheel) scene.current?.wheel.receiveRoomFrame(message.state.wheel, true);
@@ -133,7 +133,7 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
   useEffect(() => {
     if (roomPhase === 'spinning') chooseFocus('wheel');
     else if (roomPhase === 'result') chooseFocus('result');
-    else if (roomPhase === 'open' && roomRoundId !== undefined && roomRoundId > 1) chooseFocus('table');
+    else if (roomPhase === 'retry' || (roomPhase === 'open' && roomRoundId !== undefined && roomRoundId > 1)) chooseFocus('table');
   }, [roomPhase, roomRoundId, chooseFocus]);
   const hoveredBetId = chipHover?.bet.id;
   const hoveredChips = useMemo(() => hoveredBetId ? bets.filter((chip) => chip.betId === hoveredBetId) : [], [bets, hoveredBetId]);
@@ -318,7 +318,7 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
     setChipHover(bet ? { bet, x: clientX, y: clientY } : null);
   };
   return <main className="integrated-demo">
-    <div className="integrated-game-layer" inert={reveal !== null || showOnlineResult || closing || settling}>
+    <div className="integrated-game-layer" inert={reveal !== null || showOnlineResult || roomPhase === 'closed' || closing || settling}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startTrayDrag} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />
     <div className="integrated-shade" />
     <nav className="integrated-focus" aria-label="カメラ視点">{([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>
@@ -350,6 +350,15 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
             <button onClick={resetRound} disabled={closing}>リセット</button>
           </div>
         </div>} />
+      {online && <div className="integrated-actions">
+        <button type="button" disabled={roomPending || dragging || (roomPhase !== 'open' && roomPhase !== 'retry')}
+          onClick={() => {
+            betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
+            scene.current?.prepareSpinAudio();
+            unlockResultAudio();
+            sendRoomCommand({ type: 'start' });
+          }}>{roomPhase === 'retry' ? 'もう一度回す' : 'ルーレットを回す'}</button>
+      </div>}
     </section>}
     {debug && <aside className="dev-panel integrated-debug"><div className="dev-title"><span className="dev-dot" /> INTEGRATED LAB · DEV</div><div className="dev-readout"><span>CSS / px / DPR</span><b>{metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} / {metrics.dpr}</b></div><div className="dev-readout"><span>draw calls / triangles / FPS</span><b>{metrics.calls} / {metrics.triangles} / {metrics.fps}</b></div><div className="dev-readout"><span>committed chips</span><b>{bets.length}</b></div><div className="dev-readout"><span>wheel / result</span><b>{status} / {result ?? '—'}</b></div><label className="dev-readout"><span>bet overlay</span><input type="checkbox" checked={debugOverlay} onChange={(e) => { setDebugOverlay(e.target.checked); scene.current?.setBoardDebug(e.target.checked); }} /></label><button disabled={!open} onClick={() => closeBets(false)}>受付終了演出を試す</button><button disabled={!open || !!bets.length || !!selection.length || status !== '静かな卓'} onClick={previewSettlement}>配当演出を試す</button><button onClick={() => scene.current?.captureImage()}>描画を保存</button></aside>}
     {backgroundDebug && <aside className="casino-background-panel"><strong>CASINO ENVIRONMENT LAB</strong>
@@ -374,6 +383,7 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
     </div>}
     {(settlementStatus || settlementError) && <div className="integrated-feedback" role="status">{settlementError || settlementStatus}</div>}
     {chipHover && hoveredChips.length > 0 && !dragging && !closing && !settling && reveal === null && <BetStackTooltip hover={chipHover} chips={hoveredChips} />}
+    {roomPhase === 'closed' && <NoMoreBets context={betCloseAudio.current} />}
     {betPhase === 'presenting' && <NoMoreBets context={betCloseAudio.current} onComplete={handleBetClosePresentationComplete} />}
     {showOnlineResult && <ResultReveal key={roomRoundId} number={onlineResult}
       onComplete={() => setRevealedRound(roomRoundId)} />}

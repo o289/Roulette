@@ -21,7 +21,8 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
         ? { type: 'place', betId, values, roundId } : null;
     }
     case 'undo':
-      return roundId === null ? null : { type: 'undo', roundId };
+    case 'start':
+      return roundId === null ? null : { type: message.type, roundId };
     default:
       return null;
   }

@@ -8,12 +8,12 @@ export const ROOM_SOCKET_PATH = `/api/rooms/${ROOM_ID}/ws`;
 
 export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
-  | { type: 'undo' };
+  | { type: 'undo' | 'start' };
 
 export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; token?: string };
 
 export type RoomRound =
-  | { id: number; phase: 'open' | 'closed' | 'spinning' }
+  | { id: number; phase: 'open' | 'closed' | 'spinning' | 'retry' }
   | { id: number; phase: 'result'; number: number };
 
 export type RoomSnapshot = {

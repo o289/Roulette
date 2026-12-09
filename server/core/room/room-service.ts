@@ -26,19 +26,21 @@ export function createRoom() {
     }
   }
 
+  function advance(action: RoundAction, sender?: Seat) {
+    const next = advanceRound(round, action, wheel?.result ?? null);
+    if (!next) return null;
+    if (next.phase === 'result') {
+      const { winning } = planSettlement(ledger.bets, next.number);
+      ledger = updatePlayerRound(ledger, { type: 'settle', bets: ledger.bets, winning });
+    }
+    if (action === 'spin') wheel = null;
+    round = next;
+    broadcast(sender, sender ? 'start' : undefined);
+    return round;
+  }
+
   return {
-    advance(action: RoundAction) {
-      const next = advanceRound(round, action, wheel?.result ?? null);
-      if (!next) return null;
-      if (next.phase === 'result') {
-        const { winning } = planSettlement(ledger.bets, next.number);
-        ledger = updatePlayerRound(ledger, { type: 'settle', bets: ledger.bets, winning });
-      }
-      if (action === 'spin') wheel = null;
-      round = next;
-      broadcast();
-      return round;
-    },
+    advance: (action: RoundAction) => advance(action),
     publishWheel(roundId: number, frame: WheelPhysicsState) {
       if (round.phase !== 'spinning' || round.id !== roundId || wheel?.finished) return;
       wheel = frame;
@@ -46,10 +48,10 @@ export function createRoom() {
     },
     failSpin(roundId: number) {
       if (round.phase !== 'spinning' || round.id !== roundId || wheel?.finished) return;
-      round = { id: round.id, phase: 'closed' };
+      round = { id: round.id, phase: 'retry' };
       broadcast();
     },
-    connect(send: Send) {
+    connect(send: Send, startRound?: (roundId: number) => void) {
       let seat: Seat | undefined;
       return {
         receive(raw: string) {
@@ -75,6 +77,14 @@ export function createRoom() {
           }
 
           if (!seat) return;
+          if (command.type === 'start') {
+            if (!startRound || command.roundId !== round.id || !advance('close', seat)) {
+              send({ type: 'error', code: 'rejected' });
+              return;
+            }
+            startRound(round.id);
+            return;
+          }
           if (round.phase !== 'open' || command.roundId !== round.id) {
             send({ type: 'error', code: 'rejected' });
             return;

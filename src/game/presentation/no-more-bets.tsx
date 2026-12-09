@@ -1,6 +1,7 @@
+import { BET_CLOSE_MS } from '../../../shared/round-timing.ts';
 import { useLayoutEffect, useRef } from 'react';
 
-const TIMING = { intro: 300, text: 300, fadeStart: 1600, end: 2000 };
+const TIMING = { intro: 300, text: 300, fadeStart: 1600, end: BET_CLOSE_MS };
 const CUE_SECONDS = .58;
 
 export function unlockBetCloseAudio(context: AudioContext | null) {
@@ -40,7 +41,7 @@ function playCue(context: AudioContext | null) {
   }
 }
 
-export function NoMoreBets({ context, onComplete }: { context: AudioContext | null; onComplete: () => void }) {
+export function NoMoreBets({ context, onComplete }: { context: AudioContext | null; onComplete?: () => void }) {
   const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
@@ -77,7 +78,7 @@ export function NoMoreBets({ context, onComplete }: { context: AudioContext | nu
     ], TIMING.text, TIMING.intro);
 
     void line.finished.then(() => { if (active) cue = playCue(context); }, () => {});
-    void Promise.all([dim.finished, band.finished]).then(() => { if (active) onComplete(); }, () => {});
+    void Promise.all([dim.finished, band.finished]).then(() => { if (active) onComplete?.(); }, () => {});
 
     return () => {
       active = false;

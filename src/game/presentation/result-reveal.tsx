@@ -1,7 +1,8 @@
+import { RESULT_REVEAL_MS } from '../../../shared/round-timing.ts';
 import { useEffect, useRef, useState } from 'react';
 import { pocketColor } from '../../../shared/roulette.ts';
 
-export const RESULT_REVEAL_TIMING = { totalMs: 4000, dimMs: 500, frameMs: 500, numberMs: 800, tailMs: 1170, holdMs: 2400, fadeMs: 500 } as const;
+export const RESULT_REVEAL_TIMING = { totalMs: RESULT_REVEAL_MS, dimMs: 500, frameMs: 500, numberMs: 800, tailMs: 1170, holdMs: 2400, fadeMs: 500 } as const;
 type Props = { number: number; demo?: boolean; onFadeStart?: () => void; onComplete?: () => void; onStop?: () => void };
 let audioContext: AudioContext | null = null;
 type Voice = { oscillator: OscillatorNode; gain: GainNode; filter: BiquadFilterNode; master: GainNode };
@@ -38,7 +39,7 @@ function playCue(kind: 'frame' | 'impact' | 'tail', volume = 0.32) {
 export function ResultReveal({ number, demo = false, onFadeStart, onComplete, onStop }: Props) {
   const [selectedNumber, setSelectedNumber] = useState(number);
   const [sound, setSound] = useState(true), [volume, setVolume] = useState(.32), [particleCount, setParticleCount] = useState(12), [scale, setScale] = useState(1), [frameScale, setFrameScale] = useState(1);
-  const [duration, setDuration] = useState(4), [activeDuration, setActiveDuration] = useState(4), [playing, setPlaying] = useState(true), [run, setRun] = useState(0), [sheen, setSheen] = useState(.65), [fullscreenError, setFullscreenError] = useState('');
+  const [duration, setDuration] = useState(RESULT_REVEAL_MS / 1000), [activeDuration, setActiveDuration] = useState(RESULT_REVEAL_MS / 1000), [playing, setPlaying] = useState(true), [run, setRun] = useState(0), [sheen, setSheen] = useState(.65), [fullscreenError, setFullscreenError] = useState('');
   const fired = useRef(false);
   const callbacks = useRef({ onFadeStart, onComplete, onStop }); callbacks.current = { onFadeStart, onComplete, onStop };
   const soundSettings = useRef({ sound, volume }); soundSettings.current = { sound, volume };
