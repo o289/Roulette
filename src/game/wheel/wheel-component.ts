@@ -4,7 +4,7 @@ import { WheelPhysics } from './wheel-physics.ts';
 import { enteredPocketRegion, writeDropSamples, writeRollingSamples } from './wheel-audio.ts';
 
 const TAU = Math.PI * 2;
-const BALL_SOUND_GAIN_MULTIPLIER = 2;
+const BALL_SOUND_GAIN_MULTIPLIER = 8;
 
 export type SceneSnapshot = { state: '読み込み中' | '読込エラー' | '結果' | '回転中' | '再試行' | '静かな卓'; elapsed: number; rotorSpeed: number; ballSpeed: number; result: number | null };
 type OnSnapshot = (snapshot: SceneSnapshot) => void;
