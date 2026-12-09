@@ -282,8 +282,45 @@ button { font: inherit; }
   font:600 clamp(18px,2vw,26px)/1 Georgia,serif; font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
 }
-.bet-amount-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.bet-amount-actions { display:grid; grid-auto-flow:column; grid-auto-columns:max-content; gap:5px; }
 .bet-amount-actions button { padding:3px 8px; }
+
+.bet-guide {
+  box-sizing:border-box; width:min(900px, calc(100vw - 32px)); max-height:calc(100dvh - 32px);
+  margin:auto; padding:20px 24px; border:1px solid #9f7f43; border-radius:12px;
+  background:#161511; color:#f0dfb8; box-shadow:0 22px 65px #000b;
+  animation:bet-guide-enter .15s ease-out both;
+}
+.bet-guide::backdrop { background:#050604b5; animation:bet-guide-enter .15s ease-out both; }
+.bet-guide-closing, .bet-guide-closing::backdrop { animation:bet-guide-exit .15s ease-in both; }
+@keyframes bet-guide-enter { from { opacity:0; } to { opacity:1; } }
+@keyframes bet-guide-exit { from { opacity:1; } to { opacity:0; } }
+.bet-guide-header { position:relative; text-align:center; padding:0 70px 14px; border-bottom:1px solid #715a36; }
+.bet-guide-header h1 { margin:0; color:#f2d28b; font:600 27px Georgia,serif; letter-spacing:.12em; }
+.bet-guide-header p { margin:5px 0 0; color:#c8ae79; font-size:12px; }
+.bet-guide button { border:1px solid #755d36; border-radius:5px; padding:6px 10px; background:#27231b; color:#f0dfb8; font:inherit; cursor:pointer; }
+.bet-guide button:hover { background:#3b3222; }
+.bet-guide button:focus-visible { outline:2px solid #f2d28b; outline-offset:2px; }
+.bet-guide button[aria-pressed="true"] { border-color:#caa364; background:#51412a; color:#fff0c8; }
+.bet-guide .bet-guide-close { position:absolute; top:0; right:0; font-size:12px; }
+.bet-guide-content { display:grid; grid-template-columns:minmax(132px, 23%) minmax(0,1fr); gap:20px; padding-top:14px; }
+.bet-guide-nav { display:grid; align-content:start; gap:13px; }
+.bet-guide-nav h2 { margin:0 0 5px; color:#cdb179; font:600 12px Georgia,serif; letter-spacing:.09em; }
+.bet-guide-nav button { display:block; width:100%; margin:4px 0 0; text-align:left; font-size:12px; }
+.bet-guide-english { margin:0 0 3px; color:#cdb179; text-transform:uppercase; font:600 12px Georgia,serif; letter-spacing:.08em; }
+.bet-guide-detail h2 { margin:0 0 7px; font-size:23px; line-height:1.25; }
+.bet-guide-examples { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:7px; font-size:11px; }
+.bet-guide-board { margin:0; padding:7px 8px; border-radius:7px; background:#103428; }
+.bet-guide-board canvas { display:block; width:auto; height:auto; max-width:100%; max-height:min(32vh, 252px); margin:auto; object-fit:contain; }
+.bet-guide-board figcaption { display:flex; flex-wrap:wrap; gap:5px 14px; margin-top:4px; font-size:11px; }
+.bet-guide-description p { margin:5px 0; font-size:12px; line-height:1.4; }
+.bet-guide-payout { display:grid; gap:5px; margin-top:8px; padding:7px 10px; border:1px solid #8c713f; border-radius:6px; font-size:12px; }
+.bet-guide-payout strong { display:block; color:#f2d28b; font:600 26px Georgia,serif; }
+.bet-guide-payout-example { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:5px; border-top:1px solid #715a36; }
+.bet-guide-payout-example div:last-child { text-align:right; }
+.bet-guide-payout p { margin:0; color:#d2bb93; }
+@media(max-width:640px) { .bet-guide { padding:13px 12px; }.bet-guide-content { gap:10px; } }
+@media(prefers-reduced-motion:reduce) { .bet-guide, .bet-guide::backdrop { animation:none; } }
 @media(max-width:560px) {
   .bet-chip-counts { font-size:9px; }
   .bet-amount-controls:has(.integrated-debug-controls) { grid-template-columns:minmax(0,1fr) auto; }

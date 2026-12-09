@@ -7,6 +7,7 @@ import { BOARD_METERS, BOARD_TEXTURE_SIZE } from '../src/game/board/board-model.
 import { boardAnchorToLocal } from '../src/game/board/board-world.ts';
 import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from '../src/game/state/chip-model.ts';
 import { EUROPEAN_RED_NUMBERS } from '../shared/roulette.ts';
+import { BET_GUIDE, grossBetMultiplier } from '../src/game/presentation/bet-guide-data.ts';
 
 const byId = new Map(BOARD_BETS.map((bet) => [bet.id, bet]));
 const pointFor = (bet) => bet.anchor;
@@ -18,6 +19,17 @@ const expectAt = (x, y, type, nums) => {
 assert.equal(BOARD_BETS.length, 157);
 assert.equal(byId.size, BOARD_BETS.length);
 assert.deepEqual(PAYOUT_MULTIPLIERS, { straight:35, split:17, street:11, corner:8, line:5, dozen:2, column:2, outside:1, zeroSplit:17, zeroTrio:11, zeroFour:8 });
+assert.equal(BET_GUIDE.length, 12);
+assert.equal(BET_GUIDE.filter((entry) => entry.inside).length, 7);
+const grossMultipliers = [36, 18, 12, 12, 9, 9, 6, 3, 3, 2, 2, 2];
+BET_GUIDE.forEach((entry, index) => {
+  assert.ok(entry.examples.length);
+  for (const { bet } of entry.examples) {
+    assert.equal(hitTestBoard(bet.anchor), bet);
+    assert.equal(grossBetMultiplier(bet), grossMultipliers[index]);
+    if (!entry.inside) assert.ok(!bet.numbers.includes(0));
+  }
+});
 for (const bet of BOARD_BETS) {
   assert.ok(bet.id && bet.regions.length && Number.isFinite(bet.priority));
   assert.equal(bet.multiplier, PAYOUT_MULTIPLIERS[bet.type]);

@@ -6,6 +6,7 @@ import { IntegratedTableScene, type TableFocus } from './scene/integrated-scene.
 import { ResultReveal, unlockResultAudio } from './presentation/result-reveal.tsx';
 import { NoMoreBets, unlockBetCloseAudio } from './presentation/no-more-bets.tsx';
 import { BetAmountControls } from './presentation/bet-amount-controls.tsx';
+import { BetGuide } from './presentation/bet-guide.tsx';
 import { BetStackTooltip, type BetStackHover } from './presentation/bet-stack-tooltip.tsx';
 import type { SettlementStage } from './scene/chip-settlement-scene.ts';
 import { createPlayerRound, updatePlayerRound } from './state/player-chip-wallet.ts';
@@ -35,9 +36,15 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
   const spinAfterClose = useRef(false);
   const betCloseAudio = useRef<AudioContext | null>(null);
   const [betPhase, setBetPhase] = useState<BetPhase>('open');
+  const [guideOpen, setGuideOpen] = useState(false);
+  const closeGuide = useCallback(() => setGuideOpen(false), []);
   const open = betPhase === 'open';
   const closing = betPhase === 'focusing' || betPhase === 'presenting';
-  const changeBetPhase = useCallback((next: BetPhase) => { phase.current = next; setBetPhase(next); }, []);
+  const changeBetPhase = useCallback((next: BetPhase) => {
+    phase.current = next;
+    if (next !== 'open') closeGuide();
+    setBetPhase(next);
+  }, [closeGuide]);
   const [round, updateRound] = useReducer(updatePlayerRound, undefined, createPlayerRound);
   const { bets } = round;
   const [focus, setFocus] = useState<TableFocus>('table');
@@ -50,6 +57,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     if (next === 'wheel') {
       betControlsBlockedByCamera.current = true;
       setHideBetControls(true);
+      closeGuide();
       cancelPendingDrag();
     }
     const finish = next !== 'wheel' && betControlsBlockedByCamera.current ? () => {
@@ -59,7 +67,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     } : onComplete;
     if (current) current.setCameraFocus(next, finish);
     else finish?.();
-  }, [cancelPendingDrag]);
+  }, [cancelPendingDrag, closeGuide]);
   const hoveredBetId = chipHover?.bet.id;
   const hoveredChips = useMemo(() => hoveredBetId ? bets.filter((chip) => chip.betId === hoveredBetId) : [], [bets, hoveredBetId]);
   const [owner, setOwner] = useState<ChipOwner>('red'), [hover, setHover] = useState<RouletteBet | null>(null), [debugOverlay, setDebugOverlay] = useState(false);
@@ -214,7 +222,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     startSettlement(15, sample, true);
   };
   const startTrayDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (betControlsBlockedByCamera.current || revealActive.current || phase.current !== 'open' || !event.isPrimary || event.button !== 0 || pointer.current || !selection.length) return;
+    if (guideOpen || betControlsBlockedByCamera.current || revealActive.current || phase.current !== 'open' || !event.isPrimary || event.button !== 0 || pointer.current || !selection.length) return;
     if (scene.current?.pickTray(event.clientX, event.clientY) !== owner) return;
     setChipHover(null);
     event.preventDefault();
@@ -245,6 +253,12 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
         canUndo={selection.length > 0 || bets.some((chip) => chip.owner === owner)}
         onAdd={(value) => updateRound({ type: 'select', owner, value })}
         onUndo={undo} onClear={() => updateRound({ type: 'clear', owner })}
+        onGuide={() => {
+          if (phase.current === 'open' && !pointer.current && !revealActive.current && !betControlsBlockedByCamera.current) {
+            setChipHover(null);
+            setGuideOpen(true);
+          }
+        }}
         debugControls={debug && <div className="integrated-debug-controls">
           <div className="integrated-colors"><i style={{ '--chip-color': CHIP_OWNERS[owner].color } as React.CSSProperties} />
             <select aria-label="プレイヤーのチップ色" value={owner} disabled={!open || dragging}
@@ -273,6 +287,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
       <div className="casino-camera-buttons">{([['table','通常'],['board','BET'],['wheel','ルーレット'],['result','当選ポケット'],['background','背景全体']] as const).map(([mode,label]) => <button key={mode} onClick={() => chooseFocus(mode)}>{label}</button>)}</div>
     </aside>}
     </div>
+    {guideOpen && open && !hideBetControls && !settling && reveal === null && <BetGuide onClose={closeGuide} />}
     {(settlementStatus || settlementError) && <div className="integrated-feedback" role="status">{settlementError || settlementStatus}</div>}
     {chipHover && hoveredChips.length > 0 && !dragging && !closing && !settling && reveal === null && <BetStackTooltip hover={chipHover} chips={hoveredChips} />}
     {betPhase === 'presenting' && <NoMoreBets context={betCloseAudio.current} onComplete={handleBetClosePresentationComplete} />}
