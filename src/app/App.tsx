@@ -1,19 +1,30 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { RouletteApp } from '../game/presentation/roulette-app.tsx';
 import { BoardDemo } from '../game/board/board-app.tsx';
 import { ChipDemo } from '../game/presentation/chip-app.tsx';
 import { TableDemo } from '../game/presentation/table-app.tsx';
-import { IntegratedTableDemo } from '../game/GameView.tsx';
 import { ChipBenchmark } from '../game/presentation/chip-benchmark.tsx';
 import { ResultReveal } from '../game/presentation/result-reveal.tsx';
 import { ROOM_ID } from '../../shared/protocol.ts';
+import type { EnteredRoom } from '../network/room-client.ts';
 
+const IntegratedTableDemo = lazy(() => import('../game/GameView.tsx').then((module) => ({ default: module.IntegratedTableDemo })));
+const Lobby = lazy(() => import('./routes/lobby.tsx').then((module) => ({ default: module.Lobby })));
 const SettingsDemo = import.meta.env.DEV ? lazy(() => import('../game/presentation/game-settings-demo.tsx')) : null;
 
 export function App() {
+  return <Suspense fallback={null}><AppRoutes /></Suspense>;
+}
+
+function AppRoutes() {
   const query = new URLSearchParams(window.location.search);
-  const online = import.meta.env.PROD || query.get('room') === ROOM_ID;
-  const demo = import.meta.env.DEV && !online ? query.get('demo') : null;
+  const [entered, setEntered] = useState<EnteredRoom>();
+  useEffect(() => () => entered?.connection.close(), [entered]);
+
+  if (entered) return <IntegratedTableDemo online entry={entered} />;
+  if (import.meta.env.PROD) return <Lobby onEnter={setEntered} />;
+  if (query.get('room') === ROOM_ID) return <IntegratedTableDemo online />;
+  const demo = query.get('demo');
 
   switch (demo) {
     case 'roulette': return <RouletteApp />;
@@ -23,10 +34,11 @@ export function App() {
     case 'chip-benchmark': return <ChipBenchmark />;
     case 'result': return <ResultReveal number={readResultDemoNumber(query)} demo />;
     case 'settings':
-      if (SettingsDemo) return <Suspense fallback={null}><SettingsDemo participant={query.get('view') === 'participant'} /></Suspense>;
-      return <IntegratedTableDemo online={online} />;
+      if (SettingsDemo) return <SettingsDemo participant={query.get('view') === 'participant'} />;
+      return <IntegratedTableDemo />;
     case 'casino': return <IntegratedTableDemo backgroundDebug />;
-    default: return <IntegratedTableDemo online={online} />;
+    case 'entry': return <Lobby onEnter={setEntered} />;
+    default: return <IntegratedTableDemo />;
   }
 }
 

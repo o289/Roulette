@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the integrated roulette table at [http://127.0.0.1:5191/](http://127.0.0.1:5191/). The wheel-only view is [http://127.0.0.1:5191/?demo=roulette](http://127.0.0.1:5191/?demo=roulette).
+Preview the casino entrance at [http://127.0.0.1:5191/?demo=entry](http://127.0.0.1:5191/?demo=entry). The wheel-only view is [http://127.0.0.1:5191/?demo=roulette](http://127.0.0.1:5191/?demo=roulette).
 
 ## Checks
 
@@ -83,7 +83,7 @@ build the Pages WebSocket URL and allows the production `pages.dev` origin
 on the Worker. The account needs an active `workers.dev` subdomain, and the
 token needs permission to read the subdomain, deploy Workers, and manage Pages.
 
-Open `/` on the deployed Pages project to join the shared table. Demos and debug controls are available in development.
+Open `/` on the deployed Pages project to enter the casino. Click the VIP doors and use the reception desk to create a room or join using its ID. Demos and debug controls are available in development.
 The Durable Object saves bets, balances, and reconnect tokens. If the runtime
 restarts mid-spin, the table keeps its bets and offers a retry.
 

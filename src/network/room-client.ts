@@ -1,11 +1,11 @@
 import { ROOM_ID, ROOMS_PATH, roomSocketPath, type CreatedRoom, type RoomCommand, type RoomMessage, type RoomRequest } from '../../shared/protocol.ts';
 
-export async function createRoom(): Promise<CreatedRoom> {
+export async function createRoom(signal?: AbortSignal): Promise<CreatedRoom> {
   const endpoint = import.meta.env.PROD ? import.meta.env.VITE_ROOM_WS_URL : location.href;
   const url = new URL(ROOMS_PATH, endpoint);
   if (url.protocol === 'wss:') url.protocol = 'https:';
   if (url.protocol === 'ws:') url.protocol = 'http:';
-  const response = await fetch(url, { method: 'POST' });
+  const response = await fetch(url, { method: 'POST', signal });
   if (!response.ok) throw new Error(`Room creation failed: ${response.status}`);
   const created = await response.json() as CreatedRoom;
   try { sessionStorage.setItem(`roulette-room:${created.roomId}`, created.token); } catch { /* private storage unavailable */ }
@@ -56,7 +56,7 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
       clearTimeout(timeout);
       joined = false;
       onDisconnect();
-      retry = window.setTimeout(connect, 1000);
+      if (!stopped) retry = window.setTimeout(connect, 1000);
     };
   }
 
@@ -80,4 +80,69 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
       socket.close();
     },
   };
+}
+
+export class RoomAdmissionError extends Error {}
+
+type RoomListener = (message: RoomMessage) => void;
+type RoomConnection = ReturnType<typeof connectRoom>;
+
+export type EnteredRoom = {
+  roomId: string;
+  connection: RoomConnection;
+  subscribe: (onMessage: RoomListener, onDisconnect: () => void) => () => void;
+};
+
+export function enterRoom(roomId: string, signal: AbortSignal, token?: string): Promise<EnteredRoom> {
+  return new Promise((resolve, reject) => {
+    signal.throwIfAborted();
+    let listener: { onMessage: RoomListener; onDisconnect: () => void } | undefined;
+    let snapshot: Extract<RoomMessage, { type: 'joined' }> | undefined;
+    let admitted = false;
+
+    function fail(error: unknown) {
+      connection.close();
+      signal.removeEventListener('abort', cancel);
+      reject(error);
+    }
+
+    const cancel = () => fail(signal.reason);
+    const connection = connectRoom((message) => {
+      if (message.type === 'joined') {
+        snapshot = message;
+        if (!admitted) {
+          admitted = true;
+          signal.removeEventListener('abort', cancel);
+          resolve({
+            roomId,
+            connection,
+            subscribe(onMessage, onDisconnect) {
+              const subscriber = { onMessage, onDisconnect };
+              listener = subscriber;
+              queueMicrotask(() => {
+                if (listener !== subscriber) return;
+                if (snapshot) onMessage(snapshot);
+                else onDisconnect();
+              });
+              return () => { if (listener === subscriber) listener = undefined; };
+            },
+          });
+        }
+      } else if (message.type === 'state' && snapshot) {
+        snapshot = { ...snapshot, state: message.state };
+      } else if (!admitted && message.type === 'error') {
+        const error = message.code === 'full' ? '満席です。'
+          : message.code === 'not_found' ? '部屋が見つかりません。'
+            : '部屋に入れませんでした。';
+        fail(new RoomAdmissionError(error));
+        return;
+      }
+      listener?.onMessage(message);
+    }, () => {
+      snapshot = undefined;
+      if (admitted) listener?.onDisconnect();
+      else fail(new RoomAdmissionError('部屋に接続できませんでした。'));
+    }, roomId, token);
+    signal.addEventListener('abort', cancel, { once: true });
+  });
 }

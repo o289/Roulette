@@ -11,8 +11,8 @@ import { BetStackTooltip, type BetStackHover } from './presentation/bet-stack-to
 import type { SettlementStage } from './scene/chip-settlement-scene.ts';
 import { createPlayerRound, EMPTY_CHIP_COUNTS, updatePlayerRound } from './state/player-chip-wallet.ts';
 
-import { ROOM_ID, type RoomCommand, type RoomRound, type RoomSnapshot } from '../../shared/protocol.ts';
-import { connectRoom } from '../network/room-client.ts';
+import { ROOM_ID, type RoomCommand, type RoomMessage, type RoomRound, type RoomSnapshot } from '../../shared/protocol.ts';
+import { connectRoom, type EnteredRoom } from '../network/room-client.ts';
 
 const ROUND_STATUS: Record<RoomRound['phase'], string> = {
   open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '結果発表', settling: '精算中', retry: '回転をやり直せます',
@@ -21,7 +21,9 @@ const EMPTY_BETS: readonly PlacedBetChip[] = [];
 type BetPhase = 'open' | 'focusing' | 'presenting' | 'closed';
 const SETTLEMENT_STATUS = { collect: 'コイン回収中', pay: '配当中', return: 'コイン返却中' } as const;
 
-export function IntegratedTableDemo({ backgroundDebug = false, online = false }: { backgroundDebug?: boolean; online?: boolean } = {}) {
+export function IntegratedTableDemo({
+  backgroundDebug = false, online = false, entry,
+}: { backgroundDebug?: boolean; online?: boolean; entry?: EnteredRoom } = {}) {
   const host = useRef<HTMLDivElement>(null), scene = useRef<IntegratedTableScene | null>(null);
   const pointer = useRef<{ id: number; owner: ChipOwner; target: HTMLElement; denominations: readonly ChipDenomination[] } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -77,7 +79,7 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
       setRoomStatus('共有卓の接続先が設定されていません');
       return;
     }
-    const connection = connectRoom((message) => {
+    const receive = (message: RoomMessage) => {
       if (message.type === 'wheel') {
         scene.current?.wheel.receiveRoomFrame(message.frame, message.frame.elapsed === 0);
         if (message.frame.finished) {
@@ -108,16 +110,23 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
         setRoomPending(false);
         setRoomStatus('');
       }
-    }, () => {
+    };
+    const disconnect = () => {
       scene.current?.wheel.pauseRoomPlayback();
       setRoom(undefined);
       setRoomPending(false);
       setRoomStatus('再接続中');
       cancelPendingDrag();
-    });
+    };
+    if (entry) {
+      roomConnection.current = entry.connection;
+      const unsubscribe = entry.subscribe(receive, disconnect);
+      return () => { roomConnection.current = null; unsubscribe(); };
+    }
+    const connection = connectRoom(receive, disconnect);
     roomConnection.current = connection;
     return () => { roomConnection.current = null; connection.close(); };
-  }, [online, cancelPendingDrag, closeGuide]);
+  }, [online, entry, cancelPendingDrag, closeGuide]);
   const betInputReady = !online || (roomPhase === 'open' && !roomPending);
   const [focus, setFocus] = useState<TableFocus>('table');
   const betControlsBlockedByCamera = useRef(false);
@@ -437,7 +446,7 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
     </div>
     {guideOpen && betInputReady && open && !hideBetControls && !settling && reveal === null && <BetGuide onClose={closeGuide} />}
     {online && <div className="integrated-feedback" role="status">
-      卓 {ROOM_ID} · {roomStatus || `接続済み · Player ${CHIP_PLAYER_NUMBERS[owner]}`}
+      卓 {entry?.roomId ?? ROOM_ID} · {roomStatus || `接続済み · Player ${CHIP_PLAYER_NUMBERS[owner]}`}
       {room && ` · ラウンド ${room.round.id} · ${room.round.phase === 'spinning' && room.wheel?.finished
         ? '着地済み・結果待ち' : ROUND_STATUS[room.round.phase]}`}
       {room && 'number' in room.round && ` · 当選 ${room.round.number}`}
