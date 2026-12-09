@@ -65,3 +65,25 @@ node --experimental-strip-types scripts/table-diagnostics.mjs
 
 [Integrated table verification report](assets/table-review/REPORT.md)
 # Roulette
+
+## Cloudflare deployment
+
+Pushes to `main` run [the deployment workflow](.github/workflows/deploy.yml).
+Front-end changes in `src/` or `public/` deploy Pages. Changes in `server/core/`
+or `server/prod/` deploy the Worker and its Durable Objects. Shared code or
+root dependency changes deploy Pages and any configured Worker. Changes to
+`server/dev/` and documentation alone leave production untouched.
+
+The GitHub `production` Environment supplies `CLOUDFLARE_API_TOKEN` as a secret
+and `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_PAGES_PROJECT` as variables. The last
+two values can also be supplied as environment secrets. Pages serves `dist/`
+and is created with `main` as the production branch if the project is absent.
+The Worker requires `server/prod/wrangler.jsonc` to define its entry point,
+Durable Object bindings, and migrations.
+
+After the workflow reaches the default branch, run it manually from `main`
+with `target=pages`, `target=worker`, or `target=all`.
+
+```bash
+gh workflow run deploy.yml --ref main -f target=pages
+```
