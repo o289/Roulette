@@ -1,4 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
+import { INITIAL_BALL, INITIAL_ROTOR_SPEED, trackLaunchPose } from './wheel-launch-pose.ts';
 import { EUROPEAN_ORDER } from '../../../shared/roulette.ts';
 import geometry from './wheel-geometry.json' with { type: 'json' };
 
@@ -32,7 +33,7 @@ export class WheelPhysics {
   private winner: number | null = null;
   angle = 0;
   elapsed = 0;
-  rotorSpeed = 0.35;
+  rotorSpeed = INITIAL_ROTOR_SPEED;
   spinning = false;
   finished = false;
 
@@ -95,7 +96,7 @@ export class WheelPhysics {
       world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices, meshFlags)
         .setFriction(0.18).setRestitution(0.38), rotor);
     }
-    const start = trackLaunchPose(2.465);
+    const start = INITIAL_BALL;
     const ball = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(start.x, start.y, start.z)
       .setLinearDamping(0.009).setAngularDamping(0.01).setCcdEnabled(true));
     world.createCollider(RAPIER.ColliderDesc.ball(geometry.ballRadius).setDensity(930).setFriction(0.13).setRestitution(0.58), ball);
@@ -124,8 +125,8 @@ export class WheelPhysics {
 
   reset() {
     this.elapsed = 0; this.settlingTime = 0; this.settlingPocket = null; this.winner = null; this.finished = false; this.spinning = false;
-    this.rotorSpeed = 0.35;
-    const start = trackLaunchPose(2.465);
+    this.rotorSpeed = INITIAL_ROTOR_SPEED;
+    const start = INITIAL_BALL;
     this.ball.setTranslation({ x: start.x, y: start.y, z: start.z }, true);
     this.ball.setLinvel({ x: 0, y: 0, z: 0 }, true); this.ball.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
@@ -257,23 +258,7 @@ function trackHeight(radius: number) {
   return h0 + (h1 - h0) * (radius - r0) / (r1 - r0);
 }
 
-function trackLaunchPose(speed: number, angle = 0) {
-  const track = geometry.track;
-  let best = { score: Infinity, radius: 0, height: 0, slope: 0 };
-  for (let i = 2; i < track.length - 1; i++) {
-    const [r0, h0] = track[i], [r1, h1] = track[i + 1];
-    const slope = (h1 - h0) / (r1 - r0);
-    const cosBank = 1 / Math.hypot(1, slope), sinBank = slope * cosBank;
-    const radius = (r0 + r1) / 2 - sinBank * (geometry.ballRadius + 0.00012);
-    const score = Math.abs(speed * speed - 9.81 * radius * slope);
-    if (score < best.score) {
-      best = { score, radius, height: (h0 + h1) / 2 + cosBank * (geometry.ballRadius + 0.00012), slope };
-    }
-  }
-  const cosBank = 1 / Math.hypot(1, best.slope);
-  const sinBank = best.slope * cosBank;
-  return { x: Math.sin(angle) * best.radius, y: best.height, z: -Math.cos(angle) * best.radius, cosBank, sinBank };
-}
+
 
 function ballStop(a: number) {
   const { radius, radialHalf: l, widthHalf: w, height, topLift } = geometry.deflectors;

@@ -21,12 +21,13 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
       return roundId !== null && Array.isArray(values) && values.length > 0 && values.every(isChipDenomination)
         ? { type: 'place', betId, values, roundId } : null;
     }
-    case 'startGame': {
-      if (roundId === null) return null;
-      if (!('settings' in message)) return { type: 'startGame', roundId };
+    case 'updateSettings': {
+      if (roundId === null || !('settings' in message)) return null;
       const settings = readGameSettings(message.settings);
-      return settings ? { type: 'startGame', roundId, settings } : null;
+      return settings ? { type: 'updateSettings', roundId, settings } : null;
     }
+    case 'startGame':
+      return roundId !== null && !('settings' in message) ? { type: 'startGame', roundId } : null;
     case 'exchange': {
       if (roundId === null || !('from' in message) || !('to' in message)) return null;
       const { from, to } = message;

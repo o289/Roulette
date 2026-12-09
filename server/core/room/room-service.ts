@@ -1,4 +1,5 @@
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
+import { readGameSettings } from '../../../shared/game-modes/settings.ts';
 import type { RoomCommand } from '../../../shared/protocol.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { closeBetting, exchangeChips, finishRound, participants, startMatch, updateStake } from '../game-modes/deathmatch/rules.ts';
@@ -8,6 +9,7 @@ import { broadcast } from '../websocket/broadcast.ts';
 import { parseRoomRequest } from '../websocket/handle-message.ts';
 import { applyBetCommand, canReleaseSeat, prepareSettlement, settleBets } from './bets.ts';
 import { createRoomState, roomSnapshot, type RoomState } from './room-state.ts';
+import { confirmRoomSettings } from './room-settings.ts';
 import { advanceRound, type RoundAction } from './round.ts';
 
 type Seat = { owner: ChipOwner; token: string; send: SendRoomMessage | null };
@@ -162,11 +164,20 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           if (command.roundId !== state.round.id) return reject();
 
           const isHost = seat.token === state.hostToken;
+          if (command.type === 'updateSettings') {
+            if (!state.room) return reject();
+            const room = confirmRoomSettings(state.room, isHost ? 'host' : 'participant', command.settings);
+            if (!room) return reject();
+            state.room = room;
+            publishState(seat, command.type);
+            return;
+          }
           if (command.type === 'startGame') {
             if (!driver || !isHost || !state.room || state.room.phase === 'playing') return reject();
             const players = connectedOwners();
             if (players.length < 2 || !players.includes(seat.owner)) return reject();
-            const settings = command.settings ?? state.room.settings;
+            const settings = readGameSettings(state.room.settings);
+            if (!settings) return reject();
             const { ledger, match } = startMatch(settings.values, players, now());
             for (const [owner, entry] of seats) {
               if (entry.send) continue;
@@ -224,7 +235,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           const { owner } = seat;
           seat.send = null;
           if (awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) advance('next');
-          if (!state.deathmatch && seat.token !== state.hostToken && canReleaseSeat(state.ledger, owner)) {
+          if (!state.deathmatch && seat.token !== state.hostToken && (state.room?.phase === 'waiting' || canReleaseSeat(state.ledger, owner))) {
             seats.delete(owner);
             delete state.sessions[owner];
             if (!state.room) save?.(state);

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { disposeMeshes, loadRouletteModel } from './roulette-model.ts';
 import { WheelPlayback } from './wheel-playback.ts';
-import { WheelPhysics, type WheelPhysicsState } from './wheel-physics.ts';
+import { openingWheelState } from './wheel-launch-pose.ts';
+import type { WheelPhysics, WheelPhysicsState } from './wheel-physics.ts';
 import { enteredPocketRegion, writeDropSamples, writeRollingSamples } from './wheel-audio.ts';
 
 const TAU = Math.PI * 2;
@@ -19,6 +20,7 @@ export class RouletteWheel {
   private physics: WheelPhysics | null = null;
   private disposed = false;
   private initialized = false;
+  private ready = false;
   private environment: THREE.DataTexture | null = null;
   private lastSnapshotPhase = '';
   private lastReport = 0;
@@ -49,9 +51,11 @@ export class RouletteWheel {
     this.root.add(model.fixed);
     this.rotorVisual.add(model.rotor);
     this.ballVisual.add(model.sphere);
-    let physics: WheelPhysics;
     try {
-      physics = await WheelPhysics.create();
+      if (!this.playback) {
+        const { WheelPhysics } = await import('./wheel-physics.ts');
+        if (!this.disposed) this.physics = await WheelPhysics.create();
+      }
     } catch (error) {
       if (!this.disposed) {
         disposeMeshes(this.root);
@@ -61,11 +65,12 @@ export class RouletteWheel {
       throw error;
     }
     if (this.disposed) {
-      physics.dispose();
+      this.physics?.dispose();
+      this.physics = null;
       throw new Error('RouletteWheel was disposed during initialization.');
     }
-    this.physics = physics;
-    const state = this.physics.state();
+    this.ready = true;
+    const state = this.physics?.state() ?? this.playback?.sample(performance.now()) ?? openingWheelState();
     this.previousAudioState = state;
     this.syncVisuals(state);
     this.publish(state);
@@ -74,21 +79,23 @@ export class RouletteWheel {
   }
 
   advance(dt: number) {
-    if (this.disposed || !this.physics) return;
+    if (this.disposed || !this.ready) return;
     if (this.playback) {
       const frame = this.playback.sample(performance.now());
       if (frame && !this.playbackPaused) this.renderState(frame);
       return;
     }
-    this.physics.advance(dt);
-    this.renderState(this.physics.state());
+    if (this.physics) {
+      this.physics.advance(dt);
+      this.renderState(this.physics.state());
+    }
   }
 
   receiveRoomFrame(frame: WheelPhysicsState, snap: boolean) {
-    if (!this.playback) return;
+    if (this.disposed || !this.playback) return;
     this.playbackPaused = false;
     this.playback.push(frame, snap);
-    if (snap && this.physics) {
+    if (snap && this.ready) {
       this.previousAudioState = frame;
       this.dropPlayed = false;
       this.renderState(frame);

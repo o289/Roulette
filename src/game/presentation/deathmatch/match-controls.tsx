@@ -1,9 +1,6 @@
-import { useState } from 'react';
-import type { GameSettings } from '../../../../shared/game-modes/settings.ts';
 import type { RoomCommand, RoomSnapshot } from '../../../../shared/protocol.ts';
 import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS, type ChipOwner } from '../../state/chip-model.ts';
 import { MatchCountdown } from './match-countdown.tsx';
-import { GameSettingsDialog } from '../game-settings.tsx';
 import '../../../styles/deathmatch.css';
 
 const number = new Intl.NumberFormat('ja-JP');
@@ -14,24 +11,11 @@ export function MatchControls({ state, pending, canBet, send }: {
   canBet: boolean;
   send(command: RoomCommand): boolean;
 }) {
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [draft, setDraft] = useState<GameSettings>();
   const { room, deathmatch: match, owner, role, round } = state;
-  if (!room || !role) return null;
+  if (!room || !role || !match) return null;
   const host = role === 'host';
   const connected = state.players?.length ?? 0;
   const canStart = host && !pending && connected >= 2;
-
-  if (room.phase === 'waiting' || !match) {
-    return <aside className="match-controls" aria-label="デスマッチの参加状況">
-      <h2>DEATH MATCH</h2>
-      <p>参加者 {connected} / 6</p>
-      <button type="button" onClick={() => setSettingsOpen(true)}>ゲームルール設定</button>
-      {host && <button type="button" disabled={!canStart} onClick={() => send({ type: 'startGame', settings: draft })}>ゲーム開始</button>}
-      <GameSettingsDialog open={settingsOpen} role={role} room={host && draft ? { ...room, settings: draft } : room} onDismiss={() => setSettingsOpen(false)}
-        onConfirm={async (settings) => { setDraft(settings); return true; }} />
-    </aside>;
-  }
 
   const player = match.players[owner];
   if (!player) return null;

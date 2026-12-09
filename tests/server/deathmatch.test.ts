@@ -92,7 +92,8 @@ test('only the host launches with two to six players, and everyone receives the 
   host.receive({ type: 'startGame', roundId: 1, settings: { mode: 'deathmatch', values: { ...defaults, initialFunds: 9999 } } } as unknown as RoomRequest);
   assert.deepEqual(host.last(), { type: 'error', code: 'invalid' });
   const settings = { mode: 'deathmatch', values: { ...defaults, betDurationSeconds: 15, initialFunds: 2500 } } as const;
-  host.send({ type: 'startGame', settings });
+  host.send({ type: 'updateSettings', settings });
+  host.send({ type: 'startGame' });
   assert.equal(state.room?.phase, 'playing');
   assert.deepEqual(host.snapshot().room?.settings, settings);
   assert.deepEqual(guest.snapshot().room?.settings, settings);
@@ -147,7 +148,7 @@ test('deadline preserves manual wagers, funds the exact difference once and sett
   assert.equal(state.round.phase, 'settling');
   guest.receive({ type: 'settlementDone', roundId: id });
   assert.equal(state.deathmatch?.roundNumber, 2);
-  assert.equal(state.deathmatch?.minimumBet, 500);
+  assert.equal(host.snapshot().deathmatch?.minimumBet, 500);
   assert.equal(state.deathmatch?.players.red?.totalBet, 250);
   assert.equal(state.deathmatch?.players.red?.confirmed, false);
 });
@@ -271,4 +272,32 @@ test('a bulk exchange is authoritative before the deadline and rejected at the d
   host.send({ type: 'exchange', from: 100, to: 10, count: 4 });
   assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
   assert.equal(state.ledger, frozen);
+});
+
+test('waiting rooms synchronize only confirmed host settings, have no starting chips, and lock settings at launch', () => {
+  const { host, connect, state } = game();
+  assert.equal(chipValue(host.snapshot().held), 0);
+  const guest = connect();
+  const settings = { mode: 'deathmatch', values: { ...defaults, initialFunds: 10000, initialMinimumBet: 500 } } as const;
+  guest.send({ type: 'updateSettings', settings });
+  assert.deepEqual(guest.last(), { type: 'error', code: 'rejected' });
+  assert.equal(host.snapshot().room?.settings.values.initialFunds, 5000);
+  host.send({ type: 'updateSettings', settings });
+  assert.equal(host.snapshot().room?.phase, 'waiting');
+  assert.deepEqual(guest.snapshot().room?.settings, settings);
+  const nextGuest = connect();
+  assert.deepEqual(nextGuest.snapshot().room?.settings, settings);
+  assert.equal(chipValue(guest.snapshot().held), 0);
+  host.send({ type: 'exchange', from: 1000, to: 100 });
+  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
+  assert.equal(state.deathmatch, undefined);
+  host.send({ type: 'startGame' });
+  assert.equal(host.snapshot().deathmatch?.minimumBet, 500);
+  assert.equal(chipValue(guest.snapshot().held), 10000);
+  const playing = state.ledger;
+  host.send({ type: 'startGame' });
+  host.send({ type: 'updateSettings', settings: DEFAULT_GAME_SETTINGS });
+  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
+  assert.equal(state.ledger, playing);
+  assert.deepEqual(host.snapshot().room?.settings, settings);
 });

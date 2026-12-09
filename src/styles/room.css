@@ -1,0 +1,25 @@
+.room-waiting {
+  position: absolute;
+  top: 16px;
+  left: 3vw;
+  z-index: 4;
+  max-width: min(20em, 42vw);
+  padding: 12px 14px;
+  border: 1px solid #caa46077;
+  background: #070b08f0;
+  color: #f3e8d2;
+  box-shadow: 0 12px 38px #0009;
+  font-size: 12px;
+}
+.room-waiting p { margin: 0 0 8px; }
+.room-waiting button {
+  padding: 6px 8px;
+  margin-right: 4px;
+  border: 1px solid #caa46088;
+  background: #172016;
+  color: #f3e8d2;
+  font: inherit;
+  cursor: pointer;
+}
+.room-waiting button:disabled { opacity: .55; cursor: default; }
+.room-waiting button:focus-visible { outline: 2px solid #f1d18c; outline-offset: 2px; }

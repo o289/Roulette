@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { addBetBatch, type PlacedBetChip } from './state/board-bets.ts';
 import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS, type ChipDenomination, type ChipOwner } from './state/chip-model.ts';
 import type { RouletteBet } from './board/board-model.ts';
@@ -14,6 +14,7 @@ import { BetStackTooltip, type BetStackHover } from './presentation/bet-stack-to
 import type { SettlementStage } from './scene/chip-settlement-scene.ts';
 import { createPlayerRound, EMPTY_CHIP_COUNTS, updatePlayerRound } from './state/player-chip-wallet.ts';
 
+import type { GameSettings } from '../../shared/game-modes/settings.ts';
 import { ROOM_ID, type RoomCommand, type RoomMessage, type RoomRound, type RoomSnapshot } from '../../shared/protocol.ts';
 import { connectRoom, type EnteredRoom } from '../network/room-client.ts';
 
@@ -24,9 +25,21 @@ const EMPTY_BETS: readonly PlacedBetChip[] = [];
 type BetPhase = 'open' | 'focusing' | 'presenting' | 'closed';
 const SETTLEMENT_STATUS = { collect: 'コイン回収中', pay: '配当中', return: 'コイン返却中' } as const;
 
+export type WaitingTableProps = {
+  state: RoomSnapshot;
+  pending: boolean;
+  start(): boolean;
+  saveSettings(settings: GameSettings): Promise<boolean>;
+};
+
 export function IntegratedTableDemo({
-  backgroundDebug = false, online = false, entry,
-}: { backgroundDebug?: boolean; online?: boolean; entry?: EnteredRoom } = {}) {
+  backgroundDebug = false, online = false, entry, renderWaiting,
+}: {
+  backgroundDebug?: boolean;
+  online?: boolean;
+  entry?: EnteredRoom;
+  renderWaiting?: (props: WaitingTableProps) => ReactNode;
+} = {}) {
   const host = useRef<HTMLDivElement>(null), scene = useRef<IntegratedTableScene | null>(null);
   const pointer = useRef<{ id: number; owner: ChipOwner; target: HTMLElement; denominations: readonly ChipDenomination[] } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -63,6 +76,11 @@ export function IntegratedTableDemo({
   const [room, setRoom] = useState<RoomSnapshot>();
   const [roomStatus, setRoomStatus] = useState('接続中');
   const [roomPending, setRoomPending] = useState(false);
+  const settingsRequest = useRef<((saved: boolean) => void) | null>(null);
+  const resolveSettings = useCallback((saved: boolean) => {
+    settingsRequest.current?.(saved);
+    settingsRequest.current = null;
+  }, []);
   const roomConnection = useRef<ReturnType<typeof connectRoom> | null>(null);
   const bets = online ? room?.bets ?? EMPTY_BETS : round.bets;
   const roomRoundId = room?.round.id;
@@ -78,6 +96,11 @@ export function IntegratedTableDemo({
     setRoomPending(true);
     return true;
   }, [roomRoundId]);
+  const saveSettings = useCallback((settings: GameSettings) => {
+    if (!sendRoomCommand({ type: 'updateSettings', settings })) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => { settingsRequest.current = resolve; });
+  }, [sendRoomCommand]);
+  const waiting = room?.room?.phase === 'waiting' || Boolean(entry && !room);
   useEffect(() => {
     if (!online) return;
     if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
@@ -93,6 +116,7 @@ export function IntegratedTableDemo({
         return;
       }
       if (message.type === 'error') {
+        resolveSettings(false);
         setRoomPending(false);
         setRoomStatus(message.code === 'full' ? '満席です' : '操作を反映できませんでした');
         return;
@@ -113,12 +137,14 @@ export function IntegratedTableDemo({
         || message.accepted === 'startGame' || matchPlayer?.confirmed || matchPlayer?.eliminated || message.state.round.phase !== 'open') {
         updateRound({ type: 'clear', owner: message.state.owner });
       }
+      if (message.type === 'state' && message.accepted === 'updateSettings') resolveSettings(true);
       if (message.type === 'joined' || message.accepted) {
         setRoomPending(false);
         setRoomStatus('');
       }
     };
     const disconnect = () => {
+      resolveSettings(false);
       scene.current?.wheel.pauseRoomPlayback();
       setRoom(undefined);
       setRoomPending(false);
@@ -128,12 +154,12 @@ export function IntegratedTableDemo({
     if (entry) {
       roomConnection.current = entry.connection;
       const unsubscribe = entry.subscribe(receive, disconnect);
-      return () => { roomConnection.current = null; unsubscribe(); };
+      return () => { roomConnection.current = null; resolveSettings(false); unsubscribe(); };
     }
     const connection = connectRoom(receive, disconnect);
     roomConnection.current = connection;
     return () => { roomConnection.current = null; connection.close(); };
-  }, [online, entry, cancelPendingDrag, closeGuide]);
+  }, [online, entry, cancelPendingDrag, closeGuide, resolveSettings]);
   const matchPlayer = room?.deathmatch?.players[room.owner];
   const betInputReady = !online || (roomPhase === 'open' && !roomPending
     && room?.room?.phase !== 'waiting' && !matchPlayer?.confirmed && !matchPlayer?.eliminated);
@@ -416,8 +442,8 @@ export function IntegratedTableDemo({
     <div className="integrated-game-layer" inert={reveal !== null || showOnlineResult || (roomPhase === 'closed' || roomPhase === 'settling') || closing || settling}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startTrayDrag} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />
     <div className="integrated-shade" />
-    <nav className="integrated-focus" aria-label="カメラ視点">{([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>
-    {!hideBetControls && room?.room?.phase !== 'waiting' && roomPhase !== 'finished' && <section className="integrated-controls">
+    <nav className="integrated-focus" aria-label="カメラ視点">{!waiting && ([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>
+    {!hideBetControls && !waiting && roomPhase !== 'finished' && <section className="integrated-controls">
       {hover && <div className="integrated-bet"><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></div>}
       <BetAmountControls owner={owner} held={held} selection={selection} locked={!open || !betInputReady} dragging={dragging}
         canUndo={selection.length > 0 || bets.some((chip) => chip.owner === owner)}
@@ -480,7 +506,10 @@ export function IntegratedTableDemo({
         updateRound({ type: 'exchange', owner, ...order });
         return true;
       }} />}
-    {room?.room && <MatchControls state={room} pending={roomPending} canBet={betInputReady && !dragging}
+    {room && waiting && renderWaiting?.({
+      state: room, pending: roomPending, start: () => sendRoomCommand({ type: 'startGame' }), saveSettings,
+    })}
+    {room?.deathmatch && <MatchControls state={room} pending={roomPending} canBet={betInputReady && !dragging}
       send={sendRoomCommand} />}
     {guideOpen && betInputReady && open && !hideBetControls && !settling && reveal === null && <BetGuide onClose={closeGuide} />}
     {online && <div className="integrated-feedback" role="status">

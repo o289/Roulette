@@ -17,8 +17,8 @@ export type CreatedRoom = { roomId: string; token: string };
 
 export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
-  | { type: 'undo' | 'start' | 'confirmBet' }
-  | { type: 'startGame'; settings?: GameSettings }
+  | { type: 'undo' | 'start' | 'confirmBet' | 'startGame' }
+  | { type: 'updateSettings'; settings: GameSettings }
   | { type: 'exchange'; from: ChipDenomination; to: ChipDenomination; count?: number };
 
 export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; token?: string }

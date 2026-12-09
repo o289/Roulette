@@ -2,7 +2,7 @@ import type { DeathmatchState, PublicRoomSettings } from '../../../shared/public
 import { DEFAULT_GAME_SETTINGS } from '../../../shared/game-modes/settings.ts';
 import type { RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
 import type { ChipOwner } from '../../../src/game/state/chip-model.ts';
-import { createPlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
+import { createPlayerRound, EMPTY_CHIP_COUNTS } from '../../../src/game/state/player-chip-wallet.ts';
 import type { SettlementPlan } from '../../../src/game/state/roulette-settlement.ts';
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
 import type { BetLedger } from './bets.ts';
@@ -23,13 +23,16 @@ export function createRoomState(): RoomState {
 }
 
 export function createWaitingRoomState(hostToken: string): RoomState {
-  return { ...createRoomState(), room: { phase: 'waiting', settings: DEFAULT_GAME_SETTINGS }, hostToken };
+  return {
+    ...createRoomState(), ledger: createPlayerRound(() => EMPTY_CHIP_COUNTS),
+    room: { phase: 'waiting', settings: DEFAULT_GAME_SETTINGS }, hostToken,
+  };
 }
 
 export function roomSnapshot(state: RoomState, owner: ChipOwner, players: readonly ChipOwner[]): RoomSnapshot {
   const { round, wheel, settlement, ledger } = state;
   return {
-    round, wheel, settlement, bets: ledger.bets, owner, held: ledger.wallets[owner].held,
+    round, wheel, settlement, bets: ledger.bets, owner, held: state.room?.phase === 'waiting' ? EMPTY_CHIP_COUNTS : ledger.wallets[owner].held,
     ...(state.room && {
       room: state.room, players, deathmatch: state.deathmatch,
       role: state.sessions[owner] === state.hostToken ? 'host' : 'participant',

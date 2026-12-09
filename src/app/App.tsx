@@ -9,6 +9,7 @@ import { ROOM_ID } from '../../shared/protocol.ts';
 import type { EnteredRoom } from '../network/room-client.ts';
 
 const IntegratedTableDemo = lazy(() => import('../game/GameView.tsx').then((module) => ({ default: module.IntegratedTableDemo })));
+const Room = lazy(() => import('./routes/room.tsx').then((module) => ({ default: module.Room })));
 const Lobby = lazy(() => import('./routes/lobby.tsx').then((module) => ({ default: module.Lobby })));
 const SettingsDemo = import.meta.env.DEV ? lazy(() => import('../game/presentation/game-settings-demo.tsx')) : null;
 
@@ -21,7 +22,7 @@ function AppRoutes() {
   const [entered, setEntered] = useState<EnteredRoom>();
   useEffect(() => () => entered?.connection.close(), [entered]);
 
-  if (entered) return <IntegratedTableDemo online entry={entered} />;
+  if (entered) return <Suspense fallback={null}><Room key={entered.roomId} entry={entered} /></Suspense>;
   if (import.meta.env.PROD) return <Lobby onEnter={setEntered} />;
   if (query.get('room') === ROOM_ID) return <IntegratedTableDemo online />;
   const demo = query.get('demo');
