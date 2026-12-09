@@ -1,5 +1,5 @@
 import { BOARD, BOARD_BETS, BOARD_TEXTURE_SIZE, type Rect, type RouletteBet, numberCellRect } from './board-model.ts';
-import { EUROPEAN_RED_NUMBERS } from './wheel-data.ts';
+import { EUROPEAN_RED_NUMBERS } from '../../../shared/roulette.ts';
 
 export function createBoardTextureCanvas({ printed = false }: { printed?: boolean } = {}) {
   const canvas = document.createElement('canvas');

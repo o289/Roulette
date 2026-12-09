@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { CHIP_DENOMINATIONS, CHIP_OWNERS, type ChipDenomination, type ChipOwner } from './chip-model.ts';
-import { countChips, type ChipCounts } from './player-chip-wallet.ts';
+import { CHIP_DENOMINATIONS, CHIP_OWNERS, type ChipDenomination, type ChipOwner } from '../state/chip-model.ts';
+import { countChips, type ChipCounts } from '../state/player-chip-wallet.ts';
 
 type Props = {
   owner: ChipOwner;

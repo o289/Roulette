@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { RouletteBoardScene } from './board-scene.ts';
 import { betKindName, type RouletteBet } from './board-model.ts';
-import { CHIP_OWNERS, type ChipOwner } from './chip-model.ts';
-import { addBetChip, undoBetChip, type PlacedBetChip } from './board-bets.ts';
+import { CHIP_OWNERS, type ChipOwner } from '../state/chip-model.ts';
+import { addBetChip, undoBetChip, type PlacedBetChip } from '../state/board-bets.ts';
 
 export function BoardDemo() {
   const host = useRef<HTMLDivElement>(null);

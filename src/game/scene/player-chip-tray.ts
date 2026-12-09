@@ -1,8 +1,8 @@
 import { Group, type Ray } from 'three';
-import { stackRayDistance } from './board-chip-layout.ts';
-import { CHIP_DENOMINATIONS, type ChipDenomination, type ChipOwner } from './chip-model.ts';
+import { stackRayDistance } from '../board/board-chip-layout.ts';
+import { CHIP_DENOMINATIONS, type ChipDenomination, type ChipOwner } from '../state/chip-model.ts';
 import type { StackSpec, createChipVisualFactory } from './chip-scene.ts';
-import { EMPTY_CHIP_COUNTS, type ChipCounts } from './player-chip-wallet.ts';
+import { EMPTY_CHIP_COUNTS, type ChipCounts } from '../state/player-chip-wallet.ts';
 import { displayedStackSizes, playerTrayLanding, playerTrayStackPoint, PLAYER_TRAY_VISIBLE_LIMIT } from './player-tray-layout.ts';
 import { TRAY_SURFACE_Y } from './table-model.ts';
 

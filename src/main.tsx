@@ -1,13 +1,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { RouletteApp } from './roulette-app';
-import { BoardDemo } from './board-app.tsx';
-import { ChipDemo } from './chip-app.tsx';
-import { TableDemo } from './table-app.tsx';
-import { IntegratedTableDemo } from './integrated-app.tsx';
-import { ChipBenchmark } from './chip-benchmark.tsx';
-import { ResultReveal } from './result-reveal.tsx';
-import './style.css';
+import { RouletteApp } from './game/presentation/roulette-app.tsx';
+import { BoardDemo } from './game/board/board-app.tsx';
+import { ChipDemo } from './game/presentation/chip-app.tsx';
+import { TableDemo } from './game/presentation/table-app.tsx';
+import { IntegratedTableDemo } from './game/GameView.tsx';
+import { ChipBenchmark } from './game/presentation/chip-benchmark.tsx';
+import { ResultReveal } from './game/presentation/result-reveal.tsx';
+import './styles/style.css';
 
 const demo = new URLSearchParams(window.location.search).get('demo');
 const benchmark = import.meta.env.DEV && demo === 'chip-benchmark';

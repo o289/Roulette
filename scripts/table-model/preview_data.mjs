@@ -1,6 +1,6 @@
-import { TABLE_SIZE, TABLE_ANCHORS, TRAY_SURFACE_Y, traySlotAnchors } from '../../src/table-model.ts';
-import { BOARD, BOARD_TEXTURE_SIZE, BOARD_BETS } from '../../src/board-model.ts';
-import { CHIP_OWNERS, CHIP_DIAMETER_M, CHIP_THICKNESS_M, chipPose } from '../../src/chip-model.ts';
+import { TABLE_SIZE, TABLE_ANCHORS, TRAY_SURFACE_Y, traySlotAnchors } from '../../src/game/scene/table-model.ts';
+import { BOARD, BOARD_TEXTURE_SIZE, BOARD_BETS } from '../../src/game/board/board-model.ts';
+import { CHIP_OWNERS, CHIP_DIAMETER_M, CHIP_THICKNESS_M, chipPose } from '../../src/game/state/chip-model.ts';
 
 const chosen = ['straight:17', 'corner:4-5-7-8', 'dozen:1-2-3-4-5-6-7-8-9-10-11-12'];
 const bets = chosen.map((id) => {

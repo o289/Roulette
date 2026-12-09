@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { addBetBatch } from '../src/board-bets.ts';
-import { BOARD_BETS, getBoardBet } from '../src/board-model.ts';
-import { DEALER_OWNERS, DEALER_STOCK_LIMITS, DEALER_VALUES, DealerStock, makeDenominations, planSettlement } from '../src/roulette-settlement.ts';
+import { addBetBatch } from '../src/game/state/board-bets.ts';
+import { BOARD_BETS, getBoardBet } from '../src/game/board/board-model.ts';
+import { DEALER_OWNERS, DEALER_STOCK_LIMITS, DEALER_VALUES, DealerStock, makeDenominations, planSettlement } from '../src/game/state/roulette-settlement.ts';
 
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 assert.deepEqual(makeDenominations(3500), [1000,1000,1000,100,100,100,100,100]);

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { addBetBatch, type PlacedBetChip } from './board-bets.ts';
-import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS, type ChipDenomination, type ChipOwner } from './chip-model.ts';
-import type { RouletteBet } from './board-model.ts';
-import { IntegratedTableScene, type TableFocus } from './integrated-scene.ts';
-import { ResultReveal, unlockResultAudio } from './result-reveal.tsx';
-import { NoMoreBets, unlockBetCloseAudio } from './no-more-bets.tsx';
-import { BetAmountControls } from './bet-amount-controls.tsx';
-import { BetStackTooltip, type BetStackHover } from './bet-stack-tooltip.tsx';
-import type { SettlementStage } from './chip-settlement-scene.ts';
-import { createPlayerRound, updatePlayerRound } from './player-chip-wallet.ts';
+import { addBetBatch, type PlacedBetChip } from './state/board-bets.ts';
+import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS, type ChipDenomination, type ChipOwner } from './state/chip-model.ts';
+import type { RouletteBet } from './board/board-model.ts';
+import { IntegratedTableScene, type TableFocus } from './scene/integrated-scene.ts';
+import { ResultReveal, unlockResultAudio } from './presentation/result-reveal.tsx';
+import { NoMoreBets, unlockBetCloseAudio } from './presentation/no-more-bets.tsx';
+import { BetAmountControls } from './presentation/bet-amount-controls.tsx';
+import { BetStackTooltip, type BetStackHover } from './presentation/bet-stack-tooltip.tsx';
+import type { SettlementStage } from './scene/chip-settlement-scene.ts';
+import { createPlayerRound, updatePlayerRound } from './state/player-chip-wallet.ts';
 
 type BetPhase = 'open' | 'focusing' | 'presenting' | 'closed';
 const SETTLEMENT_STATUS = { collect: 'コイン回収中', pay: '配当中', return: 'コイン返却中' } as const;

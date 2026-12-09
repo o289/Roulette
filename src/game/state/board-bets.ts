@@ -1,5 +1,5 @@
 import { CHIP_OWNERS, isChipDenomination, type ChipDenomination, type ChipOwner } from './chip-model.ts';
-import { getBoardBet } from './board-model.ts';
+import { getBoardBet } from '../board/board-model.ts';
 
 export type PlacedBetChip = Readonly<{ id: string; owner: ChipOwner; betId: string; amount: number; batchId?: string }>;
 export type AddBetChipInput = Readonly<{ playerId: ChipOwner; betId: string; chipId: string; amount: number }>;

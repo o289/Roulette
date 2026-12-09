@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TRAY_SURFACE_Y, traySlotAnchors } from './table-model.ts';
 import type { StackSpec, createChipVisualFactory } from './chip-scene.ts';
-import { disposeMeshes } from './roulette-model.ts';
+import { disposeMeshes } from '../wheel/roulette-model.ts';
 
 export async function loadCasinoTable(): Promise<THREE.Group> {
   const gltf = await new GLTFLoader().loadAsync('/table/casino-table.glb');

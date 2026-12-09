@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { BOARD_METERS, BOARD_TEXTURE_SIZE, getBoardBet, resolveBoardBet, type Point, type RouletteBet } from './board-model.ts';
 import { createBoardTextureCanvas, drawBoardHighlight, drawBoardDebugOverlay } from './board-texture.ts';
-import { createChipVisualFactory } from './chip-scene.ts';
-import type { ChipOwner } from './chip-model.ts';
-import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination } from './chip-model.ts';
+import { createChipVisualFactory } from '../scene/chip-scene.ts';
+import type { ChipOwner } from '../state/chip-model.ts';
+import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination } from '../state/chip-model.ts';
 import { boardTexturePointFromLocal } from './board-world.ts';
-import type { PlacedBetChip } from './board-bets.ts';
+import type { PlacedBetChip } from '../state/board-bets.ts';
 import { layoutBetChips, stackRayDistance, type BetStackLayout } from './board-chip-layout.ts';
 
 export type BoardComponentOptions = {

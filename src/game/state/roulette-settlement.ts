@@ -1,6 +1,6 @@
-import { getBoardBet, type RouletteBet } from './board-model.ts';
+import { getBoardBet, type RouletteBet } from '../board/board-model.ts';
 import type { PlacedBetChip } from './board-bets.ts';
-import { chipsByPlayer } from './board-chip-layout.ts';
+import { chipsByPlayer } from '../board/board-chip-layout.ts';
 import { CHIP_DENOMINATIONS, CHIP_OWNERS, isChipDenomination, type ChipDenomination, type ChipOwner } from './chip-model.ts';
 
 const HIGH_FIRST = [...CHIP_DENOMINATIONS].reverse();

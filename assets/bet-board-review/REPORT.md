@@ -78,7 +78,7 @@ CSS・デバッグ表示・不成立ドロップ時のチップ非表示を反�
 
 ネイティブChromeでは1710×952 CSS px / DPR 2でルージュ17、サファイア17の重ね置き、コーナー16/17/19/20を確認。空白領域および受付停止中は枚数が増えず、1枚取消で1枚減った。全画面（1710×1073 CSS px / DPR 2）でも真上視点の重ね置きを確認し、全画面を正常に終了した。Safariの権限エラーにより検証できず、Windowsおよび他ブラウザーも未確認。ブラウザーズーム条件は個別に確認していない。
 
-主要な追加・変更ファイルは `src/board-model.ts`、`src/board-bets.ts`、`src/board-texture.ts`、`src/board-scene.ts`、`src/board-app.tsx`、`src/style.css`、`scripts/board-diagnostics.mjs`。起動と操作手順は[プロジェクトREADME](../../README.md#bet-board-input)を参照。
+主要な追加・変更ファイルは `src/game/board/board-model.ts`、`src/game/state/board-bets.ts`、`src/game/board/board-texture.ts`、`src/game/board/board-scene.ts`、`src/game/board/board-app.tsx`、`src/styles/style.css`、`scripts/board-diagnostics.mjs`。起動と操作手順は[プロジェクトREADME](../../README.md#bet-board-input)を参照。
 
 ## 実機スクリーンショット
 

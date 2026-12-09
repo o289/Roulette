@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import type { PlacedBetChip } from './board-bets.ts';
-import { layoutBetChips } from './board-chip-layout.ts';
-import type { RouletteBet } from './board-model.ts';
-import { CHIP_DENOMINATIONS, CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination, type ChipOwner, type ChipRecord } from './chip-model.ts';
+import type { PlacedBetChip } from '../state/board-bets.ts';
+import { layoutBetChips } from '../board/board-chip-layout.ts';
+import type { RouletteBet } from '../board/board-model.ts';
+import { CHIP_DENOMINATIONS, CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination, type ChipOwner, type ChipRecord } from '../state/chip-model.ts';
 import type { createChipVisualFactory, StackSpec } from './chip-scene.ts';
 import { ChipSettlementMotion, type CoinPoint } from './chip-settlement-motion.ts';
 import bounds from './dealer-tray-layout.json' with { type: 'json' };
 import {
   DealerStock, DEALER_OWNERS, DEALER_STOCK_LIMITS, DEALER_VALUES, type planSettlement,
   type LosingBet, type SettlementCoin, type WinningBet,
-} from './roulette-settlement.ts';
+} from '../state/roulette-settlement.ts';
 import { TABLE_ANCHORS, TABLE_SIZE, TRAY_SURFACE_Y } from './table-model.ts';
 
 export type SettlementStage = 'collect' | 'pay' | 'return';

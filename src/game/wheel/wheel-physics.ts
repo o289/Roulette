@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { EUROPEAN_ORDER } from './wheel-data.ts';
+import { EUROPEAN_ORDER } from '../../../shared/roulette.ts';
 import geometry from './wheel-geometry.json' with { type: 'json' };
 
 const TAU = Math.PI * 2;

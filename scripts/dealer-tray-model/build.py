@@ -8,7 +8,7 @@ import bpy
 from mathutils import Vector
 
 root = Path(__file__).resolve().parents[2]
-d = json.loads((root / "src/dealer-tray-layout.json").read_text())
+d = json.loads((root / "src/game/scene/dealer-tray-layout.json").read_text())
 cx, cz, width, depth = (d[k] for k in ("centerX", "centerZ", "width", "depth"))
 floor, labels, border = (d[k] for k in ("floorY", "labelWidth", "border"))
 column_width = (width - 2 * border - labels) / d["columns"]

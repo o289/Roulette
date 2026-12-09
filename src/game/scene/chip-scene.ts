@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { CHIP_OWNERS, CHIP_THICKNESS_M, chipPose, type ChipDenomination, type ChipOwner, type ChipRecord } from "./chip-model.ts";
+import { CHIP_OWNERS, CHIP_THICKNESS_M, chipPose, type ChipDenomination, type ChipOwner, type ChipRecord } from "../state/chip-model.ts";
 
 const OWNER_KEYS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const CHIP_ASSET_URL = "/chips/casino-chip.glb";

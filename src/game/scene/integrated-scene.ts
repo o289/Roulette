@@ -1,19 +1,19 @@
 import * as THREE from 'three';
 import { PMREMGenerator } from 'three';
 import { TABLE_ANCHORS } from './table-model.ts';
-import type { ChipDenomination, ChipOwner } from './chip-model.ts';
+import type { ChipDenomination, ChipOwner } from '../state/chip-model.ts';
 import { createChipVisualFactory } from './chip-scene.ts';
-import { RouletteWheel, type SceneSnapshot } from './wheel-component.ts';
-import { RouletteBoardComponent } from './board-component.ts';
-import { applyBoardPrint } from './board-print.ts';
+import { RouletteWheel, type SceneSnapshot } from '../wheel/wheel-component.ts';
+import { RouletteBoardComponent } from '../board/board-component.ts';
+import { applyBoardPrint } from '../board/board-print.ts';
 import { ChipSettlementScene, type SettlementStage } from './chip-settlement-scene.ts';
 import { disposeObjectTree, loadCasinoTable, loadDealerTray, loadPlayerTrayDividers } from './table-assets.ts';
 import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from './casino-background.ts';
-import type { PlacedBetChip } from './board-bets.ts';
-import { planSettlement } from './roulette-settlement.ts';
-import type { ChipCounts } from './player-chip-wallet.ts';
+import type { PlacedBetChip } from '../state/board-bets.ts';
+import { planSettlement } from '../state/roulette-settlement.ts';
+import type { ChipCounts } from '../state/player-chip-wallet.ts';
 import { PlayerChipTray } from './player-chip-tray.ts';
-import wheelGeometry from './wheel-geometry.json' with { type: 'json' };
+import wheelGeometry from '../wheel/wheel-geometry.json' with { type: 'json' };
 
 const WHEEL_FRAME_FRACTION = .90;
 const WHEEL_TRANSITION_MS = 1000;
@@ -75,7 +75,7 @@ export class IntegratedTableScene {
   private fpsFrames = 0;
   private fpsStarted = performance.now();
 
-  constructor(private host: HTMLElement, onSnapshot: (snapshot: SceneSnapshot) => void, private onHover?: (bet: import('./board-model.ts').RouletteBet | null) => void) {
+  constructor(private host: HTMLElement, onSnapshot: (snapshot: SceneSnapshot) => void, private onHover?: (bet: import('../board/board-model.ts').RouletteBet | null) => void) {
     this.scene.background = new THREE.Color('#080907');
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); this.renderer.outputColorSpace = THREE.SRGBColorSpace;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { RouletteScene, type SceneSnapshot } from './scene';
+import { RouletteScene, type SceneSnapshot } from '../scene/roulette-scene.ts';
 import { ResultReveal, unlockResultAudio } from './result-reveal.tsx';
-import { pocketColor } from './wheel-data.ts';
+import { pocketColor } from '../../../shared/roulette.ts';
 
 export function RouletteApp() {
   const hostRef = useRef<HTMLDivElement>(null);

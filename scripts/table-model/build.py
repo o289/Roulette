@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build the roulette table and inset chip trays. Coordinates match src/table-model.ts: X/Z table plane, Y up, felt Y=0."""
+"""Build the roulette table and inset chip trays. Coordinates match src/game/scene/table-model.ts: X/Z table plane, Y up, felt Y=0."""
 from pathlib import Path
 import bpy, bmesh, json, math, random
 from mathutils import Vector, Matrix
 ROOT=Path(__file__).resolve().parents[2]
-LAYOUT=json.loads((ROOT/'src/table-layout.json').read_text())
+LAYOUT=json.loads((ROOT/'src/game/scene/table-layout.json').read_text())
 SIZE=LAYOUT['size']; ANCHORS=LAYOUT['anchors']; FELT_Y=SIZE['feltY']
 OUT=ROOT/'assets/table-review'; RENDERS=OUT/'renders'; TEX=OUT/'textures'
 for p in (OUT,RENDERS,TEX,ROOT/'public/table'): p.mkdir(parents=True,exist_ok=True)
