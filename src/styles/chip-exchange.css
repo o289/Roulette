@@ -1,0 +1,51 @@
+.chip-exchange {
+  width: min(760px, calc(100vw - 36px));
+  max-height: calc(100dvh - 32px);
+  padding: clamp(13px, 2vh, 27px);
+  overflow: auto;
+  border: 1px solid #b59860;
+  border-radius: 15px;
+  background: #191813;
+  color: #f4e7cc;
+  box-shadow: 0 24px 72px #000c;
+  font: 14px/1.35 system-ui, sans-serif;
+  color-scheme: dark;
+}
+.chip-exchange::backdrop { background: #0b0806bb; }
+.chip-exchange form { display: grid; gap: clamp(7px, 1.25vh, 14px); }
+.chip-exchange-header { position: relative; padding-bottom: clamp(7px, 1.25vh, 14px); text-align: center; border-bottom: 1px solid #756447; }
+.chip-exchange-header h2 { margin: 0; color: #e5c385; font: 600 clamp(22px, 4vh, 39px)/1.13 Georgia, serif; letter-spacing: .095em; }
+.chip-exchange-header p { margin: 3px 0 0; color: #c4bdb0; }
+.chip-exchange-header button { position: absolute; top: 0; right: 0; min-width: 36px; font-size: 21px; line-height: 1; }
+.chip-exchange button,.chip-exchange input {
+  border: 1px solid #5c5345;
+  border-radius: 8px;
+  background: #25231d;
+  color: inherit;
+  padding: 6px 9px;
+  font: inherit;
+}
+.chip-exchange button { cursor: pointer; }
+.chip-exchange button:disabled { cursor: default; opacity: .52; }
+.chip-exchange :is(button,input):focus-visible { outline: 2px solid #f2ce88; outline-offset: 2px; }
+.chip-exchange fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.chip-exchange legend { padding: 0; margin-bottom: 5px; color: #d5cdbb; }
+.chip-exchange-asset,.chip-exchange-total { display: flex; gap: 10px; align-items: baseline; color: #d5cdbb; }
+.chip-exchange-asset strong,.chip-exchange-total strong { margin-left: auto; color: #e5c385; font: 600 clamp(18px, 3vh, 30px)/1 Georgia, serif; }
+.chip-exchange-timer { min-width: 8em; text-align: right; color: #e5c385; font-variant-numeric: tabular-nums; }
+.chip-exchange-options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; }
+.chip-exchange-options button { display: grid; place-items: center; gap: 3px; background: #22211d; }
+.chip-exchange-options button[aria-pressed="true"] { border-color: #e5c385; background: #393223; }
+.chip-exchange .bet-value-chip { width: clamp(26px, 5vh, 46px); }
+.chip-exchange-quantity { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; gap: 7px; }
+.chip-exchange-quantity :is(input,button) { border-radius: 100px; }
+.chip-exchange-quantity button { min-width: 35px; }
+.chip-exchange-range { margin: 4px 0 0; color: #c4bdb0; font-size: 12px; }
+.chip-exchange-total { padding-top: 7px; border-top: 1px solid #756447; }
+.chip-exchange-preview { padding: 6px 10px; border-radius: 8px; background: #22211c; }
+.chip-exchange-preview h3 { margin: 0 0 3px; color: #d5cdbb; font-size: inherit; font-weight: 400; }
+.chip-exchange-preview p { display: flex; justify-content: space-between; margin: 1px 0; font-variant-numeric: tabular-nums; }
+.chip-exchange-preview i { margin: 0 5px; font-style: normal; }
+.chip-exchange-preview strong { color: #e5c385; }
+.chip-exchange .chip-exchange-confirm { width: 100%; padding: 9px; border-color: #c3a468; background: #bea168; color: #15110b; font-weight: 700; }
+.chip-exchange-error { margin: 0; color: #ffc0a5; }

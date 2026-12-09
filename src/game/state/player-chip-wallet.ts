@@ -1,5 +1,6 @@
 import { addBetBatch, undoBetChip, type PlacedBetChip } from './board-bets.ts';
 import { CHIP_OWNERS, isChipDenomination, type ChipDenomination, type ChipOwner } from './chip-model.ts';
+import { quoteExchange } from './chip-exchange.ts';
 import type { WinningBet } from './roulette-settlement.ts';
 
 export type ChipCounts = Readonly<Record<ChipDenomination, number>>;
@@ -10,6 +11,7 @@ type WalletAction =
   | { type: 'select'; owner: ChipOwner; value: ChipDenomination; held?: ChipCounts }
   | { type: 'clear' | 'undo'; owner: ChipOwner }
   | { type: 'place'; owner: ChipOwner; betId: string; batchId: string; values: readonly ChipDenomination[] }
+  | { type: 'exchange'; owner: ChipOwner; from: ChipDenomination; to: ChipDenomination; count: number }
   | { type: 'settle'; bets: readonly PlacedBetChip[]; winning: readonly WinningBet[] };
 
 export const EMPTY_CHIP_COUNTS: ChipCounts = { 1: 0, 10: 0, 100: 0, 1000: 0 };
@@ -52,6 +54,10 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
   });
 
   switch (action.type) {
+    case 'exchange': {
+      const quote = quoteExchange(wallet.held, action.from, action.to, action.count, countChips(wallet.selected)[action.from]);
+      return quote ? update({ ...wallet, held: quote.held }) : round;
+    }
     case 'select':
       return countChips(wallet.selected)[action.value] >= (action.held ?? wallet.held)[action.value]
         ? round : update({ ...wallet, selected: [...wallet.selected, action.value] });

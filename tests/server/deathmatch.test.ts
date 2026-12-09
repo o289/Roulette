@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chipValue, closeBetting, exchangeChips, finishRound, initialChips, minimumBet, startMatch, updateStake } from '../../server/core/game-modes/deathmatch/rules.ts';
+import { chipValue, exchangeStep, quoteExchange } from '../../src/game/state/chip-exchange.ts';
+import { closeBetting, exchangeChips, finishRound, initialChips, minimumBet, startMatch, updateStake } from '../../server/core/game-modes/deathmatch/rules.ts';
 import { BOARD_BETS } from '../../src/game/board/board-model.ts';
 import { applyBetCommand } from '../../server/core/room/bets.ts';
 import { createRoom } from '../../server/core/room/room-service.ts';
@@ -8,7 +9,7 @@ import { createWaitingRoomState } from '../../server/core/room/room-state.ts';
 import { DEFAULT_GAME_SETTINGS } from '../../shared/game-modes/settings.ts';
 import type { RoomCommand, RoomMessage, RoomRequest } from '../../shared/protocol.ts';
 import type { WheelPhysicsState } from '../../src/game/wheel/wheel-physics.ts';
-import { createPlayerRound } from '../../src/game/state/player-chip-wallet.ts';
+import { createPlayerRound, updatePlayerRound } from '../../src/game/state/player-chip-wallet.ts';
 
 const defaults = DEFAULT_GAME_SETTINGS.values;
 const completedSpin: WheelPhysicsState = {
@@ -232,4 +233,42 @@ test('spectators keep their seat without blocking later bets; results stop round
   assert.equal(state.deathmatch?.result, null);
   assert.equal(state.deathmatch?.players.green?.eliminated, false);
   assert.equal(state.deathmatch?.players.green?.totalBet, 0);
+});
+
+test('bulk exchange quotes any pair and excludes selected coins from available stock', () => {
+  const held = { 1: 1250, 10: 45, 100: 25, 1000: 2 };
+  assert.equal(exchangeStep(1, 1000), 1000);
+  assert.equal(exchangeStep(1000, 1), 1);
+  assert.deepEqual(quoteExchange(held, 1, 1000, 1000, 250), {
+    amount: 1000, received: 1, held: { ...held, 1: 250, 1000: 3 },
+  });
+  assert.equal(quoteExchange(held, 1, 1000, 1000, 251), null);
+  assert.equal(quoteExchange(held, 1, 1000, 1001), null);
+  for (const count of [0, -1, 0.5, NaN, Infinity, 3]) assert.equal(quoteExchange(held, 1000, 1, count), null);
+  assert.equal(quoteExchange(held, 100, 100, 1), null);
+
+  let ledger = createPlayerRound(() => held);
+  ledger = updatePlayerRound(ledger, { type: 'select', owner: 'red', value: 1000 });
+  assert.equal(exchangeChips(ledger, 'red', 1000, 1, 2), ledger);
+  const changed = exchangeChips(ledger, 'red', 1000, 1, 1);
+  assert.deepEqual(changed.wallets.red.selected, [1000]);
+  assert.equal(chipValue(changed.wallets.red.held), chipValue(held));
+  assert.equal(changed.wallets.blue, ledger.wallets.blue);
+});
+
+test('a bulk exchange is authoritative before the deadline and rejected at the deadline', () => {
+  const { host, connect, state, elapse } = game();
+  connect();
+  host.send({ type: 'startGame' });
+  host.send({ type: 'place', betId: 'straight:11', values: [100] });
+  host.send({ type: 'exchange', from: 100, to: 10, count: 4 });
+  assert.equal(host.snapshot().held[100], 20);
+  assert.equal(host.snapshot().held[10], 85);
+  assert.equal(state.deathmatch?.players.red?.stake, 100);
+  assert.equal(state.deathmatch?.players.red?.totalBet, 0);
+  elapse(60_000);
+  const frozen = state.ledger;
+  host.send({ type: 'exchange', from: 100, to: 10, count: 4 });
+  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
+  assert.equal(state.ledger, frozen);
 });

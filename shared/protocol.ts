@@ -19,7 +19,7 @@ export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
   | { type: 'undo' | 'start' | 'confirmBet' }
   | { type: 'startGame'; settings?: GameSettings }
-  | { type: 'exchange'; from: ChipDenomination; to: ChipDenomination };
+  | { type: 'exchange'; from: ChipDenomination; to: ChipDenomination; count?: number };
 
 export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; token?: string }
   | { type: 'settlementDone'; roundId: number };

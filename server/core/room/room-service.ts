@@ -209,7 +209,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           }
           let next = state.ledger;
           if (command.type === 'exchange' && state.deathmatch) {
-            next = exchangeChips(next, seat.owner, command.from, command.to);
+            next = exchangeChips(next, seat.owner, command.from, command.to, command.count);
           } else if (command.type === 'place' || command.type === 'undo') {
             next = applyBetCommand(next, seat.owner, command.type === 'place' ? command : { type: 'undo' });
           }

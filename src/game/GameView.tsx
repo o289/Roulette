@@ -5,6 +5,8 @@ import type { RouletteBet } from './board/board-model.ts';
 import { IntegratedTableScene, type TableFocus } from './scene/integrated-scene.ts';
 import { ResultReveal, unlockResultAudio } from './presentation/result-reveal.tsx';
 import { NoMoreBets, unlockBetCloseAudio } from './presentation/no-more-bets.tsx';
+import { ChipExchangeDialog } from './presentation/chip-exchange-dialog.tsx';
+import { chipValue } from './state/chip-exchange.ts';
 import { BetAmountControls } from './presentation/bet-amount-controls.tsx';
 import { MatchControls } from './presentation/deathmatch/match-controls.tsx';
 import { BetGuide } from './presentation/bet-guide.tsx';
@@ -47,6 +49,8 @@ export function IntegratedTableDemo({
   const betCloseAudio = useRef<AudioContext | null>(null);
   const [betPhase, setBetPhase] = useState<BetPhase>('open');
   const [guideOpen, setGuideOpen] = useState(false);
+  const [exchangeOpen, setExchangeOpen] = useState(false);
+  const closeExchange = useCallback(() => setExchangeOpen(false), []);
   const closeGuide = useCallback(() => setGuideOpen(false), []);
   const open = betPhase === 'open';
   const closing = betPhase === 'focusing' || betPhase === 'presenting';
@@ -105,7 +109,7 @@ export function IntegratedTableDemo({
         cancelPendingDrag();
         closeGuide();
       }
-      if (message.type === 'joined' || message.accepted === 'place' || message.accepted === 'exchange'
+      if (message.type === 'joined' || message.accepted === 'place'
         || message.accepted === 'startGame' || matchPlayer?.confirmed || matchPlayer?.eliminated || message.state.round.phase !== 'open') {
         updateRound({ type: 'clear', owner: message.state.owner });
       }
@@ -172,6 +176,16 @@ export function IntegratedTableDemo({
   const [fogEnabled, setFogEnabled] = useState(false), [fogStrength, setFogStrength] = useState(.04), [wireframe, setWireframe] = useState(false);
   const debug = import.meta.env.DEV && !online;
   const showMetrics = debug || backgroundDebug;
+  const exchangeAvailable = open && !hideBetControls && reveal === null && !settling
+    && (debug || (roomPhase === 'open' && Boolean(matchPlayer && !matchPlayer.confirmed && !matchPlayer.eliminated)));
+  const exchangeDeadline = room?.deathmatch?.endsAt ?? undefined;
+  useEffect(() => {
+    if (!exchangeOpen) return;
+    if (!exchangeAvailable) { closeExchange(); return; }
+    if (exchangeDeadline === undefined) return;
+    const timer = window.setTimeout(closeExchange, Math.max(0, exchangeDeadline - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [exchangeOpen, exchangeAvailable, exchangeDeadline, closeExchange]);
   useEffect(() => {
     if (!host.current) return;
     const instance = new IntegratedTableScene(host.current, (snapshot) => { if (online) return; setStatus(snapshot.state); setResult(snapshot.result); if (snapshot.state === '結果' && snapshot.result !== null && lastResult.current !== snapshot.result) { lastResult.current = snapshot.result; revealActive.current = true; cancelPendingDrag(); setReveal(snapshot.result); chooseFocus('result'); } if (snapshot.result === null) lastResult.current = null; }, setHover, online); scene.current = instance;
@@ -372,7 +386,7 @@ export function IntegratedTableDemo({
   };
   const startTrayDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!betInputReady || guideOpen || betControlsBlockedByCamera.current || revealActive.current || phase.current !== 'open' || !event.isPrimary || event.button !== 0 || pointer.current || !selection.length) return;
-    if (scene.current?.pickTray(event.clientX, event.clientY) !== owner) return;
+    if (exchangeOpen || scene.current?.pickTray(event.clientX, event.clientY) !== owner) return;
     setChipHover(null);
     event.preventDefault();
     const target = event.currentTarget;
@@ -412,6 +426,11 @@ export function IntegratedTableDemo({
           updateRound({ type: 'select', owner, value, held });
         }}
         onUndo={undo} onClear={() => updateRound({ type: 'clear', owner })}
+        onExchange={exchangeAvailable ? () => {
+          if (!betInputReady || dragging) return;
+          setRoomStatus('');
+          setExchangeOpen(true);
+        } : undefined}
         onGuide={() => {
           if (phase.current === 'open' && !pointer.current && !revealActive.current && !betControlsBlockedByCamera.current) {
             setChipHover(null);
@@ -421,7 +440,7 @@ export function IntegratedTableDemo({
         debugControls={debug && <div className="integrated-debug-controls">
           <div className="integrated-colors"><i style={{ '--chip-color': CHIP_OWNERS[owner].color } as React.CSSProperties} />
             <select aria-label="プレイヤーのチップ色" value={owner} disabled={!open || dragging}
-              onChange={(event) => setOwner(event.target.value as ChipOwner)}>
+              onChange={(event) => { closeExchange(); setOwner(event.target.value as ChipOwner); }}>
               {(Object.keys(CHIP_OWNERS) as ChipOwner[]).map((key) => <option key={key} value={key}>Player {CHIP_PLAYER_NUMBERS[key]} · {CHIP_OWNERS[key].name}</option>)}
             </select>
           </div>
@@ -453,6 +472,14 @@ export function IntegratedTableDemo({
       <div className="casino-camera-buttons">{([['table','通常'],['board','BET'],['wheel','ルーレット'],['result','当選ポケット'],['background','背景全体']] as const).map(([mode,label]) => <button key={mode} onClick={() => chooseFocus(mode)}>{label}</button>)}</div>
     </aside>}
     </div>
+    {exchangeOpen && exchangeAvailable && <ChipExchangeDialog key={owner} owner={owner} held={held} selection={selection}
+      assets={matchPlayer?.assets ?? (chipValue(held) + bets.reduce((total, chip) => total + (chip.owner === owner ? chip.amount : 0), 0))}
+      endsAt={exchangeDeadline} pending={roomPending} serverError={roomStatus || undefined} onDismiss={closeExchange}
+      onExchange={(order) => {
+        if (online) return sendRoomCommand({ type: 'exchange', ...order });
+        updateRound({ type: 'exchange', owner, ...order });
+        return true;
+      }} />}
     {room?.room && <MatchControls state={room} pending={roomPending} canBet={betInputReady && !dragging}
       send={sendRoomCommand} />}
     {guideOpen && betInputReady && open && !hideBetControls && !settling && reveal === null && <BetGuide onClose={closeGuide} />}

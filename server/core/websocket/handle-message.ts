@@ -30,8 +30,10 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
     case 'exchange': {
       if (roundId === null || !('from' in message) || !('to' in message)) return null;
       const { from, to } = message;
-      return typeof from === 'number' && typeof to === 'number' && isChipDenomination(from) && isChipDenomination(to)
-        ? { type: 'exchange', from, to, roundId } : null;
+      const count = 'count' in message ? message.count : undefined;
+      if (typeof from !== 'number' || typeof to !== 'number' || !isChipDenomination(from) || !isChipDenomination(to)) return null;
+      if (count !== undefined && (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1)) return null;
+      return { type: 'exchange', from, to, count, roundId };
     }
     case 'confirmBet':
     case 'undo':

@@ -20,7 +20,7 @@
 .match-controls li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; }
 .match-controls li i { width: 10px; height: 10px; border: 1px solid #f1d18c77; border-radius: 50%; }
 .match-status { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
-.match-controls button,.match-controls select {
+.match-controls button {
   padding: 6px 8px;
   color: #f3e8d2;
   border: 1px solid #caa46088;
@@ -30,10 +30,6 @@
 .match-controls button { cursor: pointer; }
 .match-controls button:disabled { opacity: .55; cursor: default; }
 .match-controls button + button { margin-left: 5px; }
-.match-controls :is(button,summary,select):focus-visible { outline: 2px solid #f1d18c; outline-offset: 2px; }
+.match-controls button:focus-visible { outline: 2px solid #f1d18c; outline-offset: 2px; }
 .match-controls .match-confirm { width: 100%; margin: 2px 0 6px; }
 .match-result { color: #f1d18c; font-weight: 700; }
-.match-exchange summary { cursor: pointer; }
-.match-exchange form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-.match-exchange label { display: grid; gap: 3px; }
-.match-exchange button { grid-column: span 2; }

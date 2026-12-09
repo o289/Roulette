@@ -14,10 +14,11 @@ type Props = {
   onUndo: () => void;
   onClear: () => void;
   onGuide: () => void;
+  onExchange?: () => void;
 };
 
 const format = new Intl.NumberFormat('ja-JP');
-export function BetAmountControls({ owner, held, selection, locked, dragging, canUndo, debugControls, onAdd, onUndo, onClear, onGuide }: Props) {
+export function BetAmountControls({ owner, held, selection, locked, dragging, canUndo, debugControls, onAdd, onUndo, onClear, onGuide, onExchange }: Props) {
   const count = countChips(selection);
   const sum = selection.reduce((total, value) => total + value, 0);
   const disabled = locked || dragging;
@@ -41,6 +42,7 @@ export function BetAmountControls({ owner, held, selection, locked, dragging, ca
     </div>
     {debugControls}
     <div className="bet-amount-actions">
+      {onExchange && <button type="button" disabled={disabled} aria-haspopup="dialog" onClick={onExchange}>両替</button>}
       <button type="button" disabled={disabled || !canUndo} onClick={onUndo}>1つ戻す</button>
       <button type="button" disabled={disabled || !selection.length} onClick={onClear}>クリア</button>
       <button type="button" disabled={disabled} aria-haspopup="dialog" onClick={(event) => {

@@ -2,7 +2,8 @@ import type { DeathmatchSettings } from '../../../../shared/game-modes/deathmatc
 import type { DeathmatchState } from '../../../../shared/public-room-state.ts';
 import { BOARD_BETS } from '../../../../src/game/board/board-model.ts';
 import { CHIP_DENOMINATIONS, type ChipDenomination, type ChipOwner } from '../../../../src/game/state/chip-model.ts';
-import { createPlayerRound, EMPTY_CHIP_COUNTS, type ChipCounts } from '../../../../src/game/state/player-chip-wallet.ts';
+import { chipValue, exchangeStep } from '../../../../src/game/state/chip-exchange.ts';
+import { createPlayerRound, EMPTY_CHIP_COUNTS, updatePlayerRound, type ChipCounts } from '../../../../src/game/state/player-chip-wallet.ts';
 import { applyBetCommand, type BetLedger } from '../../room/bets.ts';
 
 const descending = [...CHIP_DENOMINATIONS].reverse();
@@ -18,10 +19,6 @@ export function initialChips(funds: number): ChipCounts {
 export function minimumBet(settings: DeathmatchSettings, round: number): number {
   const { initialMinimumBet, minimumBetIncrease, increaseInterval } = settings;
   return initialMinimumBet + minimumBetIncrease * increaseInterval * Math.floor((round - 1) / increaseInterval);
-}
-
-export function chipValue(held: ChipCounts): number {
-  return CHIP_DENOMINATIONS.reduce((total, value) => total + held[value] * value, 0);
 }
 
 export function roundStake(ledger: BetLedger, owner: ChipOwner): number {
@@ -48,17 +45,9 @@ export function startMatch(settings: DeathmatchSettings, owners: readonly ChipOw
   return { ledger, match };
 }
 
-function replaceHeld(ledger: BetLedger, owner: ChipOwner, held: ChipCounts): BetLedger {
-  return { ...ledger, wallets: { ...ledger.wallets, [owner]: { held, selected: [] } } };
-}
-
-export function exchangeChips(ledger: BetLedger, owner: ChipOwner, from: ChipDenomination, to: ChipDenomination) {
-  const held = { ...ledger.wallets[owner].held };
-  const spent = Math.max(from, to) / from;
-  if (from === to || held[from] < spent) return ledger;
-  held[from] -= spent;
-  held[to] += Math.max(from, to) / to;
-  return replaceHeld(ledger, owner, held);
+export function exchangeChips(ledger: BetLedger, owner: ChipOwner, from: ChipDenomination, to: ChipDenomination,
+  count = exchangeStep(from, to)) {
+  return updatePlayerRound(ledger, { type: 'exchange', owner, from, to, count });
 }
 
 function autoStake(ledger: BetLedger, owner: ChipOwner, amount: number, random: () => number) {
