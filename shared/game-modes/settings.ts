@@ -1,0 +1,77 @@
+import { DEATHMATCH } from './deathmatch.ts';
+
+type Preset = {
+  label: string;
+  options: readonly number[];
+  defaultValue: number;
+  unit?: string;
+};
+
+type GameModeDefinition = {
+  id: string;
+  name: string;
+  description: readonly { title: string; text: readonly string[] }[];
+  presets: Readonly<Record<string, Preset>>;
+};
+
+export const GAME_MODES = [DEATHMATCH] as const satisfies readonly GameModeDefinition[];
+
+type SettingsFor<Mode extends GameModeDefinition> = Mode extends GameModeDefinition ? {
+  readonly mode: Mode['id'];
+  readonly values: {
+    readonly [Key in keyof Mode['presets']]: Mode['presets'][Key]['options'][number];
+  };
+} : never;
+
+type RegisteredMode = (typeof GAME_MODES)[number];
+export type GameSettings = SettingsFor<RegisteredMode>;
+
+export function getGameMode(id: GameSettings['mode']): GameModeDefinition {
+  return GAME_MODES.find((mode) => mode.id === id)!;
+}
+
+export function selectGameMode<Mode extends GameModeDefinition>(
+  current: SettingsFor<GameModeDefinition> | undefined,
+  mode: Mode,
+): SettingsFor<Mode> {
+  if (current?.mode === mode.id) return current as SettingsFor<Mode>;
+  const values = Object.fromEntries(
+    Object.entries(mode.presets).map(([key, preset]) => [key, preset.defaultValue]),
+  ) as SettingsFor<Mode>['values'];
+  return { mode: mode.id, values } as SettingsFor<Mode>;
+}
+
+export const DEFAULT_GAME_SETTINGS: GameSettings = selectGameMode(undefined, DEATHMATCH);
+
+export function cyclePreset(settings: GameSettings, key: string, direction: -1 | 1): GameSettings {
+  const presets = getGameMode(settings.mode).presets;
+  if (!Object.hasOwn(presets, key)) return settings;
+
+  const values: Readonly<Record<string, number>> = settings.values;
+  const { options } = presets[key];
+  const current = options.indexOf(values[key]);
+  if (current === -1) return settings;
+
+  const next = (current + direction + options.length) % options.length;
+  return { ...settings, values: { ...settings.values, [key]: options[next] } };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function readGameSettings(input: unknown): GameSettings | null {
+  if (!isRecord(input) || !Object.hasOwn(input, 'mode') || !Object.hasOwn(input, 'values')) return null;
+  const mode = GAME_MODES.find((definition) => definition.id === input.mode);
+  const values = input.values;
+  if (!mode || !isRecord(values)) return null;
+
+  const presets: GameModeDefinition['presets'] = mode.presets;
+  const choices = Object.entries(presets);
+  if (Object.keys(values).length !== choices.length) return null;
+  for (const [key, preset] of choices) {
+    const selection = values[key];
+    if (!Object.hasOwn(values, key) || typeof selection !== 'number' || !preset.options.includes(selection)) return null;
+  }
+  return { mode: mode.id, values: { ...values } } as GameSettings;
+}
