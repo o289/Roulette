@@ -32,3 +32,6 @@ Thumbs.db
 # Blender save backups (the .blend source files remain tracked)
 *.blend1
 *.blend2
+
+/server/prod/.generated/
+/server/prod/.wrangler/

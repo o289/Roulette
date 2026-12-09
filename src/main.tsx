@@ -12,7 +12,8 @@ import './styles/style.css';
 
 const query = new URLSearchParams(window.location.search);
 const demo = query.get('demo');
-const online = import.meta.env.DEV && query.get('room') === ROOM_ID;
+const online = query.get('room') === ROOM_ID
+  && (import.meta.env.DEV || Boolean(import.meta.env.VITE_ROOM_WS_URL));
 const benchmark = import.meta.env.DEV && demo === 'chip-benchmark';
 const resultDemo = import.meta.env.DEV && demo === 'result';
 const app = demo === 'roulette'

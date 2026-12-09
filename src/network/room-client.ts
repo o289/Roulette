@@ -1,8 +1,9 @@
 import { ROOM_ID, ROOM_SOCKET_PATH, type RoomCommand, type RoomMessage, type RoomRequest } from '../../shared/protocol.ts';
 
 export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconnect: () => void) {
-  const url = new URL(ROOM_SOCKET_PATH, location.href);
-  url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const endpoint = import.meta.env.PROD ? import.meta.env.VITE_ROOM_WS_URL : location.href;
+  const url = new URL(ROOM_SOCKET_PATH, endpoint);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   const key = `roulette-room:${ROOM_ID}`;
   let token: string | undefined;
   try { token = sessionStorage.getItem(key) ?? undefined; } catch { /* private storage unavailable */ }

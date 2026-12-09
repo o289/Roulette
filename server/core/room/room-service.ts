@@ -11,11 +11,16 @@ import { advanceRound, type RoundAction } from './round.ts';
 type Seat = { owner: ChipOwner; token: string; send: SendRoomMessage | null };
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
 
-export function createRoom(state: RoomState = createRoomState()) {
+export function createRoom(state: RoomState = createRoomState(), save?: (state: RoomState) => void) {
   const seats = new Map<ChipOwner, Seat>();
+  for (const owner of owners) {
+    const token = state.sessions[owner];
+    if (token) seats.set(owner, { owner, token, send: null });
+  }
   const awaitingPlayback = new Set<Seat>();
 
   function publishState(sender?: Seat, accepted?: RoomCommand['type']) {
+    save?.(state);
     broadcast(seats.values(), (entry) => ({
       type: 'state', state: roomSnapshot(state, entry.owner), accepted: entry === sender ? accepted : undefined,
     }));
@@ -83,6 +88,10 @@ export function createRoom(state: RoomState = createRoomState()) {
             }
             seat.send = send;
             seats.set(seat.owner, seat);
+            if (state.sessions[seat.owner] !== seat.token) {
+              state.sessions[seat.owner] = seat.token;
+              save?.(state);
+            }
             send({ type: 'joined', token: seat.token, state: roomSnapshot(state, seat.owner) });
             return;
           }
@@ -121,7 +130,11 @@ export function createRoom(state: RoomState = createRoomState()) {
           seat.send = null;
           if (awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) advance('next');
           // Retain the session while chips are wagered or the wallet differs from its opening balance.
-          if (canReleaseSeat(state.ledger, owner)) seats.delete(owner);
+          if (canReleaseSeat(state.ledger, owner)) {
+            seats.delete(owner);
+            delete state.sessions[owner];
+            save?.(state);
+          }
           seat = undefined;
         },
       };

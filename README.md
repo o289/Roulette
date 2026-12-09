@@ -69,21 +69,27 @@ node --experimental-strip-types scripts/table-diagnostics.mjs
 ## Cloudflare deployment
 
 Pushes to `main` run [the deployment workflow](.github/workflows/deploy.yml).
-Front-end changes in `src/` or `public/` deploy Pages. Changes in `server/core/`
-or `server/prod/` deploy the Worker and its Durable Objects. Shared code or
-root dependency changes deploy Pages and any configured Worker. Changes to
-`server/dev/` and documentation alone leave production untouched.
+Front-end changes deploy Pages. Changes in `server/core/` or `server/prod/`
+deploy the Worker and its Durable Objects. Changes to code imported by both
+builds, including the BET and wheel rules, deploy both targets.
 
 The GitHub `production` Environment supplies `CLOUDFLARE_API_TOKEN` as a secret
 and `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_PAGES_PROJECT` as variables. The last
 two values can also be supplied as environment secrets. Pages serves `dist/`
 and is created with `main` as the production branch if the project is absent.
-The Worker requires `server/prod/wrangler.jsonc` to define its entry point,
-Durable Object bindings, and migrations.
+The Worker uses `server/prod/wrangler.jsonc` to provision the SQLite-backed
+Durable Object. The workflow reads the account's `workers.dev` subdomain to
+build the Pages WebSocket URL and allows the production `pages.dev` origin
+on the Worker. The account needs an active `workers.dev` subdomain, and the
+token needs permission to read the subdomain, deploy Workers, and manage Pages.
+
+Open `/?room=roulette` on the deployed Pages project to join the shared table.
+The Durable Object saves bets, balances, and reconnect tokens. If the runtime
+restarts mid-spin, the table keeps its bets and offers a retry.
 
 After the workflow reaches the default branch, run it manually from `main`
 with `target=pages`, `target=worker`, or `target=all`.
 
 ```bash
-gh workflow run deploy.yml --ref main -f target=pages
+gh workflow run deploy.yml --ref main -f target=all
 ```

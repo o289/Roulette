@@ -58,6 +58,9 @@ jobs:
             git diff --name-only --no-renames -z "$BEFORE" "$GITHUB_SHA" -- > "$changed"
             while IFS= read -r -d '' path; do
               case "$path" in
+                src/game/state/*|src/game/board/board-model.ts|src/game/board/board-chip-layout.ts|src/game/board/board-world.ts|src/game/wheel/wheel-physics.ts|src/game/wheel/wheel-geometry.json)
+                  pages=true
+                  if [[ -f "$WORKER_CONFIG" ]]; then worker=true; fi ;;
                 src/*|public/*|index.html|vite.config.*|tsconfig*.json)
                   pages=true ;;
                 server/core/*|server/prod/*)
@@ -88,7 +91,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - name: Build Pages with the production room endpoint
+        shell: bash
+        if: hashFiles('server/prod/wrangler.jsonc') != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the production Environment}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set CLOUDFLARE_ACCOUNT_ID in the production Environment}"
+          subdomain=$(curl --fail-with-body --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" |
+            jq -er '.result.subdomain | select(type == "string" and length > 0)')
+          worker=$(jq -er '.name' "$WORKER_CONFIG")
+          VITE_ROOM_WS_URL="https://$worker.$subdomain.workers.dev" npm run build
       - run: npm run build
+        if: hashFiles('server/prod/wrangler.jsonc') == ''
       - name: Deploy Pages
         shell: bash
         env:
@@ -141,13 +160,18 @@ jobs:
       - name: Install Worker dependencies
         if: hashFiles('server/prod/package-lock.json') != ''
         run: npm ci --prefix server/prod
+      - run: npm run typecheck
+      - run: npm run test:server
       - name: Validate Worker bundle
         run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --dry-run --config "$WORKER_CONFIG"
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || secrets.CLOUDFLARE_PAGES_PROJECT }}
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the production Environment}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Set CLOUDFLARE_ACCOUNT_ID in the production Environment}"
-          npx --yes "wrangler@$WRANGLER_VERSION" deploy --config "$WORKER_CONFIG"
+          : "${CLOUDFLARE_PAGES_PROJECT:?Set CLOUDFLARE_PAGES_PROJECT in the production Environment}"
+          npx --yes "wrangler@$WRANGLER_VERSION" deploy --config "$WORKER_CONFIG" \
+            --var "PAGES_ORIGIN:https://$CLOUDFLARE_PAGES_PROJECT.pages.dev"

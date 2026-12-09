@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { RoomMessage, RoomRequest } from '../../shared/protocol.ts';
 import type { WheelPhysicsState } from '../../src/game/wheel/wheel-physics.ts';
+import { createRoomState, type RoomState } from '../../server/core/room/room-state.ts';
 import { createRoom } from '../../server/core/room/room-service.ts';
 
 const MOVING_WHEEL: WheelPhysicsState = {
@@ -134,4 +135,17 @@ test('settlement timeout advances even without a playback acknowledgement', () =
   room.expireSettlement(1);
   assert.deepEqual(player.snapshot().round, { id: 2, phase: 'open' });
   assert.equal(player.snapshot().held[100], 123);
+});
+
+test('a saved room restores the balance, wager and seat token', () => {
+  let saved: RoomState | undefined;
+  const original = createRoom(createRoomState(), (state) => { saved = structuredClone(state); });
+  const player = join(original);
+  player.send({ type: 'place', roundId: 1, betId: 'straight:11', values: [10] });
+  assert.ok(saved);
+
+  const restored = createRoom(saved);
+  const resumed = join(restored, player.token);
+  assert.equal(resumed.token, player.token);
+  assert.deepEqual(resumed.snapshot(), player.snapshot());
 });

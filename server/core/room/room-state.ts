@@ -7,13 +7,14 @@ import type { BetLedger } from './bets.ts';
 
 export interface RoomState {
   ledger: BetLedger;
+  sessions: Partial<Record<ChipOwner, string>>;
   round: RoomRound;
   wheel: WheelPhysicsState | null;
   settlement: SettlementPlan | null;
 }
 
 export function createRoomState(): RoomState {
-  return { ledger: createPlayerRound(), round: { id: 1, phase: 'open' }, wheel: null, settlement: null };
+  return { ledger: createPlayerRound(), sessions: {}, round: { id: 1, phase: 'open' }, wheel: null, settlement: null };
 }
 
 export function roomSnapshot(state: RoomState, owner: ChipOwner): RoomSnapshot {
