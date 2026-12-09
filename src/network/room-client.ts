@@ -45,9 +45,9 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
 
   connect();
   return {
-    send(command: RoomCommand) {
+    send(command: RoomCommand, roundId: number) {
       if (!joined || socket.readyState !== WebSocket.OPEN || timeout !== undefined) return false;
-      socket.send(JSON.stringify(command));
+      socket.send(JSON.stringify({ ...command, roundId } satisfies RoomRequest));
       timeout = window.setTimeout(() => socket.close(), 8000);
       return true;
     },

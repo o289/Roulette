@@ -1,20 +1,41 @@
-import type { RoomMessage, RoomSnapshot } from '../../../shared/protocol.ts';
-import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
+import type { RoomCommand, RoomMessage, RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
+import { CHIP_DENOMINATIONS, CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { createPlayerRound, placePlayerBet, updatePlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
+import { planSettlement } from '../../../src/game/state/roulette-settlement.ts';
+import { advanceRound, type RoundAction } from './round.ts';
 import { parseRoomRequest } from '../websocket/handle-message.ts';
 
 type Send = (message: RoomMessage) => void;
 type Seat = { owner: ChipOwner; token: string; send: Send | null };
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
 
-export function createRoom() {
+export function createRoom(draw: () => number) {
   const seats = new Map<ChipOwner, Seat>();
-  let round = createPlayerRound();
+  let ledger = createPlayerRound();
+  const openingWallets = ledger.wallets;
+  let round: RoomRound = { id: 1, phase: 'open' };
   const snapshot = (owner: ChipOwner): RoomSnapshot => ({
-    bets: round.bets, owner, held: round.wallets[owner].held,
+    round, bets: ledger.bets, owner, held: ledger.wallets[owner].held,
   });
 
+  function broadcast(sender?: Seat, accepted?: RoomCommand['type']) {
+    for (const entry of seats.values()) {
+      entry.send?.({ type: 'state', state: snapshot(entry.owner), accepted: entry === sender ? accepted : undefined });
+    }
+  }
+
   return {
+    advance(action: RoundAction) {
+      const next = advanceRound(round, action, draw);
+      if (!next) return null;
+      if (next.phase === 'result') {
+        const { winning } = planSettlement(ledger.bets, next.number);
+        ledger = updatePlayerRound(ledger, { type: 'settle', bets: ledger.bets, winning });
+      }
+      round = next;
+      broadcast();
+      return round;
+    },
     connect(send: Send) {
       let seat: Seat | undefined;
       return {
@@ -41,28 +62,31 @@ export function createRoom() {
           }
 
           if (!seat) return;
+          if (round.phase !== 'open' || command.roundId !== round.id) {
+            send({ type: 'error', code: 'rejected' });
+            return;
+          }
           const { owner } = seat;
           const next = command.type === 'place'
-            ? placePlayerBet(round, { ...command, owner, batchId: crypto.randomUUID() })
-            : updatePlayerRound(round, { type: 'undo', owner });
-          if (next === round) {
+            ? placePlayerBet(ledger, { ...command, owner, batchId: crypto.randomUUID() })
+            : updatePlayerRound(ledger, { type: 'undo', owner });
+          if (next === ledger) {
             send({ type: 'error', code: 'rejected' });
             return;
           }
 
-          round = next;
-          for (const entry of seats.values()) {
-            entry.send?.({
-              type: 'state', state: snapshot(entry.owner),
-              accepted: entry === seat ? command.type : undefined,
-            });
-          }
+          ledger = next;
+          broadcast(seat, command.type);
         },
         disconnect() {
           if (!seat) return;
           const { owner } = seat;
           seat.send = null;
-          if (!round.bets.some((chip) => chip.owner === owner)) seats.delete(owner);
+          // Retain the session while chips are wagered or the wallet differs from its opening balance.
+          if (!ledger.bets.some((chip) => chip.owner === owner)
+            && CHIP_DENOMINATIONS.every((value) => ledger.wallets[owner].held[value] === openingWallets[owner].held[value])) {
+            seats.delete(owner);
+          }
           seat = undefined;
         },
       };

@@ -6,6 +6,8 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
   try { message = JSON.parse(raw); } catch { return null; }
   if (!message || typeof message !== 'object' || !('type' in message)) return null;
 
+  const roundId = 'roundId' in message && typeof message.roundId === 'number'
+    && Number.isSafeInteger(message.roundId) ? message.roundId : null;
   switch (message.type) {
     case 'join': {
       if (!('token' in message)) return { type: 'join' };
@@ -15,11 +17,11 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
     case 'place': {
       if (!('betId' in message) || typeof message.betId !== 'string' || !('values' in message)) return null;
       const { betId, values } = message;
-      return Array.isArray(values) && values.length > 0 && values.every(isChipDenomination)
-        ? { type: 'place', betId, values } : null;
+      return roundId !== null && Array.isArray(values) && values.length > 0 && values.every(isChipDenomination)
+        ? { type: 'place', betId, values, roundId } : null;
     }
     case 'undo':
-      return { type: 'undo' };
+      return roundId === null ? null : { type: 'undo', roundId };
     default:
       return null;
   }

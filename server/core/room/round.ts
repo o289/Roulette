@@ -1,0 +1,16 @@
+import type { RoomRound } from '../../../shared/protocol.ts';
+
+export type RoundAction = 'close' | 'spin' | 'result' | 'next';
+
+export function advanceRound(round: RoomRound, action: RoundAction, draw: () => number): RoomRound | null {
+  switch (action) {
+    case 'close':
+      return round.phase === 'open' ? { ...round, phase: 'closed' } : null;
+    case 'spin':
+      return round.phase === 'closed' ? { ...round, phase: 'spinning' } : null;
+    case 'result':
+      return round.phase === 'spinning' ? { id: round.id, phase: 'result', number: draw() } : null;
+    case 'next':
+      return round.phase === 'result' ? { id: round.id + 1, phase: 'open' } : null;
+  }
+}

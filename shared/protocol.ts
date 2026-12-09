@@ -9,9 +9,14 @@ export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
   | { type: 'undo' };
 
-export type RoomRequest = RoomCommand | { type: 'join'; token?: string };
+export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; token?: string };
+
+export type RoomRound =
+  | { id: number; phase: 'open' | 'closed' | 'spinning' }
+  | { id: number; phase: 'result'; number: number };
 
 export type RoomSnapshot = {
+  round: RoomRound;
   bets: readonly PlacedBetChip[];
   owner: ChipOwner;
   held: ChipCounts;

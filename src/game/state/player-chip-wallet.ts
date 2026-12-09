@@ -7,7 +7,7 @@ type PlayerWallet = { held: ChipCounts; selected: readonly ChipDenomination[] };
 type Wallets = Readonly<Record<ChipOwner, PlayerWallet>>;
 type Round = { bets: readonly PlacedBetChip[]; wallets: Wallets };
 type WalletAction =
-  | { type: 'select'; owner: ChipOwner; value: ChipDenomination }
+  | { type: 'select'; owner: ChipOwner; value: ChipDenomination; held?: ChipCounts }
   | { type: 'clear' | 'undo'; owner: ChipOwner }
   | { type: 'place'; owner: ChipOwner; betId: string; batchId: string; values: readonly ChipDenomination[] }
   | { type: 'settle'; bets: readonly PlacedBetChip[]; winning: readonly WinningBet[] };
@@ -53,7 +53,7 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
 
   switch (action.type) {
     case 'select':
-      return countChips(wallet.selected)[action.value] >= wallet.held[action.value]
+      return countChips(wallet.selected)[action.value] >= (action.held ?? wallet.held)[action.value]
         ? round : update({ ...wallet, selected: [...wallet.selected, action.value] });
     case 'clear':
       return wallet.selected.length ? update({ ...wallet, selected: [] }) : round;

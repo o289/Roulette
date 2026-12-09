@@ -1,3 +1,6 @@
+import { randomInt } from 'node:crypto';
+import { EUROPEAN_ORDER } from '../../shared/roulette.ts';
+import { registerRoundControls } from './round-controls.mjs';
 import { WebSocket, WebSocketServer } from 'ws';
 import { ROOM_SOCKET_PATH } from '../../shared/protocol.ts';
 import { createRoom } from '../core/room/room-service.ts';
@@ -5,9 +8,11 @@ import { createRoom } from '../core/room/room-service.ts';
 export function rouletteRoom() {
   return {
     name: 'roulette-room',
-    configureServer({ httpServer }) {
+    configureServer(server) {
+      const { httpServer } = server;
       if (!httpServer) return;
-      const room = createRoom();
+      const room = createRoom(() => EUROPEAN_ORDER[randomInt(EUROPEAN_ORDER.length)]);
+      registerRoundControls(server, room);
       const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
       const upgrade = (request, socket, head) => {
