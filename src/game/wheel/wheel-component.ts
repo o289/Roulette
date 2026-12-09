@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { disposeMeshes, loadRouletteModel } from './roulette-model.ts';
-import { WheelPhysics } from './wheel-physics.ts';
+import { WheelPlayback } from './wheel-playback.ts';
+import { WheelPhysics, type WheelPhysicsState } from './wheel-physics.ts';
 import { enteredPocketRegion, writeDropSamples, writeRollingSamples } from './wheel-audio.ts';
 
 const TAU = Math.PI * 2;
@@ -26,8 +27,11 @@ export class RouletteWheel {
   private previousAudioState: ReturnType<WheelPhysics['state']> | null = null;
   private visibilityListener: (() => void) | null = null;
   private dropPlayed = false;
+  private playbackPaused = false;
+  private readonly playback: WheelPlayback | null;
 
-  constructor(private onSnapshot: OnSnapshot) {
+  constructor(private onSnapshot: OnSnapshot, remote = false) {
+    this.playback = remote ? new WheelPlayback() : null;
     this.root.add(this.rotorVisual, this.ballVisual);
   }
 
@@ -71,8 +75,33 @@ export class RouletteWheel {
 
   advance(dt: number) {
     if (this.disposed || !this.physics) return;
+    if (this.playback) {
+      const frame = this.playback.sample(performance.now());
+      if (frame && !this.playbackPaused) this.renderState(frame);
+      return;
+    }
     this.physics.advance(dt);
-    const state = this.physics.state();
+    this.renderState(this.physics.state());
+  }
+
+  receiveRoomFrame(frame: WheelPhysicsState, snap: boolean) {
+    if (!this.playback) return;
+    this.playbackPaused = false;
+    this.playback.push(frame, snap);
+    if (snap && this.physics) {
+      this.previousAudioState = frame;
+      this.dropPlayed = false;
+      this.renderState(frame);
+    }
+  }
+
+  pauseRoomPlayback() {
+    if (!this.playback) return;
+    this.playbackPaused = true;
+    this.stopRollingAudio();
+  }
+
+  private renderState(state: WheelPhysicsState) {
     try { this.updateAudio(state); } catch { try { this.stopRollingAudio(); } catch { /* physics and visuals remain usable */ } }
     this.syncVisuals(state);
     const phase = state.finished ? 'finished' : state.spinning ? 'spinning' : state.elapsed >= 45 ? 'timeout' : 'idle';

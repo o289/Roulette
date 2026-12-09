@@ -12,8 +12,7 @@ function join(room, token) {
 }
 
 test('manual rounds lock wagers, settle once, and retain balances on reconnect', () => {
-  let draws = 0;
-  const room = createRoom(() => { draws++; return 0; });
+  const room = createRoom();
   const a = join(room);
   const b = join(room);
   const openingA = a.latest().state.held;
@@ -31,12 +30,24 @@ test('manual rounds lock wagers, settle once, and retain balances on reconnect',
   assert.equal(b.latest().code, 'rejected');
 
   assert.deepEqual(room.advance('spin'), { id: 1, phase: 'spinning' });
+  assert.equal(room.advance('result'), null);
+  const moving = { elapsed: 0.5, spinning: true, finished: false, result: null };
+  room.publishWheel(0, moving);
+  assert.equal(a.latest().type, 'state');
+  room.publishWheel(1, moving);
+  assert.deepEqual(a.latest(), b.latest());
+  assert.equal(a.latest().type, 'wheel');
+  const midSpin = join(room);
+  assert.deepEqual(midSpin.latest().state.wheel, moving);
+  midSpin.disconnect();
   a.disconnect();
+  const settled = { ...moving, elapsed: 1, spinning: false, finished: true, result: 0 };
+  room.publishWheel(1, settled);
   assert.deepEqual(room.advance('result'), { id: 1, phase: 'result', number: 0 });
   assert.equal(room.advance('result'), null);
-  assert.equal(draws, 1);
   const resumed = join(room, a.token);
   assert.deepEqual(resumed.latest().state.round, b.latest().state.round);
+  assert.deepEqual(resumed.latest().state.wheel, settled);
   assert.deepEqual(resumed.latest().state.bets, []);
   assert.deepEqual(resumed.latest().state.held, { ...openingA, 10: openingA[10] + 5, 100: openingA[100] + 3 });
   assert.deepEqual(b.latest().state.held, { ...openingB, 10: openingB[10] - 1 });
@@ -46,4 +57,15 @@ test('manual rounds lock wagers, settle once, and retain balances on reconnect',
   assert.equal(resumed.latest().code, 'rejected');
   resumed.send({ ...place, roundId: 2 });
   assert.equal(b.latest().state.bets.length, 1);
+});
+
+test('a timed-out spin can be retried without opening BET', () => {
+  const room = createRoom();
+  const player = join(room);
+  room.advance('close');
+  room.advance('spin');
+  room.failSpin(1);
+  assert.equal(player.latest().state.round.phase, 'closed');
+  assert.equal(room.advance('result'), null);
+  assert.equal(room.advance('spin').phase, 'spinning');
 });

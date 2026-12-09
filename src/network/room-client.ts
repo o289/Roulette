@@ -28,7 +28,7 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
         token = message.token;
         try { sessionStorage.setItem(key, token); } catch { /* private storage unavailable */ }
       }
-      if (message.type !== 'state' || message.accepted) {
+      if (message.type === 'joined' || message.type === 'error' || (message.type === 'state' && message.accepted)) {
         clearTimeout(timeout);
         timeout = undefined;
       }

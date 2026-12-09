@@ -4,7 +4,7 @@ import { ROOM_ID } from '../../shared/protocol.ts';
 const path = `/api/rooms/${ROOM_ID}/round/`;
 const actions = new Set(['close', 'spin', 'result', 'next']);
 
-export function registerRoundControls(server, room) {
+export function registerRoundControls(server, room, wheel) {
   const token = randomBytes(24).toString('hex');
   server.httpServer.once('listening', () => {
     const { port } = server.httpServer.address();
@@ -29,6 +29,10 @@ export function registerRoundControls(server, room) {
     if (request.headers.authorization !== `Bearer ${token}`) return reply(403, { error: 'Invalid dev token' });
     if (!actions.has(action)) return reply(404, { error: 'Unknown round action' });
     const round = room.advance(action);
-    return round ? reply(200, round) : reply(409, { error: 'Action is unavailable in the current phase' });
+    if (!round) return reply(409, { error: action === 'result'
+      ? 'A settled wheel is required to announce the result'
+      : 'Action is unavailable in the current phase' });
+    if (action === 'spin') void wheel.start(round.id);
+    return reply(200, round);
   });
 }

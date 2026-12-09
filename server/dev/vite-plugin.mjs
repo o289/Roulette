@@ -1,5 +1,4 @@
-import { randomInt } from 'node:crypto';
-import { EUROPEAN_ORDER } from '../../shared/roulette.ts';
+import { createWheelRuntime } from './wheel-runtime.mjs';
 import { registerRoundControls } from './round-controls.mjs';
 import { WebSocket, WebSocketServer } from 'ws';
 import { ROOM_SOCKET_PATH } from '../../shared/protocol.ts';
@@ -11,8 +10,9 @@ export function rouletteRoom() {
     configureServer(server) {
       const { httpServer } = server;
       if (!httpServer) return;
-      const room = createRoom(() => EUROPEAN_ORDER[randomInt(EUROPEAN_ORDER.length)]);
-      registerRoundControls(server, room);
+      const room = createRoom();
+      const wheel = createWheelRuntime(room, server.config.logger);
+      registerRoundControls(server, room, wheel);
       const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
       const upgrade = (request, socket, head) => {
@@ -35,6 +35,7 @@ export function rouletteRoom() {
             if (message.type === 'joined' || (message.type === 'error' && message.code === 'full')) {
               clearTimeout(joinTimeout);
             }
+            if (message.type === 'wheel' && message.frame.spinning && peer.bufferedAmount > 16_384) return;
             if (peer.readyState === WebSocket.OPEN) peer.send(JSON.stringify(message));
           });
           peer.on('message', (data, binary) => {
@@ -51,6 +52,7 @@ export function rouletteRoom() {
       };
       httpServer.on('upgrade', upgrade);
       httpServer.once('close', () => {
+        wheel.dispose();
         httpServer.off('upgrade', upgrade);
         for (const peer of sockets.clients) peer.terminate();
         sockets.close();

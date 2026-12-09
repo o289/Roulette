@@ -1,3 +1,4 @@
+import type { WheelPhysicsState } from '../src/game/wheel/wheel-physics.ts';
 import type { PlacedBetChip } from '../src/game/state/board-bets.ts';
 import type { ChipDenomination, ChipOwner } from '../src/game/state/chip-model.ts';
 import type { ChipCounts } from '../src/game/state/player-chip-wallet.ts';
@@ -17,12 +18,14 @@ export type RoomRound =
 
 export type RoomSnapshot = {
   round: RoomRound;
+  wheel: WheelPhysicsState | null;
   bets: readonly PlacedBetChip[];
   owner: ChipOwner;
   held: ChipCounts;
 };
 
 export type RoomMessage =
+  | { type: 'wheel'; roundId: number; frame: WheelPhysicsState }
   | { type: 'joined'; token: string; state: RoomSnapshot }
   | { type: 'state'; state: RoomSnapshot; accepted?: RoomCommand['type'] }
   | { type: 'error'; code: 'invalid' | 'rejected' | 'full' };

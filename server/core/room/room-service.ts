@@ -1,3 +1,4 @@
+import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
 import type { RoomCommand, RoomMessage, RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
 import { CHIP_DENOMINATIONS, CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { createPlayerRound, placePlayerBet, updatePlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
@@ -9,13 +10,14 @@ type Send = (message: RoomMessage) => void;
 type Seat = { owner: ChipOwner; token: string; send: Send | null };
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
 
-export function createRoom(draw: () => number) {
+export function createRoom() {
   const seats = new Map<ChipOwner, Seat>();
   let ledger = createPlayerRound();
   const openingWallets = ledger.wallets;
   let round: RoomRound = { id: 1, phase: 'open' };
+  let wheel: WheelPhysicsState | null = null;
   const snapshot = (owner: ChipOwner): RoomSnapshot => ({
-    round, bets: ledger.bets, owner, held: ledger.wallets[owner].held,
+    round, wheel, bets: ledger.bets, owner, held: ledger.wallets[owner].held,
   });
 
   function broadcast(sender?: Seat, accepted?: RoomCommand['type']) {
@@ -26,15 +28,26 @@ export function createRoom(draw: () => number) {
 
   return {
     advance(action: RoundAction) {
-      const next = advanceRound(round, action, draw);
+      const next = advanceRound(round, action, wheel?.result ?? null);
       if (!next) return null;
       if (next.phase === 'result') {
         const { winning } = planSettlement(ledger.bets, next.number);
         ledger = updatePlayerRound(ledger, { type: 'settle', bets: ledger.bets, winning });
       }
+      if (action === 'spin') wheel = null;
       round = next;
       broadcast();
       return round;
+    },
+    publishWheel(roundId: number, frame: WheelPhysicsState) {
+      if (round.phase !== 'spinning' || round.id !== roundId || wheel?.finished) return;
+      wheel = frame;
+      for (const seat of seats.values()) seat.send?.({ type: 'wheel', roundId, frame });
+    },
+    failSpin(roundId: number) {
+      if (round.phase !== 'spinning' || round.id !== roundId || wheel?.finished) return;
+      round = { id: round.id, phase: 'closed' };
+      broadcast();
     },
     connect(send: Send) {
       let seat: Seat | undefined;

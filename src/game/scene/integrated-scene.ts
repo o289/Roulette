@@ -75,7 +75,7 @@ export class IntegratedTableScene {
   private fpsFrames = 0;
   private fpsStarted = performance.now();
 
-  constructor(private host: HTMLElement, onSnapshot: (snapshot: SceneSnapshot) => void, private onHover?: (bet: import('../board/board-model.ts').RouletteBet | null) => void) {
+  constructor(private host: HTMLElement, onSnapshot: (snapshot: SceneSnapshot) => void, private onHover?: (bet: import('../board/board-model.ts').RouletteBet | null) => void, remoteWheel = false) {
     this.scene.background = new THREE.Color('#080907');
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -85,7 +85,7 @@ export class IntegratedTableScene {
     this.camera.position.set(0, 2.65, 3.15); this.camera.lookAt(0, 0, 0);
     document.addEventListener('visibilitychange', this.handleVisibility);
     this.lighting();
-    this.wheel = new RouletteWheel((snapshot) => { this.snapshot.current = snapshot; onSnapshot(snapshot); });
+    this.wheel = new RouletteWheel((snapshot) => { this.snapshot.current = snapshot; onSnapshot(snapshot); }, remoteWheel);
     this.wheel.root.position.set(TABLE_ANCHORS.wheel.x, .074, TABLE_ANCHORS.wheel.z); this.scene.add(this.wheel.root);
     this.board = new RouletteBoardComponent({ camera: this.camera, setPickRay: this.setPickRay, canvas: this.renderer.domElement, chipFactory: this.chipFactory, bindPointerHandlers: false, printOnFelt: true, onHover: (bet) => this.onHover?.(bet), diagnosticsEnabled: import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === '1' });
     this.board.root.position.set(TABLE_ANCHORS.board.x, 0, TABLE_ANCHORS.board.z); this.scene.add(this.board.root);
