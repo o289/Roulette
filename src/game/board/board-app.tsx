@@ -14,7 +14,7 @@ export function BoardDemo() {
   const [bets, setBets] = useState<readonly PlacedBetChip[]>([]);
   const [metrics, setMetrics] = useState({ cssWidth: 0, cssHeight: 0, pixelWidth: 0, pixelHeight: 0, dpr: 0 });
   const [topView, setTopView] = useState(false);
-  const debugEnabled = import.meta.env.DEV && new URLSearchParams(window.location.search).get('debug') === '1';
+  const debugEnabled = import.meta.env.DEV;
   const [diagnostics, setDiagnostics] = useState({ point: null as { x: number; y: number } | null, clientPoint: null as { x: number; y: number } | null, candidates: [] as readonly RouletteBet[], bet: null as RouletteBet | null, anchorDistance: 0, resolveMicros: 0, fps: 0, stackCount: 0 });
   const [debugColors, setDebugColors] = useState(false);
   const [dragDebug, setDragDebug] = useState({ start: 0, move: 0, drop: 0, cancel: 0, previewId: '—', finalId: '—', reject: '—' });
@@ -112,7 +112,7 @@ export function BoardDemo() {
       <div className="dev-readout"><span>候補</span><b>{diagnostics.candidates.map((bet) => `${bet.id} p${bet.priority}`).join(' · ') || '—'}</b></div>
       <label className="dev-readout"><span>候補region色</span><input type="checkbox" checked={debugColors} onChange={(event) => { setDebugColors(event.target.checked); scene.current?.setDebugOverlay(event.target.checked); }} /></label>
       <button onClick={() => scene.current?.captureImage()}>描画を保存</button>
-      <small>canvasTexture · raycast · pixel snap · ?demo=board&amp;debug=1</small>
+      <small>canvasTexture · raycast · pixel snap · ?demo=board</small>
       </div>
     </details></aside>}
   </main>;

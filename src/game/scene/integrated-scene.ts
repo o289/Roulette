@@ -87,7 +87,7 @@ export class IntegratedTableScene {
     this.lighting();
     this.wheel = new RouletteWheel((snapshot) => { this.snapshot.current = snapshot; onSnapshot(snapshot); }, remoteWheel);
     this.wheel.root.position.set(TABLE_ANCHORS.wheel.x, .074, TABLE_ANCHORS.wheel.z); this.scene.add(this.wheel.root);
-    this.board = new RouletteBoardComponent({ camera: this.camera, setPickRay: this.setPickRay, canvas: this.renderer.domElement, chipFactory: this.chipFactory, bindPointerHandlers: false, printOnFelt: true, onHover: (bet) => this.onHover?.(bet), diagnosticsEnabled: import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === '1' });
+    this.board = new RouletteBoardComponent({ camera: this.camera, setPickRay: this.setPickRay, canvas: this.renderer.domElement, chipFactory: this.chipFactory, bindPointerHandlers: false, printOnFelt: true, onHover: (bet) => this.onHover?.(bet), diagnosticsEnabled: import.meta.env.DEV && !remoteWheel });
     this.board.root.position.set(TABLE_ANCHORS.board.x, 0, TABLE_ANCHORS.board.z); this.scene.add(this.board.root);
     this.settlement = new ChipSettlementScene(this.chipFactory, {
       boardY: () => this.board.boardPlane.position.y + this.board.root.position.y,

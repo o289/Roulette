@@ -11,30 +11,25 @@ import { ROOM_ID } from '../shared/protocol.ts';
 import './styles/style.css';
 
 const query = new URLSearchParams(window.location.search);
-const demo = query.get('demo');
-const online = query.get('room') === ROOM_ID
-  && (import.meta.env.DEV || Boolean(import.meta.env.VITE_ROOM_WS_URL));
-const benchmark = import.meta.env.DEV && demo === 'chip-benchmark';
-const resultDemo = import.meta.env.DEV && demo === 'result';
-const app = demo === 'roulette'
-  ? <RouletteApp />
-  : demo === 'board'
-    ? <BoardDemo />
-    : demo === 'chips'
-      ? <ChipDemo />
-      : demo === 'table'
-        ? <TableDemo />
-        : benchmark
-          ? <ChipBenchmark />
-    : resultDemo
-      ? <ResultReveal number={readResultDemoNumber()} demo />
-      : demo === 'casino'
-        ? <IntegratedTableDemo backgroundDebug />
-        : <IntegratedTableDemo online={online} />;
+const online = import.meta.env.PROD || query.get('room') === ROOM_ID;
+const demo = import.meta.env.DEV && !online ? query.get('demo') : null;
+
+function selectApp() {
+  switch (demo) {
+    case 'roulette': return <RouletteApp />;
+    case 'board': return <BoardDemo />;
+    case 'chips': return <ChipDemo />;
+    case 'table': return <TableDemo />;
+    case 'chip-benchmark': return <ChipBenchmark />;
+    case 'result': return <ResultReveal number={readResultDemoNumber()} demo />;
+    case 'casino': return <IntegratedTableDemo backgroundDebug />;
+    default: return <IntegratedTableDemo online={online} />;
+  }
+}
 
 function readResultDemoNumber() {
   const value = Number(new URLSearchParams(window.location.search).get('number') ?? 0);
   return Number.isInteger(value) && value >= 0 && value <= 36 ? value : 0;
 }
 
-createRoot(document.getElementById('root')!).render(<React.StrictMode>{app}</React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{selectApp()}</React.StrictMode>);

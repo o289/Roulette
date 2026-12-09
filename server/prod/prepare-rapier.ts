@@ -11,16 +11,16 @@ if (matches.length !== 1 || !Buffer.from(matches[0][1], 'base64').equals(wasm)) 
   throw new Error('Rapier WebAssembly initializer changed. Check the Worker build adapter.');
 }
 await mkdir(output, { recursive: true });
-async function writeIfChanged(name, content) {
+async function writeIfChanged(name: string, content: Buffer) {
   const path = new URL(name, output);
   const previous = await readFile(path).catch((error) => {
-    if (error.code !== 'ENOENT') throw error;
+    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') throw error;
     return null;
   });
   if (!previous?.equals(content)) await writeFile(path, content);
 }
 
 await writeIfChanged('rapier.wasm', wasm);
-await writeIfChanged('rapier.mjs', Buffer.from(
+await writeIfChanged('rapier.ts', Buffer.from(
   'import rapierModule from "./rapier.wasm";\n' + source.replace(initializer, 'module_or_path:rapierModule'),
 ));

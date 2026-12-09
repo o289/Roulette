@@ -36,7 +36,7 @@ export class RouletteBoardScene {
     this.addLighting(); this.addTable();
     const boardRoot = new THREE.Group(); boardRoot.position.y = 0.009; this.scene.add(boardRoot);
     this.component = new RouletteBoardComponent({ camera: this.camera, canvas: this.renderer.domElement, root: boardRoot, chipFactory: this.chipFactory,
-      diagnosticsEnabled: import.meta.env.DEV && new URLSearchParams(window.location.search).get('debug') === '1', onHover, onSelect });
+      diagnosticsEnabled: import.meta.env.DEV, onHover, onSelect });
     this.resize(); this.observer.observe(host); this.frame = requestAnimationFrame(this.animate);
   }
 

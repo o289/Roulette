@@ -73,6 +73,10 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
   }, [roomRoundId, roomPhase]);
   useEffect(() => {
     if (!online) return;
+    if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
+      setRoomStatus('共有卓の接続先が設定されていません');
+      return;
+    }
     const connection = connectRoom((message) => {
       if (message.type === 'wheel') {
         scene.current?.wheel.receiveRoomFrame(message.frame, message.frame.elapsed === 0);
@@ -152,7 +156,7 @@ export function IntegratedTableDemo({ backgroundDebug = false, online = false }:
   const [environmentVisible, setEnvironmentVisible] = useState(true), [vipVisible, setVipVisible] = useState(true), [farVisible, setFarVisible] = useState(true);
   const [backgroundLights, setBackgroundLights] = useState(true), [backgroundBrightness, setBackgroundBrightness] = useState(1), [tableBrightness, setTableBrightness] = useState(1);
   const [fogEnabled, setFogEnabled] = useState(false), [fogStrength, setFogStrength] = useState(.04), [wireframe, setWireframe] = useState(false);
-  const debug = !online && import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === '1';
+  const debug = import.meta.env.DEV && !online;
   const showMetrics = debug || backgroundDebug;
   useEffect(() => {
     if (!host.current) return;

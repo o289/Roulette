@@ -8,6 +8,6 @@
     "bindings": [{ "name": "ROOMS", "class_name": "RouletteRoom" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RouletteRoom"] }],
-  "build": { "command": "node prepare-rapier.mjs", "cwd": "server/prod" },
-  "alias": { "@dimforge/rapier3d-compat": "./.generated/rapier.mjs" }
+  "build": { "command": "node --experimental-strip-types prepare-rapier.ts", "cwd": "server/prod" },
+  "alias": { "@dimforge/rapier3d-compat": "./.generated/rapier.ts" }
 }

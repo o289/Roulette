@@ -41,7 +41,7 @@ The wheel-only profile view is [http://127.0.0.1:5191/?demo=roulette&profile=1](
 [Model and browser verification report](assets/roulette-review/REPORT.md)
 # Bet board input
 
-Open [http://127.0.0.1:5191/?demo=board](http://127.0.0.1:5191/?demo=board) for the interactive board. During development, use `/?demo=board&debug=1` to show hit-test diagnostics.
+Open [http://127.0.0.1:5191/?demo=board](http://127.0.0.1:5191/?demo=board) for the interactive board. The development board demo includes hit-test diagnostics.
 
 Drag chips onto the layout to place wagers. Pointer raycasting identifies the board surface, then the input helper resolves the nearest valid wager area. Street and six-line wagers use the near-player edge only; the far edge remains part of the number cells. Stop betting to lock the session. The wager ledger is local to this board demo and is not shared with the wheel, table, or chip demos.
 
@@ -53,7 +53,7 @@ Open `/` to view the integrated roulette wheel, betting layout, and chip trays o
 
 The integrated scene loads `public/table/casino-table.glb`, `public/roulette/roulette-wheel.glb`, `public/roulette/roulette-ball.glb`, and `public/chips/casino-chip.glb`, with `public/roulette/salon.hdr` as the shared environment image. The table model includes a walnut top and legs, green felt, a padded armrest, brass trim, and divided chip trays. The betting layout is drawn as a canvas texture from shared data; it is not a GLB. The table GLB is 2.82 × 1.48 m, with the felt at Y=0 and tray contact surfaces at Y=0.016 m.
 
-The four camera buttons switch between table, wheel, betting layout, and result views. Select denominations in the bottom panel, then drag the selected chips from the player tray to the board. Undo and fullscreen are available in both modes. In development, `/?debug=1` shows the player selector, round controls, FPS, and rendering counters.
+The four camera buttons switch between table, wheel, betting layout, and result views. Select denominations in the bottom panel, then drag the selected chips from the player tray to the board. Undo and fullscreen are available in both modes. In development, `/` shows the player selector, round controls, FPS, and rendering counters. Open `/?room=roulette` for the shared table.
 
 The integrated player tray shows the current player's chips in four denomination bays. Each bay shows up to four stacks of ten, while the BET panel displays the full balance. The divider insert can be rebuilt from the shared table dimensions with `python scripts/table-model/build-player-tray.py` using bpy 5.3.0.
 
@@ -83,7 +83,7 @@ build the Pages WebSocket URL and allows the production `pages.dev` origin
 on the Worker. The account needs an active `workers.dev` subdomain, and the
 token needs permission to read the subdomain, deploy Workers, and manage Pages.
 
-Open `/?room=roulette` on the deployed Pages project to join the shared table.
+Open `/` on the deployed Pages project to join the shared table. Demos and debug controls are available in development.
 The Durable Object saves bets, balances, and reconnect tokens. If the runtime
 restarts mid-spin, the table keeps its bets and offers a retry.
 
