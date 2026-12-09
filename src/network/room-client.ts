@@ -1,0 +1,61 @@
+import { ROOM_ID, ROOM_SOCKET_PATH, type RoomCommand, type RoomMessage, type RoomRequest } from '../../shared/protocol.ts';
+
+export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconnect: () => void) {
+  const url = new URL(ROOM_SOCKET_PATH, location.href);
+  url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const key = `roulette-room:${ROOM_ID}`;
+  let token: string | undefined;
+  try { token = sessionStorage.getItem(key) ?? undefined; } catch { /* private storage unavailable */ }
+  let socket: WebSocket;
+  let retry: number | undefined;
+  let timeout: number | undefined;
+  let stopped = false;
+  let joined = false;
+
+  function connect() {
+    socket = new WebSocket(url);
+    timeout = window.setTimeout(() => socket.close(), 8000);
+    socket.onopen = () => {
+      if (stopped) return;
+      const request: RoomRequest = { type: 'join', token };
+      socket.send(JSON.stringify(request));
+    };
+    socket.onmessage = ({ data }) => {
+      if (stopped) return;
+      const message = JSON.parse(data) as RoomMessage;
+      if (message.type === 'joined') {
+        joined = true;
+        token = message.token;
+        try { sessionStorage.setItem(key, token); } catch { /* private storage unavailable */ }
+      }
+      if (message.type !== 'state' || message.accepted) {
+        clearTimeout(timeout);
+        timeout = undefined;
+      }
+      onMessage(message);
+    };
+    socket.onclose = () => {
+      if (stopped) return;
+      clearTimeout(timeout);
+      joined = false;
+      onDisconnect();
+      retry = window.setTimeout(connect, 1000);
+    };
+  }
+
+  connect();
+  return {
+    send(command: RoomCommand) {
+      if (!joined || socket.readyState !== WebSocket.OPEN || timeout !== undefined) return false;
+      socket.send(JSON.stringify(command));
+      timeout = window.setTimeout(() => socket.close(), 8000);
+      return true;
+    },
+    close() {
+      stopped = true;
+      clearTimeout(timeout);
+      clearTimeout(retry);
+      socket.close();
+    },
+  };
+}

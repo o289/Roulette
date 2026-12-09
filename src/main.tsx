@@ -7,9 +7,12 @@ import { TableDemo } from './game/presentation/table-app.tsx';
 import { IntegratedTableDemo } from './game/GameView.tsx';
 import { ChipBenchmark } from './game/presentation/chip-benchmark.tsx';
 import { ResultReveal } from './game/presentation/result-reveal.tsx';
+import { ROOM_ID } from '../shared/protocol.ts';
 import './styles/style.css';
 
-const demo = new URLSearchParams(window.location.search).get('demo');
+const query = new URLSearchParams(window.location.search);
+const demo = query.get('demo');
+const online = import.meta.env.DEV && query.get('room') === ROOM_ID;
 const benchmark = import.meta.env.DEV && demo === 'chip-benchmark';
 const resultDemo = import.meta.env.DEV && demo === 'result';
 const app = demo === 'roulette'
@@ -26,7 +29,7 @@ const app = demo === 'roulette'
       ? <ResultReveal number={readResultDemoNumber()} demo />
       : demo === 'casino'
         ? <IntegratedTableDemo backgroundDebug />
-        : <IntegratedTableDemo />;
+        : <IntegratedTableDemo online={online} />;
 
 function readResultDemoNumber() {
   const value = Number(new URLSearchParams(window.location.search).get('number') ?? 0);

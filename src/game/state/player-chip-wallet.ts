@@ -70,18 +70,24 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
     }
     case 'place': {
       if (action.values !== wallet.selected) return round;
-      const counts = countChips(action.values);
-      const held = {
-        1: wallet.held[1] - counts[1],
-        10: wallet.held[10] - counts[10],
-        100: wallet.held[100] - counts[100],
-        1000: wallet.held[1000] - counts[1000],
-      };
-      if (Object.values(held).some((count) => count < 0)) return round;
-      const bets = addBetBatch(round.bets, {
-        playerId: owner, betId: action.betId, batchId: action.batchId, denominations: action.values,
-      }, true);
-      return bets === round.bets ? round : update({ held, selected: [] }, bets);
+      return placePlayerBet(round, action);
     }
   }
+}
+
+export function placePlayerBet(round: Round, action: Extract<WalletAction, { type: 'place' }>): Round {
+  const { owner, values, betId, batchId } = action;
+  const wallet = round.wallets[owner];
+  const counts = countChips(values);
+  const held = {
+    1: wallet.held[1] - counts[1],
+    10: wallet.held[10] - counts[10],
+    100: wallet.held[100] - counts[100],
+    1000: wallet.held[1000] - counts[1000],
+  };
+  if (Object.values(held).some((count) => count < 0)) return round;
+  const bets = addBetBatch(round.bets, { playerId: owner, betId, batchId, denominations: values }, true);
+  return bets === round.bets ? round : {
+    bets, wallets: { ...round.wallets, [owner]: { held, selected: [] } },
+  };
 }

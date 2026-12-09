@@ -9,12 +9,16 @@ import { BetAmountControls } from './presentation/bet-amount-controls.tsx';
 import { BetGuide } from './presentation/bet-guide.tsx';
 import { BetStackTooltip, type BetStackHover } from './presentation/bet-stack-tooltip.tsx';
 import type { SettlementStage } from './scene/chip-settlement-scene.ts';
-import { createPlayerRound, updatePlayerRound } from './state/player-chip-wallet.ts';
+import { createPlayerRound, EMPTY_CHIP_COUNTS, updatePlayerRound } from './state/player-chip-wallet.ts';
 
+import { ROOM_ID, type RoomCommand, type RoomSnapshot } from '../../shared/protocol.ts';
+import { connectRoom } from '../network/room-client.ts';
+
+const EMPTY_BETS: readonly PlacedBetChip[] = [];
 type BetPhase = 'open' | 'focusing' | 'presenting' | 'closed';
 const SETTLEMENT_STATUS = { collect: 'コイン回収中', pay: '配当中', return: 'コイン返却中' } as const;
 
-export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDebug?: boolean } = {}) {
+export function IntegratedTableDemo({ backgroundDebug = false, online = false }: { backgroundDebug?: boolean; online?: boolean } = {}) {
   const host = useRef<HTMLDivElement>(null), scene = useRef<IntegratedTableScene | null>(null);
   const pointer = useRef<{ id: number; owner: ChipOwner; target: HTMLElement; denominations: readonly ChipDenomination[] } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -46,7 +50,42 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     setBetPhase(next);
   }, [closeGuide]);
   const [round, updateRound] = useReducer(updatePlayerRound, undefined, createPlayerRound);
-  const { bets } = round;
+  const [room, setRoom] = useState<RoomSnapshot>();
+  const [roomStatus, setRoomStatus] = useState('接続中');
+  const [roomPending, setRoomPending] = useState(false);
+  const roomConnection = useRef<ReturnType<typeof connectRoom> | null>(null);
+  const bets = online ? room?.bets ?? EMPTY_BETS : round.bets;
+  const sendRoomCommand = useCallback((command: RoomCommand) => {
+    if (!roomConnection.current?.send(command)) return;
+    setRoomStatus('');
+    setRoomPending(true);
+  }, []);
+  useEffect(() => {
+    if (!online) return;
+    const connection = connectRoom((message) => {
+      if (message.type === 'error') {
+        setRoomPending(false);
+        setRoomStatus(message.code === 'full' ? '満席です' : 'BETを反映できませんでした');
+        return;
+      }
+      setRoom(message.state);
+      if (message.type === 'joined' || message.accepted === 'place') {
+        updateRound({ type: 'clear', owner: message.state.owner });
+      }
+      if (message.type === 'joined' || message.accepted) {
+        setRoomPending(false);
+        setRoomStatus('');
+      }
+    }, () => {
+      setRoom(undefined);
+      setRoomPending(false);
+      setRoomStatus('再接続中');
+      cancelPendingDrag();
+    });
+    roomConnection.current = connection;
+    return () => { roomConnection.current = null; connection.close(); };
+  }, [online, cancelPendingDrag]);
+  const betInputReady = !online || (!!room && !roomPending);
   const [focus, setFocus] = useState<TableFocus>('table');
   const betControlsBlockedByCamera = useRef(false);
   const [hideBetControls, setHideBetControls] = useState(false);
@@ -70,14 +109,16 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
   }, [cancelPendingDrag, closeGuide]);
   const hoveredBetId = chipHover?.bet.id;
   const hoveredChips = useMemo(() => hoveredBetId ? bets.filter((chip) => chip.betId === hoveredBetId) : [], [bets, hoveredBetId]);
-  const [owner, setOwner] = useState<ChipOwner>('red'), [hover, setHover] = useState<RouletteBet | null>(null), [debugOverlay, setDebugOverlay] = useState(false);
-  const { held, selected: selection } = round.wallets[owner];
+  const [localOwner, setOwner] = useState<ChipOwner>('red'), [hover, setHover] = useState<RouletteBet | null>(null), [debugOverlay, setDebugOverlay] = useState(false);
+  const owner = room?.owner ?? localOwner;
+  const { selected: selection } = round.wallets[owner];
+  const held = online ? room?.held ?? EMPTY_CHIP_COUNTS : round.wallets[owner].held;
   const [status, setStatus] = useState('読込中'), [result, setResult] = useState<number | null>(null), [metrics, setMetrics] = useState({ cssWidth: 0, cssHeight: 0, pixelWidth: 0, pixelHeight: 0, dpr: 0, calls: 0, triangles: 0, fps: 0 });
   const [reveal, setReveal] = useState<number | null>(null), lastResult = useRef<number | null>(null);
   const [environmentVisible, setEnvironmentVisible] = useState(true), [vipVisible, setVipVisible] = useState(true), [farVisible, setFarVisible] = useState(true);
   const [backgroundLights, setBackgroundLights] = useState(true), [backgroundBrightness, setBackgroundBrightness] = useState(1), [tableBrightness, setTableBrightness] = useState(1);
   const [fogEnabled, setFogEnabled] = useState(false), [fogStrength, setFogStrength] = useState(.04), [wireframe, setWireframe] = useState(false);
-  const debug = import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === '1';
+  const debug = !online && import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === '1';
   const showMetrics = debug || backgroundDebug;
   useEffect(() => {
     if (!host.current) return;
@@ -116,6 +157,10 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
       setDragging(false);
       const bet = scene.current?.dropBoardAt(event.clientX, event.clientY, !isUiAt(event.clientX, event.clientY));
       if (!bet) return;
+      if (online) {
+        sendRoomCommand({ type: 'place', betId: bet.id, values: active.denominations });
+        return;
+      }
       const batchId = `table-bet-${crypto.randomUUID()}`;
       updateRound({ type: 'place', owner: active.owner, betId: bet.id, batchId, values: active.denominations });
     };
@@ -133,7 +178,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
       window.removeEventListener('lostpointercapture', cancel, true);
       window.removeEventListener('keydown', key);
     };
-  }, [cancelPendingDrag]);
+  }, [cancelPendingDrag, online, sendRoomCommand]);
   const closeBets = (startSpin: boolean) => {
     const current = scene.current;
     if (settlementActive.current || phase.current !== 'open' || !current?.snapshot.current) return;
@@ -222,7 +267,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     startSettlement(15, sample, true);
   };
   const startTrayDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (guideOpen || betControlsBlockedByCamera.current || revealActive.current || phase.current !== 'open' || !event.isPrimary || event.button !== 0 || pointer.current || !selection.length) return;
+    if (!betInputReady || guideOpen || betControlsBlockedByCamera.current || revealActive.current || phase.current !== 'open' || !event.isPrimary || event.button !== 0 || pointer.current || !selection.length) return;
     if (scene.current?.pickTray(event.clientX, event.clientY) !== owner) return;
     setChipHover(null);
     event.preventDefault();
@@ -234,7 +279,9 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
   };
   const undo = () => {
     if (phase.current !== 'open' || revealActive.current || pointer.current) return;
-    updateRound({ type: 'undo', owner });
+    if (!betInputReady) return;
+    if (online && !selection.length) sendRoomCommand({ type: 'undo' });
+    else updateRound({ type: 'undo', owner });
   };
   const hoverChipStack = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || pointer.current || revealActive.current || closing) return;
@@ -249,7 +296,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     <nav className="integrated-focus" aria-label="カメラ視点">{([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>
     {!hideBetControls && <section className="integrated-controls">
       {hover && <div className="integrated-bet"><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></div>}
-      <BetAmountControls owner={owner} held={held} selection={selection} locked={!open} dragging={dragging}
+      <BetAmountControls owner={owner} held={held} selection={selection} locked={!open || !betInputReady} dragging={dragging}
         canUndo={selection.length > 0 || bets.some((chip) => chip.owner === owner)}
         onAdd={(value) => updateRound({ type: 'select', owner, value })}
         onUndo={undo} onClear={() => updateRound({ type: 'clear', owner })}
@@ -288,6 +335,9 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     </aside>}
     </div>
     {guideOpen && open && !hideBetControls && !settling && reveal === null && <BetGuide onClose={closeGuide} />}
+    {online && <div className="integrated-feedback" role="status">
+      卓 {ROOM_ID} · {roomStatus || `接続済み · Player ${CHIP_PLAYER_NUMBERS[owner]}`}
+    </div>}
     {(settlementStatus || settlementError) && <div className="integrated-feedback" role="status">{settlementError || settlementStatus}</div>}
     {chipHover && hoveredChips.length > 0 && !dragging && !closing && !settling && reveal === null && <BetStackTooltip hover={chipHover} chips={hoveredChips} />}
     {betPhase === 'presenting' && <NoMoreBets context={betCloseAudio.current} onComplete={handleBetClosePresentationComplete} />}
