@@ -41,6 +41,25 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
   const [round, updateRound] = useReducer(updatePlayerRound, undefined, createPlayerRound);
   const { bets } = round;
   const [focus, setFocus] = useState<TableFocus>('table');
+  const betControlsBlockedByCamera = useRef(false);
+  const [hideBetControls, setHideBetControls] = useState(false);
+  const chooseFocus = useCallback((next: TableFocus, onComplete?: () => void) => {
+    setChipHover(null);
+    setFocus(next);
+    const current = scene.current;
+    if (next === 'wheel') {
+      betControlsBlockedByCamera.current = true;
+      setHideBetControls(true);
+      cancelPendingDrag();
+    }
+    const finish = next !== 'wheel' && betControlsBlockedByCamera.current ? () => {
+      betControlsBlockedByCamera.current = false;
+      setHideBetControls(false);
+      onComplete?.();
+    } : onComplete;
+    if (current) current.setCameraFocus(next, finish);
+    else finish?.();
+  }, [cancelPendingDrag]);
   const hoveredBetId = chipHover?.bet.id;
   const hoveredChips = useMemo(() => hoveredBetId ? bets.filter((chip) => chip.betId === hoveredBetId) : [], [bets, hoveredBetId]);
   const [owner, setOwner] = useState<ChipOwner>('red'), [hover, setHover] = useState<RouletteBet | null>(null), [debugOverlay, setDebugOverlay] = useState(false);
@@ -54,7 +73,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
   const showMetrics = debug || backgroundDebug;
   useEffect(() => {
     if (!host.current) return;
-    const instance = new IntegratedTableScene(host.current, (snapshot) => { setStatus(snapshot.state); setResult(snapshot.result); if (snapshot.state === '結果' && snapshot.result !== null && lastResult.current !== snapshot.result) { lastResult.current = snapshot.result; revealActive.current = true; setChipHover(null); cancelPendingDrag(); setReveal(snapshot.result); setFocus('result'); instance.setCameraFocus('result'); } if (snapshot.result === null) lastResult.current = null; }, setHover); scene.current = instance;
+    const instance = new IntegratedTableScene(host.current, (snapshot) => { setStatus(snapshot.state); setResult(snapshot.result); if (snapshot.state === '結果' && snapshot.result !== null && lastResult.current !== snapshot.result) { lastResult.current = snapshot.result; revealActive.current = true; cancelPendingDrag(); setReveal(snapshot.result); chooseFocus('result'); } if (snapshot.result === null) lastResult.current = null; }, setHover); scene.current = instance;
     const resize = () => { if (showMetrics) setMetrics(instance.getMetrics()); }; window.addEventListener('resize', resize); const timer = showMetrics ? window.setInterval(resize, 500) : 0;
     return () => {
       if (timer) clearInterval(timer);
@@ -107,7 +126,6 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
       window.removeEventListener('keydown', key);
     };
   }, [cancelPendingDrag]);
-  const chooseFocus = (next: TableFocus) => { setChipHover(null); setFocus(next); scene.current?.setCameraFocus(next); };
   const closeBets = (startSpin: boolean) => {
     const current = scene.current;
     if (settlementActive.current || phase.current !== 'open' || !current?.snapshot.current) return;
@@ -122,21 +140,19 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
       current.prepareSpinAudio();
       unlockResultAudio();
     }
-    setFocus('board');
-    current.setCameraFocus('board', () => {
+    chooseFocus('board', () => {
       if (phase.current === 'focusing') changeBetPhase('presenting');
     });
   };
   const handleBetClosePresentationComplete = useCallback(() => {
     if (phase.current !== 'presenting') return;
     changeBetPhase('closed');
-    setFocus('wheel');
-    scene.current?.setCameraFocus('wheel');
+    chooseFocus('wheel');
     if (spinAfterClose.current) {
       spinAfterClose.current = false;
       scene.current?.spin();
     }
-  }, [changeBetPhase]);
+  }, [changeBetPhase, chooseFocus]);
   const spin = () => {
     if (settlementActive.current) return;
     if (phase.current === 'open') closeBets(true);
@@ -164,9 +180,8 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     setSettlementError('');
     setChipHover(null);
     cancelPendingDrag();
-    setFocus('board');
     if (demo) current.setBets(chips);
-    current.setCameraFocus('board', () => {
+    chooseFocus('board', () => {
       void current.settleChips(chips, number, betCloseAudio.current, (stage: SettlementStage) => {
         setSettlementStatus(SETTLEMENT_STATUS[stage]);
       }, demo).then((plan) => {
@@ -199,7 +214,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     startSettlement(15, sample, true);
   };
   const startTrayDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (revealActive.current || phase.current !== 'open' || !event.isPrimary || event.button !== 0 || pointer.current || !selection.length) return;
+    if (betControlsBlockedByCamera.current || revealActive.current || phase.current !== 'open' || !event.isPrimary || event.button !== 0 || pointer.current || !selection.length) return;
     if (scene.current?.pickTray(event.clientX, event.clientY) !== owner) return;
     setChipHover(null);
     event.preventDefault();
@@ -224,7 +239,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startTrayDrag} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />
     <div className="integrated-shade" />
     <nav className="integrated-focus" aria-label="カメラ視点">{([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>
-    <section className="integrated-controls">
+    {!hideBetControls && <section className="integrated-controls">
       {hover && <div className="integrated-bet"><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></div>}
       <BetAmountControls owner={owner} held={held} selection={selection} locked={!open} dragging={dragging}
         canUndo={selection.length > 0 || bets.some((chip) => chip.owner === owner)}
@@ -243,7 +258,7 @@ export function IntegratedTableDemo({ backgroundDebug = false }: { backgroundDeb
             <button onClick={resetRound} disabled={closing}>リセット</button>
           </div>
         </div>} />
-    </section>
+    </section>}
     {debug && <aside className="dev-panel integrated-debug"><div className="dev-title"><span className="dev-dot" /> INTEGRATED LAB · DEV</div><div className="dev-readout"><span>CSS / px / DPR</span><b>{metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} / {metrics.dpr}</b></div><div className="dev-readout"><span>draw calls / triangles / FPS</span><b>{metrics.calls} / {metrics.triangles} / {metrics.fps}</b></div><div className="dev-readout"><span>committed chips</span><b>{bets.length}</b></div><div className="dev-readout"><span>wheel / result</span><b>{status} / {result ?? '—'}</b></div><label className="dev-readout"><span>bet overlay</span><input type="checkbox" checked={debugOverlay} onChange={(e) => { setDebugOverlay(e.target.checked); scene.current?.setBoardDebug(e.target.checked); }} /></label><button disabled={!open} onClick={() => closeBets(false)}>受付終了演出を試す</button><button disabled={!open || !!bets.length || !!selection.length || status !== '静かな卓'} onClick={previewSettlement}>配当演出を試す</button><button onClick={() => scene.current?.captureImage()}>描画を保存</button></aside>}
     {backgroundDebug && <aside className="casino-background-panel"><strong>CASINO ENVIRONMENT LAB</strong>
       <label><input type="checkbox" checked={environmentVisible} onChange={e => setEnvironmentVisible(e.target.checked)} /> 背景ON</label>
