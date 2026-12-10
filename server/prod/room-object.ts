@@ -30,7 +30,7 @@ export class RouletteRoom {
         this.alarmAt = saved.alarmAt;
       }
       for (const owner of Object.keys(this.state.sessions) as ChipOwner[]) {
-        if (!this.state.deathmatch && (this.state.room?.phase === 'waiting' || canReleaseSeat(this.state.ledger, owner))) {
+        if (!this.state.deathmatch && !this.state.practice && (this.state.room?.phase === 'waiting' || canReleaseSeat(this.state.ledger, owner))) {
           delete this.state.sessions[owner];
         }
       }

@@ -75,6 +75,11 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
       timeout = window.setTimeout(() => socket.close(), 8000);
       return true;
     },
+    endPractice() {
+      if (!joined || socket.readyState !== WebSocket.OPEN) return false;
+      socket.send(JSON.stringify({ type: 'endPractice' } satisfies RoomRequest));
+      return true;
+    },
     leave() {
       if (!joined || socket.readyState !== WebSocket.OPEN) return false;
       socket.send(JSON.stringify({ type: 'leave' } satisfies RoomRequest));

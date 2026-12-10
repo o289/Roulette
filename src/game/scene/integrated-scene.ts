@@ -220,23 +220,23 @@ export class IntegratedTableScene {
   beginBoardDrag(owner: ChipOwner, denominations: readonly ChipDenomination[]) { this.board.beginDrag(owner, denominations); }
   setPlayerTray(owner: ChipOwner, held: ChipCounts) { this.playerTray.show(owner, held); }
   clearPlayerReturns() { this.playerTray.clearReturns(); }
-  async settleChips(chips: readonly PlacedBetChip[], number: number, audio: AudioContext | null, stage: (stage: SettlementStage) => void, demonstration = false) {
+  async settleChips(chips: readonly PlacedBetChip[], number: number, audio: AudioContext | null, stage: (stage: SettlementStage) => void, isolatedStock = false) {
     const plan = planSettlement(chips, number);
-    return await this.playSettlement(chips, plan, audio, stage, demonstration) ? plan : null;
+    return await this.playSettlement(chips, plan, audio, stage, isolatedStock) ? plan : null;
   }
 
   async playSettlement(chips: readonly PlacedBetChip[], plan: SettlementPlan, audio: AudioContext | null,
-    stage: (stage: SettlementStage) => void, demonstration = false, signal?: AbortSignal) {
+    stage: (stage: SettlementStage) => void, isolatedStock = false, signal?: AbortSignal) {
     this.clearPlayerReturns();
     this.onSettlementStage = stage;
     let completed = false;
     try {
-      completed = await this.settlement.run(chips, plan, audio, demonstration, signal);
+      completed = await this.settlement.run(chips, plan, audio, isolatedStock, signal);
       return completed;
     }
     finally {
       this.onSettlementStage = null;
-      if ((demonstration || !completed) && !this.disposed) this.clearPlayerReturns();
+      if ((isolatedStock || !completed) && !this.disposed) this.clearPlayerReturns();
     }
   }
   previewBoardAt(x: number, y: number) { return this.board.previewAt(x, y); }

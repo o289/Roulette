@@ -82,14 +82,14 @@ export class ChipSettlementScene {
     }
   }
 
-  async run(chips: readonly PlacedBetChip[], { winning, losing }: SettlementPlan, context: AudioContext | null, demonstration = false, signal?: AbortSignal) {
+  async run(chips: readonly PlacedBetChip[], { winning, losing }: SettlementPlan, context: AudioContext | null, isolatedStock = false, signal?: AbortSignal) {
     if (this.running || this.disposed || signal?.aborted) return false;
     this.signal = signal;
     const cancel = () => this.motion.cancel();
     signal?.addEventListener('abort', cancel, { once: true });
     const previousStock = this.stock;
-    this.stock = demonstration ? new DealerStock() : previousStock.copy();
-    if (demonstration) this.updateStock();
+    this.stock = isolatedStock ? new DealerStock() : previousStock.copy();
+    if (isolatedStock) this.updateStock();
     let committed = false;
     this.running = true;
     this.live = chips;
@@ -130,10 +130,10 @@ export class ChipSettlementScene {
       this.running = false;
       this.parkedIds = undefined;
       this.returnLanes.clear();
-      if (demonstration || !committed) this.stock = previousStock;
+      if (isolatedStock || !committed) this.stock = previousStock;
       if (!this.interrupted) {
         this.hosts.highlight([]);
-        if (demonstration || !committed) this.updateStock();
+        if (isolatedStock || !committed) this.updateStock();
       }
     }
   }

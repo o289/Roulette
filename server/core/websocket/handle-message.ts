@@ -11,6 +11,7 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
     && Number.isSafeInteger(message.roundId) ? message.roundId : null;
   switch (message.type) {
     case 'leave': return { type: 'leave' };
+    case 'endPractice': return { type: 'endPractice' };
     case 'join': {
       if (!('token' in message)) return { type: 'join' };
       return typeof message.token === 'string' && /^[a-f0-9-]{36}$/.test(message.token)

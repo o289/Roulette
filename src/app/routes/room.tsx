@@ -5,7 +5,7 @@ import type { EnteredRoom } from '../../network/room-client.ts';
 import '../../styles/room.css';
 
 export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }) {
-  const [settingsOpen, setSettingsOpen] = useState(true);
+  const [settingsClosedAt, setSettingsClosedAt] = useState<number>();
   const [leaveError, setLeaveError] = useState(false);
   const [inviteStatus, setInviteStatus] = useState<'copied' | 'manual'>();
   const inviteUrl = new URL('/', window.location.origin);
@@ -29,6 +29,7 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
     if (!state.room || !state.role) return null;
     const host = state.role === 'host';
     const count = state.players?.length ?? 0;
+    const settingsOpen = settingsClosedAt !== state.round.id;
     const canStart = !settingsOpen && !pending && count >= 2;
 
     return <>
@@ -38,7 +39,7 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
         </p>
         <p>参加者 {count} / 6</p>
         <div className="room-waiting-actions">
-          <button type="button" onClick={() => setSettingsOpen(true)} disabled={pending}>
+          <button type="button" onClick={() => setSettingsClosedAt(undefined)} disabled={pending}>
             {host ? 'ゲームルール設定' : 'ゲームルール確認'}
           </button>
           {host && <button type="button" disabled={!canStart} onClick={() => { if (canStart) start(); }}>
@@ -55,7 +56,7 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
           onFocus={(event) => event.currentTarget.select()} />}
       </aside>
       <GameSettingsDialog open={settingsOpen} room={state.room} role={state.role}
-        onDismiss={() => setSettingsOpen(false)} onConfirm={saveSettings} />
+        onDismiss={() => setSettingsClosedAt(state.round.id)} onConfirm={saveSettings} />
     </>;
   }
 

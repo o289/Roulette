@@ -7,9 +7,9 @@ export type BetLedger = ReturnType<typeof createPlayerRound>;
 type BetCommand = Extract<RoomCommand, { type: 'place' }> | { type: 'undo' };
 const openingWallets = createPlayerRound().wallets;
 
-export function applyBetCommand(ledger: BetLedger, owner: ChipOwner, command: BetCommand): BetLedger {
-  if (command.type === 'undo') return updatePlayerRound(ledger, { type: 'undo', owner });
-  return placePlayerBet(ledger, { ...command, owner, batchId: crypto.randomUUID() });
+export function applyBetCommand(ledger: BetLedger, owner: ChipOwner, command: BetCommand, unlimited = false): BetLedger {
+  if (command.type === 'undo') return updatePlayerRound(ledger, { type: 'undo', owner, unlimited });
+  return placePlayerBet(ledger, { ...command, owner, batchId: crypto.randomUUID() }, unlimited);
 }
 
 export function prepareSettlement(ledger: BetLedger, number: number): SettlementPlan {

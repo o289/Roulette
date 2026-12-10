@@ -1,4 +1,5 @@
 import { DEATHMATCH } from './deathmatch.ts';
+import { PRACTICE } from './practice.ts';
 
 type Preset = {
   label: string;
@@ -14,7 +15,7 @@ type GameModeDefinition = {
   presets: Readonly<Record<string, Preset>>;
 };
 
-export const GAME_MODES = [DEATHMATCH] as const satisfies readonly GameModeDefinition[];
+export const GAME_MODES = [DEATHMATCH, PRACTICE] as const satisfies readonly GameModeDefinition[];
 
 type SettingsFor<Mode extends GameModeDefinition> = Mode extends GameModeDefinition ? {
   readonly mode: Mode['id'];
@@ -41,7 +42,7 @@ export function selectGameMode<Mode extends GameModeDefinition>(
   return { mode: mode.id, values } as SettingsFor<Mode>;
 }
 
-export const DEFAULT_GAME_SETTINGS: GameSettings = selectGameMode(undefined, DEATHMATCH);
+export const DEFAULT_GAME_SETTINGS: SettingsFor<typeof DEATHMATCH> = selectGameMode(undefined, DEATHMATCH);
 
 export function cyclePreset(settings: GameSettings, key: string, direction: -1 | 1): GameSettings {
   const presets = getGameMode(settings.mode).presets;
@@ -53,7 +54,7 @@ export function cyclePreset(settings: GameSettings, key: string, direction: -1 |
   if (current === -1) return settings;
 
   const next = (current + direction + options.length) % options.length;
-  return { ...settings, values: { ...settings.values, [key]: options[next] } };
+  return { ...settings, values: { ...settings.values, [key]: options[next] } } as GameSettings;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

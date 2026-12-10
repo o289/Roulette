@@ -5,6 +5,7 @@ import { countChips, type ChipCounts } from '../state/player-chip-wallet.ts';
 type Props = {
   owner: ChipOwner;
   held: ChipCounts;
+  unlimited?: boolean;
   selection: readonly ChipDenomination[];
   locked: boolean;
   dragging: boolean;
@@ -18,19 +19,19 @@ type Props = {
 };
 
 const format = new Intl.NumberFormat('ja-JP');
-export function BetAmountControls({ owner, held, selection, locked, dragging, canUndo, debugControls, onAdd, onUndo, onClear, onGuide, onExchange }: Props) {
+export function BetAmountControls({ owner, held, unlimited = false, selection, locked, dragging, canUndo, debugControls, onAdd, onUndo, onClear, onGuide, onExchange }: Props) {
   const count = countChips(selection);
   const sum = selection.reduce((total, value) => total + value, 0);
   const disabled = locked || dragging;
   return <div className="bet-amount-controls" style={{ '--chip-color': CHIP_OWNERS[owner].color } as CSSProperties}>
     <div role="group" aria-label="額面を選択" className="bet-denominations">
       {CHIP_DENOMINATIONS.map((denomination) => (
-        <button type="button" key={denomination} disabled={disabled || count[denomination] >= held[denomination]}
+        <button type="button" key={denomination} disabled={disabled || (!unlimited && count[denomination] >= held[denomination])}
           onClick={() => onAdd(denomination)} aria-label={`${format.format(denomination)}のコインを追加`}
           aria-describedby={`bet-counts-${denomination}`}>
           <span className="bet-value-chip">{format.format(denomination)}</span>
           <span className="bet-chip-counts" id={`bet-counts-${denomination}`}>
-            <span>保有：{format.format(held[denomination])}枚</span>
+            <span>保有：{unlimited ? "∞" : format.format(held[denomination]) + "枚"}</span>
             <span>選択：{format.format(count[denomination])}枚</span>
           </span>
         </button>

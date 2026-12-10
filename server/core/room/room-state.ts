@@ -10,6 +10,7 @@ import type { BetLedger } from './bets.ts';
 export interface RoomState {
   room?: PublicRoomSettings;
   deathmatch?: DeathmatchState;
+  practice?: Omit<NonNullable<RoomSnapshot['practice']>, 'playerCount'>;
   statistics?: DeathmatchStatistics;
   hostToken?: string;
   ledger: BetLedger;
@@ -36,7 +37,7 @@ export function roomSnapshot(state: RoomState, owner: ChipOwner, players: readon
     ...(round.phase === 'finished' && state.statistics && { statistics: state.statistics }),
     round, wheel, settlement, bets: ledger.bets, owner, held: state.room?.phase === 'waiting' ? EMPTY_CHIP_COUNTS : ledger.wallets[owner].held,
     ...(state.room && {
-      room: state.room, players, deathmatch: state.deathmatch,
+      room: state.room, players, deathmatch: state.deathmatch, practice: state.practice && { ...state.practice, playerCount: Object.keys(state.sessions).length },
       role: state.sessions[owner] === state.hostToken ? 'host' : 'participant',
     }),
   };
