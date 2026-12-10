@@ -25,13 +25,12 @@ export class RouletteScene {
   private cameraIsAtResult = false;
   private onSnapshot: (snapshot: SceneSnapshot) => void;
   private disposed = false;
-  private readonly profile = new URLSearchParams(window.location.search).has('profile');
   private profileStart = 0;
   private profileFrames = 0;
   private observer = new ResizeObserver(() => this.resize());
   private visibilityChanged = () => { this.previousFrameTime = performance.now(); };
 
-  constructor(private host: HTMLElement, onSnapshot: (snapshot: SceneSnapshot) => void) {
+  constructor(private host: HTMLElement, onSnapshot: (snapshot: SceneSnapshot) => void, private readonly profile = false) {
     this.onSnapshot = onSnapshot;
     this.wheel = new RouletteWheel(onSnapshot);
     this.scene.background = new THREE.Color('#080b09');

@@ -112,7 +112,7 @@ export function BoardDemo() {
       <div className="dev-readout"><span>候補</span><b>{diagnostics.candidates.map((bet) => `${bet.id} p${bet.priority}`).join(' · ') || '—'}</b></div>
       <label className="dev-readout"><span>候補region色</span><input type="checkbox" checked={debugColors} onChange={(event) => { setDebugColors(event.target.checked); scene.current?.setDebugOverlay(event.target.checked); }} /></label>
       <button onClick={() => scene.current?.captureImage()}>描画を保存</button>
-      <small>canvasTexture · raycast · pixel snap · ?demo=board</small>
+      <small>canvasTexture · raycast · pixel snap</small>
       </div>
     </details></aside>}
   </main>;

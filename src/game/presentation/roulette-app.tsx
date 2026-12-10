@@ -3,7 +3,7 @@ import { RouletteScene, type SceneSnapshot } from '../scene/roulette-scene.ts';
 import { ResultReveal, unlockResultAudio } from './result-reveal.tsx';
 import { pocketColor } from '../../../shared/roulette.ts';
 
-export function RouletteApp() {
+export function RouletteApp({ profile = false }: { profile?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<RouletteScene | null>(null);
   const [snapshot, setSnapshot] = useState<SceneSnapshot>({ state: '読み込み中', elapsed: 0, rotorSpeed: 0.35, ballSpeed: 0, result: null });
@@ -12,10 +12,10 @@ export function RouletteApp() {
 
   useEffect(() => {
     if (!hostRef.current) return;
-    const scene = new RouletteScene(hostRef.current, (next) => { setSnapshot(next); if (next.state === '結果' && next.result !== null && lastResult.current !== next.result) { lastResult.current = next.result; setReveal(next.result); scene.focusWinningPocket(); } if (next.result === null) lastResult.current = null; });
+    const scene = new RouletteScene(hostRef.current, (next) => { setSnapshot(next); if (next.state === '結果' && next.result !== null && lastResult.current !== next.result) { lastResult.current = next.result; setReveal(next.result); scene.focusWinningPocket(); } if (next.result === null) lastResult.current = null; }, profile);
     sceneRef.current = scene;
     return () => { scene.dispose(); sceneRef.current = null; };
-  }, []);
+  }, [profile]);
 
   const spin = () => { unlockResultAudio(); sceneRef.current?.spin(); };
   const reset = () => sceneRef.current?.reset();
