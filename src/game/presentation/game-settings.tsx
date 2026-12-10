@@ -37,8 +37,19 @@ function SettingsDialog({
     const element = dialog.current;
     if (!element) return;
     const previous = document.activeElement;
+    const preventZoom = (event: WheelEvent) => {
+      if (event.ctrlKey) event.preventDefault();
+    };
+    const preventGesture = (event: Event) => event.preventDefault();
+    element.addEventListener('wheel', preventZoom, { passive: false });
+    // Safari delivers trackpad pinch gestures as gesture events.
+    element.addEventListener('gesturestart', preventGesture);
+    element.addEventListener('gesturechange', preventGesture);
     element.showModal();
     return () => {
+      element.removeEventListener('wheel', preventZoom);
+      element.removeEventListener('gesturestart', preventGesture);
+      element.removeEventListener('gesturechange', preventGesture);
       if (element.open) element.close();
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
@@ -66,6 +77,9 @@ function SettingsDialog({
 
   return (
     <dialog className="game-settings" ref={dialog} aria-labelledby={titleId}
+      onContextMenu={(event) => event.preventDefault()}
+      onDragStart={(event) => event.preventDefault()}
+      onAuxClick={(event) => event.preventDefault()}
       onCancel={(event) => { event.preventDefault(); dismiss(); }}>
       <header className="game-settings-header">
         <h1 id={titleId}>GAME SETTINGS</h1>
