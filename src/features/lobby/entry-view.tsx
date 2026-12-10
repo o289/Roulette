@@ -11,7 +11,16 @@ const PLACARDS: readonly { action: Placard; label: string; english: string }[] =
   { action: 'join', label: '部屋に参加', english: 'JOIN ROOM' },
 ];
 
-export function EntryView({ onEnter }: { onEnter: (room: EnteredRoom) => void }) {
+function readRoomId(input: string) {
+  const trimmed = input.trim();
+  const id = trimmed.length === ROOM_CODE_LENGTH ? trimmed.toUpperCase() : trimmed.toLowerCase();
+  return isRoomId(id) ? id : '';
+}
+
+export function EntryView({ onEnter, invitedRoomId }: {
+  onEnter: (room: EnteredRoom) => void;
+  invitedRoomId: string | null;
+}) {
   const host = useRef<HTMLElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const scene = useRef<EntranceScene | null>(null);
@@ -93,9 +102,8 @@ export function EntryView({ onEnter }: { onEnter: (room: EnteredRoom) => void })
 
   function submitJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const input = String(new FormData(event.currentTarget).get('roomId') ?? '').trim();
-    const id = input.length === ROOM_CODE_LENGTH ? input.toUpperCase() : input.toLowerCase();
-    if (!isRoomId(id)) {
+    const id = readRoomId(String(new FormData(event.currentTarget).get('roomId') ?? ''));
+    if (!id) {
       setMessage('部屋IDを確認してください。');
       return;
     }
@@ -132,13 +140,14 @@ export function EntryView({ onEnter }: { onEnter: (room: EnteredRoom) => void })
         </button>
       ))}
       {phase === 'reception' && !join && message && <p className="casino-entry-status" role="alert">{message}</p>}
-      {join && <JoinRoomForm busy={busy} message={message} onSubmit={submitJoin}
+      {join && <JoinRoomForm initialRoomId={readRoomId(invitedRoomId ?? '')} busy={busy} message={message} onSubmit={submitJoin}
         onClose={() => { setJoin(false); setMessage(''); }} />}
     </main>
   );
 }
 
-function JoinRoomForm({ busy, message, onSubmit, onClose }: {
+function JoinRoomForm({ initialRoomId, busy, message, onSubmit, onClose }: {
+  initialRoomId: string;
   busy: boolean;
   message: string;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -161,7 +170,7 @@ function JoinRoomForm({ busy, message, onSubmit, onClose }: {
         <h1 id="join-room-heading">部屋に参加</h1>
         <label>部屋ID
           <input name="roomId" type="text" required autoComplete="off" spellCheck={false}
-            placeholder="英数字6文字" maxLength={36} disabled={busy} />
+            placeholder="英数字6文字" defaultValue={initialRoomId} maxLength={36} disabled={busy} />
         </label>
         {message && <p role="alert">{message}</p>}
         <div className="casino-entry-join-actions">

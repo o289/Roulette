@@ -12,9 +12,9 @@
   font-size: 12px;
 }
 .room-waiting p { margin: 0 0 8px; }
+.room-waiting-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .room-waiting button {
   padding: 6px 8px;
-  margin-right: 4px;
   border: 1px solid #caa46088;
   background: #172016;
   color: #f3e8d2;
@@ -23,3 +23,14 @@
 }
 .room-waiting button:disabled { opacity: .55; cursor: default; }
 .room-waiting button:focus-visible { outline: 2px solid #f1d18c; outline-offset: 2px; }
+.room-invite-status:not(:empty) { margin-top: 8px; }
+.room-waiting input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid #caa46088;
+  background: #172016;
+  color: inherit;
+  font: inherit;
+}

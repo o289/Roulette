@@ -9,15 +9,17 @@ const DevLab = import.meta.env.DEV ? lazy(() => import('./routes/dev-lab.tsx')) 
 
 export function App() {
   const query = new URLSearchParams(window.location.search);
+  const roomId = query.get('room');
 
   return <Suspense fallback={null}>
-    {import.meta.env.PROD || query.get('demo') === 'prod' ? <ProductionFlow />
-      : query.get('room') === ROOM_ID ? <IntegratedTableDemo online />
+    {import.meta.env.PROD || query.get('demo') === 'prod' ? <ProductionFlow invitedRoomId={roomId} />
+      : roomId === ROOM_ID ? <IntegratedTableDemo online />
+      : roomId ? <ProductionFlow invitedRoomId={roomId} />
       : DevLab && <DevLab />}
   </Suspense>;
 }
 
-function ProductionFlow() {
+function ProductionFlow({ invitedRoomId }: { invitedRoomId: string | null }) {
   const [entered, setEntered] = useState<EnteredRoom>();
   useEffect(() => () => entered?.connection.close(), [entered]);
 
@@ -25,5 +27,5 @@ function ProductionFlow() {
   if (entered) return <Suspense fallback={null}>
     <Room key={entered.roomId} entry={entered} onLeave={() => setEntered(undefined)} />
   </Suspense>;
-  return <Lobby onEnter={setEntered} />;
+  return <Lobby onEnter={setEntered} invitedRoomId={invitedRoomId} />;
 }

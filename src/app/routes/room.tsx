@@ -6,6 +6,18 @@ import '../../styles/room.css';
 
 export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }) {
   const [settingsOpen, setSettingsOpen] = useState(true);
+  const [inviteStatus, setInviteStatus] = useState<'copied' | 'manual'>();
+  const inviteUrl = new URL('/', window.location.origin);
+  inviteUrl.searchParams.set('room', entry.roomId);
+
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(inviteUrl.href);
+      setInviteStatus('copied');
+    } catch {
+      setInviteStatus('manual');
+    }
+  }
 
   function waitingView({ state, pending, start, saveSettings }: WaitingTableProps) {
     if (!state.room || !state.role) return null;
@@ -19,12 +31,21 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
           {host ? (count < 2 ? 'ゲーム開始には2人以上が必要です' : 'ゲームを開始できます') : 'ホストのゲーム開始を待っています'}
         </p>
         <p>参加者 {count} / 6</p>
-        <button type="button" onClick={() => setSettingsOpen(true)} disabled={pending}>
-          {host ? 'ゲームルール設定' : 'ゲームルール確認'}
-        </button>
-        {host && <button type="button" disabled={!canStart} onClick={() => { if (canStart) start(); }}>
-          {pending && !settingsOpen ? '開始中…' : 'ゲーム開始'}
-        </button>}
+        <div className="room-waiting-actions">
+          <button type="button" onClick={() => setSettingsOpen(true)} disabled={pending}>
+            {host ? 'ゲームルール設定' : 'ゲームルール確認'}
+          </button>
+          {host && <button type="button" disabled={!canStart} onClick={() => { if (canStart) start(); }}>
+            {pending && !settingsOpen ? '開始中…' : 'ゲーム開始'}
+          </button>}
+          <button type="button" onClick={copyInvite}>部屋に招待</button>
+        </div>
+        <div className="room-invite-status" role="status">
+          {inviteStatus === 'copied' && '招待URLをコピーしました'}
+          {inviteStatus === 'manual' && '招待URLを手動でコピーしてください'}
+        </div>
+        {inviteStatus === 'manual' && <input aria-label="招待URL" value={inviteUrl.href} readOnly
+          onFocus={(event) => event.currentTarget.select()} />}
       </aside>
       <GameSettingsDialog open={settingsOpen} room={state.room} role={state.role}
         onDismiss={() => setSettingsOpen(false)} onConfirm={saveSettings} />
