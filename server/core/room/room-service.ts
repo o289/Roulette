@@ -16,10 +16,11 @@ import { advanceRound, type RoundAction } from './round.ts';
 
 type Seat = { owner: ChipOwner; token: string; send: SendRoomMessage | null };
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
-type RoundDriver = { after: Scheduler['after']; playRound(roundId: number): void };
+type RoundDriver = { after: Scheduler['after']; playRound(roundId: number): void; cancelRound?(): void };
 
 export function createRoom(state: RoomState = createRoomState(), save?: (state: RoomState) => void,
-  { now = Date.now, random = Math.random } = {}) {
+  { now = Date.now, random = Math.random, onDelete }: { now?: () => number; random?: () => number; onDelete?: () => void } = {}) {
+  let deleted = false;
   const seats = new Map<ChipOwner, Seat>();
   for (const owner of owners) {
     const token = state.sessions[owner];
@@ -41,6 +42,51 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     broadcast([...seats.values()].filter((entry) => entry !== skip), (entry) => ({
       type: 'state', state: snapshot(entry.owner), accepted: entry === sender ? accepted : undefined,
     }));
+  }
+
+  function leave(seat: Seat) {
+    if (seat.token === state.hostToken) {
+      deleted = true;
+      cancelDeadline?.();
+      cancelElimination?.();
+      broadcast(seats.values(), (entry) => ({ type: entry === seat ? 'left' : 'roomClosed' }));
+      seats.clear();
+      awaitingPlayback.clear();
+      onDelete?.();
+      return;
+    }
+
+    const { owner } = seat;
+    seats.delete(owner);
+    delete state.sessions[owner];
+    seat.send?.({ type: 'left' });
+    seat.send = null;
+    const wasAwaiting = awaitingPlayback.delete(seat);
+    if (state.room?.phase === 'playing' && state.deathmatch) {
+      const players = { ...state.deathmatch.players };
+      delete players[owner];
+      state.deathmatch = { ...state.deathmatch, players };
+      const survivors = participants(state.deathmatch).filter(([, player]) => !player.eliminated);
+      if (survivors.length <= 1 && !state.deathmatch.result) {
+        driver?.cancelRound?.();
+        cancelDeadline?.();
+        cancelElimination?.();
+        awaitingPlayback.clear();
+        state.ledger = { ...state.ledger, bets: [] };
+        state.settlement = null;
+        const { elimination: _, ...match } = state.deathmatch;
+        const winners = survivors.map(([winner]) => winner);
+        state.deathmatch = { ...match, endsAt: null, finishedAt: now(),
+          result: { kind: winners.length ? 'win' : 'draw', winners } };
+        state.round = { ...state.round, phase: 'finished' };
+        state.room = { ...state.room, phase: 'finished' };
+      } else if (state.round.phase === 'open') {
+        state.ledger = { ...state.ledger, bets: state.ledger.bets.filter((bet) => bet.owner !== owner) };
+        if (survivors.every(([, player]) => player.confirmed) && closeMatchBetting()) return;
+      }
+    }
+    if (wasAwaiting && awaitingPlayback.size === 0 && advance('next')) return;
+    publishState();
   }
 
   function scheduleDeadline() {
@@ -172,6 +218,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
 
       return {
         receive(raw: string) {
+          if (deleted) { send({ type: 'roomClosed' }); return; }
           const command = parseRoomRequest(raw);
           if (!command || (!seat && command.type !== 'join')) {
             send({ type: 'error', code: 'invalid' });
@@ -198,6 +245,13 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           }
 
           if (!seat) return;
+          if (command.type === 'leave') {
+            if (!state.room) return reject();
+            const departing = seat;
+            seat = undefined;
+            leave(departing);
+            return;
+          }
           if (command.type === 'settlementDone') {
             if (state.round.id === command.roundId && awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) {
               advance('next');
@@ -275,7 +329,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           publishState(seat, command.type);
         },
         disconnect() {
-          if (!seat) return;
+          if (!seat || deleted) return;
           const { owner } = seat;
           seat.send = null;
           if (awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) advance('next');

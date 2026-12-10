@@ -348,3 +348,44 @@ test('an all-out settlement publishes one showdown event with just the latest pl
   assert.deepEqual(spins, [id]);
   assert.equal(state.deathmatch?.roundNumber, 1);
 });
+
+test('a guest explicitly leaves from waiting and frees the seat', () => {
+  const { host, connect } = game();
+  const guest = connect();
+  guest.receive({ type: 'leave' });
+  assert.deepEqual(guest.last(), { type: 'left' });
+  assert.deepEqual(host.snapshot().players, ['red']);
+  assert.equal(connect().snapshot().owner, 'blue');
+});
+
+test('a guest leaving during betting stops taking part in the match', () => {
+  const { host, connect, state } = game();
+  const guest = connect();
+  const other = connect();
+  host.send({ type: 'startGame' });
+  guest.send({ type: 'place', betId: BOARD_BETS[0].id, values: [1000] });
+  guest.receive({ type: 'leave' });
+  assert.deepEqual(guest.last(), { type: 'left' });
+  assert.equal(state.sessions.blue, undefined);
+  assert.equal(state.deathmatch?.players.blue, undefined);
+  assert.deepEqual(state.ledger.bets, []);
+  assert.deepEqual(other.snapshot().players, ['red', 'green']);
+  assert.equal(other.snapshot().room?.phase, 'playing');
+  other.receive({ type: 'leave' });
+  assert.equal(host.snapshot().room?.phase, 'finished');
+  assert.deepEqual(host.snapshot().deathmatch?.result, { kind: 'win', winners: ['red'] });
+});
+
+test('explicit host departure closes the room in waiting and during a match', () => {
+  for (const start of [false, true]) {
+    const { host, connect, elapse, spins } = game();
+    const guest = connect();
+    if (start) host.send({ type: 'startGame' });
+    host.receive({ type: 'leave' });
+    assert.deepEqual(host.last(), { type: 'left' });
+    assert.deepEqual(guest.last(), { type: 'roomClosed' });
+    assert.deepEqual(connect().joined, { type: 'roomClosed' });
+    elapse(120_000);
+    assert.deepEqual(spins, []);
+  }
+});

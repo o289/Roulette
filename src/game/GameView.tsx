@@ -35,10 +35,11 @@ export type WaitingTableProps = {
 };
 
 export function IntegratedTableDemo({
-  backgroundDebug = false, online = false, entry, renderWaiting, onLeave, outcomePreview, debugPreviews,
+  backgroundDebug = false, online = false, entry, renderWaiting, onLeave, outcomePreview, debugPreviews, roomActions,
 }: {
   backgroundDebug?: boolean;
   debugPreviews?: ReactNode;
+  roomActions?: ReactNode;
   online?: boolean;
   entry?: EnteredRoom;
   onLeave?: () => void;
@@ -114,6 +115,11 @@ export function IntegratedTableDemo({
       return;
     }
     const receive = (message: RoomMessage) => {
+      if (message.type === 'roomClosed' || message.type === 'left'
+        || (entry && message.type === 'error' && message.code === 'not_found')) {
+        onLeave?.();
+        return;
+      }
       if (message.type === 'wheel') {
         scene.current?.wheel.receiveRoomFrame(message.frame, message.frame.elapsed === 0);
         if (message.frame.finished) {
@@ -165,7 +171,7 @@ export function IntegratedTableDemo({
     const connection = connectRoom(receive, disconnect);
     roomConnection.current = connection;
     return () => { roomConnection.current = null; connection.close(); };
-  }, [online, entry, cancelPendingDrag, closeGuide, resolveSettings]);
+  }, [online, entry, cancelPendingDrag, closeGuide, resolveSettings, onLeave]);
   const match = room?.deathmatch;
   const matchPlayer = room && match?.players[room.owner];
   const elimination = match?.elimination;
@@ -524,6 +530,7 @@ export function IntegratedTableDemo({
       <div className="casino-camera-buttons">{([['table','通常'],['board','BET'],['wheel','ルーレット'],['result','当選ポケット'],['background','背景全体']] as const).map(([mode,label]) => <button key={mode} onClick={() => chooseFocus(mode)}>{label}</button>)}</div>
     </aside>}
     </div>
+    {!waiting && !outcome && room?.room && roomActions}
     {exchangeOpen && exchangeAvailable && <ChipExchangeDialog key={owner} owner={owner} held={held} selection={selection}
       assets={matchPlayer?.assets ?? (chipValue(held) + bets.reduce((total, chip) => total + (chip.owner === owner ? chip.amount : 0), 0))}
       endsAt={exchangeDeadline} pending={roomPending} serverError={roomStatus || undefined} onDismiss={closeExchange}
@@ -542,7 +549,7 @@ export function IntegratedTableDemo({
       卓 {entry?.roomId ?? ROOM_ID} · {roomStatus || `接続済み · Player ${CHIP_PLAYER_NUMBERS[owner]}`}
       {room && room.room?.phase !== 'waiting' && ` · ラウンド ${room.deathmatch?.roundNumber ?? room.round.id} · ${room.round.phase === 'spinning' && room.wheel?.finished
         ? '着地済み・結果待ち' : ROUND_STATUS[room.round.phase]}`}
-      {room && 'number' in room.round && ` · 当選 ${room.round.number}`}
+      {room && 'number' in room.round && room.round.number !== undefined && ` · 当選 ${room.round.number}`}
       {(settlementError || settlementStatus) && ` · ${settlementError || settlementStatus}`}
     </div>}
     {!online && (settlementStatus || settlementError) && <div className="integrated-feedback" role="status">{settlementError || settlementStatus}</div>}

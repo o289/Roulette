@@ -6,6 +6,7 @@ import '../../styles/room.css';
 
 export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }) {
   const [settingsOpen, setSettingsOpen] = useState(true);
+  const [leaveError, setLeaveError] = useState(false);
   const [inviteStatus, setInviteStatus] = useState<'copied' | 'manual'>();
   const inviteUrl = new URL('/', window.location.origin);
   inviteUrl.searchParams.set('room', entry.roomId);
@@ -18,6 +19,11 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
       setInviteStatus('manual');
     }
   }
+
+  const leaveButton = <>
+    <button type="button" onClick={() => setLeaveError(!entry.connection.leave())}>退出</button>
+    {leaveError && <span role="alert">再接続してから退出してください</span>}
+  </>;
 
   function waitingView({ state, pending, start, saveSettings }: WaitingTableProps) {
     if (!state.room || !state.role) return null;
@@ -39,6 +45,7 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
             {pending && !settingsOpen ? '開始中…' : 'ゲーム開始'}
           </button>}
           <button type="button" onClick={copyInvite}>部屋に招待</button>
+          {leaveButton}
         </div>
         <div className="room-invite-status" role="status">
           {inviteStatus === 'copied' && '招待URLをコピーしました'}
@@ -52,5 +59,6 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
     </>;
   }
 
-  return <IntegratedTableDemo online entry={entry} renderWaiting={waitingView} onLeave={onLeave} />;
+  return <IntegratedTableDemo online entry={entry} renderWaiting={waitingView} onLeave={onLeave}
+    roomActions={<aside className="room-waiting room-playing-exit" aria-label="部屋から退出">{leaveButton}</aside>} />;
 }

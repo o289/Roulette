@@ -36,7 +36,11 @@ export function createRoomRegistry(logger: Parameters<typeof createWheelRuntime>
         if (activeRooms.has(roomId)) continue;
         const state = createWaitingRoomState(token);
         if (store.getOrCreate(roomId, () => state) !== state) continue;
-        const room = createRoom(state);
+        const room = createRoom(state, undefined, { onDelete() {
+          activeRooms.get(roomId)?.runtime.dispose();
+          activeRooms.delete(roomId);
+          store.delete(roomId);
+        } });
         activeRooms.set(roomId, { room, runtime: createWheelRuntime(room, logger, nodeScheduler) });
         return { roomId, token };
       }

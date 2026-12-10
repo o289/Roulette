@@ -22,11 +22,12 @@ export type RoomCommand =
   | { type: 'exchange'; from: ChipDenomination; to: ChipDenomination; count?: number };
 
 export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; token?: string }
-  | { type: 'settlementDone'; roundId: number };
+  | { type: 'settlementDone'; roundId: number } | { type: 'leave' };
 
 export type RoomRound =
   | { id: number; phase: 'open' | 'closed' | 'spinning' | 'retry' }
-  | { id: number; phase: 'result' | 'settling' | 'elimination' | 'finished'; number: number };
+  | { id: number; phase: 'result' | 'settling' | 'elimination'; number: number }
+  | { id: number; phase: 'finished'; number?: number };
 
 export type RoomSnapshot = {
   round: RoomRound;
@@ -46,4 +47,5 @@ export type RoomMessage =
   | { type: 'wheel'; roundId: number; frame: WheelPhysicsState }
   | { type: 'joined'; token: string; state: RoomSnapshot }
   | { type: 'state'; state: RoomSnapshot; accepted?: RoomCommand['type'] }
+  | { type: 'left' } | { type: 'roomClosed' }
   | { type: 'error'; code: 'invalid' | 'rejected' | 'full' | 'not_found' };

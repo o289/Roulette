@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ROOM_ID } from '../../shared/protocol.ts';
 import type { EnteredRoom } from '../network/room-client.ts';
 
@@ -22,10 +22,11 @@ export function App() {
 function ProductionFlow({ invitedRoomId }: { invitedRoomId: string | null }) {
   const [entered, setEntered] = useState<EnteredRoom>();
   useEffect(() => () => entered?.connection.close(), [entered]);
+  const leave = useCallback(() => setEntered(undefined), []);
 
   // Keep the connection owner mounted while the room module loads.
   if (entered) return <Suspense fallback={null}>
-    <Room key={entered.roomId} entry={entered} onLeave={() => setEntered(undefined)} />
+    <Room key={entered.roomId} entry={entered} onLeave={leave} />
   </Suspense>;
   return <Lobby onEnter={setEntered} invitedRoomId={invitedRoomId} />;
 }
