@@ -21,6 +21,9 @@ function ProductionFlow() {
   const [entered, setEntered] = useState<EnteredRoom>();
   useEffect(() => () => entered?.connection.close(), [entered]);
 
-  if (entered) return <Room key={entered.roomId} entry={entered} onLeave={() => setEntered(undefined)} />;
+  // Keep the connection owner mounted while the room module loads.
+  if (entered) return <Suspense fallback={null}>
+    <Room key={entered.roomId} entry={entered} onLeave={() => setEntered(undefined)} />
+  </Suspense>;
   return <Lobby onEnter={setEntered} />;
 }
