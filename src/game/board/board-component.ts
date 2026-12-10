@@ -223,8 +223,10 @@ export class RouletteBoardComponent {
     this.dragDebug.reject = !accepting ? 'reception/UI' : !latest ? 'no preview' : !finalBet ? 'outside' : finalBet.id !== latest.id ? 'id mismatch' : '—';
     const accepted = accepting && latest && finalBet?.id === latest.id ? latest : null;
     this.dragging = false; this.previewBet = null; this.onHover(null);
-    if (accepted) { this.activeBet = accepted; this.onSelect(accepted); }
-    this.updateHighlight(this.activeBet); this.previewChip.visible = false; return accepted;
+    if (accepted) this.selectBet(accepted);
+    else this.updateHighlight(this.activeBet);
+    this.previewChip.visible = false;
+    return accepted;
   }
   cancelDrag() { if (!this.dragging) return; if (this.diagnosticsEnabled) this.dragDebug.cancel++; this.dragging = false; this.previewBet = null; this.onHover(null); this.updateHighlight(this.activeBet); this.previewChip.visible = false; }
   getDebugDiagnostics() { const bet = this.lastResolvedBet; return { point: this.lastPoint, clientPoint: this.lastClientPoint, candidates: this.lastCandidates, bet, anchorDistance: this.lastAnchorDistance, resolveMicros: this.resolveMicros, stackCount: bet ? (this.committedCounts.get(bet.id) ?? 0) : 0 }; }
@@ -241,9 +243,22 @@ export class RouletteBoardComponent {
     this.hoveredBet = bet; this.onHover(bet); this.updateHighlight(bet ?? this.activeBet); this.canvas.style.cursor = bet ? 'crosshair' : 'default';
   };
   private handlePointerLeave = () => { this.hoveredBet = null; this.onHover(null); this.updateHighlight(this.activeBet); this.canvas.style.cursor = 'default'; };
+  private selectBet(bet: RouletteBet | null) {
+    this.activeBet = bet;
+    this.onSelect(bet);
+    this.updateHighlight(bet);
+  }
   private handlePointerDown = (event: PointerEvent) => {
-    const bet = this.hitAt(event.clientX, event.clientY); this.activeBet = bet; this.onSelect(bet); this.updateHighlight(bet); this.previewChip.visible = false;
+    this.selectBet(this.hitAt(event.clientX, event.clientY));
+    this.previewChip.visible = false;
   };
+
+  tapAt(x: number, y: number, expectedId: string): RouletteBet | null {
+    const bet = this.hitAt(x, y);
+    if (!bet || bet.id !== expectedId) return null;
+    this.selectBet(bet);
+    return bet;
+  }
   private setPointerRay(clientX: number, clientY: number) {
     const rect = this.canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return false;
@@ -253,7 +268,7 @@ export class RouletteBoardComponent {
     return true;
   }
 
-  private hitAt(clientX: number, clientY: number, previousId?: string | null): RouletteBet | null {
+  hitAt(clientX: number, clientY: number, previousId?: string | null): RouletteBet | null {
     if (this.diagnosticsEnabled) this.lastClientPoint = { x: clientX, y: clientY };
     if (!this.setPointerRay(clientX, clientY)) return null;
     const hit = this.raycaster.intersectObject(this.boardPlane, false)[0];

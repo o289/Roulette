@@ -239,6 +239,8 @@ export class IntegratedTableScene {
       if ((isolatedStock || !completed) && !this.disposed) this.clearPlayerReturns();
     }
   }
+  pickBoardBet(x: number, y: number) { return this.board.hitAt(x, y); }
+  tapBoardAt(x: number, y: number, expectedId: string) { return this.board.tapAt(x, y, expectedId); }
   previewBoardAt(x: number, y: number) { return this.board.previewAt(x, y); }
   dropBoardAt(x: number, y: number, accepting: boolean) { return this.board.dropAt(x, y, accepting); }
   cancelBoardDrag() { this.board.cancelDrag(); }
