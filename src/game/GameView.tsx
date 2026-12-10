@@ -242,6 +242,9 @@ export function IntegratedTableDemo({
   useEffect(() => { scene.current?.setTableLighting(tableBrightness); }, [tableBrightness]);
   useEffect(() => { scene.current?.setBackgroundFog(fogEnabled, fogStrength); }, [fogEnabled, fogStrength]);
   useEffect(() => { scene.current?.setBackgroundWireframe(wireframe); }, [wireframe]);
+  useEffect(() => {
+    if (roomPhase === 'open') scene.current?.clearBetHighlight();
+  }, [roomPhase, roomRoundId]);
   const playingRoomSettlement = online && settling;
   useEffect(() => {
     if (!playingRoomSettlement && !(roomPhase === 'settling' && presentedSettlement.current === roomRoundId)) {

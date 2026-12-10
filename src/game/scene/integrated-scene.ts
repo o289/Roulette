@@ -197,6 +197,7 @@ export class IntegratedTableScene {
   }
 
   setBets(bets: readonly PlacedBetChip[]) { this.board.setCommittedBets(bets); }
+  clearBetHighlight() { this.board.showPayoutHighlights([]); }
   setBoardDebug(enabled: boolean) { this.board.setDebugOverlay(enabled); }
   setBackgroundVisible(enabled: boolean) { this.backgroundVisible = enabled; if (this.casino) this.casino.root.visible = enabled; if (this.backgroundLight) this.backgroundLight.visible = enabled && this.backgroundLightsEnabled; }
   setVipVisible(enabled: boolean) { this.vipVisible = enabled; if (this.casino) this.casino.vip.visible = enabled; }
