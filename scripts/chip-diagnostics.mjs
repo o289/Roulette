@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {
   CHIP_DIAMETER_M, CHIP_OWNERS, CHIP_THICKNESS_M, DEFAULT_CHIP_UNIT_VALUES,
   chipPose, chipStackHeight, chipUnitValue, stackHeight, validateChipStack,
-} from '../src/chip-model.ts';
+} from '../src/game/state/chip-model.ts';
 
 const ownerKeys = Object.keys(CHIP_OWNERS);
 assert.deepEqual(ownerKeys, Object.keys(DEFAULT_CHIP_UNIT_VALUES));

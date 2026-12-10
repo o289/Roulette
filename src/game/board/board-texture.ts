@@ -1,0 +1,159 @@
+import { BOARD, BOARD_BETS, BOARD_TEXTURE_SIZE, type Rect, type RouletteBet, numberCellRect } from './board-model.ts';
+import { EUROPEAN_RED_NUMBERS } from '../../../shared/roulette.ts';
+
+export function createBoardTextureCanvas({ printed = false }: { printed?: boolean } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = BOARD_TEXTURE_SIZE.width; canvas.height = BOARD_TEXTURE_SIZE.height;
+  drawBoardBase(canvas, printed);
+  return canvas;
+}
+
+export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet | null, clear = true) {
+  const ctx = canvas.getContext('2d')!;
+  const { width, height } = BOARD_TEXTURE_SIZE;
+  if (clear) ctx.clearRect(0, 0, width, height);
+  if (!bet) return;
+  const covered: Rect[] = [];
+  if (bet.numbers.includes(0)) covered.push(BOARD.zero);
+  for (const number of bet.numbers) {
+    const rect = numberCellRect(number);
+    if (rect) covered.push(rect);
+  }
+  if (bet.zone) covered.push(bet.zone);
+  const unique = new Map(covered.map((rect) => [`${rect.x}:${rect.y}:${rect.width}:${rect.height}`, rect]));
+  for (const rect of unique.values()) {
+    ctx.fillStyle = 'rgba(255, 216, 139, .24)'; ctx.fillRect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6);
+    ctx.strokeStyle = 'rgba(255, 224, 163, .98)'; ctx.lineWidth = 8; ctx.strokeRect(rect.x + 4, rect.y + 4, rect.width - 8, rect.height - 8);
+    ctx.strokeStyle = 'rgba(255, 240, 208, .76)'; ctx.lineWidth = 2; ctx.strokeRect(rect.x + 11, rect.y + 11, rect.width - 22, rect.height - 22);
+  }
+  ctx.save(); ctx.translate(bet.anchor.x, bet.anchor.y); ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = '#f8e7bf'; ctx.shadowColor = '#ffd37e'; ctx.shadowBlur = 28; ctx.fillRect(-11, -11, 22, 22);
+  ctx.restore();
+}
+
+export function drawBoardDebugOverlay(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d')!;
+  const colors: Record<RouletteBet['type'], string> = { straight:'#438fff', split:'#ffd447', street:'#5ce38a', corner:'#d279ff', line:'#ff9c44', dozen:'#35d5d0', column:'#4db27b', outside:'#ff5f70', zeroSplit:'#b8fa46', zeroTrio:'#f56cc6', zeroFour:'#f4f1a0' };
+  BOARD_BETS.forEach((bet) => {
+    const color = colors[bet.type];
+    ctx.fillStyle = `${color}22`;
+    ctx.strokeStyle = `${color}dd`;
+    ctx.lineWidth = 5;
+    bet.regions.forEach((rect) => { ctx.fillRect(rect.x, rect.y, rect.width, rect.height); ctx.strokeRect(rect.x + 2.5, rect.y + 2.5, rect.width - 5, rect.height - 5); });
+    ctx.save(); ctx.translate(bet.anchor.x, bet.anchor.y); ctx.rotate(Math.PI / 4); ctx.fillStyle = color; ctx.fillRect(-10, -10, 20, 20); ctx.restore();
+  });
+}
+
+function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
+  const ctx = canvas.getContext('2d')!, { width, height } = BOARD_TEXTURE_SIZE;
+  if (!printed) {
+    const felt = ctx.createLinearGradient(0, 0, width, height);
+    felt.addColorStop(0, '#0a3427'); felt.addColorStop(0.48, '#06402d'); felt.addColorStop(1, '#092f23');
+    ctx.fillStyle = felt; ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = ctx.createPattern(makeFeltTexture(), 'repeat')!; ctx.globalAlpha = 0.32; ctx.fillRect(0, 0, width, height); ctx.globalAlpha = 1;
+    const edgeShade = ctx.createRadialGradient(width / 2, height / 2, height * 0.12, width / 2, height / 2, width * 0.72);
+    edgeShade.addColorStop(0, 'rgba(0,0,0,0)'); edgeShade.addColorStop(1, 'rgba(0,0,0,.32)'); ctx.fillStyle = edgeShade; ctx.fillRect(0, 0, width, height);
+
+    // Recessed brass perimeter and thin inner pinstripe, built from warm layered strokes.
+    roundedRect(ctx, 84, 74, 3032, 1252, 40);
+    ctx.fillStyle = '#092e22'; ctx.fill();
+    ctx.lineWidth = 15; ctx.strokeStyle = goldGradient(ctx, 74, 1326); ctx.stroke();
+    roundedRect(ctx, 105, 95, 2990, 1210, 29); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,224,153,.72)'; ctx.stroke();
+    roundedRect(ctx, 120, 110, 2960, 1180, 24); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(117,76,31,.85)'; ctx.stroke();
+    drawOrnament(ctx, width / 2, 126, 1); drawOrnament(ctx, width / 2, 1280, -1);
+  }
+
+  drawRectCell(ctx, BOARD.zero, '#0c583c', true, printed);
+  ctx.save(); ctx.fillStyle = '#f6e5b7'; ctx.font = 'italic 170px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#d2a960'; ctx.shadowBlur = printed ? 0 : 7; ctx.fillText('0', BOARD.zero.x + BOARD.zero.width * 0.44, BOARD.zero.y + BOARD.zero.height / 2 + 4); ctx.restore();
+  const cellH = BOARD.rowHeight, cellW = BOARD.cellWidth;
+  for (let col = 0; col < 12; col++) for (let row = 0; row < 3; row++) {
+    const number = row === 0 ? col * 3 + 3 : row === 1 ? col * 3 + 2 : col * 3 + 1;
+    const rect = { x: BOARD.numbers.x + col * cellW, y: BOARD.numbers.y + row * cellH, width: cellW, height: cellH };
+    drawRectCell(ctx, rect, EUROPEAN_RED_NUMBERS.has(number) ? '#911d18' : '#101514', false, printed);
+    ctx.fillStyle = '#f8f0dc'; ctx.font = 'bold 101px Georgia, "Times New Roman", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#fff0cc'; ctx.shadowBlur = printed ? 0 : 3; ctx.fillText(String(number), rect.x + rect.width / 2, rect.y + rect.height / 2 + 1); ctx.shadowBlur = 0;
+  }
+  for (let row = 0; row < 3; row++) {
+    const rect = { x: BOARD.payout.x, y: BOARD.payout.y + row * cellH, width: BOARD.payout.width, height: cellH };
+    drawRectCell(ctx, rect, '#0b3d2b', true, printed);
+    ctx.fillStyle = '#f3e1b9'; ctx.font = 'italic 51px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('2 to 1', rect.x + rect.width / 2, rect.y + rect.height / 2);
+  }
+  for (let i = 0; i < 3; i++) {
+    const rect = { x: BOARD.dozens.x + i * 800, y: BOARD.dozens.y, width: 800, height: BOARD.dozens.height };
+    drawRectCell(ctx, rect, '#0b422f', true, printed);
+    ctx.fillStyle = '#f4e1b5'; ctx.font = 'italic 60px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${['1st', '2nd', '3rd'][i]} 12`, rect.x + rect.width / 2, rect.y + rect.height / 2 + 2);
+  }
+  const outsideLabels = ['1 to 18', 'EVEN', 'RED', 'BLACK', 'ODD', '19 to 36'];
+  outsideLabels.forEach((label, i) => {
+    const rect = { x: BOARD.outside.x + i * 400, y: BOARD.outside.y, width: 400, height: BOARD.outside.height };
+    drawRectCell(ctx, rect, '#0a3b2b', true, printed);
+    if (label === 'RED' || label === 'BLACK') drawDiamond(ctx, rect.x + rect.width / 2, rect.y + rect.height / 2, label === 'RED' ? '#9e1515' : '#0d1110', printed);
+    else {
+      ctx.fillStyle = '#f4e1b5'; ctx.font = 'italic 47px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, rect.x + rect.width / 2, rect.y + rect.height / 2);
+    }
+  });
+  if (!printed) {
+    ctx.lineWidth = 4; ctx.strokeStyle = goldGradient(ctx, 130, 1270);
+    ctx.beginPath(); ctx.moveTo(148, 133); ctx.lineTo(width - 148, 133); ctx.moveTo(148, 1267); ctx.lineTo(width - 148, 1267); ctx.stroke();
+  }
+}
+
+const PRINTED_GOLD = '#d5b678';
+function drawRectCell(ctx: CanvasRenderingContext2D, rect: Rect, base: string, greenCell: boolean, printed: boolean) {
+  if (printed) {
+    if (!greenCell) {
+      ctx.fillStyle = base;
+      ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+    }
+    ctx.strokeStyle = PRINTED_GOLD;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6);
+    return;
+  }
+  const gradient = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.height);
+  gradient.addColorStop(0, greenCell ? '#13583d' : base); gradient.addColorStop(0.55, base); gradient.addColorStop(1, greenCell ? '#093622' : '#101211');
+  ctx.fillStyle = gradient; ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+  ctx.lineWidth = 5; ctx.strokeStyle = goldGradient(ctx, rect.y, rect.y + rect.height); ctx.strokeRect(rect.x + 2.5, rect.y + 2.5, rect.width - 5, rect.height - 5);
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,226,166,.52)'; ctx.strokeRect(rect.x + 9, rect.y + 9, rect.width - 18, rect.height - 18);
+}
+function drawDiamond(ctx: CanvasRenderingContext2D, cx: number, cy: number, color: string, printed: boolean) {
+  ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy - 46); ctx.lineTo(cx + 92, cy); ctx.lineTo(cx, cy + 46); ctx.lineTo(cx - 92, cy); ctx.closePath();
+  ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = printed ? PRINTED_GOLD : '#d4a751'; ctx.stroke();
+  if (printed) { ctx.restore(); return; }
+  ctx.lineWidth = 2; ctx.strokeStyle = '#f6d789';
+  ctx.beginPath(); ctx.moveTo(cx, cy - 35); ctx.lineTo(cx + 70, cy); ctx.lineTo(cx, cy + 35); ctx.lineTo(cx - 70, cy); ctx.closePath(); ctx.stroke(); ctx.restore();
+}
+function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
+  ctx.beginPath(); ctx.roundRect(x, y, width, height, radius);
+}
+function goldGradient(ctx: CanvasRenderingContext2D, y0: number, y1: number) {
+  const gradient = ctx.createLinearGradient(0, y0, 0, y1);
+  gradient.addColorStop(0, '#f4d894'); gradient.addColorStop(0.24, '#a87128'); gradient.addColorStop(0.5, '#ffedbb'); gradient.addColorStop(0.73, '#95621e'); gradient.addColorStop(1, '#e2bb69');
+  return gradient;
+}
+function drawOrnament(ctx: CanvasRenderingContext2D, x: number, y: number, direction: 1 | -1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, direction); ctx.strokeStyle = 'rgba(226,186,99,.92)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(-280, 0); ctx.bezierCurveTo(-120, 0, -116, -28, -53, -8); ctx.bezierCurveTo(-22, 3, -28, 18, 0, 21);
+  ctx.bezierCurveTo(28, 18, 22, 3, 53, -8); ctx.bezierCurveTo(116, -28, 120, 0, 280, 0); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-50, -4, 17, 0, Math.PI * 2); ctx.arc(50, -4, 17, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -31); ctx.lineTo(13, -8); ctx.lineTo(0, 18); ctx.lineTo(-13, -8); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+}
+function makeFeltTexture() {
+  const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext('2d')!, image = ctx.createImageData(256, 256);
+  let state = 74689;
+  for (let i = 0; i < 256 * 256; i++) {
+    state = (1664525 * state + 1013904223) >>> 0;
+    const shade = 9 + (state >>> 24) % 30, offset = i * 4;
+    image.data[offset] = 4; image.data[offset + 1] = shade; image.data[offset + 2] = 19; image.data[offset + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  for (let i = 0; i < 1200; i++) {
+    const x = (i * 71) % 256, y = (i * 127) % 256; ctx.strokeStyle = i % 2 ? 'rgba(152,189,151,.035)' : 'rgba(0,8,4,.08)';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (i % 9) - 4, y + 4 + (i % 8)); ctx.stroke();
+  }
+  return canvas;
+}

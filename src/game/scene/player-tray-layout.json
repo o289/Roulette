@@ -1,0 +1,6 @@
+{
+  "bayCount": 4,
+  "stacksPerBay": 4,
+  "chipsPerStack": 10,
+  "stackSpacing": 0.058
+}

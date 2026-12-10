@@ -14,11 +14,11 @@ from geometry import (axial_detail, bead, bevel, deflector, fret, group, mesh,
 from textures import hdr_environment, wood_maps
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "src"
+SOURCE = ROOT / "src/game/wheel"
 DEFAULT_OUTPUT = ROOT / "public" / "roulette"
 DEFAULT_REVIEW = ROOT / "assets" / "roulette-review"
 SIZE = json.loads((SOURCE / "wheel-geometry.json").read_text())
-DATA = (SOURCE / "wheel-data.ts").read_text()
+DATA = (ROOT / "shared/roulette.ts").read_text()
 ORDER = [int(n) for n in re.search(r"EUROPEAN_ORDER = \[([\d,\s]+)\]", DATA)[1].split(",")]
 RED = {int(n) for n in re.search(r"EUROPEAN_RED_NUMBERS = new Set\(\[([\d,\s]+)\]", DATA)[1].split(",")}
 assert len(ORDER) == 37 and set(ORDER) == set(range(37)) and len(RED) == 18

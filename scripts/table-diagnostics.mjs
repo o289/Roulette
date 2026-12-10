@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import * as THREE from 'three';
-import { TABLE_ANCHORS, TABLE_SIZE, TRAY_SURFACE_Y, traySlotAnchors } from '../src/table-model.ts';
-import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, validateChipStack } from '../src/chip-model.ts';
-import { BOARD_METERS, getBoardBet, resolveBoardBet } from '../src/board-model.ts';
-import { boardAnchorToLocal, boardTexturePointFromLocal } from '../src/board-world.ts';
-import { runPhysicsDiagnostics } from '../src/wheel-physics.ts';
+import { TABLE_ANCHORS, TABLE_SIZE, TRAY_SURFACE_Y, traySlotAnchors } from '../src/game/scene/table-model.ts';
+import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, validateChipStack } from '../src/game/state/chip-model.ts';
+import { BOARD_METERS, getBoardBet, resolveBoardBet } from '../src/game/board/board-model.ts';
+import { boardAnchorToLocal, boardTexturePointFromLocal } from '../src/game/board/board-world.ts';
+import { runPhysicsDiagnostics } from '../src/game/wheel/wheel-physics.ts';
 
 const exists = async (path) => { await access(path); return true; };
 const readGlb = async (path) => {

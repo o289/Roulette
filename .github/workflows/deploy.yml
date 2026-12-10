@@ -1,0 +1,177 @@
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Cloudflare deployment target
+        required: true
+        type: choice
+        options: [pages, worker, all]
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_VERSION: '4.172.1'
+  WORKER_CONFIG: server/prod/wrangler.jsonc
+
+jobs:
+  changes:
+    name: Select deployment targets
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.targets.outputs.pages }}
+      worker: ${{ steps.targets.outputs.worker }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve deployment targets
+        id: targets
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          pages=false
+          worker=false
+
+          if [[ "$EVENT" == workflow_dispatch ]]; then
+            case "$TARGET" in
+              pages) pages=true ;;
+              worker) worker=true ;;
+              all) pages=true; worker=true ;;
+              *) echo "::error::Unknown deployment target"; exit 1 ;;
+            esac
+          elif [[ "$BEFORE" == 0000000000000000000000000000000000000000 ]] ||
+               ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            pages=true
+            if [[ -f "$WORKER_CONFIG" ]]; then worker=true; fi
+          else
+            changed=$(mktemp)
+            trap 'rm -f "$changed"' EXIT
+            git diff --name-only --no-renames -z "$BEFORE" "$GITHUB_SHA" -- > "$changed"
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                src/game/state/*|src/game/board/board-model.ts|src/game/board/board-chip-layout.ts|src/game/board/board-world.ts|src/game/wheel/wheel-physics.ts|src/game/wheel/wheel-geometry.json)
+                  pages=true
+                  if [[ -f "$WORKER_CONFIG" ]]; then worker=true; fi ;;
+                src/*|public/*|index.html|vite.config.*|tsconfig*.json)
+                  pages=true ;;
+                server/core/*|server/prod/*)
+                  worker=true ;;
+                shared/*|package.json|package-lock.json|.github/workflows/deploy.yml)
+                  pages=true
+                  if [[ -f "$WORKER_CONFIG" ]]; then worker=true; fi ;;
+              esac
+            done < "$changed"
+          fi
+
+          printf 'pages=%s\nworker=%s\n' "$pages" "$worker" >> "$GITHUB_OUTPUT"
+
+  pages:
+    name: Validate and deploy Pages
+    needs: changes
+    if: needs.changes.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: cloudflare-production-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Build Pages with the production room endpoint
+        shell: bash
+        if: hashFiles('server/prod/wrangler.jsonc') != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the production Environment}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set CLOUDFLARE_ACCOUNT_ID in the production Environment}"
+          subdomain=$(curl --fail-with-body --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" |
+            jq -er '.result.subdomain | select(type == "string" and length > 0)')
+          worker=$(jq -er '.name' "$WORKER_CONFIG")
+          VITE_ROOM_WS_URL="https://$worker.$subdomain.workers.dev" npm run build
+      - run: npm run build
+        if: hashFiles('server/prod/wrangler.jsonc') == ''
+      - name: Deploy Pages
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || secrets.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the production Environment}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set CLOUDFLARE_ACCOUNT_ID in the production Environment}"
+          : "${CLOUDFLARE_PAGES_PROJECT:?Set CLOUDFLARE_PAGES_PROJECT in the production Environment}"
+
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "$api/$CLOUDFLARE_PAGES_PROJECT")
+          case "$status" in
+            200) ;;
+            404)
+              npx --yes "wrangler@$WRANGLER_VERSION" pages project create "$CLOUDFLARE_PAGES_PROJECT" \
+                --production-branch main ;;
+            *) echo "::error::Pages project lookup returned HTTP $status"; exit 1 ;;
+          esac
+
+          npx --yes "wrangler@$WRANGLER_VERSION" pages deploy dist \
+            --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main
+
+  worker:
+    name: Validate and deploy Worker and Durable Objects
+    needs: changes
+    if: needs.changes.outputs.worker == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: cloudflare-production-worker
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Worker configuration
+        shell: bash
+        run: |
+          if [[ ! -f "$WORKER_CONFIG" ]]; then
+            echo "::error file=$WORKER_CONFIG::Add the Wrangler configuration and Worker entry point before deploying Durable Objects."
+            exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci
+      - name: Install Worker dependencies
+        if: hashFiles('server/prod/package-lock.json') != ''
+        run: npm ci --prefix server/prod
+      - run: npm run typecheck
+      - run: npm run test:server
+      - name: Validate Worker bundle
+        run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --dry-run --config "$WORKER_CONFIG"
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || secrets.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the production Environment}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set CLOUDFLARE_ACCOUNT_ID in the production Environment}"
+          : "${CLOUDFLARE_PAGES_PROJECT:?Set CLOUDFLARE_PAGES_PROJECT in the production Environment}"
+          npx --yes "wrangler@$WRANGLER_VERSION" deploy --config "$WORKER_CONFIG" \
+            --var "PAGES_ORIGIN:https://$CLOUDFLARE_PAGES_PROJECT.pages.dev"

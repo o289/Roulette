@@ -70,7 +70,7 @@
 | 同色スタック | [`stacks_single_top.png`](renders/stacks_single_top.png)、[`stacks_single_oblique.png`](renders/stacks_single_oblique.png)、[`stacks_single_side.png`](renders/stacks_single_side.png) |
 | 混色スタック | [`stacks_mixed_top.png`](renders/stacks_mixed_top.png)、[`stacks_mixed_oblique.png`](renders/stacks_mixed_oblique.png)、[`stacks_mixed_side.png`](renders/stacks_mixed_side.png) |
 
-- 統合時の変更対象: `src/chip-scene.ts`、`src/board-scene.ts`、`src/table-scene.ts`、`src/main.tsx`、`src/style.css`、追加の `chip-benchmark*.ts(x)`。
+- 統合時の変更対象: `src/game/scene/chip-scene.ts`、`src/game/board/board-scene.ts`、`src/game/scene/table-scene.ts`、`src/main.tsx`、`src/styles/style.css`、追加の `chip-benchmark*.ts(x)`。
 - ブラウザ画像、参照画像、生成・再現資料は本プロジェクト内に保存。
 
 ## 適用範囲と限界

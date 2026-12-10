@@ -90,9 +90,9 @@ Rapierの固定ステップとCCDについては [Rapier Integration Parameters]
 
 ### 変更ファイル
 
-- `src/wheel-physics.ts` — 投入姿勢、走行面の接触条件、計算の精度設定、フレーム経過時間の処理。
-- `src/wheel-geometry.json` — 凹曲面の断面寸法。
-- `src/scene.ts` — 物理側の待機座標と描画を同期し、表示状態切り替え時に描画の時計を再同期。
+- `src/game/wheel/wheel-physics.ts` — 投入姿勢、走行面の接触条件、計算の精度設定、フレーム経過時間の処理。
+- `src/game/wheel/wheel-geometry.json` — 凹曲面の断面寸法。
+- `src/game/scene/roulette-scene.ts` — 物理側の待機座標と描画を同期し、表示状態切り替え時に描画の時計を再同期。
 - `scripts/roulette-model/build.py` — 外周の描画メッシュを衝突面と同じ断面から生成。
 - `public/roulette/roulette-wheel.glb`、`assets/roulette-review/roulette.blend` — Python 3.13.9・bpy 5.3.0で再生成した本体。
 - `dist/` — 上記を反映したブラウザ配布用のビルド。

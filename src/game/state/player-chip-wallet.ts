@@ -1,0 +1,99 @@
+import { addBetBatch, undoBetChip, type PlacedBetChip } from './board-bets.ts';
+import { CHIP_OWNERS, isChipDenomination, type ChipDenomination, type ChipOwner } from './chip-model.ts';
+import { quoteExchange } from './chip-exchange.ts';
+import type { WinningBet } from './roulette-settlement.ts';
+
+export type ChipCounts = Readonly<Record<ChipDenomination, number>>;
+type PlayerWallet = { held: ChipCounts; selected: readonly ChipDenomination[] };
+type Wallets = Readonly<Record<ChipOwner, PlayerWallet>>;
+type Round = { bets: readonly PlacedBetChip[]; wallets: Wallets };
+type WalletAction =
+  | { type: 'select'; owner: ChipOwner; value: ChipDenomination; held?: ChipCounts }
+  | { type: 'clear' | 'undo'; owner: ChipOwner }
+  | { type: 'place'; owner: ChipOwner; betId: string; batchId: string; values: readonly ChipDenomination[] }
+  | { type: 'exchange'; owner: ChipOwner; from: ChipDenomination; to: ChipDenomination; count: number }
+  | { type: 'settle'; bets: readonly PlacedBetChip[]; winning: readonly WinningBet[] };
+
+export const EMPTY_CHIP_COUNTS: ChipCounts = { 1: 0, 10: 0, 100: 0, 1000: 0 };
+// Opening stock for the local demo, matching the example BET panel.
+const OPENING_CHIP_COUNTS: ChipCounts = { 1: 50, 10: 35, 100: 120, 1000: 15 };
+const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
+
+export function countChips(values: readonly ChipDenomination[]): ChipCounts {
+  const counts = { ...EMPTY_CHIP_COUNTS };
+  for (const value of values) counts[value]++;
+  return counts;
+}
+
+export function createPlayerRound(openingWallet: (owner: ChipOwner) => ChipCounts = () => OPENING_CHIP_COUNTS): Round {
+  const wallets = Object.fromEntries(owners.map((owner) => [
+    owner, { held: openingWallet(owner), selected: [] },
+  ])) as unknown as Wallets;
+  return { wallets, bets: [] };
+}
+
+export function updatePlayerRound(round: Round, action: WalletAction): Round {
+  if (action.type === 'settle') {
+    // A second completion callback or an obsolete round cannot pay out twice.
+    if (round.bets !== action.bets) return round;
+    const wallets = { ...round.wallets };
+    for (const owner of owners) wallets[owner] = { held: wallets[owner].held, selected: [] };
+    for (const { players } of action.winning) {
+      for (const player of players) {
+        const held = { ...wallets[player.owner].held };
+        for (const coin of [...player.stake, ...player.payout]) held[coin.amount]++;
+        wallets[player.owner] = { held, selected: [] };
+      }
+    }
+    return { bets: [], wallets };
+  }
+  const { owner } = action;
+  const wallet = round.wallets[owner];
+  const update = (next: PlayerWallet, bets = round.bets) => ({
+    bets, wallets: { ...round.wallets, [owner]: next },
+  });
+
+  switch (action.type) {
+    case 'exchange': {
+      const quote = quoteExchange(wallet.held, action.from, action.to, action.count, countChips(wallet.selected)[action.from]);
+      return quote ? update({ ...wallet, held: quote.held }) : round;
+    }
+    case 'select':
+      return countChips(wallet.selected)[action.value] >= (action.held ?? wallet.held)[action.value]
+        ? round : update({ ...wallet, selected: [...wallet.selected, action.value] });
+    case 'clear':
+      return wallet.selected.length ? update({ ...wallet, selected: [] }) : round;
+    case 'undo': {
+      if (wallet.selected.length) return update({ ...wallet, selected: wallet.selected.slice(0, -1) });
+      const bets = undoBetChip(round.bets, owner);
+      if (bets === round.bets) return round;
+      const kept = new Set(bets);
+      const held = { ...wallet.held };
+      for (const chip of round.bets) {
+        if (!kept.has(chip) && isChipDenomination(chip.amount)) held[chip.amount]++;
+      }
+      return update({ ...wallet, held }, bets);
+    }
+    case 'place': {
+      if (action.values !== wallet.selected) return round;
+      return placePlayerBet(round, action);
+    }
+  }
+}
+
+export function placePlayerBet(round: Round, action: Extract<WalletAction, { type: 'place' }>): Round {
+  const { owner, values, betId, batchId } = action;
+  const wallet = round.wallets[owner];
+  const counts = countChips(values);
+  const held = {
+    1: wallet.held[1] - counts[1],
+    10: wallet.held[10] - counts[10],
+    100: wallet.held[100] - counts[100],
+    1000: wallet.held[1000] - counts[1000],
+  };
+  if (Object.values(held).some((count) => count < 0)) return round;
+  const bets = addBetBatch(round.bets, { playerId: owner, betId, batchId, denominations: values }, true);
+  return bets === round.bets ? round : {
+    bets, wallets: { ...round.wallets, [owner]: { held, selected: [] } },
+  };
+}

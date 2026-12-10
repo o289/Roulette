@@ -1,0 +1,253 @@
+import * as THREE from 'three';
+import { disposeMeshes, loadRouletteModel } from './roulette-model.ts';
+import { WheelPlayback } from './wheel-playback.ts';
+import { openingWheelState } from './wheel-launch-pose.ts';
+import type { WheelPhysics, WheelPhysicsState } from './wheel-physics.ts';
+import { enteredPocketRegion, writeDropSamples, writeRollingSamples } from './wheel-audio.ts';
+
+const TAU = Math.PI * 2;
+const BALL_SOUND_GAIN_MULTIPLIER = 8;
+
+export type SceneSnapshot = { state: '読み込み中' | '読込エラー' | '結果' | '回転中' | '再試行' | '静かな卓'; elapsed: number; rotorSpeed: number; ballSpeed: number; result: number | null };
+type OnSnapshot = (snapshot: SceneSnapshot) => void;
+type RollingAudio = { source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode };
+
+/** Shared roulette model and simulation. Hosts position `root` and own the returned HDR texture. */
+export class RouletteWheel {
+  readonly root = new THREE.Group();
+  private rotorVisual = new THREE.Group();
+  private ballVisual = new THREE.Group();
+  private physics: WheelPhysics | null = null;
+  private disposed = false;
+  private initialized = false;
+  private ready = false;
+  private environment: THREE.DataTexture | null = null;
+  private lastSnapshotPhase = '';
+  private lastReport = 0;
+  private audioContext: AudioContext | null = null;
+  private rollingAudio: RollingAudio | null = null;
+  private previousAudioState: ReturnType<WheelPhysics['state']> | null = null;
+  private visibilityListener: (() => void) | null = null;
+  private dropPlayed = false;
+  private playbackPaused = false;
+  private readonly playback: WheelPlayback | null;
+
+  constructor(private onSnapshot: OnSnapshot, remote = false) {
+    this.playback = remote ? new WheelPlayback() : null;
+    this.root.add(this.rotorVisual, this.ballVisual);
+  }
+
+  /** Load the exact wheel assets and physics. The returned HDR texture is transferred to the host. */
+  async initialize(): Promise<THREE.DataTexture> {
+    if (this.initialized) throw new Error('RouletteWheel.initialize() may only be called once.');
+    this.initialized = true;
+    const model = await loadRouletteModel();
+    this.environment = model.environment;
+    if (this.disposed) {
+      disposeMeshes(model.fixed); disposeMeshes(model.rotor); disposeMeshes(model.sphere);
+      this.environment.dispose(); this.environment = null;
+      throw new Error('RouletteWheel was disposed during initialization.');
+    }
+    this.root.add(model.fixed);
+    this.rotorVisual.add(model.rotor);
+    this.ballVisual.add(model.sphere);
+    try {
+      if (!this.playback) {
+        const { WheelPhysics } = await import('./wheel-physics.ts');
+        if (!this.disposed) this.physics = await WheelPhysics.create();
+      }
+    } catch (error) {
+      if (!this.disposed) {
+        disposeMeshes(this.root);
+        this.root.clear();
+        this.environment?.dispose(); this.environment = null;
+      }
+      throw error;
+    }
+    if (this.disposed) {
+      this.physics?.dispose();
+      this.physics = null;
+      throw new Error('RouletteWheel was disposed during initialization.');
+    }
+    this.ready = true;
+    const state = this.physics?.state() ?? this.playback?.sample(performance.now()) ?? openingWheelState();
+    this.previousAudioState = state;
+    this.syncVisuals(state);
+    this.publish(state);
+    this.environment = null;
+    return model.environment;
+  }
+
+  advance(dt: number) {
+    if (this.disposed || !this.ready) return;
+    if (this.playback) {
+      const frame = this.playback.sample(performance.now());
+      if (frame && !this.playbackPaused) this.renderState(frame);
+      return;
+    }
+    if (this.physics) {
+      this.physics.advance(dt);
+      this.renderState(this.physics.state());
+    }
+  }
+
+  receiveRoomFrame(frame: WheelPhysicsState, snap: boolean) {
+    if (this.disposed || !this.playback) return;
+    this.playbackPaused = false;
+    this.playback.push(frame, snap);
+    if (snap && this.ready) {
+      this.previousAudioState = frame;
+      this.dropPlayed = false;
+      this.renderState(frame);
+    }
+  }
+
+  pauseRoomPlayback() {
+    if (!this.playback) return;
+    this.playbackPaused = true;
+    this.stopRollingAudio();
+  }
+
+  private renderState(state: WheelPhysicsState) {
+    try { this.updateAudio(state); } catch { try { this.stopRollingAudio(); } catch { /* physics and visuals remain usable */ } }
+    this.syncVisuals(state);
+    const phase = state.finished ? 'finished' : state.spinning ? 'spinning' : state.elapsed >= 45 ? 'timeout' : 'idle';
+    if (phase !== this.lastSnapshotPhase || state.elapsed - this.lastReport >= 0.15) this.publish(state);
+  }
+
+  spin() {
+    if (!this.physics || this.physics.state().spinning) return;
+    this.prepareAudio();
+    this.previousAudioState = this.physics.state();
+    this.physics.launch();
+    this.dropPlayed = false;
+    this.publish(this.physics.state());
+  }
+
+  reset() {
+    if (!this.physics) return;
+    this.physics.reset();
+    this.dropPlayed = false;
+    const state = this.physics.state();
+    this.stopRollingAudio();
+    this.previousAudioState = state;
+    this.syncVisuals(state);
+    this.lastSnapshotPhase = '';
+    this.publish(state);
+  }
+
+  /** World position of the settled ball, used by result reveal camera hosts. */
+  resultBallWorldPosition(target = new THREE.Vector3()) {
+    this.root.updateMatrixWorld(true);
+    return this.root.localToWorld(target.copy(this.ballVisual.position));
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.physics?.dispose();
+    this.physics = null;
+    this.stopRollingAudio();
+    if (this.visibilityListener && typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.visibilityListener);
+    this.visibilityListener = null;
+    this.audioContext?.close().catch(() => {});
+    this.audioContext = null;
+    disposeMeshes(this.root);
+    this.root.clear();
+    this.environment?.dispose(); this.environment = null;
+  }
+
+  prepareAudio() {
+    try {
+      const AudioContextConstructor = globalThis.AudioContext;
+      if (!AudioContextConstructor) return;
+      this.audioContext ??= new AudioContextConstructor();
+      if (!this.visibilityListener && typeof document !== 'undefined') {
+        this.visibilityListener = () => { if (document.hidden) this.stopRollingAudio(); };
+        document.addEventListener('visibilitychange', this.visibilityListener);
+      }
+      void this.audioContext.resume().catch(() => {});
+    } catch {
+      // Audio is optional; physics and controls continue if the browser blocks it.
+    }
+  }
+
+  private updateAudio(state: ReturnType<WheelPhysics['state']>) {
+    const context = this.audioContext;
+    if (!context || context.state !== 'running' || (typeof document !== 'undefined' && document.hidden)) {
+      this.stopRollingAudio();
+      this.previousAudioState = state;
+      return;
+    }
+    if (state.spinning && state.ballSpeed > 0.08) {
+      if (!this.rollingAudio) {
+        const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
+        writeRollingSamples(buffer.getChannelData(0), context.sampleRate);
+        const source = context.createBufferSource(); source.buffer = buffer; source.loop = true;
+        const filter = context.createBiquadFilter(); filter.type = 'lowpass'; filter.Q.value = 0.55;
+        const gain = context.createGain(); gain.gain.value = 0;
+        source.connect(filter); filter.connect(gain); gain.connect(context.destination); source.start();
+        this.rollingAudio = { source, filter, gain };
+      }
+      const { filter, gain } = this.rollingAudio;
+      const speed = Math.min(1, state.ballSpeed / 2.5);
+      const now = context.currentTime;
+      this.rollingAudio.source.playbackRate.cancelScheduledValues(now);
+      this.rollingAudio.source.playbackRate.setTargetAtTime(0.72 + speed * 0.48, now, 0.08);
+      filter.frequency.cancelScheduledValues(now);
+      filter.frequency.setTargetAtTime(1800 + speed * 2200, now, 0.08);
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime((0.024 + speed * 0.052) * BALL_SOUND_GAIN_MULTIPLIER, now, 0.09);
+    } else this.stopRollingAudio();
+
+    if (state.spinning && !this.dropPlayed && this.previousAudioState && enteredPocketRegion(this.previousAudioState, state)) {
+      this.dropPlayed = true;
+      this.playDropSound(context);
+    }
+    this.previousAudioState = state;
+  }
+
+  private stopRollingAudio() {
+    const audio = this.rollingAudio;
+    const context = this.audioContext;
+    if (!audio) return;
+    this.rollingAudio = null;
+    audio.source.onended = () => { audio.source.disconnect(); audio.filter.disconnect(); audio.gain.disconnect(); };
+    if (context?.state === 'running') {
+      const now = context.currentTime;
+      audio.gain.gain.cancelScheduledValues(now);
+      audio.gain.gain.setTargetAtTime(0, now, 0.045);
+      try { audio.source.stop(now + 0.2); } catch { /* already stopped */ }
+    } else {
+      try { audio.source.stop(); } catch { /* already stopped */ }
+    }
+  }
+
+  private playDropSound(context: AudioContext) {
+    try {
+      const now = context.currentTime;
+      const duration = 0.075;
+      const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * duration), context.sampleRate);
+      writeDropSamples(buffer.getChannelData(0), context.sampleRate);
+      const transient = context.createBufferSource(); transient.buffer = buffer;
+      const transientFilter = context.createBiquadFilter(); transientFilter.type = 'lowpass'; transientFilter.frequency.value = 4200;
+      const transientGain = context.createGain(); transientGain.gain.value = 0.07 * BALL_SOUND_GAIN_MULTIPLIER;
+      transient.connect(transientFilter); transientFilter.connect(transientGain); transientGain.connect(context.destination);
+      transient.onended = () => { transient.disconnect(); transientFilter.disconnect(); transientGain.disconnect(); };
+      transient.start(now); transient.stop(now + duration);
+    } catch { /* sound must not interrupt a spin */ }
+  }
+
+  private syncVisuals(state: ReturnType<WheelPhysics['state']>) {
+    this.rotorVisual.rotation.y = -(state.rotorAngle % TAU);
+    this.ballVisual.position.set(state.ball.x, state.ball.y, state.ball.z);
+    this.ballVisual.quaternion.set(state.ballRotation.x, state.ballRotation.y, state.ballRotation.z, state.ballRotation.w);
+  }
+
+  private publish(state: ReturnType<WheelPhysics['state']>) {
+    const phase = state.finished ? 'finished' : state.spinning ? 'spinning' : state.elapsed >= 45 ? 'timeout' : 'idle';
+    this.lastSnapshotPhase = phase; this.lastReport = state.elapsed;
+    this.onSnapshot({ state: phase === 'finished' ? '結果' : phase === 'spinning' ? '回転中' : phase === 'timeout' ? '再試行' : '静かな卓', elapsed: state.elapsed,
+      rotorSpeed: Math.abs(state.rotorSpeed), ballSpeed: state.ballSpeed, result: state.result });
+  }
+}
