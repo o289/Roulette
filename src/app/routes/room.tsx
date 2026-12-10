@@ -4,7 +4,7 @@ import { GameSettingsDialog } from '../../game/presentation/game-settings.tsx';
 import type { EnteredRoom } from '../../network/room-client.ts';
 import '../../styles/room.css';
 
-export function Room({ entry }: { entry: EnteredRoom }) {
+export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }) {
   const [settingsOpen, setSettingsOpen] = useState(true);
 
   function waitingView({ state, pending, start, saveSettings }: WaitingTableProps) {
@@ -31,5 +31,5 @@ export function Room({ entry }: { entry: EnteredRoom }) {
     </>;
   }
 
-  return <IntegratedTableDemo online entry={entry} renderWaiting={waitingView} />;
+  return <IntegratedTableDemo online entry={entry} renderWaiting={waitingView} onLeave={onLeave} />;
 }

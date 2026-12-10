@@ -31,6 +31,14 @@ export type EliminationEvent = {
   readonly survivors: number;
 };
 
+export type AssetPoint = { readonly round: number; readonly assets: number };
+
+export type DeathmatchStatistics = {
+  readonly maxPayout: number;
+  readonly partial?: true;
+  readonly series: Readonly<Partial<Record<ChipOwner, readonly AssetPoint[]>>>;
+};
+
 export type DeathmatchState = {
   readonly roundNumber: number;
   readonly minimumBet: number;
@@ -39,4 +47,5 @@ export type DeathmatchState = {
   readonly players: Readonly<Partial<Record<ChipOwner, DeathmatchPlayer>>>;
   readonly result: DeathmatchResult | null;
   readonly elimination?: EliminationEvent;
+  readonly finishedAt?: number;
 };

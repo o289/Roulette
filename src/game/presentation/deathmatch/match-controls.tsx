@@ -5,18 +5,13 @@ import '../../../styles/deathmatch.css';
 
 const number = new Intl.NumberFormat('ja-JP');
 
-export function MatchControls({ state, pending, canBet, send }: {
+export function MatchControls({ state, canBet, send }: {
   state: RoomSnapshot;
-  pending: boolean;
   canBet: boolean;
   send(command: RoomCommand): boolean;
 }) {
   const { room, deathmatch: match, owner, role, round } = state;
   if (!room || !role || !match) return null;
-  const host = role === 'host';
-  const connected = state.players?.length ?? 0;
-  const canStart = host && !pending && connected >= 2;
-
   const player = match.players[owner];
   if (!player) return null;
   const roster = Object.entries(match.players) as [ChipOwner, NonNullable<typeof player>][];
@@ -52,6 +47,5 @@ export function MatchControls({ state, pending, canBet, send }: {
         {player.confirmed ? 'BET確定済み' : shortfall > 0 ? '最低BET未達成' : 'BETを確定'}
       </button>
     </>}
-    {result && host && <button type="button" disabled={!canStart} onClick={() => send({ type: 'startGame' })}>もう一度プレイ</button>}
   </aside>;
 }

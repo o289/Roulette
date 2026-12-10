@@ -354,6 +354,9 @@ export function createChipVisualFactory() {
   };
   return {
     ready,
+    getCoinPrimitive() {
+      return primitives?.find((primitive) => primitive.name.startsWith('Chip_Clay'));
+    },
     setRenderer,
     createLayout,
     replaceLayout: layout,

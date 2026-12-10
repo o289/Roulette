@@ -1,4 +1,4 @@
-import type { DeathmatchState, PublicRoomSettings, RoomRole } from './public-room-state.ts';
+import type { DeathmatchState, DeathmatchStatistics, PublicRoomSettings, RoomRole } from './public-room-state.ts';
 import type { GameSettings } from './game-modes/settings.ts';
 import type { SettlementPlan } from '../src/game/state/roulette-settlement.ts';
 import type { WheelPhysicsState } from '../src/game/wheel/wheel-physics.ts';
@@ -39,6 +39,7 @@ export type RoomSnapshot = {
   room?: PublicRoomSettings;
   players?: readonly ChipOwner[];
   deathmatch?: DeathmatchState;
+  statistics?: DeathmatchStatistics;
 };
 
 export type RoomMessage =

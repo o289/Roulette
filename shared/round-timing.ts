@@ -3,3 +3,5 @@ export const RESULT_REVEAL_MS = 4000;
 
 export const ELIMINATION_MS = 4000;
 export const SHOWDOWN_MS = 5000;
+export const MATCH_OUTCOME_MS = 6000;
+export const MATCH_RESULTS_MS = 30_000;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { VictoryCoins } from './victory-coins.ts';
 import { PMREMGenerator } from 'three';
 import { TABLE_ANCHORS } from './table-model.ts';
 import type { ChipDenomination, ChipOwner } from '../state/chip-model.ts';
@@ -72,6 +73,7 @@ export class IntegratedTableScene {
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
   private fps = 0;
+  private victoryCoins?: VictoryCoins;
   private fpsFrames = 0;
   private fpsStarted = performance.now();
 
@@ -245,8 +247,27 @@ export class IntegratedTableScene {
   reset() { this.wheel.reset(); }
   async toggleFullscreen() { const target = this.host.closest('.integrated-demo') as HTMLElement | null; if (!target) return; if (document.fullscreenElement === target) await document.exitFullscreen(); else await target.requestFullscreen(); this.resize(); }
   captureImage() { this.renderer.render(this.scene, this.activeCamera); this.renderer.domElement.toBlob((blob) => { if (!blob) return; const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = 'roulette-table-integrated.jpg'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }, 'image/jpeg', .94); }
+  showVictoryCoins(elapsed: number) {
+    this.clearVictoryCoins();
+    let cancelled = false;
+    const initiated = performance.now();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    void this.chipFactory.ready.then(() => {
+      const template = this.chipFactory.getCoinPrimitive();
+      if (template && !cancelled && !this.disposed) {
+        this.victoryCoins = new VictoryCoins(elapsed + performance.now() - initiated, reduced, template);
+      }
+    }).catch(() => { /* The outcome overlay does not depend on the coin assets. */ });
+    return () => { cancelled = true; this.clearVictoryCoins(); };
+  }
+
+  private clearVictoryCoins() {
+    this.victoryCoins?.dispose();
+    this.victoryCoins = undefined;
+  }
+
   getMetrics() { return { cssWidth: this.host.clientWidth, cssHeight: this.host.clientHeight, pixelWidth: this.renderer.domElement.width, pixelHeight: this.renderer.domElement.height, dpr: this.renderer.getPixelRatio(), calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, fps: this.fps }; }
-  dispose() { this.disposed = true; document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.settlement.dispose(); this.playerTray.dispose(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.boardInk?.dispose(); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose() { this.disposed = true; this.clearVictoryCoins(); document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.settlement.dispose(); this.playerTray.dispose(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.boardInk?.dispose(); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 
   private async loadWheelEnvironment() {
     try { const texture = await this.wheel.initialize(); if (this.disposed) { texture.dispose(); return; } const pmrem = new PMREMGenerator(this.renderer); try { this.environmentTarget = pmrem.fromEquirectangular(texture); this.scene.environment = this.environmentTarget.texture; } finally { texture.dispose(); pmrem.dispose(); } }
@@ -316,7 +337,11 @@ export class IntegratedTableScene {
       this.onFocusComplete = undefined;
       complete();
     }
-    this.renderer.render(this.scene, this.activeCamera); this.fpsFrames++; if (now - this.fpsStarted >= 500) { this.fps = Math.round(this.fpsFrames * 1000 / (now - this.fpsStarted)); this.fpsFrames = 0; this.fpsStarted = now; } this.frame = requestAnimationFrame(this.animate);
+    if (!this.victoryCoins?.render(this.renderer, now, this.camera.aspect)) {
+      if (this.victoryCoins) this.clearVictoryCoins();
+      this.renderer.render(this.scene, this.activeCamera);
+    }
+    this.fpsFrames++; if (now - this.fpsStarted >= 500) { this.fps = Math.round(this.fpsFrames * 1000 / (now - this.fpsStarted)); this.fpsFrames = 0; this.fpsStarted = now; } this.frame = requestAnimationFrame(this.animate);
   };
   private handleVisibility = () => { this.lastTime = performance.now(); };
 

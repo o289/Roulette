@@ -9,6 +9,7 @@ import { ChipExchangeDialog } from './presentation/chip-exchange-dialog.tsx';
 import { chipValue } from './state/chip-exchange.ts';
 import { BetAmountControls } from './presentation/bet-amount-controls.tsx';
 import { EliminationOverlay, SpectatorPanel } from './presentation/deathmatch/elimination.tsx';
+import { MatchOutcome, type MatchPresentation } from './presentation/deathmatch/match-results.tsx';
 import { MatchControls } from './presentation/deathmatch/match-controls.tsx';
 import { BetGuide } from './presentation/bet-guide.tsx';
 import { BetStackTooltip, type BetStackHover } from './presentation/bet-stack-tooltip.tsx';
@@ -34,15 +35,18 @@ export type WaitingTableProps = {
 };
 
 export function IntegratedTableDemo({
-  backgroundDebug = false, online = false, entry, renderWaiting,
+  backgroundDebug = false, online = false, entry, renderWaiting, onLeave, outcomePreview,
 }: {
   backgroundDebug?: boolean;
   online?: boolean;
   entry?: EnteredRoom;
+  onLeave?: () => void;
+  outcomePreview?: MatchPresentation;
   renderWaiting?: (props: WaitingTableProps) => ReactNode;
 } = {}) {
   const host = useRef<HTMLDivElement>(null), scene = useRef<IntegratedTableScene | null>(null);
   const pointer = useRef<{ id: number; owner: ChipOwner; target: HTMLElement; denominations: readonly ChipDenomination[] } | null>(null);
+  const showVictory = useCallback((elapsed: number) => scene.current?.showVictoryCoins(elapsed), []);
   const [dragging, setDragging] = useState(false);
   const [chipHover, setChipHover] = useState<BetStackHover | null>(null);
   const cancelPendingDrag = useCallback(() => {
@@ -123,7 +127,7 @@ export function IntegratedTableDemo({
         return;
       }
       if (message.state.wheel) scene.current?.wheel.receiveRoomFrame(message.state.wheel, true);
-      setRoom(message.state);
+      setRoom((current) => current?.round.phase === 'finished' ? current : message.state);
       const matchPlayer = message.state.deathmatch?.players[message.state.owner];
       if (message.state.round.phase === 'open' && !matchPlayer?.confirmed && !matchPlayer?.eliminated) {
         presentedSettlement.current = undefined;
@@ -147,7 +151,7 @@ export function IntegratedTableDemo({
     const disconnect = () => {
       resolveSettings(false);
       scene.current?.wheel.pauseRoomPlayback();
-      setRoom(undefined);
+      setRoom((current) => current?.round.phase === 'finished' ? current : undefined);
       setRoomPending(false);
       setRoomStatus('再接続中');
       cancelPendingDrag();
@@ -164,6 +168,8 @@ export function IntegratedTableDemo({
   const match = room?.deathmatch;
   const matchPlayer = room && match?.players[room.owner];
   const elimination = match?.elimination;
+  const outcome = outcomePreview ?? (room && match?.result && roomPhase === 'finished' && onLeave
+    ? { match, owner: room.owner, statistics: room.statistics, audio: betCloseAudio.current, onLeave } : undefined);
   const betInputReady = !online || (roomPhase === 'open' && !roomPending
     && room?.room?.phase !== 'waiting' && !matchPlayer?.confirmed && !matchPlayer?.eliminated);
   const [focus, setFocus] = useState<TableFocus>('table');
@@ -442,11 +448,11 @@ export function IntegratedTableDemo({
     unlockResultAudio();
   };
   return <main className="integrated-demo" onPointerDown={room?.room ? unlockGameAudio : undefined}>
-    <div className="integrated-game-layer" inert={reveal !== null || showOnlineResult || (roomPhase === 'closed' || roomPhase === 'settling' || roomPhase === 'elimination') || closing || settling}>
+    <div className="integrated-game-layer" inert={Boolean(outcome) || reveal !== null || showOnlineResult || (roomPhase === 'closed' || roomPhase === 'settling' || roomPhase === 'elimination') || closing || settling}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startTrayDrag} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />
     <div className="integrated-shade" />
-    <nav className="integrated-focus" aria-label="カメラ視点">{!waiting && ([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>
-    {!hideBetControls && !waiting && !matchPlayer?.eliminated && roomPhase !== 'finished' && <section className="integrated-controls">
+    {!outcome && <nav className="integrated-focus" aria-label="カメラ視点">{!waiting && ([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>}
+    {!outcome && !hideBetControls && !waiting && !matchPlayer?.eliminated && roomPhase !== 'finished' && <section className="integrated-controls">
       {hover && <div className="integrated-bet"><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></div>}
       <BetAmountControls owner={owner} held={held} selection={selection} locked={!open || !betInputReady} dragging={dragging}
         canUndo={selection.length > 0 || bets.some((chip) => chip.owner === owner)}
@@ -488,8 +494,8 @@ export function IntegratedTableDemo({
       </div>}
     </section>}
     {!hideBetControls && matchPlayer?.eliminated && match && !match.result && <SpectatorPanel match={match} />}
-    {debug && <aside className="dev-panel integrated-debug"><div className="dev-title"><span className="dev-dot" /> INTEGRATED LAB · DEV</div><div className="dev-readout"><span>CSS / px / DPR</span><b>{metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} / {metrics.dpr}</b></div><div className="dev-readout"><span>draw calls / triangles / FPS</span><b>{metrics.calls} / {metrics.triangles} / {metrics.fps}</b></div><div className="dev-readout"><span>committed chips</span><b>{bets.length}</b></div><div className="dev-readout"><span>wheel / result</span><b>{status} / {result ?? '—'}</b></div><label className="dev-readout"><span>bet overlay</span><input type="checkbox" checked={debugOverlay} onChange={(e) => { setDebugOverlay(e.target.checked); scene.current?.setBoardDebug(e.target.checked); }} /></label><button disabled={!open} onClick={() => closeBets(false)}>受付終了演出を試す</button><button disabled={!open || !!bets.length || !!selection.length || status !== '静かな卓'} onClick={previewSettlement}>配当演出を試す</button><button onClick={() => scene.current?.captureImage()}>描画を保存</button></aside>}
-    {backgroundDebug && <aside className="casino-background-panel"><strong>CASINO ENVIRONMENT LAB</strong>
+    {debug && !outcome && <aside className="dev-panel integrated-debug"><div className="dev-title"><span className="dev-dot" /> INTEGRATED LAB · DEV</div><div className="dev-readout"><span>CSS / px / DPR</span><b>{metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} / {metrics.dpr}</b></div><div className="dev-readout"><span>draw calls / triangles / FPS</span><b>{metrics.calls} / {metrics.triangles} / {metrics.fps}</b></div><div className="dev-readout"><span>committed chips</span><b>{bets.length}</b></div><div className="dev-readout"><span>wheel / result</span><b>{status} / {result ?? '—'}</b></div><label className="dev-readout"><span>bet overlay</span><input type="checkbox" checked={debugOverlay} onChange={(e) => { setDebugOverlay(e.target.checked); scene.current?.setBoardDebug(e.target.checked); }} /></label><button disabled={!open} onClick={() => closeBets(false)}>受付終了演出を試す</button><button disabled={!open || !!bets.length || !!selection.length || status !== '静かな卓'} onClick={previewSettlement}>配当演出を試す</button><button onClick={() => scene.current?.captureImage()}>描画を保存</button></aside>}
+    {backgroundDebug && !outcome && <aside className="casino-background-panel"><strong>CASINO ENVIRONMENT LAB</strong>
       <label><input type="checkbox" checked={environmentVisible} onChange={e => setEnvironmentVisible(e.target.checked)} /> 背景ON</label>
       <label><input type="checkbox" checked={vipVisible} onChange={e => setVipVisible(e.target.checked)} /> VIPエリア</label>
       <label><input type="checkbox" checked={farVisible} onChange={e => setFarVisible(e.target.checked)} /> 大型カジノ遠景</label>
@@ -513,10 +519,10 @@ export function IntegratedTableDemo({
     {room && waiting && renderWaiting?.({
       state: room, pending: roomPending, start: () => sendRoomCommand({ type: 'startGame' }), saveSettings,
     })}
-    {room?.deathmatch && !elimination && <MatchControls state={room} pending={roomPending} canBet={betInputReady && !dragging}
+    {room?.deathmatch && !elimination && !outcome && <MatchControls state={room} canBet={betInputReady && !dragging}
       send={sendRoomCommand} />}
     {guideOpen && betInputReady && open && !hideBetControls && !settling && reveal === null && <BetGuide onClose={closeGuide} />}
-    {online && <div className="integrated-feedback" role="status">
+    {online && !outcome && <div className="integrated-feedback" role="status">
       卓 {entry?.roomId ?? ROOM_ID} · {roomStatus || `接続済み · Player ${CHIP_PLAYER_NUMBERS[owner]}`}
       {room && room.room?.phase !== 'waiting' && ` · ラウンド ${room.deathmatch?.roundNumber ?? room.round.id} · ${room.round.phase === 'spinning' && room.wheel?.finished
         ? '着地済み・結果待ち' : ROUND_STATUS[room.round.phase]}`}
@@ -525,6 +531,7 @@ export function IntegratedTableDemo({
     </div>}
     {!online && (settlementStatus || settlementError) && <div className="integrated-feedback" role="status">{settlementError || settlementStatus}</div>}
     {chipHover && hoveredChips.length > 0 && !dragging && !closing && !settling && reveal === null && <BetStackTooltip hover={chipHover} chips={hoveredChips} />}
+    {outcome && <MatchOutcome key={outcome.match.finishedAt ?? roomRoundId} {...outcome} onVictory={showVictory} />}
     {room && match && elimination && <EliminationOverlay key={elimination.id}
       match={match} event={elimination} owner={owner} audio={betCloseAudio.current} />}
     {roomPhase === 'closed' && <NoMoreBets context={betCloseAudio.current} />}

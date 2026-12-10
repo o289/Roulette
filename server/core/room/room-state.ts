@@ -1,4 +1,4 @@
-import type { DeathmatchState, PublicRoomSettings } from '../../../shared/public-room-state.ts';
+import type { DeathmatchState, DeathmatchStatistics, PublicRoomSettings } from '../../../shared/public-room-state.ts';
 import { DEFAULT_GAME_SETTINGS } from '../../../shared/game-modes/settings.ts';
 import type { RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
 import type { ChipOwner } from '../../../src/game/state/chip-model.ts';
@@ -10,6 +10,7 @@ import type { BetLedger } from './bets.ts';
 export interface RoomState {
   room?: PublicRoomSettings;
   deathmatch?: DeathmatchState;
+  statistics?: DeathmatchStatistics;
   hostToken?: string;
   ledger: BetLedger;
   sessions: Partial<Record<ChipOwner, string>>;
@@ -32,6 +33,7 @@ export function createWaitingRoomState(hostToken: string): RoomState {
 export function roomSnapshot(state: RoomState, owner: ChipOwner, players: readonly ChipOwner[]): RoomSnapshot {
   const { round, wheel, settlement, ledger } = state;
   return {
+    ...(round.phase === 'finished' && state.statistics && { statistics: state.statistics }),
     round, wheel, settlement, bets: ledger.bets, owner, held: state.room?.phase === 'waiting' ? EMPTY_CHIP_COUNTS : ledger.wallets[owner].held,
     ...(state.room && {
       room: state.room, players, deathmatch: state.deathmatch,

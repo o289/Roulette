@@ -239,11 +239,19 @@ test('spectators keep their seat without blocking later bets; results stop round
   assert.equal(state.deathmatch?.players.green?.totalBet, 5000);
   assert.equal(state.deathmatch?.players.green?.assets, 0);
   assert.equal(state.deathmatch?.endsAt, null);
+  assert.ok(state.deathmatch?.finishedAt);
+  assert.deepEqual(host.snapshot().statistics?.series.green, [{ round: 0, assets: 5000 }, { round: 1, assets: 0 }]);
+  assert.deepEqual(host.snapshot().statistics?.series.red, [
+    { round: 0, assets: 5000 }, { round: 1, assets: 40000 }, { round: 2, assets: 75000 },
+  ]);
+  assert.equal(host.snapshot().statistics?.maxPayout, 35000);
   host.send({ type: 'startGame' });
   assert.equal(state.deathmatch?.roundNumber, 1);
   assert.equal(state.deathmatch?.result, null);
   assert.equal(state.deathmatch?.players.green?.eliminated, false);
   assert.equal(state.deathmatch?.players.green?.totalBet, 0);
+  assert.equal(host.snapshot().statistics, undefined);
+  assert.deepEqual(state.statistics?.series.green, [{ round: 0, assets: 5000 }]);
 });
 
 test('bulk exchange quotes any pair and excludes selected coins from available stock', () => {

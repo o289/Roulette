@@ -3,6 +3,7 @@ import { ELIMINATION_MS, SHOWDOWN_MS } from '../../../shared/round-timing.ts';
 import { readGameSettings } from '../../../shared/game-modes/settings.ts';
 import type { RoomCommand } from '../../../shared/protocol.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
+import { startStatistics, recordSettlement } from '../game-modes/deathmatch/statistics.ts';
 import { closeBetting, exchangeChips, finishRound, participants, startMatch, updateStake } from '../game-modes/deathmatch/rules.ts';
 import type { RoomConnection, SendRoomMessage } from '../ports/connection.ts';
 import type { CancelTimer, Scheduler } from '../ports/scheduler.ts';
@@ -86,7 +87,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     if (match.result) {
       state.round = { ...state.round, phase: 'finished' };
       state.room = { ...state.room, phase: 'finished' };
-      state.deathmatch = completed;
+      state.deathmatch = { ...completed, finishedAt: now() };
     } else {
       state.round = { id: id + 1, phase: 'open' };
       state.deathmatch = { ...completed, endsAt: now() + state.room.settings.values.betDurationSeconds * 1000 };
@@ -106,7 +107,8 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       }
     }
     if (action === 'next' && state.settlement) {
-      state.ledger = settleBets(state.ledger, state.settlement);
+      const settlement = state.settlement;
+      state.ledger = settleBets(state.ledger, settlement);
       state.settlement = null;
       awaitingPlayback.clear();
       if (state.deathmatch && state.room && previous.phase === 'settling') {
@@ -117,6 +119,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
         const eliminated = roster.filter(([owner, player]) => player.eliminated && !before.players[owner]?.eliminated)
           .map(([owner]) => owner);
         state.deathmatch = after;
+        state.statistics = recordSettlement(state.statistics, before, after, settlement, state.room.settings.values.initialFunds);
         if (eliminated.length) {
           const survivors = roster.length - roster.filter(([, player]) => player.eliminated).length;
           const endsAt = startsAt + ELIMINATION_MS + (survivors === 0 ? SHOWDOWN_MS : 0);
@@ -227,6 +230,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             state.room = { phase: 'playing', settings };
             state.ledger = ledger;
             state.deathmatch = match;
+            state.statistics = startStatistics(match, settings.values.initialFunds);
             state.round = { id: state.round.id + 1, phase: 'open' };
             state.wheel = null;
             publishState(seat, 'startGame');
