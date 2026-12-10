@@ -7,6 +7,7 @@
   max-width: none;
   max-height: calc(100dvh - 40px);
   overflow: auto;
+  overscroll-behavior: contain;
   color: #e5dbc8;
   color-scheme: dark;
   border: 1px solid #af8d4d;
@@ -82,6 +83,7 @@
   max-height: max(338px, calc(100dvh - 235px));
   overflow: auto;
   scrollbar-gutter: stable;
+  overscroll-behavior: contain;
 }
 .game-settings-rules h2 { font: 600 clamp(18px, 2vw, 24px)/1.2 Georgia, serif; }
 .game-settings-rules h3 { margin: 0 0 2px; color: #e0c28a; font-size: 14px; }

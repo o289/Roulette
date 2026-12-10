@@ -20,7 +20,9 @@ export function attachRoomConnection(peer: WebSocket, connect: (send: SendRoomMe
   const connection = connect((message) => {
     if (message.type === 'joined' || (message.type === 'error' && message.code === 'full')) cancelJoin();
     if (message.type === 'wheel' && message.frame.spinning && peer.bufferedAmount > MAX_WHEEL_BACKLOG) return;
-    if (peer.readyState === WebSocket.OPEN) peer.send(JSON.stringify(message));
+    if (peer.readyState !== WebSocket.OPEN) return;
+    peer.send(JSON.stringify(message));
+    if (message.type === 'left' || message.type === 'roomClosed') peer.close();
   });
 
   peer.on('message', (data, binary) => {

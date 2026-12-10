@@ -22,11 +22,12 @@ export type RoomCommand =
   | { type: 'exchange'; from: ChipDenomination; to: ChipDenomination; count?: number };
 
 export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; token?: string }
-  | { type: 'settlementDone'; roundId: number };
+  | { type: 'settlementDone'; roundId: number } | { type: 'leave' } | { type: 'endPractice' };
 
 export type RoomRound =
   | { id: number; phase: 'open' | 'closed' | 'spinning' | 'retry' }
-  | { id: number; phase: 'result' | 'settling' | 'elimination' | 'finished'; number: number };
+  | { id: number; phase: 'result' | 'settling' | 'elimination'; number: number }
+  | { id: number; phase: 'finished'; number?: number };
 
 export type RoomSnapshot = {
   round: RoomRound;
@@ -39,11 +40,13 @@ export type RoomSnapshot = {
   room?: PublicRoomSettings;
   players?: readonly ChipOwner[];
   deathmatch?: DeathmatchState;
+  practice?: { confirmed: readonly ChipOwner[]; roundNumber: number; playerCount: number };
   statistics?: DeathmatchStatistics;
 };
 
 export type RoomMessage =
   | { type: 'wheel'; roundId: number; frame: WheelPhysicsState }
   | { type: 'joined'; token: string; state: RoomSnapshot }
-  | { type: 'state'; state: RoomSnapshot; accepted?: RoomCommand['type'] }
+  | { type: 'state'; state: RoomSnapshot; accepted?: RoomCommand['type'] | 'endPractice' }
+  | { type: 'left' } | { type: 'roomClosed' }
   | { type: 'error'; code: 'invalid' | 'rejected' | 'full' | 'not_found' };

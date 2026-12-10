@@ -299,7 +299,7 @@ test('waiting rooms synchronize only confirmed host settings, have no starting c
   const settings = { mode: 'deathmatch', values: { ...defaults, initialFunds: 10000, initialMinimumBet: 500 } } as const;
   guest.send({ type: 'updateSettings', settings });
   assert.deepEqual(guest.last(), { type: 'error', code: 'rejected' });
-  assert.equal(host.snapshot().room?.settings.values.initialFunds, 5000);
+  assert.deepEqual(host.snapshot().room?.settings, DEFAULT_GAME_SETTINGS);
   host.send({ type: 'updateSettings', settings });
   assert.equal(host.snapshot().room?.phase, 'waiting');
   assert.deepEqual(guest.snapshot().room?.settings, settings);
@@ -347,4 +347,128 @@ test('an all-out settlement publishes one showdown event with just the latest pl
   room.expireElimination(id);
   assert.deepEqual(spins, [id]);
   assert.equal(state.deathmatch?.roundNumber, 1);
+});
+
+test('a guest explicitly leaves from waiting and frees the seat', () => {
+  const { host, connect } = game();
+  const guest = connect();
+  guest.receive({ type: 'leave' });
+  assert.deepEqual(guest.last(), { type: 'left' });
+  assert.deepEqual(host.snapshot().players, ['red']);
+  assert.equal(connect().snapshot().owner, 'blue');
+});
+
+test('a guest leaving during betting stops taking part in the match', () => {
+  const { host, connect, state } = game();
+  const guest = connect();
+  const other = connect();
+  host.send({ type: 'startGame' });
+  guest.send({ type: 'place', betId: BOARD_BETS[0].id, values: [1000] });
+  guest.receive({ type: 'leave' });
+  assert.deepEqual(guest.last(), { type: 'left' });
+  assert.equal(state.sessions.blue, undefined);
+  assert.equal(state.deathmatch?.players.blue, undefined);
+  assert.deepEqual(state.ledger.bets, []);
+  assert.deepEqual(other.snapshot().players, ['red', 'green']);
+  assert.equal(other.snapshot().room?.phase, 'playing');
+  other.receive({ type: 'leave' });
+  assert.equal(host.snapshot().room?.phase, 'finished');
+  assert.deepEqual(host.snapshot().deathmatch?.result, { kind: 'win', winners: ['red'] });
+});
+
+test('explicit host departure closes the room in waiting and during a match', () => {
+  for (const start of [false, true]) {
+    const { host, connect, elapse, spins } = game();
+    const guest = connect();
+    if (start) host.send({ type: 'startGame' });
+    host.receive({ type: 'leave' });
+    assert.deepEqual(host.last(), { type: 'left' });
+    assert.deepEqual(guest.last(), { type: 'roomClosed' });
+    assert.deepEqual(connect().joined, { type: 'roomClosed' });
+    elapse(120_000);
+    assert.deepEqual(spins, []);
+  }
+});
+
+test('practice is untimed, accepts unlimited chips and repeats after common settlement', () => {
+  const { host, connect, state, spins, elapse, showResult } = game();
+  const settings = { mode: 'practice', values: {} } as const;
+  host.send({ type: 'updateSettings', settings });
+  host.send({ type: 'startGame' });
+  assert.equal(host.last()?.type, 'error');
+  const guest = connect();
+  host.send({ type: 'startGame' });
+  const opening = host.snapshot().held;
+  elapse(7_200_000);
+  assert.equal(state.round.phase, 'open');
+  assert.equal(state.deathmatch, undefined);
+  host.send({ type: 'place', betId: 'invalid', values: [1000] });
+  assert.equal(host.last()?.type, 'error');
+  host.send({ type: 'place', betId: 'straight:0', values: [1000, 1000, 1000] });
+  assert.equal(state.ledger.bets.length, 3);
+  assert.deepEqual(host.snapshot().held, opening);
+  host.send({ type: 'undo' });
+  assert.equal(state.ledger.bets.length, 0);
+  assert.deepEqual(host.snapshot().held, opening);
+  host.send({ type: 'place', betId: 'straight:0', values: [1000, 1000, 1000] });
+  host.send({ type: 'confirmBet' });
+  host.send({ type: 'undo' });
+  assert.equal(host.last()?.type, 'error');
+  assert.deepEqual(spins, []);
+  guest.send({ type: 'confirmBet' });
+  assert.equal(spins.length, 1);
+  const roundId = showResult();
+  const payout = state.settlement?.winning[0]?.players[0];
+  assert.equal(payout?.amount, 105_000);
+  host.receive({ type: 'settlementDone', roundId });
+  guest.receive({ type: 'settlementDone', roundId });
+  assert.deepEqual(host.snapshot().practice, { confirmed: [], roundNumber: 2, playerCount: 2 });
+  assert.deepEqual(host.snapshot().held, opening);
+  assert.equal(state.ledger.bets.length, 0);
+});
+
+test('only the host can end practice mid-spin and start a fresh Death Match in the same room', () => {
+  const { host, connect, state, room } = game();
+  const guest = connect();
+  host.send({ type: 'updateSettings', settings: { mode: 'practice', values: {} } });
+  host.send({ type: 'startGame' });
+  guest.receive({ type: 'endPractice' });
+  assert.equal(guest.last()?.type, 'error');
+  host.send({ type: 'confirmBet' });
+  guest.send({ type: 'confirmBet' });
+  assert.equal(room.advance('spin')?.phase, 'spinning');
+  const oldRoundId = state.round.id;
+  host.receive({ type: 'endPractice' });
+  assert.equal(state.practice, undefined);
+  assert.equal(state.room?.phase, 'waiting');
+  assert.equal(state.settlement, null);
+  room.publishWheel(oldRoundId, completedSpin);
+  assert.equal(state.wheel, null);
+  assert.deepEqual(guest.snapshot().players, ['red', 'blue']);
+  host.send({ type: 'startGame' });
+  assert.equal(state.deathmatch?.roundNumber, 1);
+  assert.equal(chipValue(host.snapshot().held), defaults.initialFunds);
+  host.send({ type: 'place', betId: 'straight:0', values: [1000, 1000, 1000] });
+  assert.equal(host.last()?.type, 'error');
+});
+
+test('ending practice during payout discards the plan and ignores late acknowledgements', () => {
+  const { host, connect, state, room, showResult } = game();
+  const guest = connect();
+  host.send({ type: 'updateSettings', settings: { mode: 'practice', values: {} } });
+  host.send({ type: 'startGame' });
+  host.send({ type: 'place', betId: 'straight:0', values: [1000] });
+  host.send({ type: 'confirmBet' });
+  guest.send({ type: 'confirmBet' });
+  const roundId = showResult();
+  assert.ok(state.settlement?.winning.length);
+  host.receive({ type: 'endPractice' });
+  guest.receive({ type: 'settlementDone', roundId });
+  room.expireSettlement(roundId);
+  assert.equal(state.room?.phase, 'waiting');
+  assert.equal(state.round.id, roundId + 1);
+  assert.equal(state.practice, undefined);
+  assert.equal(state.settlement, null);
+  assert.deepEqual(state.ledger.bets, []);
+  assert.equal(chipValue(host.snapshot().held), 0);
 });

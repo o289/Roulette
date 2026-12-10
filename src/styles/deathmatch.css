@@ -33,3 +33,6 @@
 .match-controls button:focus-visible { outline: 2px solid #f1d18c; outline-offset: 2px; }
 .match-controls .match-confirm { width: 100%; margin: 2px 0 6px; }
 .match-result { color: #f1d18c; font-weight: 700; }
+
+.practice-controls { z-index: 1001; }
+.practice-controls button + button { margin-top: 6px; }

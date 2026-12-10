@@ -125,6 +125,11 @@ export class RouletteWheel {
   }
 
   reset() {
+    if (this.playback) {
+      this.receiveRoomFrame(openingWheelState(), true);
+      this.pauseRoomPlayback();
+      return;
+    }
     if (!this.physics) return;
     this.physics.reset();
     this.dropPlayed = false;

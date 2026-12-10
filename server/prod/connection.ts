@@ -12,7 +12,10 @@ export function upgradeRoomConnection(connect: (send: SendRoomMessage) => RoomCo
   const connection = connect((message) => {
     if (message.type === 'joined' || (message.type === 'error' && message.code === 'full')) cancelJoin();
     if (server.readyState === 1) {
-      try { server.send(JSON.stringify(message)); } catch { /* The close event releases the seat. */ }
+      try {
+        server.send(JSON.stringify(message));
+        if (message.type === 'left' || message.type === 'roomClosed') server.close(1000);
+      } catch { /* The close event releases the seat. */ }
     }
   });
   server.addEventListener('message', (event) => {

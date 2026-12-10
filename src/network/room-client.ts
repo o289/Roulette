@@ -45,6 +45,13 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
         clearTimeout(timeout);
         timeout = undefined;
       }
+      if (message.type === 'left' || message.type === 'roomClosed') {
+        clearTimeout(timeout);
+        joined = false;
+        try { sessionStorage.removeItem(key); } catch { /* private storage unavailable */ }
+        stopped = true;
+        socket.close();
+      }
       if (message.type === 'error' && (message.code === 'full' || message.code === 'not_found')) {
         stopped = true;
         socket.close();
@@ -66,6 +73,16 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
       if (!joined || socket.readyState !== WebSocket.OPEN || timeout !== undefined) return false;
       socket.send(JSON.stringify({ ...command, roundId } satisfies RoomRequest));
       timeout = window.setTimeout(() => socket.close(), 8000);
+      return true;
+    },
+    endPractice() {
+      if (!joined || socket.readyState !== WebSocket.OPEN) return false;
+      socket.send(JSON.stringify({ type: 'endPractice' } satisfies RoomRequest));
+      return true;
+    },
+    leave() {
+      if (!joined || socket.readyState !== WebSocket.OPEN) return false;
+      socket.send(JSON.stringify({ type: 'leave' } satisfies RoomRequest));
       return true;
     },
     completeSettlement(roundId: number) {
@@ -99,6 +116,7 @@ export function enterRoom(roomId: string, signal: AbortSignal, token?: string): 
     let listener: { onMessage: RoomListener; onDisconnect: () => void } | undefined;
     let snapshot: Extract<RoomMessage, { type: 'joined' }> | undefined;
     let admitted = false;
+    let terminal: Extract<RoomMessage, { type: 'left' | 'roomClosed' }> | undefined;
 
     function fail(error: unknown) {
       connection.close();
@@ -121,13 +139,16 @@ export function enterRoom(roomId: string, signal: AbortSignal, token?: string): 
               listener = subscriber;
               queueMicrotask(() => {
                 if (listener !== subscriber) return;
-                if (snapshot) onMessage(snapshot);
+                if (terminal) onMessage(terminal);
+                else if (snapshot) onMessage(snapshot);
                 else onDisconnect();
               });
               return () => { if (listener === subscriber) listener = undefined; };
             },
           });
         }
+      } else if (message.type === 'left' || message.type === 'roomClosed') {
+        terminal = message;
       } else if (message.type === 'state' && snapshot) {
         snapshot = { ...snapshot, state: message.state };
       } else if (!admitted && message.type === 'error') {

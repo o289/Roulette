@@ -62,7 +62,7 @@ function BoardDiagram({ bet, inside }: { bet: RouletteBet; inside: boolean }) {
   return <canvas ref={target} role="img" aria-label={`卓上のコイン配置図。金枠で示す当選番号は ${bet.numbers.join('、')} です。`} />;
 }
 
-export function BetGuide({ onClose }: { onClose: () => void }) {
+export function BetGuide({ onClose, actions }: { onClose: () => void; actions?: import('react').ReactNode }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [entryIndex, setEntryIndex] = useState(0);
@@ -94,6 +94,7 @@ export function BetGuide({ onClose }: { onClose: () => void }) {
     <header className="bet-guide-header">
       <h1 id={titleId}>BET GUIDE</h1>
       <p>ルーレットのBET方法</p>
+      {actions}
       <button type="button" className="bet-guide-close" onClick={() => setClosing(true)} aria-label="BETガイドを閉じる">閉じる</button>
     </header>
     <div className="bet-guide-content">

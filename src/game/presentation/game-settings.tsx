@@ -90,7 +90,7 @@ function SettingsDialog({
           ))}
         </article>
         <section className="game-settings-presets" aria-label="プリセット">
-          <h2>設定</h2>
+          {Object.keys(mode.presets).length > 0 && <h2>設定</h2>}
           {Object.entries(mode.presets).map(([key, preset]) => (
             <div className="game-settings-option" key={key} role="group" aria-label={preset.label}>
               <span>{preset.label}</span>

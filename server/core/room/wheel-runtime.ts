@@ -12,6 +12,7 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
   let stopTick: CancelTimer | undefined;
   let cancelTransition: CancelTimer | undefined;
   let disposed = false;
+  let generation = 0;
 
   const fail = (roundId: number, error: unknown) => {
     logger.error(`[roulette] Spin failed: ${error}`);
@@ -19,10 +20,11 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
   };
 
   async function spin(roundId: number) {
+    const active = generation;
     try {
       if (!physics) {
         const world = await WheelPhysics.create();
-        if (disposed) { world.dispose(); return; }
+        if (active !== generation) { world.dispose(); return; }
         physics = world;
       }
       const wheel = physics;
@@ -55,7 +57,7 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
         }
       });
     } catch (error) {
-      if (!disposed) fail(roundId, error);
+      if (active === generation) fail(roundId, error);
     }
   }
 
@@ -67,7 +69,12 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
     cancelTransition?.();
     cancelTransition = scheduler.after(BET_CLOSE_MS, () => { void startSpin(roundId); });
   };
-  const unbind = room.bindRoundDriver({ after: scheduler.after, playRound });
+  const cancelRound = () => {
+    generation++;
+    stopTick?.();
+    cancelTransition?.();
+  };
+  const unbind = room.bindRoundDriver({ after: scheduler.after, playRound, cancelRound });
 
   return {
     startSpin,
@@ -75,8 +82,7 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
     dispose() {
       unbind();
       disposed = true;
-      stopTick?.();
-      cancelTransition?.();
+      cancelRound();
       physics?.dispose();
     },
   };
