@@ -1,4 +1,18 @@
-import { ROOM_ID, ROOMS_PATH, roomSocketPath, type CreatedRoom, type RoomCommand, type RoomMessage, type RoomRequest } from '../../shared/protocol.ts';
+import { ROOM_ID, ROOMS_PATH, isRoomId, roomSocketPath, type CreatedRoom, type RoomCommand, type RoomMessage, type RoomRequest } from '../../shared/protocol.ts';
+
+const ACTIVE_ROOM_KEY = 'roulette-active-room';
+
+export function readActiveRoom(): string | null {
+  try {
+    const roomId = sessionStorage.getItem(ACTIVE_ROOM_KEY);
+    return roomId && roomId !== ROOM_ID && isRoomId(roomId)
+      && sessionStorage.getItem(`roulette-room:${roomId}`) ? roomId : null;
+  } catch { return null; }
+}
+
+export function clearActiveRoom() {
+  try { sessionStorage.removeItem(ACTIVE_ROOM_KEY); } catch { /* private storage unavailable */ }
+}
 
 export async function createRoom(signal?: AbortSignal): Promise<CreatedRoom> {
   const endpoint = import.meta.env.PROD ? import.meta.env.VITE_ROOM_WS_URL : location.href;
@@ -99,7 +113,24 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
   };
 }
 
-export class RoomAdmissionError extends Error {}
+export class RoomAdmissionError extends Error {
+  constructor(message: string, readonly code?: Extract<RoomMessage, { type: 'error' }>['code']) {
+    super(message);
+  }
+}
+
+export async function restoreRoom(roomId: string, signal: AbortSignal): Promise<EnteredRoom> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await enterRoom(roomId, signal);
+    } catch (error) {
+      // The previous page's socket can still hold its seat briefly during reload.
+      if (signal.aborted || attempt >= 2 || !(error instanceof RoomAdmissionError)
+        || (error.code !== 'full' && error.code !== undefined)) throw error;
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 1000));
+    }
+  }
+}
 
 type RoomListener = (message: RoomMessage) => void;
 type RoomConnection = ReturnType<typeof connectRoom>;
@@ -128,6 +159,7 @@ export function enterRoom(roomId: string, signal: AbortSignal, token?: string): 
     const connection = connectRoom((message) => {
       if (message.type === 'joined') {
         snapshot = message;
+        try { sessionStorage.setItem(ACTIVE_ROOM_KEY, roomId); } catch { /* private storage unavailable */ }
         if (!admitted) {
           admitted = true;
           signal.removeEventListener('abort', cancel);
@@ -149,13 +181,15 @@ export function enterRoom(roomId: string, signal: AbortSignal, token?: string): 
         }
       } else if (message.type === 'left' || message.type === 'roomClosed') {
         terminal = message;
+      } else if (message.type === 'wheel' && snapshot?.state.round.id === message.roundId) {
+        snapshot = { ...snapshot, state: { ...snapshot.state, wheel: message.frame } };
       } else if (message.type === 'state' && snapshot) {
         snapshot = { ...snapshot, state: message.state };
       } else if (!admitted && message.type === 'error') {
         const error = message.code === 'full' ? '満席です。'
           : message.code === 'not_found' ? '部屋が見つかりません。'
             : '部屋に入れませんでした。';
-        fail(new RoomAdmissionError(error));
+        fail(new RoomAdmissionError(error, message.code));
         return;
       }
       listener?.onMessage(message);
