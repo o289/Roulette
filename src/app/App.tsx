@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ROOM_ID } from '../../shared/protocol.ts';
-import type { EnteredRoom } from '../network/room-client.ts';
+import { clearActiveRoom, readActiveRoom, restoreRoom, RoomAdmissionError, type EnteredRoom } from '../network/room-client.ts';
 
 const IntegratedTableDemo = lazy(() => import('../game/GameView.tsx').then((module) => ({ default: module.IntegratedTableDemo })));
 const Room = lazy(() => import('./routes/room.tsx').then((module) => ({ default: module.Room })));
@@ -21,12 +21,31 @@ export function App() {
 
 function ProductionFlow({ invitedRoomId }: { invitedRoomId: string | null }) {
   const [entered, setEntered] = useState<EnteredRoom>();
+  const [previousRoom] = useState(readActiveRoom);
+  const [restoring, setRestoring] = useState(Boolean(previousRoom));
+  useEffect(() => {
+    if (!previousRoom) return;
+    const controller = new AbortController();
+    void restoreRoom(previousRoom, controller.signal).then((room) => {
+      if (controller.signal.aborted) room.connection.close();
+      else setEntered(room);
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted && error instanceof RoomAdmissionError && error.code) clearActiveRoom();
+    }).finally(() => {
+      if (!controller.signal.aborted) setRestoring(false);
+    });
+    return () => controller.abort();
+  }, [previousRoom]);
   useEffect(() => () => entered?.connection.close(), [entered]);
-  const leave = useCallback(() => setEntered(undefined), []);
+  const leave = useCallback(() => {
+    clearActiveRoom();
+    setEntered(undefined);
+  }, []);
 
   // Keep the connection owner mounted while the room module loads.
   if (entered) return <Suspense fallback={null}>
     <Room key={entered.roomId} entry={entered} onLeave={leave} />
   </Suspense>;
+  if (restoring) return <p className="integrated-feedback" role="status">部屋に再接続しています</p>;
   return <Lobby onEnter={setEntered} invitedRoomId={invitedRoomId} />;
 }
