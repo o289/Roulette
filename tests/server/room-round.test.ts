@@ -7,6 +7,7 @@ import { createRoom } from '../../server/core/room/room-service.ts';
 import { PRACTICE } from '../../shared/game-modes/practice.ts';
 import { selectGameMode } from '../../shared/game-modes/settings.ts';
 import { DOUBLE_ZERO } from '../../shared/roulette.ts';
+import { planSettlement } from '../../src/game/state/roulette-settlement.ts';
 
 const MOVING_WHEEL: WheelPhysicsState = {
   elapsed: 0.5, spinning: true, finished: false, result: null,
@@ -189,7 +190,7 @@ test('American tables synchronize 00, reject European-only wagers and pay the sh
   host.send({ ...place, betId: 'zeroFour:0-1-2-3' });
   host.rejected();
   host.send({ ...place, betId: `straight:${DOUBLE_ZERO}` });
-  host.send({ ...place, betId: `topLine:0-1-2-3-${DOUBLE_ZERO}` });
+  host.send({ ...place, betId: `courtesy:0-${DOUBLE_ZERO}` });
   guest.send({ ...place, betId: 'straight:0' });
   host.send({ type: 'confirmBet', roundId: 2 });
   guest.send({ type: 'confirmBet', roundId: 2 });
@@ -200,6 +201,24 @@ test('American tables synchronize 00, reject European-only wagers and pay the sh
   const plan = host.snapshot().settlement;
   assert.ok(plan);
   assert.deepEqual(guest.snapshot().settlement, plan);
-  assert.deepEqual(plan.winning.map(({ total }) => total), [60, 350]);
+  assert.deepEqual(plan.winning.map(({ total }) => total), [170, 350]);
   assert.deepEqual(plan.losing.map(({ bet }) => bet.id), ['straight:0']);
+});
+
+test('Courtesy pays the split multiplier for both zeros and loses on 1, 2, and 3', () => {
+  const betId = `courtesy:0-${DOUBLE_ZERO}`;
+  const chips = [{ id: 'courtesy', owner: 'red', betId, amount: 100 }] as const;
+  for (const pocket of [0, DOUBLE_ZERO]) {
+    const { winning, losing } = planSettlement(chips, pocket, 'american');
+    assert.equal(losing.length, 0);
+    assert.equal(winning[0]?.players[0]?.amount, 1700);
+  }
+  for (const pocket of [1, 2, 3, 36]) {
+    const { winning, losing } = planSettlement(chips, pocket, 'american');
+    assert.equal(winning.length, 0);
+    assert.equal(losing[0]?.bet.id, betId);
+  }
+  const player = join(createRoom());
+  player.send({ type: 'place', roundId: 1, betId, values: [100] });
+  player.rejected();
 });

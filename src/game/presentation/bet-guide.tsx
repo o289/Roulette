@@ -8,7 +8,7 @@ const format = new Intl.NumberFormat('ja-JP');
 const CLOSE_MS = 150;
 
 function diagramArea(bet: RouletteBet, inside: boolean): Rect {
-  if (!inside) return { x: 0, y: 0, ...BOARD_TEXTURE_SIZE };
+  if (!inside || bet.type === 'courtesy') return { x: 0, y: 0, ...BOARD_TEXTURE_SIZE };
   const includesZero = bet.numbers.some((number) => pocketColor(number) === 'green');
   const first = Math.floor(((bet.numbers.find((number) => pocketColor(number) !== 'green') ?? 1) - 1) / 3);
   const column = includesZero ? 0 : Math.max(0, Math.min(9, first - 1));
@@ -17,7 +17,7 @@ function diagramArea(bet: RouletteBet, inside: boolean): Rect {
     x: left - 27,
     y: BOARD.numbers.y - 27,
     width: BOARD.numbers.x + (column + 3) * BOARD.cellWidth - left + 54,
-    height: Math.max(BOARD.numbers.height + 64, bet.zone ? bet.zone.y + bet.zone.height - BOARD.numbers.y + 54 : 0),
+    height: BOARD.numbers.height + 64,
   };
 }
 

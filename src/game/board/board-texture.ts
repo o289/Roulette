@@ -1,4 +1,4 @@
-import { BOARD, boardBets, BOARD_TEXTURE_SIZE, TOP_LINE_ZONE, type Rect, type RouletteBet, numberCellRect, zeroCells } from './board-model.ts';
+import { BOARD, boardBets, BOARD_TEXTURE_SIZE, COURTESY_ZONE, type Rect, type RouletteBet, numberCellRect, zeroCells } from './board-model.ts';
 import { DEFAULT_ROULETTE_VARIANT, pocketColor, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
 
 export function createBoardTextureCanvas({ printed = false, variant = DEFAULT_ROULETTE_VARIANT }: { printed?: boolean; variant?: RouletteVariant } = {}) {
@@ -35,7 +35,7 @@ export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet |
 
 export function drawBoardDebugOverlay(canvas: HTMLCanvasElement, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
   const ctx = canvas.getContext('2d')!;
-  const colors: Record<RouletteBet['type'], string> = { straight:'#438fff', split:'#ffd447', street:'#5ce38a', corner:'#d279ff', line:'#ff9c44', dozen:'#35d5d0', column:'#4db27b', outside:'#ff5f70', zeroSplit:'#b8fa46', zeroTrio:'#f56cc6', zeroFour:'#f4f1a0', topLine:'#f4f1a0' };
+  const colors: Record<RouletteBet['type'], string> = { straight:'#438fff', split:'#ffd447', street:'#5ce38a', corner:'#d279ff', line:'#ff9c44', dozen:'#35d5d0', column:'#4db27b', outside:'#ff5f70', zeroSplit:'#b8fa46', zeroTrio:'#f56cc6', zeroFour:'#f4f1a0', courtesy:'#f4f1a0' };
   boardBets(variant).forEach((bet) => {
     const color = colors[bet.type];
     ctx.fillStyle = `${color}22`;
@@ -66,15 +66,6 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean, variant: Rou
   }
 
   for (const { number, rect } of zeroCells(variant)) drawNumberCell(ctx, rect, number, printed);
-  if (variant === 'american') {
-    const { x, y, width, height } = TOP_LINE_ZONE;
-    drawRectCell(ctx, TOP_LINE_ZONE, '#0b422f', true, printed);
-    ctx.fillStyle = '#f4e1b5';
-    ctx.font = 'bold 35px Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('TOP LINE', x + width / 2, y + height * .37);
-    ctx.fillText('6 to 1', x + width / 2, y + height * .64);
-  }
   const cellH = BOARD.rowHeight, cellW = BOARD.cellWidth;
   for (let col = 0; col < 12; col++) for (let row = 0; row < 3; row++) {
     const number = row === 0 ? col * 3 + 3 : row === 1 ? col * 3 + 2 : col * 3 + 1;
@@ -91,6 +82,14 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean, variant: Rou
     drawRectCell(ctx, rect, '#0b422f', true, printed);
     ctx.fillStyle = '#f4e1b5'; ctx.font = 'italic 60px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(`${['1st', '2nd', '3rd'][i]} 12`, rect.x + rect.width / 2, rect.y + rect.height / 2 + 2);
+  }
+  if (variant === 'american') {
+    const { x, y, width, height } = COURTESY_ZONE;
+    drawRectCell(ctx, COURTESY_ZONE, '#1a6243', false, printed);
+    ctx.fillStyle = '#f8f0dc';
+    ctx.font = 'bold 58px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('0 / 00', x + width / 2, y + height / 2);
   }
   const outsideLabels = ['1 to 18', 'EVEN', 'RED', 'BLACK', 'ODD', '19 to 36'];
   outsideLabels.forEach((label, i) => {

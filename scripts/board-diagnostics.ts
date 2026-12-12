@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
-import { BOARD, BOARD_HIT_TOLERANCE, BOARD_HIT_TUNING, BOARD_BETS, PAYOUT_MULTIPLIERS, boardBets, type RouletteBet, type BetKind, getBoardBet, hitTestBoard, resolveBoardBet } from '../src/game/board/board-model.ts';
+import { BOARD, BOARD_HIT_TOLERANCE, BOARD_HIT_TUNING, BOARD_BETS, COURTESY_ZONE, PAYOUT_MULTIPLIERS, boardBets, type RouletteBet, type BetKind, getBoardBet, hitTestBoard, resolveBoardBet } from '../src/game/board/board-model.ts';
 import { addBetBatch, addBetChip, undoBetChip, type PlacedBetChip } from '../src/game/state/board-bets.ts';
 import { isOutsideBet, layoutBetChips, stackRayDistance } from '../src/game/board/board-chip-layout.ts';
 import { BOARD_METERS, BOARD_TEXTURE_SIZE } from '../src/game/board/board-model.ts';
@@ -18,7 +18,7 @@ const expectAt = (x: number, y: number, type: BetKind, nums: readonly number[]) 
 };
 assert.equal(BOARD_BETS.length, 157);
 assert.equal(byId.size, BOARD_BETS.length);
-assert.deepEqual(PAYOUT_MULTIPLIERS, { straight:35, split:17, street:11, corner:8, line:5, dozen:2, column:2, outside:1, zeroSplit:17, zeroTrio:11, zeroFour:8, topLine:6 });
+assert.deepEqual(PAYOUT_MULTIPLIERS, { straight:35, split:17, street:11, corner:8, line:5, dozen:2, column:2, outside:1, zeroSplit:17, zeroTrio:11, zeroFour:8, courtesy:17 });
 assert.equal(BET_GUIDE.length, 12);
 assert.equal(BET_GUIDE.filter((entry) => entry.inside).length, 7);
 const grossMultipliers = [36, 18, 12, 12, 9, 9, 6, 3, 3, 2, 2, 2];
@@ -198,10 +198,17 @@ for (const bet of american) {
 for (const entry of betGuide('american')) {
   for (const { bet } of entry.examples) assert.equal(hitTestBoard(bet.anchor, 'american'), bet);
 }
-const topLine = american.find((bet) => bet.type === 'topLine');
-assert.ok(topLine);
-assert.deepEqual(topLine.numbers, [0, 1, 2, 3, DOUBLE_ZERO]);
-assert.equal(grossBetMultiplier(topLine), 7);
-assert.equal(getBoardBet(topLine.id), null);
+const courtesy = american.find((bet) => bet.type === 'courtesy');
+assert.ok(courtesy);
+assert.deepEqual(courtesy.numbers, [0, DOUBLE_ZERO]);
+assert.equal(grossBetMultiplier(courtesy), 18);
+assert.equal(getBoardBet(courtesy.id), null);
+const { x: left, width, y: top, height } = COURTESY_ZONE;
+for (const y of [top, top + height / 2, top + height]) {
+  assert.equal(hitTestBoard({ x: left, y }, 'american'), courtesy);
+  assert.equal(hitTestBoard({ x: left + width, y }, 'american'), courtesy);
+  assert.equal(resolveBoardBet({ x: left - 1, y }, courtesy.id, 'american').bet?.label, '2nd 12');
+  assert.equal(resolveBoardBet({ x: left + width + 1, y }, courtesy.id, 'american').bet?.label, '3rd 12');
+}
 assert.equal(getBoardBet(`straight:${DOUBLE_ZERO}`), null);
-console.log(`PASS ${american.length} American BET anchors and guide examples, 00 and Top Line`);
+console.log(`PASS ${american.length} American BET anchors and guide examples, including both Courtesy edges`);

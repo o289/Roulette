@@ -126,10 +126,10 @@ const AMERICAN_BET_GUIDE: readonly GuideEntry[] = [
   },
   corner,
   {
-    id: 'top-line', inside: true, name: 'ファイブナンバー', english: 'Top Line',
-    placement: '0の手前にある「TOP LINE」欄にコインを置きます。',
-    condition: '0・00・1・2・3のいずれかが出ると当選です。',
-    examples: [sample('0・00・1・2・3', `topLine:0-1-2-3-${DOUBLE_ZERO}`, 'american')],
+    id: 'courtesy', inside: true, name: 'コーテシー・ベット', english: 'Courtesy Bet',
+    placement: '「2nd 12」と「3rd 12」の境目にある「0 / 00」枠にコインを置きます。',
+    condition: '枠内のどこに置いても0と00へのスプリットになり、どちらかが出ると当選です。',
+    examples: [sample('0・00', `courtesy:0-${DOUBLE_ZERO}`, 'american')],
   },
   ...outsideAndSixLine,
 ];

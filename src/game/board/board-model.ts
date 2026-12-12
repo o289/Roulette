@@ -15,19 +15,20 @@ export const BOARD = {
 export const BOARD_HIT_TOLERANCE = 15;
 export const BOARD_HIT_TUNING = Object.freeze({ splitHalfWidth: BOARD_HIT_TOLERANCE, cornerHalfWidth: BOARD_HIT_TOLERANCE, streetHalfHeight: BOARD_HIT_TOLERANCE, zeroSplitHalfWidth: BOARD_HIT_TOLERANCE, hysteresisExtra: 6 });
 
+const SPLIT_MULTIPLIER = 17;
 export const PAYOUT_MULTIPLIERS = {
   straight: 35,
-  split: 17,
+  split: SPLIT_MULTIPLIER,
   street: 11,
   corner: 8,
   line: 5,
   dozen: 2,
   column: 2,
   outside: 1,
-  zeroSplit: 17,
+  zeroSplit: SPLIT_MULTIPLIER,
   zeroTrio: 11,
   zeroFour: 8,
-  topLine: 6,
+  courtesy: SPLIT_MULTIPLIER,
 } as const;
 
 export type BetKind = keyof typeof PAYOUT_MULTIPLIERS;
@@ -45,6 +46,14 @@ const DOZEN_ZONES: ReadonlyArray<{ label: string; numbers: number[]; zone: Rect 
   numbers: Array.from({ length: 12 }, (_, i) => (dozen - 1) * 12 + i + 1),
   zone: { x: BOARD.dozens.x + (dozen - 1) * 800, y: BOARD.dozens.y, width: 800, height: BOARD.dozens.height },
 }));
+const COURTESY_WIDTH = 310;
+const COURTESY_INSET = 22;
+export const COURTESY_ZONE: Rect = {
+  x: DOZEN_ZONES[2].zone.x - COURTESY_WIDTH / 2,
+  y: BOARD.dozens.y + COURTESY_INSET,
+  width: COURTESY_WIDTH,
+  height: BOARD.dozens.height - 2 * COURTESY_INSET,
+};
 const OUTSIDE_ZONES: ReadonlyArray<{ label: string; numbers: number[]; zone: Rect }> = [
   { label: '1 to 18', numbers: range(1, 18), zone: outsideRect(0) },
   { label: 'EVEN', numbers: range(1, 36).filter((n) => n % 2 === 0), zone: outsideRect(1) },
@@ -91,7 +100,7 @@ function add(type: BetKind, nums: number[], anchor: Point, zones: Rect[] = [regi
   if (old) {
     (old.regions as Rect[]).push(...zones); return;
   }
-  const priority = ({ zeroFour: 10, topLine: 10, zeroTrio: 10, corner: 10, line: 20, split: 30, zeroSplit: 30, street: 40, straight: 50, dozen: 60, column: 60, outside: 70 } as const)[type];
+  const priority = ({ zeroFour: 10, zeroTrio: 10, corner: 10, line: 20, split: 30, zeroSplit: 30, street: 40, straight: 50, courtesy: 55, dozen: 60, column: 60, outside: 70 } as const)[type];
   target.push({ id, priority, regions: zones, type, numbers: clean, multiplier: PAYOUT_MULTIPLIERS[type], label: label ?? clean.map(pocketLabel).join(' / '), anchor, zone });
 }
 for (let n = 1; n <= 36; n++) { const r = 2 - ((n - 1) % 3), c = Math.floor((n - 1) / 3), z = cellRect(r,c); add('straight',[n],center(z),[z],String(n),z); }
@@ -139,9 +148,7 @@ for (const { numbers, at } of [
 ]) {
   add('zeroTrio', numbers, { x: seam, y: at }, [region(seam, at)], undefined, null, american);
 }
-export const TOP_LINE_ZONE: Rect = { x, y: y + height, width, height: BOARD.dozens.height };
-add('topLine', [0, 1, 2, 3, DOUBLE_ZERO], center(TOP_LINE_ZONE), [TOP_LINE_ZONE],
-  '0 / 00 / 1 / 2 / 3', TOP_LINE_ZONE, american);
+add('courtesy', [0, DOUBLE_ZERO], center(COURTESY_ZONE), [COURTESY_ZONE], '0 / 00', COURTESY_ZONE, american);
 
 function freezeBets(bets: RouletteBet[]): readonly RouletteBet[] {
   return Object.freeze(bets.map((bet) => Object.freeze({
@@ -169,7 +176,7 @@ export function resolveBoardBet(point: Point, previousId?: string | null, varian
   let selected=candidates[0]??null;
   let retained=false;
   const previous=previousId ? getBoardBet(previousId, variant) : undefined;
-  if(previous && selected && previous.id!==selected.id && previous.priority<=selected.priority){
+  if(previous && selected && previous.type!=='courtesy' && previous.id!==selected.id && previous.priority<=selected.priority){
     const gap=Math.min(...previous.regions.map((r)=>Math.hypot(Math.max(r.x-point.x,0,point.x-(r.x+r.width)),Math.max(r.y-point.y,0,point.y-(r.y+r.height)))));
     if(gap>0&&gap<=BOARD_HIT_TUNING.hysteresisExtra){ selected=previous; retained=true; }
   }
@@ -181,5 +188,5 @@ export function hitTestBoard(point: Point, variant?: RouletteVariant): RouletteB
 export function betKindName(bet: RouletteBet) {
   return ({ straight: 'ストレート', split: 'スプリット', street: 'ストリート', corner: 'コーナー', line: 'シックスライン',
     dozen: 'ダズン', column: '縦列', outside: 'アウトサイド', zeroSplit: 'ゼロスプリット', zeroTrio: 'ゼロトリオ',
-    zeroFour: '0-1-2-3', topLine: 'ファイブナンバー' } satisfies Record<RouletteBet['type'], string>)[bet.type];
+    zeroFour: '0-1-2-3', courtesy: 'コーテシー・ベット' } satisfies Record<RouletteBet['type'], string>)[bet.type];
 }
