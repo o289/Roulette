@@ -24,6 +24,7 @@ const ROUND_STATUS: Record<RoomRound['phase'], string> = {
   open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '結果発表', settling: '精算中', elimination: '脱落発表', retry: '回転をやり直せます', finished: 'ゲーム終了',
 };
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
+const EMPTY_SELECTION: readonly ChipDenomination[] = [];
 const BET_TAP_SLOP_PX = 8;
 type BetTap = { x: number; y: number; betId: string };
 type BetPointer = {
@@ -226,7 +227,6 @@ export function IntegratedTableDemo({
   useEffect(() => {
     if (roomLifecycle !== 'waiting') return;
     scene.current?.reset();
-    scene.current?.clearPlayerReturns();
     void betCloseAudio.current?.close().catch(() => {});
     betCloseAudio.current = null;
   }, [roomLifecycle]);
@@ -283,8 +283,10 @@ export function IntegratedTableDemo({
     }
   }, [bets, playingRoomSettlement, roomPhase, roomRoundId]);
   useEffect(() => {
-    if (!playingRoomSettlement) scene.current?.setPlayerTray(owner, held);
-  }, [owner, held, playingRoomSettlement]);
+    const visible = open && !practiceConfirmed && !matchPlayer?.confirmed && !matchPlayer?.eliminated
+      && (!online || (roomPhase === 'open' && !waiting));
+    scene.current?.showSelectedChips(owner, visible ? selection : EMPTY_SELECTION, betCloseAudio.current);
+  }, [owner, selection, open, practiceConfirmed, matchPlayer?.confirmed, matchPlayer?.eliminated, online, roomPhase, waiting]);
   useEffect(() => {
     const current = scene.current;
     if (roomPhase !== 'settling' || roomRoundId === undefined || !settlementPlan || !current || !bets.length) return;
@@ -339,8 +341,7 @@ export function IntegratedTableDemo({
         return;
       }
       if (active.tap) return;
-      if (isUiAt(event.clientX, event.clientY)) scene.current?.previewBoardAt(-10000, -10000);
-      else scene.current?.previewBoardAt(event.clientX, event.clientY);
+      scene.current?.previewBoardAt(event.clientX, event.clientY, isUiAt(event.clientX, event.clientY));
     };
     const up = (event: PointerEvent) => {
       const active = pointer.current;
@@ -383,9 +384,9 @@ export function IntegratedTableDemo({
   const closeBets = (startSpin: boolean) => {
     const current = scene.current;
     if (settlementActive.current || phase.current !== 'open' || !current?.snapshot.current) return;
-    current.clearPlayerReturns();
     setSettlementError('');
     changeBetPhase('focusing');
+    updateRound({ type: 'clearSelections' });
     setChipHover(null);
     cancelBetPointer();
     spinAfterClose.current = startSpin;
@@ -418,7 +419,6 @@ export function IntegratedTableDemo({
   };
   const resetRound = () => {
     if (settlementActive.current || phase.current === 'focusing' || phase.current === 'presenting') return;
-    scene.current?.clearPlayerReturns();
     scene.current?.reset();
     setSettlementError('');
     changeBetPhase('open');
@@ -445,7 +445,6 @@ export function IntegratedTableDemo({
       }).catch((error: unknown) => {
         if (scene.current !== current) return;
         console.error('Roulette settlement failed', error);
-        current.clearPlayerReturns();
         current.setBets(demo ? [] : chips);
         setSettlementError('コイン処理を完了できませんでした');
       }).finally(() => {
@@ -473,9 +472,9 @@ export function IntegratedTableDemo({
     const current = scene.current;
     if (!current) return;
     const { clientX, clientY } = event;
-    const fromTray = current.pickTray(clientX, clientY) === owner;
-    const bet = fromTray ? null : current.pickBoardBet(clientX, clientY);
-    if (!fromTray && !bet) return;
+    const fromSelection = current.beginSelectedChipDrag(clientX, clientY, owner);
+    const bet = fromSelection ? null : current.pickBoardBet(clientX, clientY);
+    if (!fromSelection && !bet) return;
 
     setChipHover(null);
     event.preventDefault();
@@ -486,7 +485,6 @@ export function IntegratedTableDemo({
     };
     target.setPointerCapture(event.pointerId);
     setDragging(true);
-    if (fromTray) current.beginBoardDrag(owner, selection);
   };
   const undo = () => {
     if (phase.current !== 'open' || revealActive.current || pointer.current) return;
@@ -517,6 +515,8 @@ export function IntegratedTableDemo({
       <BetAmountControls owner={owner} held={held} unlimited={practicing} selection={selection} locked={!open || !betInputReady} dragging={dragging}
         canUndo={selection.length > 0 || bets.some((chip) => chip.owner === owner)}
         onAdd={(value) => {
+          if (!betInputReady || phase.current !== 'open' || revealActive.current || pointer.current) return;
+          betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
           if (online) scene.current?.prepareSpinAudio();
           updateRound({ type: 'select', owner, value, held, unlimited: practicing });
         }}

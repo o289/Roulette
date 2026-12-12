@@ -32,6 +32,8 @@ export class ChipSettlementMotion {
 
   useAudio(context: AudioContext | null) { this.context = context; }
 
+  playContact() { this.cue('land'); }
+
   update(now: number) {
     for (const update of this.running) update(now);
   }
