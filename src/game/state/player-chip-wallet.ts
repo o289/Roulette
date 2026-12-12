@@ -8,6 +8,7 @@ type PlayerWallet = { held: ChipCounts; selected: readonly ChipDenomination[] };
 type Wallets = Readonly<Record<ChipOwner, PlayerWallet>>;
 type Round = { bets: readonly PlacedBetChip[]; wallets: Wallets };
 type WalletAction =
+  | { type: 'clearSelections' }
   | { type: 'select'; owner: ChipOwner; value: ChipDenomination; held?: ChipCounts; unlimited?: boolean }
   | { type: 'clear' | 'undo'; owner: ChipOwner; unlimited?: boolean }
   | { type: 'place'; owner: ChipOwner; betId: string; batchId: string; values: readonly ChipDenomination[] }
@@ -33,6 +34,13 @@ export function createPlayerRound(openingWallet: (owner: ChipOwner) => ChipCount
 }
 
 export function updatePlayerRound(round: Round, action: WalletAction): Round {
+  if (action.type === 'clearSelections') {
+    const wallets = { ...round.wallets };
+    for (const owner of owners) {
+      if (wallets[owner].selected.length) wallets[owner] = { ...wallets[owner], selected: [] };
+    }
+    return { ...round, wallets };
+  }
   if (action.type === 'settle') {
     // A second completion callback or an obsolete round cannot pay out twice.
     if (round.bets !== action.bets) return round;

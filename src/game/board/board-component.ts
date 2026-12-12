@@ -6,7 +6,7 @@ import type { ChipOwner } from '../state/chip-model.ts';
 import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination } from '../state/chip-model.ts';
 import { boardTexturePointFromLocal } from './board-world.ts';
 import type { PlacedBetChip } from '../state/board-bets.ts';
-import { layoutBetChips, stackRayDistance, type BetStackLayout } from './board-chip-layout.ts';
+import { layoutBetChips, stackRayDistance, type BetStackLayout, type StraightPayoutLayout } from './board-chip-layout.ts';
 
 export type BoardComponentOptions = {
   camera: THREE.Camera;
@@ -36,6 +36,7 @@ export class RouletteBoardComponent {
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
   private dragging = false;
+  private renderDragPreview = true;
   private previewOwner: ChipOwner = 'red';
   private previewDenominations: readonly ChipDenomination[] | null = null;
   private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
@@ -44,6 +45,7 @@ export class RouletteBoardComponent {
   private activeBet: RouletteBet | null = null;
   private hoveredBet: RouletteBet | null = null;
   private committedCounts = new Map<string, number>();
+  private straightPayout?: StraightPayoutLayout;
   private hiddenCommittedChips?: ReadonlySet<string>;
   private betLayouts = new Map<string, { bet: RouletteBet; items: readonly PlacedBetChip[]; placement: BetStackLayout }>();
   private readonly hoverRay = new THREE.Ray();
@@ -103,7 +105,7 @@ export class RouletteBoardComponent {
     }
   }
 
-  setCommittedBets(items: readonly PlacedBetChip[], hidden?: ReadonlySet<string>) {
+  setCommittedBets(items: readonly PlacedBetChip[], hidden?: ReadonlySet<string>, payout?: StraightPayoutLayout) {
     const grouped = new Map<string, PlacedBetChip[]>();
     for (const item of items) {
       const group = grouped.get(item.betId);
@@ -112,20 +114,21 @@ export class RouletteBoardComponent {
     }
 
     const layouts = new Map<string, { bet: RouletteBet; items: readonly PlacedBetChip[]; placement: BetStackLayout }>();
-    let changed = grouped.size !== this.betLayouts.size || this.hiddenCommittedChips !== hidden;
+    let changed = grouped.size !== this.betLayouts.size || this.hiddenCommittedChips !== hidden || this.straightPayout !== payout;
     for (const [id, stack] of grouped) {
       const cached = this.betLayouts.get(id);
-      if (cached?.items.length === stack.length && cached.items.every((chip, i) => chip === stack[i])) {
+      if (payout === this.straightPayout && cached?.items.length === stack.length && cached.items.every((chip, i) => chip === stack[i])) {
         layouts.set(id, cached);
       } else {
         const bet = getBoardBet(id);
         if (!bet) continue;
         changed = true;
-        layouts.set(id, { bet, items: stack, placement: layoutBetChips(bet, stack) });
+        layouts.set(id, { bet, items: stack, placement: layoutBetChips(bet, stack, payout) });
       }
     }
     if (!changed && layouts.size === this.betLayouts.size) return;
     this.hiddenCommittedChips = hidden;
+    this.straightPayout = payout;
     this.betLayouts = layouts;
     this.committedCounts = new Map([...layouts].map(([id, entry]) => [id, entry.items.length]));
     const stacks = [...layouts.values()].flatMap((entry) => entry.placement.stacks);
@@ -133,7 +136,7 @@ export class RouletteBoardComponent {
       ? stacks.map((stack) => ({ ...stack, chips: stack.chips.filter((coin) => !hidden.has(coin.id)) }))
       : stacks);
     this.committedChips.position.y = this.boardPlane.position.y;
-    if (this.dragging && this.previewBet) this.positionSnappedPreview(this.previewBet);
+    if (this.dragging && this.renderDragPreview && this.previewBet) this.positionSnappedPreview(this.previewBet);
   }
 
   pickCommittedStack(clientX: number, clientY: number) {
@@ -156,14 +159,15 @@ export class RouletteBoardComponent {
     if (this.dragging) { this.rebuildPreview(); if (this.previewBet) this.positionSnappedPreview(this.previewBet); }
   }
   getDragDebug() { return { ...this.dragDebug }; }
-  beginDrag(owner: ChipOwner, denominations?: readonly ChipDenomination[]) {
+  beginDrag(owner: ChipOwner, denominations?: readonly ChipDenomination[], renderPreview = true) {
     if (this.diagnosticsEnabled) { this.dragDebug.start++; this.dragDebug.reject = '—'; }
     this.dragging = true;
+    this.renderDragPreview = renderPreview;
     this.previewOwner = owner;
     this.previewDenominations = denominations ?? null;
     this.previewBet = null;
     this.previewChip.visible = false;
-    this.rebuildPreview();
+    if (renderPreview) this.rebuildPreview();
   }
   previewAt(clientX: number, clientY: number) {
     if (!this.dragging) return null;
@@ -174,9 +178,9 @@ export class RouletteBoardComponent {
       this.dragDebug.previewId = bet?.id ?? '—';
       this.updateHighlight(bet ?? this.activeBet);
       this.onHover(bet);
-      if (bet) this.positionSnappedPreview(bet);
+      if (bet && this.renderDragPreview) this.positionSnappedPreview(bet);
     }
-    this.previewChip.visible = !!bet || this.positionFreePreview(clientX, clientY);
+    this.previewChip.visible = this.renderDragPreview && (!!bet || this.positionFreePreview(clientX, clientY));
     return bet;
   }
 

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { addBetBatch, type PlacedBetChip } from './state/board-bets.ts';
 import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS, type ChipDenomination, type ChipOwner } from './state/chip-model.ts';
-import type { RouletteBet } from './board/board-model.ts';
+import { BOARD_BETS, type RouletteBet } from './board/board-model.ts';
 import { IntegratedTableScene, type TableFocus } from './scene/integrated-scene.ts';
 import { ResultReveal, unlockResultAudio } from './presentation/result-reveal.tsx';
 import { NoMoreBets, unlockBetCloseAudio } from './presentation/no-more-bets.tsx';
@@ -24,6 +24,7 @@ const ROUND_STATUS: Record<RoomRound['phase'], string> = {
   open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '結果発表', settling: '精算中', elimination: '脱落発表', retry: '回転をやり直せます', finished: 'ゲーム終了',
 };
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
+const EMPTY_SELECTION: readonly ChipDenomination[] = [];
 const BET_TAP_SLOP_PX = 8;
 type BetTap = { x: number; y: number; betId: string };
 type BetPointer = {
@@ -39,7 +40,11 @@ function movedBeyondTap(tap: BetTap, event: PointerEvent) {
 }
 
 type BetPhase = 'open' | 'focusing' | 'presenting' | 'closed';
-const SETTLEMENT_STATUS = { collect: 'コイン回収中', pay: '配当中', return: 'コイン返却中' } as const;
+const SETTLEMENT_STATUS: Record<SettlementStage, string> = {
+  'place-dolly': 'ドリー設置中', collect: 'コイン回収中',
+  'pay-outside': 'OUTSIDE BET 配当中', 'pay-inside': 'INSIDE BET 配当中',
+  'remove-dolly': 'ドリー撤去中', return: 'コイン返却中', tidy: 'ディーラー在庫整理中',
+};
 
 export type WaitingTableProps = {
   state: RoomSnapshot;
@@ -49,11 +54,10 @@ export type WaitingTableProps = {
 };
 
 export function IntegratedTableDemo({
-  backgroundDebug = false, online = false, entry, renderWaiting, onLeave, outcomePreview, debugPreviews, roomActions,
+  backgroundDebug = false, online = false, entry, renderWaiting, onLeave, outcomePreview, debugPreviews,
 }: {
   backgroundDebug?: boolean;
   debugPreviews?: ReactNode;
-  roomActions?: ReactNode;
   online?: boolean;
   entry?: EnteredRoom;
   onLeave?: () => void;
@@ -107,6 +111,7 @@ export function IntegratedTableDemo({
   const roomRoundId = room?.round.id;
   const roomPhase = room?.round.phase;
   const settlementPlan = room?.settlement;
+  const settlementNumber = room?.round.phase === 'settling' ? room.round.number : undefined;
   const presentedSettlement = useRef<number | undefined>(undefined);
   const [revealedRound, setRevealedRound] = useState<number>();
   const onlineResult = room?.round.phase === 'result' ? room.round.number : null;
@@ -227,7 +232,6 @@ export function IntegratedTableDemo({
   useEffect(() => {
     if (roomLifecycle !== 'waiting') return;
     scene.current?.reset();
-    scene.current?.clearPlayerReturns();
     void betCloseAudio.current?.close().catch(() => {});
     betCloseAudio.current = null;
   }, [roomLifecycle]);
@@ -284,11 +288,13 @@ export function IntegratedTableDemo({
     }
   }, [bets, playingRoomSettlement, roomPhase, roomRoundId]);
   useEffect(() => {
-    if (!playingRoomSettlement) scene.current?.setPlayerTray(owner, held);
-  }, [owner, held, playingRoomSettlement]);
-  useEffect(() => {
+    const visible = open && !practiceConfirmed && !matchPlayer?.confirmed && !matchPlayer?.eliminated
+      && (!online || (roomPhase === 'open' && !waiting));
+    scene.current?.showSelectedChips(owner, visible ? selection : EMPTY_SELECTION, betCloseAudio.current);
+  }, [owner, selection, open, practiceConfirmed, matchPlayer?.confirmed, matchPlayer?.eliminated, online, roomPhase, waiting]);
+  const playRoomSettlement = useEffectEvent(() => {
     const current = scene.current;
-    if (roomPhase !== 'settling' || roomRoundId === undefined || !settlementPlan || !current || !bets.length) return;
+    if (roomPhase !== 'settling' || roomRoundId === undefined || settlementNumber === undefined || !settlementPlan || !current) return;
     const connection = roomConnection.current;
     if (document.hidden || presentedSettlement.current === roomRoundId) {
       connection?.completeSettlement(roomRoundId);
@@ -302,7 +308,7 @@ export function IntegratedTableDemo({
     setSettlementStatus('精算準備中');
     chooseFocus('board', () => {
       if (signal.aborted) return;
-      void current.playSettlement(bets, settlementPlan, betCloseAudio.current, (stage) => {
+      void current.playSettlement(bets, settlementPlan, settlementNumber, betCloseAudio.current, (stage) => {
         setSettlementStatus(SETTLEMENT_STATUS[stage]);
       }, practicing, signal).catch((error: unknown) => {
         if (signal.aborted) return;
@@ -329,7 +335,9 @@ export function IntegratedTableDemo({
       setSettling(false);
       setSettlementStatus('');
     };
-  }, [roomPhase, roomRoundId, settlementPlan, bets, chooseFocus, practicing]);
+  });
+  const hasSettlementPlan = settlementPlan !== null && settlementPlan !== undefined;
+  useEffect(() => playRoomSettlement(), [roomPhase, roomRoundId, hasSettlementPlan, settlementNumber, practicing]);
   useEffect(() => {
     const move = (event: PointerEvent) => {
       const active = pointer.current;
@@ -340,8 +348,7 @@ export function IntegratedTableDemo({
         return;
       }
       if (active.tap) return;
-      if (isUiAt(event.clientX, event.clientY)) scene.current?.previewBoardAt(-10000, -10000);
-      else scene.current?.previewBoardAt(event.clientX, event.clientY);
+      scene.current?.previewBoardAt(event.clientX, event.clientY, isUiAt(event.clientX, event.clientY));
     };
     const up = (event: PointerEvent) => {
       const active = pointer.current;
@@ -384,9 +391,9 @@ export function IntegratedTableDemo({
   const closeBets = (startSpin: boolean) => {
     const current = scene.current;
     if (settlementActive.current || phase.current !== 'open' || !current?.snapshot.current) return;
-    current.clearPlayerReturns();
     setSettlementError('');
     changeBetPhase('focusing');
+    updateRound({ type: 'clearSelections' });
     setChipHover(null);
     cancelBetPointer();
     spinAfterClose.current = startSpin;
@@ -419,7 +426,6 @@ export function IntegratedTableDemo({
   };
   const resetRound = () => {
     if (settlementActive.current || phase.current === 'focusing' || phase.current === 'presenting') return;
-    scene.current?.clearPlayerReturns();
     scene.current?.reset();
     setSettlementError('');
     changeBetPhase('open');
@@ -446,7 +452,6 @@ export function IntegratedTableDemo({
       }).catch((error: unknown) => {
         if (scene.current !== current) return;
         console.error('Roulette settlement failed', error);
-        current.clearPlayerReturns();
         current.setBets(demo ? [] : chips);
         setSettlementError('コイン処理を完了できませんでした');
       }).finally(() => {
@@ -458,7 +463,7 @@ export function IntegratedTableDemo({
       });
     });
   };
-  const previewSettlement = () => {
+  const previewSettlement = (withChips = true) => {
     if (bets.length || !open || status !== '静かな卓' || pointer.current || selection.length) return;
     betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
     const sample = addBetBatch(
@@ -466,7 +471,11 @@ export function IntegratedTableDemo({
         addBetBatch([], { playerId:'red', betId:'straight:15', batchId:'demo-red', denominations:[100] }, true),
         { playerId:'blue', betId:'straight:15', batchId:'demo-blue', denominations:[10,1] }, true),
       { playerId:'green', betId:'straight:12', batchId:'demo-green', denominations:[10,100] }, true);
-    startSettlement(15, sample, true);
+    const outside = BOARD_BETS.find((bet) => bet.label === 'BLACK' && bet.type === 'outside');
+    const mixed = outside ? addBetBatch(sample, {
+      playerId: 'red', betId: outside.id, batchId: 'demo-outside', denominations: [100],
+    }, true) : sample;
+    startSettlement(15, withChips ? mixed : EMPTY_BETS, true);
   };
   const startBetPointer = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!betInputReady || guideOpen || exchangeOpen || betControlsBlockedByCamera.current || revealActive.current
@@ -474,9 +483,9 @@ export function IntegratedTableDemo({
     const current = scene.current;
     if (!current) return;
     const { clientX, clientY } = event;
-    const fromTray = current.pickTray(clientX, clientY) === owner;
-    const bet = fromTray ? null : current.pickBoardBet(clientX, clientY);
-    if (!fromTray && !bet) return;
+    const fromSelection = current.beginSelectedChipDrag(clientX, clientY, owner);
+    const bet = fromSelection ? null : current.pickBoardBet(clientX, clientY);
+    if (!fromSelection && !bet) return;
 
     setChipHover(null);
     event.preventDefault();
@@ -487,7 +496,6 @@ export function IntegratedTableDemo({
     };
     target.setPointerCapture(event.pointerId);
     setDragging(true);
-    if (fromTray) current.beginBoardDrag(owner, selection);
   };
   const undo = () => {
     if (phase.current !== 'open' || revealActive.current || pointer.current) return;
@@ -518,6 +526,8 @@ export function IntegratedTableDemo({
       <BetAmountControls owner={owner} held={held} unlimited={practicing} selection={selection} locked={!open || !betInputReady} dragging={dragging}
         canUndo={selection.length > 0 || bets.some((chip) => chip.owner === owner)}
         onAdd={(value) => {
+          if (!betInputReady || phase.current !== 'open' || revealActive.current || pointer.current) return;
+          betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
           if (online) scene.current?.prepareSpinAudio();
           updateRound({ type: 'select', owner, value, held, unlimited: practicing });
         }}
@@ -564,7 +574,8 @@ export function IntegratedTableDemo({
       <label className="dev-readout"><span>bet overlay</span><input type="checkbox" checked={debugOverlay}
         onChange={(e) => { setDebugOverlay(e.target.checked); scene.current?.setBoardDebug(e.target.checked); }} /></label>
       <button type="button" disabled={!open} onClick={() => closeBets(false)}>受付終了演出を試す</button>
-      <button type="button" disabled={!open || !!bets.length || !!selection.length || status !== '静かな卓'} onClick={previewSettlement}>配当演出を試す</button>
+      <button type="button" disabled={!open || !!bets.length || !!selection.length || status !== '静かな卓'} onClick={() => previewSettlement()}>配当演出を試す</button>
+      <button type="button" disabled={!open || !!bets.length || !!selection.length || status !== '静かな卓'} onClick={() => previewSettlement(false)}>コインなしのドリーを試す</button>
       <button type="button" onClick={() => scene.current?.captureImage()}>描画を保存</button>
       {debugPreviews}
     </aside>}
@@ -581,7 +592,6 @@ export function IntegratedTableDemo({
       <div className="casino-camera-buttons">{([['table','通常'],['board','BET'],['wheel','ルーレット'],['result','当選ポケット'],['background','背景全体']] as const).map(([mode,label]) => <button key={mode} onClick={() => chooseFocus(mode)}>{label}</button>)}</div>
     </aside>}
     </div>
-    {!waiting && !outcome && room?.room && roomActions}
     {exchangeOpen && exchangeAvailable && <ChipExchangeDialog key={owner} owner={owner} held={held} selection={selection}
       assets={matchPlayer?.assets ?? (chipValue(held) + bets.reduce((total, chip) => total + (chip.owner === owner ? chip.amount : 0), 0))}
       endsAt={exchangeDeadline} pending={roomPending} serverError={roomStatus || undefined} onDismiss={closeExchange}
@@ -628,4 +638,4 @@ export function IntegratedTableDemo({
       onStop={() => startSettlement(reveal, bets)} />}
   </main>;
 }
-function isUiAt(x: number, y: number) { return !!document.elementFromPoint(x, y)?.closest('.integrated-focus,.integrated-controls,.match-controls,.room-playing-exit,.integrated-debug,.casino-background-panel'); }
+function isUiAt(x: number, y: number) { return !!document.elementFromPoint(x, y)?.closest('.integrated-focus,.integrated-controls,.match-controls,.integrated-debug,.casino-background-panel'); }

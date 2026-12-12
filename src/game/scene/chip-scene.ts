@@ -189,7 +189,7 @@ export class ChipDemoScene {
   }
 }
 
-export type StackSpec = { chips: readonly ChipRecord[]; x: number; z: number; uprightY?: number };
+export type StackSpec = { chips: readonly ChipRecord[]; x: number; z: number; uprightY?: number; baseY?: number };
 type DrawPose = ReturnType<typeof chipPose> & { upright?: boolean };
 type Primitive = {
   geometry: THREE.BufferGeometry;
@@ -231,18 +231,18 @@ export function createChipVisualFactory() {
         }));
         stackPoses.set(spec, poses);
       }
-      return { chips, poses, upright: uprightY !== undefined };
+      return { chips, poses, upright: uprightY !== undefined, baseY: spec.baseY ?? 0 };
     });
     const castsShadow = stacks.some((stack) => !stack.upright);
     for (const primitive of primitives) {
-      const slices = stacks.map(({ chips, poses, upright }) => {
+      const slices = stacks.map(({ chips, poses, upright, baseY }) => {
         const last = chips.length - 1;
         // The tray shows the edges of its upright coins and the face of each end coin.
         // Omit the tiny relief from stock only, where the denomination label covers it.
-        if (upright && primitive.centerOrnament) return { chips, poses, last, start: chips.length, hideInteriorFaces: false };
+        if (upright && primitive.centerOrnament) return { chips, poses, baseY, last, start: chips.length, hideInteriorFaces: false };
         const hideInteriorFaces = upright && (primitive.name.startsWith("Chip_Face") || primitive.name.startsWith("Champagne_Gold"));
         const topOnly = primitive.centerOrnament && chips.at(-1)?.denomination !== undefined;
-        return { chips, poses, last, start: topOnly ? Math.max(0,last) : 0, hideInteriorFaces };
+        return { chips, poses, baseY, last, start: topOnly ? Math.max(0,last) : 0, hideInteriorFaces };
       });
       const total = slices.reduce((sum, stack) => sum + (stack.hideInteriorFaces ? Math.min(2,stack.chips.length) : stack.chips.length - stack.start), 0);
       if (!total) continue;
@@ -252,11 +252,11 @@ export function createChipVisualFactory() {
       mesh.receiveShadow = true;
       const matrix = new THREE.Matrix4();
       let index = 0;
-      for (const { chips, poses, start, last, hideInteriorFaces } of slices) {
+      for (const { chips, poses, baseY, start, last, hideInteriorFaces } of slices) {
         for (let i = start; i < chips.length; i++) {
           if (hideInteriorFaces && i > 0 && i < last) continue;
           const pose = poses[i];
-          transform.position.set(pose.x, pose.y, pose.z);
+          transform.position.set(pose.x, pose.y + baseY, pose.z);
           transform.rotation.set(0, pose.yaw, pose.upright ? -Math.PI / 2 : 0);
           transform.updateMatrix();
           matrix.multiplyMatrices(transform.matrix, primitive.matrix);
@@ -274,11 +274,12 @@ export function createChipVisualFactory() {
     }
 
     const labels = new Map<ChipDenomination, DrawPose[]>();
-    for (const { chips, poses } of stacks) {
+    for (const { chips, poses, baseY } of stacks) {
       const top = chips.at(-1);
       if (top?.denomination === undefined) continue;
       const denominationPoses = labels.get(top.denomination) ?? [];
-      denominationPoses.push(poses[chips.length - 1]);
+      const pose = poses[chips.length - 1];
+      denominationPoses.push({ ...pose, y: pose.y + baseY });
       labels.set(top.denomination, denominationPoses);
     }
     for (const [value, poses] of labels) {

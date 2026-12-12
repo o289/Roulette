@@ -55,7 +55,9 @@ The integrated scene loads `public/table/casino-table.glb`, `public/roulette/rou
 
 The four camera buttons switch between table, wheel, betting layout, and result views. Select denominations in the bottom panel, then drag the selected chips from the player tray to the board. Undo and fullscreen are available in both modes. In development, `/` shows the player selector, round controls, FPS, and rendering counters. Open `/?room=roulette` for the shared table.
 
-The integrated player tray shows the current player's chips in four denomination bays. Each bay shows up to four stacks of ten, while the BET panel displays the full balance. The divider insert can be rebuilt from the shared table dimensions with `python scripts/table-model/build-player-tray.py` using bpy 5.3.0.
+The BET panel displays the full balance. Select denominations to stack the chosen chips on the felt in front of the board. Drag any stack or tap a wager to place the entire selection. You can verify the control in the development table at `/`.
+
+The development table also offers payout previews for the winning-number dolly, on a shared chip stack or directly on the felt. Rebuild its model with `python scripts/dolly-model/build.py` using bpy 5.3.0.
 
 The table is built from Blender source in `scripts/table-model/build.py`. The application loads prebuilt GLB assets from `public/`; Python and Blender are only needed when editing and regenerating the models. A Node-based layout and asset diagnostic can be run without browser automation:
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ChipRecord } from '../state/chip-model.ts';
-import type { createChipVisualFactory } from './chip-scene.ts';
+import type { createChipVisualFactory, StackSpec } from './chip-scene.ts';
 
 export type CoinPoint = { x: number; y: number; z: number };
 type Movement = {
@@ -31,6 +31,8 @@ export class ChipSettlementMotion {
   constructor(private factory: ReturnType<typeof createChipVisualFactory>) {}
 
   useAudio(context: AudioContext | null) { this.context = context; }
+
+  playContact() { this.cue('land'); }
 
   update(now: number) {
     for (const update of this.running) update(now);
@@ -97,6 +99,24 @@ export class ChipSettlementMotion {
     if (completed && !this.disposed) {
       this.cue('land', move.tier);
       if (move.tier === 1000 && !reduced) this.burst(move.to);
+    }
+  }
+
+  async returnStacks(stacks: readonly StackSpec[], boardY: number, distance: number, clearance: number, duration: number) {
+    if (this.disposed || !stacks.length) return;
+    const group = this.factory.createLayout(stacks);
+    this.root.add(group);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const lift = Math.max(0, clearance - boardY) + .045;
+    this.cue('move');
+    try {
+      await this.animate(reduce ? Math.min(duration, 220) : duration, (progress) => {
+        const travel = ease(Math.max(0, (progress - .18) / .82));
+        const rise = ease(Math.min(1, progress / .18));
+        group.position.set(0, boardY + rise * lift * (1 - .4 * travel), distance * travel);
+      });
+    } finally {
+      this.factory.releaseLayout(group);
     }
   }
 

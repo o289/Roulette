@@ -149,3 +149,19 @@ test('a saved room restores the balance, wager and seat token', () => {
   assert.equal(resumed.token, player.token);
   assert.deepEqual(resumed.snapshot(), player.snapshot());
 });
+
+test('a round with no bets waits for the table result marker and preserves the wallet', () => {
+  const room = createRoom();
+  const player = join(room, undefined, () => {});
+  const opening = player.snapshot().held;
+  player.send({ type: 'start', roundId: 1 });
+  room.advance('spin');
+  room.publishWheel(1, { ...MOVING_WHEEL, spinning: false, finished: true, result: 0 });
+  room.advance('result');
+  assert.equal(room.beginSettlement(), true);
+  assert.deepEqual(player.snapshot().round, { id: 1, phase: 'settling', number: 0 });
+  assert.deepEqual(player.snapshot().settlement, { winning: [], losing: [] });
+  player.send({ type: 'settlementDone', roundId: 1 });
+  assert.deepEqual(player.snapshot().round, { id: 2, phase: 'open' });
+  assert.deepEqual(player.snapshot().held, opening);
+});

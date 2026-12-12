@@ -63,16 +63,12 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
     drawOrnament(ctx, width / 2, 126, 1); drawOrnament(ctx, width / 2, 1280, -1);
   }
 
-  drawRectCell(ctx, BOARD.zero, '#0c583c', true, printed);
-  ctx.save(); ctx.fillStyle = '#f6e5b7'; ctx.font = 'italic 170px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.shadowColor = '#d2a960'; ctx.shadowBlur = printed ? 0 : 7; ctx.fillText('0', BOARD.zero.x + BOARD.zero.width * 0.44, BOARD.zero.y + BOARD.zero.height / 2 + 4); ctx.restore();
+  drawNumberCell(ctx, BOARD.zero, 0, printed);
   const cellH = BOARD.rowHeight, cellW = BOARD.cellWidth;
   for (let col = 0; col < 12; col++) for (let row = 0; row < 3; row++) {
     const number = row === 0 ? col * 3 + 3 : row === 1 ? col * 3 + 2 : col * 3 + 1;
     const rect = { x: BOARD.numbers.x + col * cellW, y: BOARD.numbers.y + row * cellH, width: cellW, height: cellH };
-    drawRectCell(ctx, rect, EUROPEAN_RED_NUMBERS.has(number) ? '#911d18' : '#101514', false, printed);
-    ctx.fillStyle = '#f8f0dc'; ctx.font = 'bold 101px Georgia, "Times New Roman", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.shadowColor = '#fff0cc'; ctx.shadowBlur = printed ? 0 : 3; ctx.fillText(String(number), rect.x + rect.width / 2, rect.y + rect.height / 2 + 1); ctx.shadowBlur = 0;
+    drawNumberCell(ctx, rect, number, printed);
   }
   for (let row = 0; row < 3; row++) {
     const rect = { x: BOARD.payout.x, y: BOARD.payout.y + row * cellH, width: BOARD.payout.width, height: cellH };
@@ -98,6 +94,20 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
     ctx.lineWidth = 4; ctx.strokeStyle = goldGradient(ctx, 130, 1270);
     ctx.beginPath(); ctx.moveTo(148, 133); ctx.lineTo(width - 148, 133); ctx.moveTo(148, 1267); ctx.lineTo(width - 148, 1267); ctx.stroke();
   }
+}
+
+function drawNumberCell(ctx: CanvasRenderingContext2D, rect: Rect, number: number, printed: boolean) {
+  const color = number === 0 ? '#1a6243' : EUROPEAN_RED_NUMBERS.has(number) ? '#911d18' : '#101514';
+  drawRectCell(ctx, rect, color, false, printed);
+  ctx.save();
+  ctx.fillStyle = '#f8f0dc';
+  ctx.font = 'bold 101px Georgia, "Times New Roman", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#fff0cc';
+  ctx.shadowBlur = printed ? 0 : 3;
+  ctx.fillText(String(number), rect.x + rect.width / 2, rect.y + rect.height / 2 + 1);
+  ctx.restore();
 }
 
 const PRINTED_GOLD = '#d5b678';
