@@ -1,24 +1,36 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TABLE_ANCHORS } from './table-model.ts';
+import { BOARD } from '../board/board-model.ts';
+import { boardAnchorToLocal } from '../board/board-world.ts';
+import { TABLE_ANCHORS, TABLE_SIZE } from './table-model.ts';
 import { disposeObjectTree } from './table-assets.ts';
 import type { CoinPoint } from './chip-settlement-motion.ts';
 
 const TIMING = { approach: 410, lower: 270, lift: 245, retreat: 370 };
 const CLEARANCE = .14;
+const REST_MARGIN = .045;
+const payoutEdge = boardAnchorToLocal({
+  x: BOARD.payout.x + BOARD.payout.width,
+  y: BOARD.payout.y + BOARD.rowHeight * 1.5,
+});
+const REST_POSITION = {
+  x: TABLE_ANCHORS.board.x + payoutEdge.x + REST_MARGIN,
+  y: TABLE_SIZE.feltY,
+  z: TABLE_ANCHORS.board.z + payoutEdge.z,
+};
 
 export class DollyScene {
   readonly root = new THREE.Group();
   private readonly ready: Promise<boolean>;
   private frame?: (now: number) => void;
   private finish?: (done: boolean) => void;
-  private placement?: { destination: CoinPoint; upper: CoinPoint; dealer: CoinPoint };
+  private placement?: { destination: CoinPoint; upper: CoinPoint };
   private generation = 0;
   private disposed = false;
 
   constructor() {
     this.root.name = 'Winning number dolly';
-    this.root.visible = false;
+    this.reset();
     this.ready = new GLTFLoader().loadAsync('/table/dolly.glb').then(({ scene }) => {
       if (this.disposed) {
         disposeObjectTree(scene);
@@ -43,11 +55,10 @@ export class DollyScene {
     if (!await this.ready || this.disposed || generation !== this.generation || this.placement) return;
     const y = Math.max(destination.y, boardPeak) + CLEARANCE;
     const upper = { ...destination, y };
-    const dealer = { x: destination.x, y, z: TABLE_ANCHORS.dealerTray.z - .10 };
-    this.placement = { destination, upper, dealer };
-    this.root.position.set(dealer.x, dealer.y, dealer.z);
-    this.root.visible = true;
-    if (!await this.move(dealer, upper, TIMING.approach) || generation !== this.generation) return;
+    const aboveRest = { ...REST_POSITION, y };
+    this.placement = { destination, upper };
+    if (!await this.move(REST_POSITION, aboveRest, TIMING.lift) || generation !== this.generation) return;
+    if (!await this.move(aboveRest, upper, TIMING.approach) || generation !== this.generation) return;
     if (await this.move(upper, destination, TIMING.lower) && generation === this.generation) {
       this.playContact(audio, onCoin);
     }
@@ -56,13 +67,13 @@ export class DollyScene {
   async remove(boardPeak: number) {
     const placement = this.placement;
     if (!placement) return;
-    const { destination, upper, dealer } = placement;
+    const { destination, upper } = placement;
     const generation = this.generation;
     const y = Math.max(upper.y, boardPeak + CLEARANCE);
     if (!await this.move(destination, { ...upper, y }, TIMING.lift) || generation !== this.generation) return;
-    if (await this.move({ ...upper, y }, { ...dealer, y }, TIMING.retreat) && generation === this.generation) {
-      this.reset();
-    }
+    const aboveRest = { ...REST_POSITION, y };
+    if (!await this.move({ ...upper, y }, aboveRest, TIMING.retreat) || generation !== this.generation) return;
+    if (await this.move(aboveRest, REST_POSITION, TIMING.lower) && generation === this.generation) this.reset();
   }
 
   update(now: number) { this.frame?.(now); }
@@ -71,7 +82,7 @@ export class DollyScene {
     this.generation++;
     this.complete(false);
     this.placement = undefined;
-    this.root.visible = false;
+    this.root.position.set(REST_POSITION.x, REST_POSITION.y, REST_POSITION.z);
   }
 
   dispose() {
