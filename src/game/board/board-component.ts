@@ -6,7 +6,7 @@ import type { ChipOwner } from '../state/chip-model.ts';
 import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination } from '../state/chip-model.ts';
 import { boardTexturePointFromLocal } from './board-world.ts';
 import type { PlacedBetChip } from '../state/board-bets.ts';
-import { layoutBetChips, stackRayDistance, type BetStackLayout } from './board-chip-layout.ts';
+import { layoutBetChips, stackRayDistance, type BetStackLayout, type StraightPayoutLayout } from './board-chip-layout.ts';
 
 export type BoardComponentOptions = {
   camera: THREE.Camera;
@@ -45,6 +45,7 @@ export class RouletteBoardComponent {
   private activeBet: RouletteBet | null = null;
   private hoveredBet: RouletteBet | null = null;
   private committedCounts = new Map<string, number>();
+  private straightPayout?: StraightPayoutLayout;
   private hiddenCommittedChips?: ReadonlySet<string>;
   private betLayouts = new Map<string, { bet: RouletteBet; items: readonly PlacedBetChip[]; placement: BetStackLayout }>();
   private readonly hoverRay = new THREE.Ray();
@@ -104,7 +105,7 @@ export class RouletteBoardComponent {
     }
   }
 
-  setCommittedBets(items: readonly PlacedBetChip[], hidden?: ReadonlySet<string>) {
+  setCommittedBets(items: readonly PlacedBetChip[], hidden?: ReadonlySet<string>, payout?: StraightPayoutLayout) {
     const grouped = new Map<string, PlacedBetChip[]>();
     for (const item of items) {
       const group = grouped.get(item.betId);
@@ -113,20 +114,21 @@ export class RouletteBoardComponent {
     }
 
     const layouts = new Map<string, { bet: RouletteBet; items: readonly PlacedBetChip[]; placement: BetStackLayout }>();
-    let changed = grouped.size !== this.betLayouts.size || this.hiddenCommittedChips !== hidden;
+    let changed = grouped.size !== this.betLayouts.size || this.hiddenCommittedChips !== hidden || this.straightPayout !== payout;
     for (const [id, stack] of grouped) {
       const cached = this.betLayouts.get(id);
-      if (cached?.items.length === stack.length && cached.items.every((chip, i) => chip === stack[i])) {
+      if (payout === this.straightPayout && cached?.items.length === stack.length && cached.items.every((chip, i) => chip === stack[i])) {
         layouts.set(id, cached);
       } else {
         const bet = getBoardBet(id);
         if (!bet) continue;
         changed = true;
-        layouts.set(id, { bet, items: stack, placement: layoutBetChips(bet, stack) });
+        layouts.set(id, { bet, items: stack, placement: layoutBetChips(bet, stack, payout) });
       }
     }
     if (!changed && layouts.size === this.betLayouts.size) return;
     this.hiddenCommittedChips = hidden;
+    this.straightPayout = payout;
     this.betLayouts = layouts;
     this.committedCounts = new Map([...layouts].map(([id, entry]) => [id, entry.items.length]));
     const stacks = [...layouts.values()].flatMap((entry) => entry.placement.stacks);

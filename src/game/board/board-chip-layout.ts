@@ -25,7 +25,9 @@ export function isOutsideBet(bet: RouletteBet) {
   return bet.type === 'outside' || bet.type === 'dozen' || bet.type === 'column';
 }
 
-export function layoutBetChips(bet: RouletteBet, items: readonly PlacedBetChip[]): BetStackLayout {
+export type StraightPayoutLayout = { betId: string; at: { x: number; z: number } | null };
+
+export function layoutBetChips(bet: RouletteBet, items: readonly PlacedBetChip[], payout?: StraightPayoutLayout): BetStackLayout {
   const center = boardAnchorToLocal(bet.anchor);
   const groups = chipsByPlayer(items);
   const makeStack = (chips: readonly PlacedBetChip[], x: number, z: number): StackSpec => ({
@@ -37,6 +39,15 @@ export function layoutBetChips(bet: RouletteBet, items: readonly PlacedBetChip[]
       denomination: item.batchId && isChipDenomination(item.amount) ? item.amount : undefined,
     })),
   });
+
+  if (payout?.betId === bet.id) {
+    const byOwner = groups.flatMap(([, chips]) => chips);
+    const stake = byOwner.filter((chip) => chip.batchId !== 'round-payout');
+    const won = byOwner.filter((chip) => chip.batchId === 'round-payout');
+    const stacks = [makeStack(stake, center.x, center.z)];
+    if (payout.at) stacks.push(makeStack(won, payout.at.x, payout.at.z));
+    return { mode: 'row', stacks };
+  }
 
   const zone = bet.zone;
   if (isOutsideBet(bet) && zone) {

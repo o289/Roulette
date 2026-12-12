@@ -94,7 +94,7 @@ export class IntegratedTableScene {
     this.board.root.position.set(TABLE_ANCHORS.board.x, 0, TABLE_ANCHORS.board.z); this.scene.add(this.board.root);
     this.settlement = new ChipSettlementScene(this.chipFactory, {
       boardY: () => this.board.boardPlane.position.y + this.board.root.position.y,
-      updateBoard: (items, hidden) => this.board.setCommittedBets(items, hidden),
+      updateBoard: (items, hidden, payout) => this.board.setCommittedBets(items, hidden, payout),
       placeDolly: (at, clearance, onCoin, audio) => this.dolly.place(at, clearance, onCoin, audio),
       removeDolly: (clearance) => this.dolly.remove(clearance),
       resetDolly: () => this.dolly.reset(),

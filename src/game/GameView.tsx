@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { addBetBatch, type PlacedBetChip } from './state/board-bets.ts';
 import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS, type ChipDenomination, type ChipOwner } from './state/chip-model.ts';
-import type { RouletteBet } from './board/board-model.ts';
+import { BOARD_BETS, type RouletteBet } from './board/board-model.ts';
 import { IntegratedTableScene, type TableFocus } from './scene/integrated-scene.ts';
 import { ResultReveal, unlockResultAudio } from './presentation/result-reveal.tsx';
 import { NoMoreBets, unlockBetCloseAudio } from './presentation/no-more-bets.tsx';
@@ -40,7 +40,11 @@ function movedBeyondTap(tap: BetTap, event: PointerEvent) {
 }
 
 type BetPhase = 'open' | 'focusing' | 'presenting' | 'closed';
-const SETTLEMENT_STATUS = { collect: 'コイン回収中', pay: '配当中', return: 'コイン返却中' } as const;
+const SETTLEMENT_STATUS: Record<SettlementStage, string> = {
+  'place-dolly': 'ドリー設置中', collect: 'コイン回収中',
+  'pay-outside': 'OUTSIDE BET 配当中', 'pay-inside': 'INSIDE BET 配当中',
+  'remove-dolly': 'ドリー撤去中', return: 'コイン返却中', tidy: 'ディーラー在庫整理中',
+};
 
 export type WaitingTableProps = {
   state: RoomSnapshot;
@@ -467,7 +471,11 @@ export function IntegratedTableDemo({
         addBetBatch([], { playerId:'red', betId:'straight:15', batchId:'demo-red', denominations:[100] }, true),
         { playerId:'blue', betId:'straight:15', batchId:'demo-blue', denominations:[10,1] }, true),
       { playerId:'green', betId:'straight:12', batchId:'demo-green', denominations:[10,100] }, true);
-    startSettlement(15, withChips ? sample : EMPTY_BETS, true);
+    const outside = BOARD_BETS.find((bet) => bet.label === 'BLACK' && bet.type === 'outside');
+    const mixed = outside ? addBetBatch(sample, {
+      playerId: 'red', betId: outside.id, batchId: 'demo-outside', denominations: [100],
+    }, true) : sample;
+    startSettlement(15, withChips ? mixed : EMPTY_BETS, true);
   };
   const startBetPointer = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!betInputReady || guideOpen || exchangeOpen || betControlsBlockedByCamera.current || revealActive.current

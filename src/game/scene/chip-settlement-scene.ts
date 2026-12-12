@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { PlacedBetChip } from '../state/board-bets.ts';
-import { isOutsideBet, layoutBetChips } from '../board/board-chip-layout.ts';
+import { chipsByPlayer, layoutBetChips, type StraightPayoutLayout } from '../board/board-chip-layout.ts';
 import { getBoardBet, type RouletteBet } from '../board/board-model.ts';
 import { boardAnchorToLocal } from '../board/board-world.ts';
 import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination, type ChipOwner, type ChipRecord } from '../state/chip-model.ts';
@@ -12,12 +12,14 @@ import {
   type LosingBet, type SettlementCoin, type WinningBet,
 } from '../state/roulette-settlement.ts';
 import { PLAYER_CHIP_EXIT_Z } from './selected-chip-layout.ts';
-import { TABLE_ANCHORS, TABLE_SIZE, TRAY_SURFACE_Y } from './table-model.ts';
+import { TABLE_ANCHORS, TABLE_SIZE } from './table-model.ts';
 
-export type SettlementStage = 'collect' | 'pay' | 'return';
+import { groupPayouts, locateStraightPayout } from './settlement-layout.ts';
+
+export type SettlementStage = 'place-dolly' | 'collect' | 'pay-outside' | 'pay-inside' | 'remove-dolly' | 'return' | 'tidy';
 
 const TIMING = {
-  pickupGap: 75, collect: 425, sort: 235, returnGap: 95, return: 610,
+  pickupGap: 75, collect: 425, sort: 235, return: 610,
   ordinary: 325, strong: 480, grand: 740, following: 215, maxFollowingWaves: 4, stackShift: 265,
 };
 const BASIC_LIFT = .045;
@@ -46,7 +48,7 @@ function rowEdge(slot: CoinPoint, index: number) {
 type Factory = ReturnType<typeof createChipVisualFactory>;
 type Hosts = {
   boardY: () => number;
-  updateBoard: (chips: readonly PlacedBetChip[], hidden?: ReadonlySet<string>) => void;
+  updateBoard: (chips: readonly PlacedBetChip[], hidden?: ReadonlySet<string>, payout?: StraightPayoutLayout) => void;
   placeDolly: (at: CoinPoint, clearance: number, onCoin: boolean, audio: AudioContext | null) => Promise<void>;
   removeDolly: (clearance: number) => Promise<void>;
   resetDolly: () => void;
@@ -59,6 +61,8 @@ export class ChipSettlementScene {
   private readonly dealer: THREE.Group;
   private readonly motion: ChipSettlementMotion;
   private live: readonly PlacedBetChip[] = [];
+  private straightPayout?: StraightPayoutLayout;
+  private dollyTop = 0;
   private parkedIds?: ReadonlySet<string>;
   private readonly incoming = new Map<string, number>();
   private running = false;
@@ -105,36 +109,31 @@ export class ChipSettlementScene {
         y: stack ? this.hosts.boardY() + stack.chips.length * CHIP_THICKNESS_M : TABLE_SIZE.feltY,
         z: TABLE_ANCHORS.board.z + spot.z,
       };
+      this.hosts.stage('place-dolly');
       await this.hosts.placeDolly(at, this.stepClearance(), Boolean(stack), context);
+      this.dollyTop = at.y + .084;
       if (losing.length && !this.interrupted) {
         this.hosts.stage('collect');
         const gap = Math.min(TIMING.pickupGap, 800 / losing.length);
         await Promise.all(losing.map((group, index) => this.collect(group, index * gap)));
       }
-      let removed = false;
-      if (winning.length && !this.interrupted) {
-        this.hosts.stage('pay');
-        for (const group of winning) {
-          if (this.interrupted) return false;
-          if (!removed && !isOutsideBet(group.bet)) {
-            await this.hosts.removeDolly(this.stepClearance());
-            removed = true;
-            if (this.interrupted) return false;
-          }
-          await this.pay(group);
-        }
-      }
       if (this.interrupted) return false;
-      if (!removed) await this.hosts.removeDolly(this.stepClearance());
+      if (winning.some(({ bet }) => bet.id === winner.id)) {
+        this.straightPayout = locateStraightPayout(winner, winning);
+      }
+      const { outside, inside } = groupPayouts(winning);
+      await this.distribute(outside, 'pay-outside');
+      await this.distribute(inside, 'pay-inside');
+      if (this.interrupted) return false;
+      this.hosts.stage('remove-dolly');
+      await this.hosts.removeDolly(this.stepClearance());
+      this.dollyTop = 0;
       if (winning.length && !this.interrupted) {
         this.hosts.stage('return');
-        const gap = Math.min(TIMING.returnGap, 800 / winning.length);
-        const entries = winning.flatMap((group, betIndex) => [...group.players].reverse().map(
-          (player, playerIndex) => ({ bet: group.bet, player, delay: betIndex * gap + playerIndex * 135 }),
-        ));
-        await Promise.all(entries.map(({ bet, player, delay }) => this.sendToPlayer(bet, player.owner, [...player.stake,...player.payout], delay)));
+        await this.returnToPlayers(winning);
       }
       if (this.interrupted) return false;
+      this.hosts.stage('tidy');
       this.setBoard([]);
       this.stock.tidy();
       this.updateStock();
@@ -143,12 +142,13 @@ export class ChipSettlementScene {
     } finally {
       this.hosts.resetDolly();
       signal?.removeEventListener('abort', cancel);
-      const interrupted = this.interrupted;
       this.signal = undefined;
       this.running = false;
       this.parkedIds = undefined;
+      this.straightPayout = undefined;
+      this.dollyTop = 0;
       if (isolatedStock || !committed) this.stock = previousStock;
-      if (!interrupted && (isolatedStock || !committed)) this.updateStock();
+      if (!this.disposed && (isolatedStock || !committed)) this.updateStock();
     }
   }
 
@@ -162,7 +162,7 @@ export class ChipSettlementScene {
 
   private setBoard(chips: readonly PlacedBetChip[]) {
     this.live = chips;
-    this.hosts.updateBoard(chips, this.parkedIds);
+    this.hosts.updateBoard(chips, this.parkedIds, this.straightPayout);
   }
 
   private updateStock() {
@@ -188,7 +188,7 @@ export class ChipSettlementScene {
       tallest = Math.max(tallest, count);
       counts.set(chip.betId, count);
     }
-    return this.hosts.boardY() + tallest * CHIP_THICKNESS_M;
+    return Math.max(this.dollyTop, this.hosts.boardY() + tallest * CHIP_THICKNESS_M);
   }
 
   private stackPoint(stack: StackSpec, fromIndex = 0): CoinPoint {
@@ -200,7 +200,7 @@ export class ChipSettlementScene {
   }
 
   private currentStacks(bet: RouletteBet) {
-    const stacks = layoutBetChips(bet, this.live.filter((chip) => chip.betId === bet.id)).stacks;
+    const stacks = layoutBetChips(bet, this.live.filter((chip) => chip.betId === bet.id), this.straightPayout).stacks;
     return this.parkedIds
       ? stacks.map((stack) => ({ ...stack, chips: stack.chips.filter((coin) => !this.parkedIds?.has(coin.id)) }))
       : stacks;
@@ -253,12 +253,22 @@ export class ChipSettlementScene {
     }));
   }
 
+  private async distribute(groups: readonly WinningBet[], stage: 'pay-outside' | 'pay-inside') {
+    if (!groups.length || this.interrupted) return;
+    this.hosts.stage(stage);
+    for (const group of groups) {
+      if (this.interrupted) return;
+      await this.pay(group);
+    }
+  }
+
   private async pay(group: WinningBet) {
     for (const { owner, stake, payout } of group.players) {
       if (this.interrupted) return;
       const stack = this.currentStacks(group.bet).find((item) => item.chips.some((coin) => coin.owner === owner));
       if (!stack) throw new Error('Missing winning stack');
-      const upper = stack.chips.slice(stack.chips.findIndex((coin) => coin.owner === owner) + stake.length);
+      const separate = this.straightPayout?.betId === group.bet.id;
+      const upper = separate ? [] : stack.chips.slice(stack.chips.findIndex((coin) => coin.owner === owner) + stake.length);
       const from = this.stackPoint(stack, stack.chips.length - upper.length);
       const park = { ...from, x: from.x + .065, y: this.stepClearance() + BASIC_LIFT };
       let parked: THREE.Group | undefined;
@@ -305,11 +315,18 @@ export class ChipSettlementScene {
   }
 
   private async payWave(bet: RouletteBet, owner: ChipOwner, value: ChipDenomination, wave: readonly SettlementCoin[], duration: number, tier?: 100 | 1000) {
-    const stack = this.currentStacks(bet).find((item) => item.chips.some((coin) => coin.owner === owner));
-    if (!stack) throw new Error('Missing winning stack');
+    const stacks = this.currentStacks(bet);
+    const separate = this.straightPayout?.betId === bet.id;
+    const stack = separate ? stacks[1] : stacks.find((item) => item.chips.some((coin) => coin.owner === owner));
     const slot = dealerSlot(owner, value);
     this.stock.take(owner, value, wave.length);
     this.updateStock();
+    if (!stack) {
+      if (!separate) throw new Error('Missing winning stack');
+      // An exceptionally crowded board can omit the payout pile while retaining every coin in the ledger.
+      this.setBoard([...this.live, ...wave]);
+      return;
+    }
     const exposed = rowEdge(slot, this.stock.visibleCount(owner, value));
     const room = (slot.x + slotWidth / 2 - .008 - exposed.x) / CHIP_THICKNESS_M;
     const upright = wave.length <= room;
@@ -321,18 +338,30 @@ export class ChipSettlementScene {
     if (!this.interrupted) this.setBoard([...this.live, ...wave]);
   }
 
-  private async sendToPlayer(bet: RouletteBet, owner: ChipOwner, coins: readonly SettlementCoin[], delay: number) {
-    if (delay) await this.motion.wait(delay);
-    if (this.interrupted) return;
-    const stack = this.currentStacks(bet).find((item) => item.chips.some((coin) => coin.owner === owner));
-    if (!stack) throw new Error('Missing returned stack');
-    const ids = new Set(coins.map((coin) => coin.id));
-    const from = this.stackPoint(stack, stack.chips.findIndex((chip) => chip.owner === owner));
-    this.setBoard(this.live.filter((coin) => !ids.has(coin.id)));
-    await this.motion.fly({
-      chips: coins.map(record), from,
-      to: { x: from.x, y: TRAY_SURFACE_Y, z: PLAYER_CHIP_EXIT_Z },
-      duration: TIMING.return, lift: BASIC_LIFT, clearance: this.stepClearance(),
-    });
+  private async returnToPlayers(winning: readonly WinningBet[]) {
+    const byPosition = new Map(winning.map(({ bet }) => [bet.id, bet]));
+    for (const [owner, coins] of chipsByPlayer(this.live)) {
+      if (this.interrupted) return;
+      const bets = new Set(coins.map((coin) => coin.betId));
+      const moving: StackSpec[] = [];
+      for (const betId of bets) {
+        const bet = byPosition.get(betId);
+        if (!bet) continue;
+        for (const stack of this.currentStacks(bet)) {
+          const first = stack.chips.findIndex((chip) => chip.owner === owner);
+          if (first < 0) continue;
+          const at = this.stackPoint(stack, first);
+          moving.push({
+            x: at.x, z: at.z, baseY: first * CHIP_THICKNESS_M,
+            chips: stack.chips.filter((chip) => chip.owner === owner),
+          });
+        }
+      }
+      const clearance = this.stepClearance();
+      this.setBoard(this.live.filter((coin) => coin.owner !== owner));
+      if (!moving.length) continue;
+      const distance = PLAYER_CHIP_EXIT_Z - Math.min(...moving.map((stack) => stack.z));
+      await this.motion.returnStacks(moving, this.hosts.boardY(), distance, clearance, TIMING.return);
+    }
   }
 }
