@@ -49,11 +49,10 @@ export type WaitingTableProps = {
 };
 
 export function IntegratedTableDemo({
-  backgroundDebug = false, online = false, entry, renderWaiting, onLeave, outcomePreview, debugPreviews, roomActions,
+  backgroundDebug = false, online = false, entry, renderWaiting, onLeave, outcomePreview, debugPreviews,
 }: {
   backgroundDebug?: boolean;
   debugPreviews?: ReactNode;
-  roomActions?: ReactNode;
   online?: boolean;
   entry?: EnteredRoom;
   onLeave?: () => void;
@@ -581,7 +580,6 @@ export function IntegratedTableDemo({
       <div className="casino-camera-buttons">{([['table','通常'],['board','BET'],['wheel','ルーレット'],['result','当選ポケット'],['background','背景全体']] as const).map(([mode,label]) => <button key={mode} onClick={() => chooseFocus(mode)}>{label}</button>)}</div>
     </aside>}
     </div>
-    {!waiting && !outcome && room?.room && roomActions}
     {exchangeOpen && exchangeAvailable && <ChipExchangeDialog key={owner} owner={owner} held={held} selection={selection}
       assets={matchPlayer?.assets ?? (chipValue(held) + bets.reduce((total, chip) => total + (chip.owner === owner ? chip.amount : 0), 0))}
       endsAt={exchangeDeadline} pending={roomPending} serverError={roomStatus || undefined} onDismiss={closeExchange}
@@ -628,4 +626,4 @@ export function IntegratedTableDemo({
       onStop={() => startSettlement(reveal, bets)} />}
   </main>;
 }
-function isUiAt(x: number, y: number) { return !!document.elementFromPoint(x, y)?.closest('.integrated-focus,.integrated-controls,.match-controls,.room-playing-exit,.integrated-debug,.casino-background-panel'); }
+function isUiAt(x: number, y: number) { return !!document.elementFromPoint(x, y)?.closest('.integrated-focus,.integrated-controls,.match-controls,.integrated-debug,.casino-background-panel'); }
