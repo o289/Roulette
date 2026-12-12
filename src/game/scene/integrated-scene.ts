@@ -12,6 +12,7 @@ import { disposeObjectTree, loadCasinoTable, loadDealerTray } from './table-asse
 import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from './casino-background.ts';
 import type { PlacedBetChip } from '../state/board-bets.ts';
 import { type SettlementPlan, planSettlement } from '../state/roulette-settlement.ts';
+import { DollyScene } from './dolly-scene.ts';
 import { SelectedChipScene } from './selected-chip-scene.ts';
 import wheelGeometry from '../wheel/wheel-geometry.json' with { type: 'json' };
 
@@ -67,6 +68,7 @@ export class IntegratedTableScene {
   private targetUp = this.cameraUp.clone();
   private fromUp = this.cameraUp.clone();
   private readonly selectedChips = new SelectedChipScene(this.chipFactory);
+  private readonly dolly = new DollyScene();
   private readonly settlement: ChipSettlementScene;
   private onSettlementStage: ((stage: SettlementStage) => void) | null = null;
   private raycaster = new THREE.Raycaster();
@@ -93,10 +95,12 @@ export class IntegratedTableScene {
     this.settlement = new ChipSettlementScene(this.chipFactory, {
       boardY: () => this.board.boardPlane.position.y + this.board.root.position.y,
       updateBoard: (items, hidden) => this.board.setCommittedBets(items, hidden),
-      highlight: (bets) => this.board.showPayoutHighlights(bets),
+      placeDolly: (at, clearance, onCoin, audio) => this.dolly.place(at, clearance, onCoin, audio),
+      removeDolly: (clearance) => this.dolly.remove(clearance),
+      resetDolly: () => this.dolly.reset(),
       stage: (stage) => this.onSettlementStage?.(stage),
     }, this.scene);
-    this.scene.add(this.selectedChips.root);
+    this.scene.add(this.selectedChips.root, this.dolly.root);
     void this.loadTable(); void this.loadWheelEnvironment(); this.resize();
     void this.loadCasinoBackground();
     this.resizeObserver = new ResizeObserver(() => this.resize()); this.resizeObserver.observe(host);
@@ -224,14 +228,15 @@ export class IntegratedTableScene {
   }
   async settleChips(chips: readonly PlacedBetChip[], number: number, audio: AudioContext | null, stage: (stage: SettlementStage) => void, isolatedStock = false) {
     const plan = planSettlement(chips, number);
-    return await this.playSettlement(chips, plan, audio, stage, isolatedStock) ? plan : null;
+    return await this.playSettlement(chips, plan, number, audio, stage, isolatedStock) ? plan : null;
   }
 
-  async playSettlement(chips: readonly PlacedBetChip[], plan: SettlementPlan, audio: AudioContext | null,
+  async playSettlement(chips: readonly PlacedBetChip[], plan: SettlementPlan, number: number, audio: AudioContext | null,
     stage: (stage: SettlementStage) => void, isolatedStock = false, signal?: AbortSignal) {
+    this.clearBetHighlight();
     this.onSettlementStage = stage;
     try {
-      return await this.settlement.run(chips, plan, audio, isolatedStock, signal);
+      return await this.settlement.run(chips, plan, number, audio, isolatedStock, signal);
     } finally {
       this.onSettlementStage = null;
     }
@@ -254,7 +259,7 @@ export class IntegratedTableScene {
   pickBetStack(x: number, y: number) { return this.board.pickCommittedStack(x, y); }
   prepareSpinAudio() { this.wheel.prepareAudio(); }
   spin() { this.wheel.spin(); }
-  reset() { this.wheel.reset(); }
+  reset() { this.dolly.reset(); this.wheel.reset(); }
   async toggleFullscreen() { const target = this.host.closest('.integrated-demo') as HTMLElement | null; if (!target) return; if (document.fullscreenElement === target) await document.exitFullscreen(); else await target.requestFullscreen(); this.resize(); }
   captureImage() { this.renderer.render(this.scene, this.activeCamera); this.renderer.domElement.toBlob((blob) => { if (!blob) return; const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = 'roulette-table-integrated.jpg'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }, 'image/jpeg', .94); }
   showVictoryCoins(elapsed: number) {
@@ -277,7 +282,7 @@ export class IntegratedTableScene {
   }
 
   getMetrics() { return { cssWidth: this.host.clientWidth, cssHeight: this.host.clientHeight, pixelWidth: this.renderer.domElement.width, pixelHeight: this.renderer.domElement.height, dpr: this.renderer.getPixelRatio(), calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, fps: this.fps }; }
-  dispose() { this.disposed = true; this.clearVictoryCoins(); document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.settlement.dispose(); this.selectedChips.dispose(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.boardInk?.dispose(); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose() { this.disposed = true; this.clearVictoryCoins(); document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.settlement.dispose(); this.dolly.dispose(); this.selectedChips.dispose(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.boardInk?.dispose(); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 
   private async loadWheelEnvironment() {
     try { const texture = await this.wheel.initialize(); if (this.disposed) { texture.dispose(); return; } const pmrem = new PMREMGenerator(this.renderer); try { this.environmentTarget = pmrem.fromEquirectangular(texture); this.scene.environment = this.environmentTarget.texture; } finally { texture.dispose(); pmrem.dispose(); } }
@@ -338,6 +343,7 @@ export class IntegratedTableScene {
     const dt = Math.max(0, (now - this.lastTime) / 1000); this.lastTime = now; this.wheel.advance(dt);
     this.updateCamera(now);
     this.settlement.update(now);
+    this.dolly.update(now);
     this.selectedChips.update(now);
     if (this.focusBlend === 1 && this.onFocusComplete) {
       const complete = this.onFocusComplete;

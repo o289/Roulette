@@ -178,7 +178,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     if (!next) return null;
     if (action === 'settle' && next.phase === 'settling') {
       state.settlement = prepareSettlement(state.ledger, next.number);
-      if (state.ledger.bets.length) for (const seat of seats.values()) {
+      for (const seat of seats.values()) {
         if (seat.send) awaitingPlayback.add(seat);
       }
     }

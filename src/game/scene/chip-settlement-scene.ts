@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { PlacedBetChip } from '../state/board-bets.ts';
-import { layoutBetChips } from '../board/board-chip-layout.ts';
-import type { RouletteBet } from '../board/board-model.ts';
+import { isOutsideBet, layoutBetChips } from '../board/board-chip-layout.ts';
+import { getBoardBet, type RouletteBet } from '../board/board-model.ts';
+import { boardAnchorToLocal } from '../board/board-world.ts';
 import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination, type ChipOwner, type ChipRecord } from '../state/chip-model.ts';
 import type { createChipVisualFactory, StackSpec } from './chip-scene.ts';
 import { ChipSettlementMotion, type CoinPoint } from './chip-settlement-motion.ts';
@@ -11,12 +12,12 @@ import {
   type LosingBet, type SettlementCoin, type WinningBet,
 } from '../state/roulette-settlement.ts';
 import { PLAYER_CHIP_EXIT_Z } from './selected-chip-layout.ts';
-import { TABLE_ANCHORS, TRAY_SURFACE_Y } from './table-model.ts';
+import { TABLE_ANCHORS, TABLE_SIZE, TRAY_SURFACE_Y } from './table-model.ts';
 
 export type SettlementStage = 'collect' | 'pay' | 'return';
 
 const TIMING = {
-  highlight: 180, pickupGap: 75, collect: 425, sort: 235, returnGap: 95, return: 610,
+  pickupGap: 75, collect: 425, sort: 235, returnGap: 95, return: 610,
   ordinary: 325, strong: 480, grand: 740, following: 215, maxFollowingWaves: 4, stackShift: 265,
 };
 const BASIC_LIFT = .045;
@@ -46,7 +47,9 @@ type Factory = ReturnType<typeof createChipVisualFactory>;
 type Hosts = {
   boardY: () => number;
   updateBoard: (chips: readonly PlacedBetChip[], hidden?: ReadonlySet<string>) => void;
-  highlight: (bets: readonly RouletteBet[]) => void;
+  placeDolly: (at: CoinPoint, clearance: number, onCoin: boolean, audio: AudioContext | null) => Promise<void>;
+  removeDolly: (clearance: number) => Promise<void>;
+  resetDolly: () => void;
   stage: (value: SettlementStage) => void;
 };
 
@@ -79,10 +82,10 @@ export class ChipSettlementScene {
     }
   }
 
-  async run(chips: readonly PlacedBetChip[], { winning, losing }: SettlementPlan, context: AudioContext | null, isolatedStock = false, signal?: AbortSignal) {
+  async run(chips: readonly PlacedBetChip[], { winning, losing }: SettlementPlan, number: number, context: AudioContext | null, isolatedStock = false, signal?: AbortSignal) {
     if (this.running || this.disposed || signal?.aborted) return false;
     this.signal = signal;
-    const cancel = () => this.motion.cancel();
+    const cancel = () => { this.motion.cancel(); this.hosts.resetDolly(); };
     signal?.addEventListener('abort', cancel, { once: true });
     const previousStock = this.stock;
     this.stock = isolatedStock ? new DealerStock() : previousStock.copy();
@@ -92,21 +95,38 @@ export class ChipSettlementScene {
     this.live = chips;
     this.incoming.clear();
     this.motion.useAudio(context);
-    this.hosts.highlight(winning.map((group) => group.bet));
     try {
-      if (chips.length) await this.motion.wait(TIMING.highlight);
+      const winner = getBoardBet(`straight:${number}`);
+      if (!winner) throw new Error('Invalid dolly pocket');
+      const stack = this.currentStacks(winner)[0];
+      const spot = stack ?? boardAnchorToLocal(winner.anchor);
+      const at = {
+        x: TABLE_ANCHORS.board.x + spot.x,
+        y: stack ? this.hosts.boardY() + stack.chips.length * CHIP_THICKNESS_M : TABLE_SIZE.feltY,
+        z: TABLE_ANCHORS.board.z + spot.z,
+      };
+      await this.hosts.placeDolly(at, this.stepClearance(), Boolean(stack), context);
       if (losing.length && !this.interrupted) {
         this.hosts.stage('collect');
         const gap = Math.min(TIMING.pickupGap, 800 / losing.length);
         await Promise.all(losing.map((group, index) => this.collect(group, index * gap)));
       }
+      let removed = false;
       if (winning.length && !this.interrupted) {
         this.hosts.stage('pay');
         for (const group of winning) {
           if (this.interrupted) return false;
+          if (!removed && !isOutsideBet(group.bet)) {
+            await this.hosts.removeDolly(this.stepClearance());
+            removed = true;
+            if (this.interrupted) return false;
+          }
           await this.pay(group);
         }
-        if (this.interrupted) return false;
+      }
+      if (this.interrupted) return false;
+      if (!removed) await this.hosts.removeDolly(this.stepClearance());
+      if (winning.length && !this.interrupted) {
         this.hosts.stage('return');
         const gap = Math.min(TIMING.returnGap, 800 / winning.length);
         const entries = winning.flatMap((group, betIndex) => [...group.players].reverse().map(
@@ -121,15 +141,14 @@ export class ChipSettlementScene {
       committed = true;
       return true;
     } finally {
+      this.hosts.resetDolly();
       signal?.removeEventListener('abort', cancel);
+      const interrupted = this.interrupted;
       this.signal = undefined;
       this.running = false;
       this.parkedIds = undefined;
       if (isolatedStock || !committed) this.stock = previousStock;
-      if (!this.interrupted) {
-        this.hosts.highlight([]);
-        if (isolatedStock || !committed) this.updateStock();
-      }
+      if (!interrupted && (isolatedStock || !committed)) this.updateStock();
     }
   }
 
