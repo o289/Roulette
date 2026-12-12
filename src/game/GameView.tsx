@@ -209,6 +209,7 @@ export function IntegratedTableDemo({
   const betInputReady = !online || (roomPhase === 'open' && !roomPending
     && room?.room?.phase !== 'waiting' && !practiceConfirmed && !matchPlayer?.confirmed && !matchPlayer?.eliminated);
   const [focus, setFocus] = useState<TableFocus>('table');
+  const selectedFocus = useRef<TableFocus>('table');
   const betControlsBlockedByCamera = useRef(false);
   const [hideBetControls, setHideBetControls] = useState(false);
   const chooseFocus = useCallback((next: TableFocus, onComplete?: () => void) => {
@@ -229,6 +230,10 @@ export function IntegratedTableDemo({
     if (current) current.setCameraFocus(next, finish);
     else finish?.();
   }, [cancelBetPointer, closeGuide]);
+  const selectFocus = (next: TableFocus) => {
+    selectedFocus.current = next;
+    chooseFocus(next);
+  };
   const hoveredBetId = chipHover?.bet.id;
   const hoveredChips = useMemo(() => hoveredBetId ? bets.filter((chip) => chip.betId === hoveredBetId) : [], [bets, hoveredBetId]);
   const [localOwner, setOwner] = useState<ChipOwner>('red'), [hover, setHover] = useState<RouletteBet | null>(null), [debugOverlay, setDebugOverlay] = useState(false);
@@ -270,8 +275,11 @@ export function IntegratedTableDemo({
   useEffect(() => {
     if (roomPhase === 'spinning') chooseFocus('wheel');
     else if (roomPhase === 'result') chooseFocus('result');
-    else if (roomPhase === 'retry' || (roomPhase === 'open' && roomRoundId !== undefined && roomRoundId > 1)) chooseFocus('table');
-  }, [roomPhase, roomRoundId, chooseFocus, variant]);
+    else if (roomPhase === 'retry') chooseFocus('table');
+    else if (roomPhase === 'open' && roomRoundId !== undefined && roomRoundId > 1) {
+      chooseFocus(waiting ? 'table' : selectedFocus.current);
+    }
+  }, [roomPhase, roomRoundId, waiting, chooseFocus, variant]);
   const roomLifecycle = room?.room?.phase;
   useEffect(() => {
     if (roomLifecycle !== 'waiting') return;
@@ -468,6 +476,7 @@ export function IntegratedTableDemo({
         revealActive.current = false;
         setSettling(false);
         setSettlementStatus('');
+        chooseFocus(selectedFocus.current);
       });
     });
   };
@@ -528,7 +537,7 @@ export function IntegratedTableDemo({
     <div className="integrated-game-layer" inert={Boolean(outcome) || reveal !== null || showOnlineResult || (roomPhase === 'closed' || roomPhase === 'settling' || roomPhase === 'elimination') || closing || settling}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startBetPointer} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />
     <div className="integrated-shade" />
-    {!outcome && <nav className="integrated-focus" aria-label="カメラ視点">{!waiting && ([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => chooseFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>}
+    {!outcome && <nav className="integrated-focus" aria-label="カメラ視点">{!waiting && ([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => selectFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>}
     {!outcome && !hideBetControls && !waiting && !matchPlayer?.eliminated && roomPhase !== 'finished' && <section className="integrated-controls">
       {hover && <div className="integrated-bet"><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></div>}
       <BetAmountControls owner={owner} held={held} unlimited={practicing} selection={selection} locked={!open || !betInputReady} dragging={dragging}
@@ -597,7 +606,7 @@ export function IntegratedTableDemo({
       <label><input type="checkbox" checked={fogEnabled} onChange={e => setFogEnabled(e.target.checked)} /> Fog</label>
       <label>Fog濃度 <input type="range" min=".005" max=".1" step=".005" value={fogStrength} onChange={e => setFogStrength(Number(e.target.value))} /></label>
       <label><input type="checkbox" checked={wireframe} onChange={e => setWireframe(e.target.checked)} /> Wireframe</label>
-      <div className="casino-camera-buttons">{([['table','通常'],['board','BET'],['wheel','ルーレット'],['result','当選ポケット'],['background','背景全体']] as const).map(([mode,label]) => <button key={mode} onClick={() => chooseFocus(mode)}>{label}</button>)}</div>
+      <div className="casino-camera-buttons">{([['table','通常'],['board','BET'],['wheel','ルーレット'],['result','当選ポケット'],['background','背景全体']] as const).map(([mode,label]) => <button key={mode} onClick={() => selectFocus(mode)}>{label}</button>)}</div>
     </aside>}
     </div>
     {exchangeOpen && exchangeAvailable && <ChipExchangeDialog key={owner} owner={owner} held={held} selection={selection}
