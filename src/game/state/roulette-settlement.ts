@@ -1,3 +1,4 @@
+import { DEFAULT_ROULETTE_VARIANT, pocketOrder, type RouletteVariant } from '../../../shared/roulette.ts';
 import { getBoardBet, type RouletteBet } from '../board/board-model.ts';
 import type { PlacedBetChip } from './board-bets.ts';
 import { chipsByPlayer } from '../board/board-chip-layout.ts';
@@ -25,8 +26,8 @@ export function makeDenominations(amount: number): ChipDenomination[] {
 
 export type SettlementPlan = { losing: readonly LosingBet[]; winning: readonly WinningBet[] };
 
-export function planSettlement(items: readonly PlacedBetChip[], number: number): SettlementPlan {
-  if (!Number.isInteger(number) || number < 0 || number > 36) throw new RangeError('Invalid winning pocket');
+export function planSettlement(items: readonly PlacedBetChip[], number: number, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT): SettlementPlan {
+  if (!pocketOrder(variant).includes(number)) throw new RangeError('Invalid winning pocket');
   const stakes = new Map<string, SettlementCoin[]>();
   const ids = new Set(items.map((item) => item.id));
   for (const item of items) {
@@ -39,7 +40,7 @@ export function planSettlement(items: readonly PlacedBetChip[], number: number):
   const losing: LosingBet[] = [], winning: WinningBet[] = [];
   let nextId = 0;
   for (const [id, stake] of stakes) {
-    const bet = getBoardBet(id);
+    const bet = getBoardBet(id, variant);
     if (!bet) throw new RangeError('Invalid BET in the round ledger');
     if (!bet.numbers.includes(number)) {
       losing.push({ bet, coins: stake });

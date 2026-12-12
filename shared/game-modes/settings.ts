@@ -1,5 +1,6 @@
 import { DEATHMATCH } from './deathmatch.ts';
 import { PRACTICE } from './practice.ts';
+import type { RouletteVariant } from '../roulette.ts';
 
 type Preset = {
   label: string;
@@ -19,6 +20,7 @@ export const GAME_MODES = [DEATHMATCH, PRACTICE] as const satisfies readonly Gam
 
 type SettingsFor<Mode extends GameModeDefinition> = Mode extends GameModeDefinition ? {
   readonly mode: Mode['id'];
+  readonly variant?: RouletteVariant;
   readonly values: {
     readonly [Key in keyof Mode['presets']]: Mode['presets'][Key]['options'][number];
   };
@@ -39,7 +41,7 @@ export function selectGameMode<Mode extends GameModeDefinition>(
   const values = Object.fromEntries(
     Object.entries(mode.presets).map(([key, preset]) => [key, preset.defaultValue]),
   ) as SettingsFor<Mode>['values'];
-  return { mode: mode.id, values } as SettingsFor<Mode>;
+  return { mode: mode.id, values, ...(current?.variant && { variant: current.variant }) } as SettingsFor<Mode>;
 }
 
 export const DEFAULT_GAME_SETTINGS: SettingsFor<typeof DEATHMATCH> = selectGameMode(undefined, DEATHMATCH);
@@ -74,5 +76,7 @@ export function readGameSettings(input: unknown): GameSettings | null {
     const selection = values[key];
     if (!Object.hasOwn(values, key) || typeof selection !== 'number' || !preset.options.includes(selection)) return null;
   }
-  return { mode: mode.id, values: { ...values } } as GameSettings;
+  const { variant } = input;
+  if (variant !== undefined && variant !== 'european' && variant !== 'american') return null;
+  return { mode: mode.id, values: { ...values }, ...(variant && { variant }) } as GameSettings;
 }

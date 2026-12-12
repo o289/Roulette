@@ -1,20 +1,22 @@
-import { BOARD, BOARD_BETS, BOARD_TEXTURE_SIZE, type Rect, type RouletteBet, numberCellRect } from './board-model.ts';
-import { EUROPEAN_RED_NUMBERS } from '../../../shared/roulette.ts';
+import { BOARD, boardBets, BOARD_TEXTURE_SIZE, TOP_LINE_ZONE, type Rect, type RouletteBet, numberCellRect, zeroCells } from './board-model.ts';
+import { DEFAULT_ROULETTE_VARIANT, pocketColor, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
 
-export function createBoardTextureCanvas({ printed = false }: { printed?: boolean } = {}) {
+export function createBoardTextureCanvas({ printed = false, variant = DEFAULT_ROULETTE_VARIANT }: { printed?: boolean; variant?: RouletteVariant } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = BOARD_TEXTURE_SIZE.width; canvas.height = BOARD_TEXTURE_SIZE.height;
-  drawBoardBase(canvas, printed);
+  drawBoardBase(canvas, printed, variant);
   return canvas;
 }
 
-export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet | null, clear = true) {
+export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet | null, clear = true, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
   const ctx = canvas.getContext('2d')!;
   const { width, height } = BOARD_TEXTURE_SIZE;
   if (clear) ctx.clearRect(0, 0, width, height);
   if (!bet) return;
   const covered: Rect[] = [];
-  if (bet.numbers.includes(0)) covered.push(BOARD.zero);
+  for (const { number, rect } of zeroCells(variant)) {
+    if (bet.numbers.includes(number)) covered.push(rect);
+  }
   for (const number of bet.numbers) {
     const rect = numberCellRect(number);
     if (rect) covered.push(rect);
@@ -31,10 +33,10 @@ export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet |
   ctx.restore();
 }
 
-export function drawBoardDebugOverlay(canvas: HTMLCanvasElement) {
+export function drawBoardDebugOverlay(canvas: HTMLCanvasElement, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
   const ctx = canvas.getContext('2d')!;
-  const colors: Record<RouletteBet['type'], string> = { straight:'#438fff', split:'#ffd447', street:'#5ce38a', corner:'#d279ff', line:'#ff9c44', dozen:'#35d5d0', column:'#4db27b', outside:'#ff5f70', zeroSplit:'#b8fa46', zeroTrio:'#f56cc6', zeroFour:'#f4f1a0' };
-  BOARD_BETS.forEach((bet) => {
+  const colors: Record<RouletteBet['type'], string> = { straight:'#438fff', split:'#ffd447', street:'#5ce38a', corner:'#d279ff', line:'#ff9c44', dozen:'#35d5d0', column:'#4db27b', outside:'#ff5f70', zeroSplit:'#b8fa46', zeroTrio:'#f56cc6', zeroFour:'#f4f1a0', topLine:'#f4f1a0' };
+  boardBets(variant).forEach((bet) => {
     const color = colors[bet.type];
     ctx.fillStyle = `${color}22`;
     ctx.strokeStyle = `${color}dd`;
@@ -44,7 +46,7 @@ export function drawBoardDebugOverlay(canvas: HTMLCanvasElement) {
   });
 }
 
-function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
+function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean, variant: RouletteVariant) {
   const ctx = canvas.getContext('2d')!, { width, height } = BOARD_TEXTURE_SIZE;
   if (!printed) {
     const felt = ctx.createLinearGradient(0, 0, width, height);
@@ -63,7 +65,16 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
     drawOrnament(ctx, width / 2, 126, 1); drawOrnament(ctx, width / 2, 1280, -1);
   }
 
-  drawNumberCell(ctx, BOARD.zero, 0, printed);
+  for (const { number, rect } of zeroCells(variant)) drawNumberCell(ctx, rect, number, printed);
+  if (variant === 'american') {
+    const { x, y, width, height } = TOP_LINE_ZONE;
+    drawRectCell(ctx, TOP_LINE_ZONE, '#0b422f', true, printed);
+    ctx.fillStyle = '#f4e1b5';
+    ctx.font = 'bold 35px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('TOP LINE', x + width / 2, y + height * .37);
+    ctx.fillText('6 to 1', x + width / 2, y + height * .64);
+  }
   const cellH = BOARD.rowHeight, cellW = BOARD.cellWidth;
   for (let col = 0; col < 12; col++) for (let row = 0; row < 3; row++) {
     const number = row === 0 ? col * 3 + 3 : row === 1 ? col * 3 + 2 : col * 3 + 1;
@@ -97,7 +108,7 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
 }
 
 function drawNumberCell(ctx: CanvasRenderingContext2D, rect: Rect, number: number, printed: boolean) {
-  const color = number === 0 ? '#1a6243' : EUROPEAN_RED_NUMBERS.has(number) ? '#911d18' : '#101514';
+  const color = { green: '#1a6243', red: '#911d18', black: '#101514' }[pocketColor(number)];
   drawRectCell(ctx, rect, color, false, printed);
   ctx.save();
   ctx.fillStyle = '#f8f0dc';
@@ -106,7 +117,7 @@ function drawNumberCell(ctx: CanvasRenderingContext2D, rect: Rect, number: numbe
   ctx.textBaseline = 'middle';
   ctx.shadowColor = '#fff0cc';
   ctx.shadowBlur = printed ? 0 : 3;
-  ctx.fillText(String(number), rect.x + rect.width / 2, rect.y + rect.height / 2 + 1);
+  ctx.fillText(pocketLabel(number), rect.x + rect.width / 2, rect.y + rect.height / 2 + 1);
   ctx.restore();
 }
 

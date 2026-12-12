@@ -1,3 +1,4 @@
+import { DEFAULT_ROULETTE_VARIANT, pocketOrder } from '../../../shared/roulette.ts';
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
 import { ELIMINATION_MS, SHOWDOWN_MS } from '../../../shared/round-timing.ts';
 import { DEFAULT_GAME_SETTINGS, readGameSettings } from '../../../shared/game-modes/settings.ts';
@@ -35,6 +36,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
   let driver: RoundDriver | undefined;
   let cancelDeadline: CancelTimer | undefined;
   let cancelElimination: CancelTimer | undefined;
+  const rouletteVariant = () => state.room?.settings.variant ?? DEFAULT_ROULETTE_VARIANT;
   const connectedOwners = () => [...seats.values()].filter((seat) => seat.send).map((seat) => seat.owner);
   const snapshot = (owner: ChipOwner) => roomSnapshot(state, owner, connectedOwners());
 
@@ -63,7 +65,8 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     state.wheel = null;
     state.ledger = createPlayerRound(() => EMPTY_CHIP_COUNTS);
     state.round = { id: state.round.id + 1, phase: 'open' };
-    state.room = { phase: 'waiting', settings: DEFAULT_GAME_SETTINGS };
+    const variant = state.room?.settings.variant;
+    state.room = { phase: 'waiting', settings: { ...DEFAULT_GAME_SETTINGS, ...(variant && { variant }) } };
     publishState(seat, 'endPractice');
   }
 
@@ -129,7 +132,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
 
   function closeMatchBetting(sender?: Seat) {
     if (!state.deathmatch || state.round.phase !== 'open' || !driver) return false;
-    const closed = closeBetting(state.deathmatch, state.ledger, random);
+    const closed = closeBetting(state.deathmatch, state.ledger, random, rouletteVariant());
     if (!closed) return false;
     state.ledger = closed.ledger;
     state.deathmatch = closed.match;
@@ -177,7 +180,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     let next = advanceRound(previous, action, state.wheel?.result ?? null);
     if (!next) return null;
     if (action === 'settle' && next.phase === 'settling') {
-      state.settlement = prepareSettlement(state.ledger, next.number);
+      state.settlement = prepareSettlement(state.ledger, next.number, rouletteVariant());
       for (const seat of seats.values()) {
         if (seat.send) awaitingPlayback.add(seat);
       }
@@ -217,6 +220,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
   }
 
   return {
+    rouletteVariant,
     bindRoundDriver(next: RoundDriver) {
       driver = next;
       scheduleDeadline();
@@ -239,6 +243,9 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     },
     publishWheel(roundId: number, frame: WheelPhysicsState) {
       if (state.round.phase !== 'spinning' || state.round.id !== roundId || state.wheel?.finished) return;
+      if (frame.finished && (frame.result === null || !pocketOrder(rouletteVariant()).includes(frame.result))) {
+        throw new RangeError('Invalid winning pocket for the table');
+      }
       state.wheel = frame;
       broadcast(seats.values(), () => ({ type: 'wheel', roundId, frame }));
     },
@@ -376,7 +383,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           if (command.type === 'exchange' && state.deathmatch) {
             next = exchangeChips(next, seat.owner, command.from, command.to, command.count);
           } else if (command.type === 'place' || command.type === 'undo') {
-            next = applyBetCommand(next, seat.owner, command.type === 'place' ? command : { type: 'undo' }, Boolean(state.practice));
+            next = applyBetCommand(next, seat.owner, command.type === 'place' ? command : { type: 'undo' }, Boolean(state.practice), rouletteVariant());
           }
           if (next === state.ledger) return reject();
 

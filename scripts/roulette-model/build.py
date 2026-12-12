@@ -19,9 +19,15 @@ DEFAULT_OUTPUT = ROOT / "public" / "roulette"
 DEFAULT_REVIEW = ROOT / "assets" / "roulette-review"
 SIZE = json.loads((SOURCE / "wheel-geometry.json").read_text())
 DATA = (ROOT / "shared/roulette.ts").read_text()
-ORDER = [int(n) for n in re.search(r"EUROPEAN_ORDER = \[([\d,\s]+)\]", DATA)[1].split(",")]
+
+
+def pocket_order(variant):
+    return [int(n) for n in re.search(rf"{variant.upper()}_ORDER = \[([\d,\s]+)\]", DATA)[1].split(",")]
+
+
+DOUBLE_ZERO = int(re.search(r"DOUBLE_ZERO = (\d+)", DATA)[1])
 RED = {int(n) for n in re.search(r"EUROPEAN_RED_NUMBERS = new Set\(\[([\d,\s]+)\]", DATA)[1].split(",")}
-assert len(ORDER) == 37 and set(ORDER) == set(range(37)) and len(RED) == 18
+assert len(RED) == 18
 
 
 def linear(channel):
@@ -141,7 +147,7 @@ def turn_cone(rotor, materials):
 
 def engrave(number, angle, radial, base, slope, materials, rotor):
     label = bpy.data.curves.new(f"{number:02d} numeral shape", "FONT")
-    label.body = str(number)
+    label.body = "00" if number == DOUBLE_ZERO else str(number)
     label.align_x = "CENTER"
     label.align_y = "CENTER"
     label.size = .029
@@ -164,13 +170,13 @@ def engrave(number, angle, radial, base, slope, materials, rotor):
     return bpy.context.object
 
 
-def turn_number_ring(rotor, materials):
+def turn_number_ring(rotor, materials, order):
     pocket_specs, config = SIZE["pockets"], SIZE["numberRing"]
     inside, h0 = pocket_specs["outerRadius"], pocket_specs["outerLipHeight"]
     outside, h1 = config["outerRadius"], config["outerHeight"]
-    stride = tau / len(ORDER)
+    stride = tau / len(order)
     slope = (h1-h0)/(outside-inside)
-    for index, number in enumerate(ORDER):
+    for index, number in enumerate(order):
         a = index*stride
         color = pocket_material(number, materials)
         profile = [(inside+.0008, h0+slope*.0008), (outside-.0007, h1-slope*.0007)]
@@ -189,7 +195,7 @@ def turn_number_ring(rotor, materials):
 
 
 def pocket_material(number, materials):
-    return materials["green" if not number else "red" if number in RED else "black"]
+    return materials["green" if number in (0, DOUBLE_ZERO) else "red" if number in RED else "black"]
 
 
 def turn_turret(rotor, materials):
@@ -215,7 +221,7 @@ def turn_turret(rotor, materials):
     bead("Turret foot trim", .047, .164, .0017, .0015, materials["satin"], rotor)
 
 
-def build(fixed, rotor, ball_root, materials):
+def build(fixed, rotor, ball_root, materials, order):
     turn_housing(fixed, materials)
     yield "01-housing", (0, -.92, .74), (0, 0, .075), 1.02
     turn_track(fixed, materials)
@@ -228,13 +234,13 @@ def build(fixed, rotor, ball_root, materials):
     yield "04-deflectors", (.06,.02,.60), (.129,-.305,.104), .30
     turn_cone(rotor, materials)
     yield "05-cone", (0, -.60, .48), (0, 0, .08), .62
-    turn_number_ring(rotor, materials)
+    turn_number_ring(rotor, materials, order)
     yield "06-number-ring", (0, 0, 1.25), (0, 0, 0), .93
-    stride = tau/len(ORDER)
-    for i, n in enumerate(ORDER):
+    stride = tau/len(order)
+    for i, n in enumerate(order):
         pocket(f"Pocket {n:02d}", i*stride, stride/2, SIZE["pockets"], pocket_material(n, materials), rotor)
     yield "07-pockets", (.21, -.56, .47), (.13, -.23, .031), .30
-    for i, n in enumerate(ORDER):
+    for i, n in enumerate(order):
         fret(f"Separator after {n:02d}", (i+.5)*stride, SIZE["pockets"], materials["gold"], rotor)
     yield "08-frets", (.21, -.56, .47), (.13, -.23, .031), .30
     turn_turret(rotor, materials)
@@ -345,7 +351,10 @@ def main():
     parser.add_argument("--renders", choices=("none", "final", "all"), default="all")
     parser.add_argument("--width", type=int, default=1200)
     parser.add_argument("--samples", type=int, default=36)
+    parser.add_argument("--variant", choices=("european", "american"), default="european")
     options = parser.parse_args()
+    order = pocket_order(options.variant)
+    assert set(order) == set(range(38 if options.variant == "american" else 37)) and len(order) == len(set(order))
 
     output, review = options.output.resolve(), options.review.resolve()
     textures, steps = review / "textures", review / "parts"
@@ -360,7 +369,7 @@ def main():
     materials = finish_materials(textures)
     scene, camera, _ = studio(output / "salon.hdr")
     fixed, rotor, ball = map(group, ("WheelFixed", "WheelRotor", "RouletteBall"))
-    for view in build(fixed, rotor, ball, materials):
+    for view in build(fixed, rotor, ball, materials, order):
         if options.renders == "all":
             steps.mkdir(exist_ok=True)
             inspect(scene, camera, steps, view, min(options.width, 680), min(options.samples, 14))
@@ -374,11 +383,12 @@ def main():
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(review / "roulette.blend"))
 
-    export(output / "roulette-wheel.glb", (fixed, rotor))
+    wheel_asset = "roulette-wheel-american.glb" if options.variant == "american" else "roulette-wheel.glb"
+    export(output / wheel_asset, (fixed, rotor))
     ball.location = (0, 0, 0)
     bpy.context.view_layer.update()
     export(output / "roulette-ball.glb", (ball,))
-    ball.location = point(.272, 15*tau/37, SIZE["pockets"]["floorHeight"]+SIZE["ballRadius"])
+    ball.location = point(.272, 15*tau/len(order), SIZE["pockets"]["floorHeight"]+SIZE["ballRadius"])
     bpy.context.view_layer.update()
 
     if options.renders != "none":

@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { RoomMessage, RoomRequest } from '../../shared/protocol.ts';
 import type { WheelPhysicsState } from '../../src/game/wheel/wheel-physics.ts';
-import { createRoomState, type RoomState } from '../../server/core/room/room-state.ts';
+import { createRoomState, createWaitingRoomState, type RoomState } from '../../server/core/room/room-state.ts';
 import { createRoom } from '../../server/core/room/room-service.ts';
+import { PRACTICE } from '../../shared/game-modes/practice.ts';
+import { selectGameMode } from '../../shared/game-modes/settings.ts';
+import { DOUBLE_ZERO } from '../../shared/roulette.ts';
 
 const MOVING_WHEEL: WheelPhysicsState = {
   elapsed: 0.5, spinning: true, finished: false, result: null,
@@ -164,4 +167,39 @@ test('a round with no bets waits for the table result marker and preserves the w
   player.send({ type: 'settlementDone', roundId: 1 });
   assert.deepEqual(player.snapshot().round, { id: 2, phase: 'open' });
   assert.deepEqual(player.snapshot().held, opening);
+});
+
+test('American tables synchronize 00, reject European-only wagers and pay the shared result', () => {
+  const hostToken = crypto.randomUUID();
+  const room = createRoom(createWaitingRoomState(hostToken));
+  room.bindRoundDriver({ after: () => () => {}, playRound: () => {} });
+  const host = join(room, hostToken);
+  const guest = join(room);
+  const practice = selectGameMode(undefined, PRACTICE);
+  guest.send({ type: 'updateSettings', roundId: 1, settings: { ...practice, variant: 'american' } });
+  guest.rejected();
+  host.send({ type: 'updateSettings', roundId: 1, settings: { ...practice, variant: 'american' } });
+  assert.equal(guest.snapshot().room?.settings.variant, 'american');
+  host.send({ type: 'startGame', roundId: 1 });
+  host.send({ type: 'updateSettings', roundId: 2, settings: practice });
+  host.rejected();
+  assert.equal(room.rouletteVariant(), 'american');
+
+  const place = { type: 'place', roundId: 2, values: [10] } as const;
+  host.send({ ...place, betId: 'zeroFour:0-1-2-3' });
+  host.rejected();
+  host.send({ ...place, betId: `straight:${DOUBLE_ZERO}` });
+  host.send({ ...place, betId: `topLine:0-1-2-3-${DOUBLE_ZERO}` });
+  guest.send({ ...place, betId: 'straight:0' });
+  host.send({ type: 'confirmBet', roundId: 2 });
+  guest.send({ type: 'confirmBet', roundId: 2 });
+  room.advance('spin');
+  room.publishWheel(2, { ...MOVING_WHEEL, spinning: false, finished: true, result: DOUBLE_ZERO });
+  assert.deepEqual(room.advance('result'), { id: 2, phase: 'result', number: DOUBLE_ZERO });
+  assert.equal(room.beginSettlement(), true);
+  const plan = host.snapshot().settlement;
+  assert.ok(plan);
+  assert.deepEqual(guest.snapshot().settlement, plan);
+  assert.deepEqual(plan.winning.map(({ total }) => total), [60, 350]);
+  assert.deepEqual(plan.losing.map(({ bet }) => bet.id), ['straight:0']);
 });

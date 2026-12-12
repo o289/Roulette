@@ -1,3 +1,4 @@
+import type { RouletteVariant } from '../../../shared/roulette.ts';
 import { addBetBatch, undoBetChip, type PlacedBetChip } from './board-bets.ts';
 import { CHIP_OWNERS, isChipDenomination, type ChipDenomination, type ChipOwner } from './chip-model.ts';
 import { quoteExchange } from './chip-exchange.ts';
@@ -90,7 +91,7 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
   }
 }
 
-export function placePlayerBet(round: Round, action: Extract<WalletAction, { type: 'place' }>, unlimited = false): Round {
+export function placePlayerBet(round: Round, action: Extract<WalletAction, { type: 'place' }>, unlimited = false, variant?: RouletteVariant): Round {
   const { owner, values, betId, batchId } = action;
   const wallet = round.wallets[owner];
   const counts = countChips(values);
@@ -101,7 +102,7 @@ export function placePlayerBet(round: Round, action: Extract<WalletAction, { typ
     1000: wallet.held[1000] - counts[1000],
   };
   if (Object.values(held).some((count) => count < 0)) return round;
-  const bets = addBetBatch(round.bets, { playerId: owner, betId, batchId, denominations: values }, true);
+  const bets = addBetBatch(round.bets, { playerId: owner, betId, batchId, denominations: values }, true, variant);
   return bets === round.bets ? round : {
     bets, wallets: { ...round.wallets, [owner]: { held, selected: [] } },
   };

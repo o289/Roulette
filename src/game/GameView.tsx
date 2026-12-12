@@ -16,6 +16,7 @@ import { BetStackTooltip, type BetStackHover } from './presentation/bet-stack-to
 import type { SettlementStage } from './scene/chip-settlement-scene.ts';
 import { createPlayerRound, EMPTY_CHIP_COUNTS, updatePlayerRound } from './state/player-chip-wallet.ts';
 
+import { DEFAULT_ROULETTE_VARIANT, pocketLabel } from '../../shared/roulette.ts';
 import type { GameSettings } from '../../shared/game-modes/settings.ts';
 import { ROOM_ID, type RoomCommand, type RoomMessage, type RoomRound, type RoomSnapshot } from '../../shared/protocol.ts';
 import { connectRoom, type EnteredRoom } from '../network/room-client.ts';
@@ -99,6 +100,9 @@ export function IntegratedTableDemo({
   }, [closeGuide]);
   const [round, updateRound] = useReducer(updatePlayerRound, undefined, createPlayerRound);
   const [room, setRoom] = useState<RoomSnapshot>();
+  const variant = room?.room?.settings.variant ?? DEFAULT_ROULETTE_VARIANT;
+  const awaitingRoom = Boolean(entry && !room);
+  const lastWheelFrame = useRef<RoomSnapshot['wheel']>(null);
   const [roomStatus, setRoomStatus] = useState('接続中');
   const [roomPending, setRoomPending] = useState(false);
   const settingsRequest = useRef<((saved: boolean) => void) | null>(null);
@@ -126,7 +130,7 @@ export function IntegratedTableDemo({
     if (!sendRoomCommand({ type: 'updateSettings', settings })) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => { settingsRequest.current = resolve; });
   }, [sendRoomCommand]);
-  const waiting = room?.room?.phase === 'waiting' || Boolean(entry && !room);
+  const waiting = room?.room?.phase === 'waiting' || awaitingRoom;
   useEffect(() => {
     if (!online) return;
     if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
@@ -140,6 +144,7 @@ export function IntegratedTableDemo({
         return;
       }
       if (message.type === 'wheel') {
+        lastWheelFrame.current = message.frame;
         scene.current?.wheel.receiveRoomFrame(message.frame, message.frame.elapsed === 0);
         if (message.frame.finished) {
           setRoom((current) => current?.round.id === message.roundId ? { ...current, wheel: message.frame } : current);
@@ -152,6 +157,7 @@ export function IntegratedTableDemo({
         setRoomStatus(message.code === 'full' ? '満席です' : '操作を反映できませんでした');
         return;
       }
+      lastWheelFrame.current = message.state.wheel;
       if (message.state.wheel) scene.current?.wheel.receiveRoomFrame(message.state.wheel, true);
       setRoom((current) => current?.round.phase === 'finished' ? current : message.state);
       const matchPlayer = message.state.deathmatch?.players[message.state.owner];
@@ -223,18 +229,6 @@ export function IntegratedTableDemo({
     if (current) current.setCameraFocus(next, finish);
     else finish?.();
   }, [cancelBetPointer, closeGuide]);
-  useEffect(() => {
-    if (roomPhase === 'spinning') chooseFocus('wheel');
-    else if (roomPhase === 'result') chooseFocus('result');
-    else if (roomPhase === 'retry' || (roomPhase === 'open' && roomRoundId !== undefined && roomRoundId > 1)) chooseFocus('table');
-  }, [roomPhase, roomRoundId, chooseFocus]);
-  const roomLifecycle = room?.room?.phase;
-  useEffect(() => {
-    if (roomLifecycle !== 'waiting') return;
-    scene.current?.reset();
-    void betCloseAudio.current?.close().catch(() => {});
-    betCloseAudio.current = null;
-  }, [roomLifecycle]);
   const hoveredBetId = chipHover?.bet.id;
   const hoveredChips = useMemo(() => hoveredBetId ? bets.filter((chip) => chip.betId === hoveredBetId) : [], [bets, hoveredBetId]);
   const [localOwner, setOwner] = useState<ChipOwner>('red'), [hover, setHover] = useState<RouletteBet | null>(null), [debugOverlay, setDebugOverlay] = useState(false);
@@ -259,8 +253,10 @@ export function IntegratedTableDemo({
     return () => window.clearTimeout(timer);
   }, [exchangeOpen, exchangeAvailable, exchangeDeadline, closeExchange]);
   useEffect(() => {
-    if (!host.current) return;
-    const instance = new IntegratedTableScene(host.current, (snapshot) => { if (online) return; setStatus(snapshot.state); setResult(snapshot.result); if (snapshot.state === '結果' && snapshot.result !== null && lastResult.current !== snapshot.result) { lastResult.current = snapshot.result; revealActive.current = true; cancelBetPointer(); setReveal(snapshot.result); chooseFocus('result'); } if (snapshot.result === null) lastResult.current = null; }, setHover, online); scene.current = instance;
+    if (!host.current || awaitingRoom) return;
+    const instance = new IntegratedTableScene(host.current, (snapshot) => { if (online) return; setStatus(snapshot.state); setResult(snapshot.result); if (snapshot.state === '結果' && snapshot.result !== null && lastResult.current !== snapshot.result) { lastResult.current = snapshot.result; revealActive.current = true; cancelBetPointer(); setReveal(snapshot.result); chooseFocus('result'); } if (snapshot.result === null) lastResult.current = null; }, setHover, online, variant);
+    scene.current = instance;
+    if (lastWheelFrame.current) instance.wheel.receiveRoomFrame(lastWheelFrame.current, true);
     const resize = () => { if (showMetrics) setMetrics(instance.getMetrics()); }; window.addEventListener('resize', resize); const timer = showMetrics ? window.setInterval(resize, 500) : 0;
     return () => {
       if (timer) clearInterval(timer);
@@ -270,7 +266,19 @@ export function IntegratedTableDemo({
       void betCloseAudio.current?.close().catch(() => {});
       betCloseAudio.current = null;
     };
-  }, []);
+  }, [awaitingRoom, variant, online, showMetrics, cancelBetPointer, chooseFocus]);
+  useEffect(() => {
+    if (roomPhase === 'spinning') chooseFocus('wheel');
+    else if (roomPhase === 'result') chooseFocus('result');
+    else if (roomPhase === 'retry' || (roomPhase === 'open' && roomRoundId !== undefined && roomRoundId > 1)) chooseFocus('table');
+  }, [roomPhase, roomRoundId, chooseFocus, variant]);
+  const roomLifecycle = room?.room?.phase;
+  useEffect(() => {
+    if (roomLifecycle !== 'waiting') return;
+    scene.current?.reset();
+    void betCloseAudio.current?.close().catch(() => {});
+    betCloseAudio.current = null;
+  }, [roomLifecycle, variant]);
   useEffect(() => { scene.current?.setBackgroundVisible(environmentVisible); }, [environmentVisible]);
   useEffect(() => { scene.current?.setVipVisible(vipVisible); }, [vipVisible]);
   useEffect(() => { scene.current?.setCasinoFloorVisible(farVisible); }, [farVisible]);
@@ -286,12 +294,12 @@ export function IntegratedTableDemo({
     if (!playingRoomSettlement && !(roomPhase === 'settling' && presentedSettlement.current === roomRoundId)) {
       scene.current?.setBets(bets);
     }
-  }, [bets, playingRoomSettlement, roomPhase, roomRoundId]);
+  }, [bets, playingRoomSettlement, roomPhase, roomRoundId, variant]);
   useEffect(() => {
     const visible = open && !practiceConfirmed && !matchPlayer?.confirmed && !matchPlayer?.eliminated
       && (!online || (roomPhase === 'open' && !waiting));
     scene.current?.showSelectedChips(owner, visible ? selection : EMPTY_SELECTION, betCloseAudio.current);
-  }, [owner, selection, open, practiceConfirmed, matchPlayer?.confirmed, matchPlayer?.eliminated, online, roomPhase, waiting]);
+  }, [owner, selection, open, practiceConfirmed, matchPlayer?.confirmed, matchPlayer?.eliminated, online, roomPhase, waiting, variant]);
   const playRoomSettlement = useEffectEvent(() => {
     const current = scene.current;
     if (roomPhase !== 'settling' || roomRoundId === undefined || settlementNumber === undefined || !settlementPlan || !current) return;
@@ -337,7 +345,7 @@ export function IntegratedTableDemo({
     };
   });
   const hasSettlementPlan = settlementPlan !== null && settlementPlan !== undefined;
-  useEffect(() => playRoomSettlement(), [roomPhase, roomRoundId, hasSettlementPlan, settlementNumber, practicing]);
+  useEffect(() => playRoomSettlement(), [roomPhase, roomRoundId, hasSettlementPlan, settlementNumber, practicing, variant]);
   useEffect(() => {
     const move = (event: PointerEvent) => {
       const active = pointer.current;
@@ -616,12 +624,12 @@ export function IntegratedTableDemo({
     </aside>}
     {room?.deathmatch && !elimination && !outcome && <MatchControls state={room} canBet={betInputReady && !dragging}
       send={sendRoomCommand} />}
-    {guideOpen && betInputReady && open && !hideBetControls && !settling && reveal === null && <BetGuide onClose={closeGuide} actions={endPracticeButton} />}
+    {guideOpen && betInputReady && open && !hideBetControls && !settling && reveal === null && <BetGuide key={variant} variant={variant} onClose={closeGuide} actions={endPracticeButton} />}
     {online && !outcome && <div className="integrated-feedback" role="status">
       卓 {entry?.roomId ?? ROOM_ID} · {roomStatus || `接続済み · Player ${CHIP_PLAYER_NUMBERS[owner]}`}
       {room && room.room?.phase !== 'waiting' && ` · ラウンド ${room.deathmatch?.roundNumber ?? practice?.roundNumber ?? room.round.id} · ${room.round.phase === 'spinning' && room.wheel?.finished
         ? '着地済み・結果待ち' : ROUND_STATUS[room.round.phase]}`}
-      {room && 'number' in room.round && room.round.number !== undefined && ` · 当選 ${room.round.number}`}
+      {room && 'number' in room.round && room.round.number !== undefined && ` · 当選 ${pocketLabel(room.round.number)}`}
       {(settlementError || settlementStatus) && ` · ${settlementError || settlementStatus}`}
     </div>}
     {!online && (settlementStatus || settlementError) && <div className="integrated-feedback" role="status">{settlementError || settlementStatus}</div>}

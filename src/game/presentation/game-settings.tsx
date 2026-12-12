@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { GAME_MODES, cyclePreset, getGameMode, selectGameMode, type GameSettings } from '../../../shared/game-modes/settings.ts';
+import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from '../../../shared/roulette.ts';
 import type { PublicRoomSettings, RoomRole } from '../../../shared/public-room-state.ts';
 import '../../styles/game-settings.css';
 
@@ -79,6 +80,14 @@ function SettingsDialog({
               {definition.name}
             </button>
           )) : <p className="game-settings-mode-name">{mode.name}</p>}
+          <div className="game-settings-variants" role="group" aria-label="ルーレット方式">
+            <h2>ルーレット方式</h2>
+            {(Object.entries(rouletteVariants) as [RouletteVariant, string][]).map(([id, label]) =>
+              editable ? <button key={id} type="button" aria-pressed={(selected.variant ?? DEFAULT_ROULETTE_VARIANT) === id}
+                disabled={pending} onClick={() => setDraft((current) => ({ ...current, variant: id }))}>{label}</button>
+                : (selected.variant ?? DEFAULT_ROULETTE_VARIANT) === id && <p key={id} className="game-settings-mode-name">{label}</p>,
+            )}
+          </div>
         </nav>
         <article className="game-settings-rules" aria-label="詳細ルール" tabIndex={0}>
           <h2>{mode.name}</h2>
@@ -118,3 +127,8 @@ function SettingsDialog({
     </dialog>
   );
 }
+
+const rouletteVariants: Record<RouletteVariant, string> = {
+  european: 'ヨーロピアン式',
+  american: 'アメリカン式',
+};

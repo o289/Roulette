@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { INITIAL_BALL, INITIAL_ROTOR_SPEED, trackLaunchPose } from './wheel-launch-pose.ts';
-import { EUROPEAN_ORDER } from '../../../shared/roulette.ts';
+import { DEFAULT_ROULETTE_VARIANT, pocketOrder, type RouletteVariant } from '../../../shared/roulette.ts';
 import geometry from './wheel-geometry.json' with { type: 'json' };
 
 const TAU = Math.PI * 2;
@@ -25,6 +25,7 @@ export class WheelPhysics {
   readonly world: RAPIER.World;
   private rotor: RAPIER.RigidBody;
   private ball: RAPIER.RigidBody;
+  private readonly pockets: readonly number[];
   private fixedAccumulator = 0;
   private launchIndex = 0;
   private rotorSign = 1;
@@ -37,11 +38,13 @@ export class WheelPhysics {
   spinning = false;
   finished = false;
 
-  private constructor(world: RAPIER.World, rotor: RAPIER.RigidBody, ball: RAPIER.RigidBody) {
+  private constructor(world: RAPIER.World, rotor: RAPIER.RigidBody, ball: RAPIER.RigidBody, pockets: readonly number[]) {
     this.world = world; this.rotor = rotor; this.ball = ball;
+    this.pockets = pockets;
   }
 
-  static async create() {
+  static async create(variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
+    const order = pocketOrder(variant);
     rapierInitialization ??= RAPIER.init();
     await rapierInitialization;
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -87,11 +90,11 @@ export class WheelPhysics {
       [pockets.outerRadius, pockets.floorHeight + 0.008],
       [pockets.outerRadius, pockets.outerLipHeight],
       [numberRing.outerRadius, numberRing.outerHeight],
-    ], 185);
+    ], 5 * order.length);
     world.createCollider(RAPIER.ColliderDesc.trimesh(pocketSurface.vertices, pocketSurface.indices, meshFlags)
       .setFriction(0.3).setRestitution(0.16), rotor);
-    for (let i = 0; i < EUROPEAN_ORDER.length; i++) {
-      const a = (i + 0.5) * TAU / EUROPEAN_ORDER.length;
+    for (let i = 0; i < order.length; i++) {
+      const a = (i + 0.5) * TAU / order.length;
       const { vertices, indices } = pocketSeparator(a);
       world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices, meshFlags)
         .setFriction(0.18).setRestitution(0.38), rotor);
@@ -100,7 +103,7 @@ export class WheelPhysics {
     const ball = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(start.x, start.y, start.z)
       .setLinearDamping(0.009).setAngularDamping(0.01).setCcdEnabled(true));
     world.createCollider(RAPIER.ColliderDesc.ball(geometry.ballRadius).setDensity(930).setFriction(0.13).setRestitution(0.58), ball);
-    return new WheelPhysics(world, rotor, ball);
+    return new WheelPhysics(world, rotor, ball, order);
   }
 
   launch(seed?: number) {
@@ -172,8 +175,9 @@ export class WheelPhysics {
     const radius = Math.hypot(x, z);
     if (radius < 0.238 || radius > 0.322) return null;
     const local = Math.atan2(x, -z) - this.angle;
-    const index = ((Math.round(local / (TAU / 37)) % 37) + 37) % 37;
-    return EUROPEAN_ORDER[index];
+    const count = this.pockets.length;
+    const index = ((Math.round(local / (TAU / count)) % count) + count) % count;
+    return this.pockets[index];
   }
 
   private restingPocket() {

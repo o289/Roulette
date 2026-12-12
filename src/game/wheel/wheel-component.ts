@@ -1,3 +1,4 @@
+import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from '../../../shared/roulette.ts';
 import * as THREE from 'three';
 import { disposeMeshes, loadRouletteModel } from './roulette-model.ts';
 import { WheelPlayback } from './wheel-playback.ts';
@@ -32,7 +33,7 @@ export class RouletteWheel {
   private playbackPaused = false;
   private readonly playback: WheelPlayback | null;
 
-  constructor(private onSnapshot: OnSnapshot, remote = false) {
+  constructor(private onSnapshot: OnSnapshot, remote = false, private readonly variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
     this.playback = remote ? new WheelPlayback() : null;
     this.root.add(this.rotorVisual, this.ballVisual);
   }
@@ -41,7 +42,7 @@ export class RouletteWheel {
   async initialize(): Promise<THREE.DataTexture> {
     if (this.initialized) throw new Error('RouletteWheel.initialize() may only be called once.');
     this.initialized = true;
-    const model = await loadRouletteModel();
+    const model = await loadRouletteModel(this.variant);
     this.environment = model.environment;
     if (this.disposed) {
       disposeMeshes(model.fixed); disposeMeshes(model.rotor); disposeMeshes(model.sphere);
@@ -54,7 +55,7 @@ export class RouletteWheel {
     try {
       if (!this.playback) {
         const { WheelPhysics } = await import('./wheel-physics.ts');
-        if (!this.disposed) this.physics = await WheelPhysics.create();
+        if (!this.disposed) this.physics = await WheelPhysics.create(this.variant);
       }
     } catch (error) {
       if (!this.disposed) {

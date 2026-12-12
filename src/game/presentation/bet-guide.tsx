@@ -1,26 +1,27 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { BOARD, BOARD_TEXTURE_SIZE, type Rect, type RouletteBet } from '../board/board-model.ts';
 import { createBoardTextureCanvas, drawBoardHighlight } from '../board/board-texture.ts';
-import { BET_GUIDE, BET_GUIDE_EXAMPLE_STAKE, grossBetMultiplier } from './bet-guide-data.ts';
+import { betGuide, BET_GUIDE_EXAMPLE_STAKE, grossBetMultiplier } from './bet-guide-data.ts';
+import { DEFAULT_ROULETTE_VARIANT, pocketColor, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
 
 const format = new Intl.NumberFormat('ja-JP');
 const CLOSE_MS = 150;
 
 function diagramArea(bet: RouletteBet, inside: boolean): Rect {
   if (!inside) return { x: 0, y: 0, ...BOARD_TEXTURE_SIZE };
-  const includesZero = bet.numbers.includes(0);
-  const first = Math.floor(((bet.numbers.find((n) => n > 0) ?? 1) - 1) / 3);
+  const includesZero = bet.numbers.some((number) => pocketColor(number) === 'green');
+  const first = Math.floor(((bet.numbers.find((number) => pocketColor(number) !== 'green') ?? 1) - 1) / 3);
   const column = includesZero ? 0 : Math.max(0, Math.min(9, first - 1));
   const left = includesZero ? BOARD.zero.x : BOARD.numbers.x + column * BOARD.cellWidth;
   return {
     x: left - 27,
     y: BOARD.numbers.y - 27,
     width: BOARD.numbers.x + (column + 3) * BOARD.cellWidth - left + 54,
-    height: BOARD.numbers.height + 64,
+    height: Math.max(BOARD.numbers.height + 64, bet.zone ? bet.zone.y + bet.zone.height - BOARD.numbers.y + 54 : 0),
   };
 }
 
-function BoardDiagram({ bet, inside }: { bet: RouletteBet; inside: boolean }) {
+function BoardDiagram({ bet, inside, variant }: { bet: RouletteBet; inside: boolean; variant: RouletteVariant }) {
   const target = useRef<HTMLCanvasElement>(null);
   const base = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => () => {
@@ -38,11 +39,11 @@ function BoardDiagram({ bet, inside }: { bet: RouletteBet; inside: boolean }) {
     canvas.height = Math.round(area.height * scale);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    base.current ??= createBoardTextureCanvas();
+    base.current ??= createBoardTextureCanvas({ variant });
     ctx.scale(scale, scale);
     ctx.translate(-area.x, -area.y);
     ctx.drawImage(base.current, 0, 0);
-    drawBoardHighlight(canvas, bet, false);
+    drawBoardHighlight(canvas, bet, false, variant);
     const { x, y } = bet.anchor;
     const radius = inside ? 38 : 43;
     ctx.beginPath();
@@ -57,18 +58,21 @@ function BoardDiagram({ bet, inside }: { bet: RouletteBet; inside: boolean }) {
     ctx.lineWidth = 4;
     ctx.setLineDash([10, 6]);
     ctx.stroke();
-  }, [bet, inside]);
+  }, [bet, inside, variant]);
 
-  return <canvas ref={target} role="img" aria-label={`卓上のコイン配置図。金枠で示す当選番号は ${bet.numbers.join('、')} です。`} />;
+  return <canvas ref={target} role="img" aria-label={`卓上のコイン配置図。金枠で示す当選番号は ${bet.numbers.map(pocketLabel).join('、')} です。`} />;
 }
 
-export function BetGuide({ onClose, actions }: { onClose: () => void; actions?: import('react').ReactNode }) {
+export function BetGuide({ onClose, actions, variant = DEFAULT_ROULETTE_VARIANT }: {
+  onClose: () => void; actions?: import('react').ReactNode; variant?: RouletteVariant;
+}) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [entryIndex, setEntryIndex] = useState(0);
   const [exampleIndex, setExampleIndex] = useState(0);
   const [closing, setClosing] = useState(false);
-  const entry = BET_GUIDE[entryIndex];
+  const entries = betGuide(variant);
+  const entry = entries[entryIndex];
   const { bet } = entry.examples[exampleIndex];
   const multiplier = grossBetMultiplier(bet);
 
@@ -101,7 +105,7 @@ export function BetGuide({ onClose, actions }: { onClose: () => void; actions?: 
       <nav className="bet-guide-nav" aria-label="BET種類">
         {[true, false].map((inside) => <div key={String(inside)}>
           <h2>{inside ? 'INSIDE BET' : 'OUTSIDE BET'}</h2>
-          {BET_GUIDE.map((item, index) => item.inside === inside && <button key={item.id} type="button"
+          {entries.map((item, index) => item.inside === inside && <button key={item.id} type="button"
             aria-pressed={entryIndex === index} onClick={() => { setEntryIndex(index); setExampleIndex(0); }}>
             {item.name}
           </button>)}
@@ -115,13 +119,13 @@ export function BetGuide({ onClose, actions }: { onClose: () => void; actions?: 
             aria-pressed={exampleIndex === index} onClick={() => setExampleIndex(index)}>{example.label}</button>)}
         </div>}
         <figure className="bet-guide-board">
-          <BoardDiagram bet={bet} inside={entry.inside} />
+          <BoardDiagram bet={bet} inside={entry.inside} variant={variant} />
           <figcaption><span>赤いコイン＝置く位置</span><span>金枠＝当選するマス</span></figcaption>
         </figure>
         <div className="bet-guide-description">
           <p>{entry.placement}</p>
-          <p>{entry.condition}{entry.inside ? '' : ' 0は当選対象に含まれません。'}</p>
-          <p><strong>当選番号</strong> {bet.numbers.join('・')}</p>
+          <p>{entry.condition}{entry.inside ? '' : ` ${variant === 'american' ? '0・00' : '0'}は当選対象に含まれません。`}</p>
+          <p><strong>当選番号</strong> {bet.numbers.map(pocketLabel).join('・')}</p>
         </div>
         <div className="bet-guide-payout">
           <div><span>受取倍率</span><strong>{multiplier}倍</strong></div>

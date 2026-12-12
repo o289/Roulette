@@ -1,24 +1,24 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
-import { BOARD, BOARD_HIT_TOLERANCE, BOARD_HIT_TUNING, BOARD_BETS, PAYOUT_MULTIPLIERS, getBoardBet, hitTestBoard, resolveBoardBet } from '../src/game/board/board-model.ts';
-import { addBetBatch, addBetChip, undoBetChip } from '../src/game/state/board-bets.ts';
+import { BOARD, BOARD_HIT_TOLERANCE, BOARD_HIT_TUNING, BOARD_BETS, PAYOUT_MULTIPLIERS, boardBets, type RouletteBet, type BetKind, getBoardBet, hitTestBoard, resolveBoardBet } from '../src/game/board/board-model.ts';
+import { addBetBatch, addBetChip, undoBetChip, type PlacedBetChip } from '../src/game/state/board-bets.ts';
 import { isOutsideBet, layoutBetChips, stackRayDistance } from '../src/game/board/board-chip-layout.ts';
 import { BOARD_METERS, BOARD_TEXTURE_SIZE } from '../src/game/board/board-model.ts';
 import { boardAnchorToLocal } from '../src/game/board/board-world.ts';
-import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from '../src/game/state/chip-model.ts';
-import { EUROPEAN_RED_NUMBERS } from '../shared/roulette.ts';
-import { BET_GUIDE, grossBetMultiplier } from '../src/game/presentation/bet-guide-data.ts';
+import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipOwner, type ChipDenomination } from '../src/game/state/chip-model.ts';
+import { DOUBLE_ZERO, EUROPEAN_RED_NUMBERS } from '../shared/roulette.ts';
+import { BET_GUIDE, betGuide, grossBetMultiplier } from '../src/game/presentation/bet-guide-data.ts';
 
 const byId = new Map(BOARD_BETS.map((bet) => [bet.id, bet]));
-const pointFor = (bet) => bet.anchor;
-const expectAt = (x, y, type, nums) => {
+const pointFor = (bet: RouletteBet) => bet.anchor;
+const expectAt = (x: number, y: number, type: BetKind, nums: readonly number[]) => {
   const actual = hitTestBoard({x,y});
   assert.equal(actual?.type, type, `${type} at ${x},${y}`);
   assert.deepEqual(actual?.numbers, nums);
 };
 assert.equal(BOARD_BETS.length, 157);
 assert.equal(byId.size, BOARD_BETS.length);
-assert.deepEqual(PAYOUT_MULTIPLIERS, { straight:35, split:17, street:11, corner:8, line:5, dozen:2, column:2, outside:1, zeroSplit:17, zeroTrio:11, zeroFour:8 });
+assert.deepEqual(PAYOUT_MULTIPLIERS, { straight:35, split:17, street:11, corner:8, line:5, dozen:2, column:2, outside:1, zeroSplit:17, zeroTrio:11, zeroFour:8, topLine:6 });
 assert.equal(BET_GUIDE.length, 12);
 assert.equal(BET_GUIDE.filter((entry) => entry.inside).length, 7);
 const grossMultipliers = [36, 18, 12, 12, 9, 9, 6, 3, 3, 2, 2, 2];
@@ -36,8 +36,8 @@ for (const bet of BOARD_BETS) {
   assert.equal(resolveBoardBet(pointFor(bet)).bet?.id, bet.id, `anchor ${bet.id}`);
   assert.equal(getBoardBet(bet.id), bet);
   assert.ok(bet.numbers.length && bet.numbers.every((n) => Number.isInteger(n) && n >= 0 && n <= 36));
-  const rowCol = (n) => [2 - ((n - 1) % 3), Math.floor((n - 1) / 3)];
-  const sorted = (ns) => [...ns].sort((a,b)=>a-b);
+  const rowCol = (n: number) => [2 - ((n - 1) % 3), Math.floor((n - 1) / 3)];
+  const sorted = (ns: readonly number[]) => [...ns].sort((a,b)=>a-b);
   let expected;
   if (bet.type === 'straight') expected = bet.label === '0' ? [0] : [Number(bet.label)];
   else if (bet.type === 'zeroSplit') expected = [0, [3,2,1][Math.floor((bet.anchor.y-BOARD.zero.y) / BOARD.rowHeight)]];
@@ -49,7 +49,7 @@ for (const bet of BOARD_BETS) {
     if(Number.isInteger(xFraction)&&colEdge>0&&colEdge<12) { const row=Math.max(0,Math.min(2,Math.floor((bet.anchor.y-BOARD.numbers.y)/BOARD.rowHeight))); expected=[(colEdge-1)*3+[3,2,1][row],colEdge*3+[3,2,1][row]]; }
     else { const col=Math.max(0,Math.min(11,Math.floor((bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth))), r=rowEdge===0?0:rowEdge-1; expected=[col*3+[3,2,1][r],col*3+[3,2,1][r+1]]; }
   }
-  else if (bet.type === 'corner') { const c=Math.round((bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth),r=Math.round((bet.anchor.y-BOARD.numbers.y)/BOARD.rowHeight), nAt=(rr,cc)=>cc*3+[3,2,1][rr]; expected=sorted([nAt(r-1,c-1),nAt(r-1,c),nAt(r,c-1),nAt(r,c)]); }
+  else if (bet.type === 'corner') { const c=Math.round((bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth),r=Math.round((bet.anchor.y-BOARD.numbers.y)/BOARD.rowHeight), nAt=(rr: number,cc: number)=>cc*3+[3,2,1][rr]; expected=sorted([nAt(r-1,c-1),nAt(r-1,c),nAt(r,c-1),nAt(r,c)]); }
   else if (bet.type === 'street') { const c=Math.floor((bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth); expected=[c*3+1,c*3+2,c*3+3]; }
   else if (bet.type === 'line') { const c=Math.round((bet.anchor.x-BOARD.numbers.x)/BOARD.cellWidth); expected=Array.from({length:6},(_,i)=>3*c-2+i); }
   else if (bet.type === 'dozen') { const d=Number.parseInt(bet.label,10);expected=Array.from({length:12},(_,i)=>(d-1)*12+i+1); }
@@ -83,7 +83,7 @@ expectAt(BOARD.numbers.x+BOARD.cellWidth,BOARD.numbers.y+BOARD.rowHeight,'corner
 for(let c=0;c<12;c++) expectAt(BOARD.numbers.x+(c+.5)*BOARD.cellWidth,BOARD.numbers.y+BOARD.numbers.height,'street',[c*3+1,c*3+2,c*3+3]);
 for(let b=1;b<12;b++) expectAt(BOARD.numbers.x+b*BOARD.cellWidth,BOARD.numbers.y+BOARD.numbers.height,'line',[b*3-2,b*3-1,b*3,b*3+1,b*3+2,b*3+3]);
 expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.numbers.y+BOARD.numbers.height,'zeroFour',[0,1,2,3]);
-for (const [r,nums] of [[0,[0,3]],[1,[0,2]],[2,[0,1]]]) expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.zero.y+(r+.5)*BOARD.rowHeight,'zeroSplit',nums);
+for (const [r,nums] of [[0,[0,3]],[1,[0,2]],[2,[0,1]]] as const) expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.zero.y+(r+.5)*BOARD.rowHeight,'zeroSplit',nums);
 expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.zero.y+BOARD.rowHeight,'zeroTrio',[0,2,3]);
 expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.zero.y+2*BOARD.rowHeight,'zeroTrio',[0,1,2]);
 // Full-length split and street regions; upper cell edge is normal straight, outside top is invalid.
@@ -111,25 +111,25 @@ assert.equal(BOARD_HIT_TUNING.splitHalfWidth,BOARD_HIT_TOLERANCE);
 assert.equal(BOARD_HIT_TUNING.cornerHalfWidth,BOARD_HIT_TOLERANCE);
 assert.equal(hitTestBoard({x:NaN,y:0}),null);
 // Actual pure ledger operations: lock, invalid input, registration, different owners, undo.
-const empty=[];
+const empty: readonly PlacedBetChip[] = [];
 assert.equal(addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:1},false),empty);
 assert.equal(addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:1},undefined),empty);
 assert.equal(addBetChip(empty,{playerId:'red',betId:'',chipId:'c1',amount:1},true),empty);
 assert.equal(addBetChip(empty,{playerId:'red',betId:'made-up',chipId:'c1',amount:1},true),empty);
-assert.equal(addBetChip(empty,{playerId:'toString',betId:'straight:1',chipId:'c1',amount:1},true),empty);
-assert.equal(addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:1},null),empty);
+assert.equal(addBetChip(empty,{playerId:'toString' as ChipOwner,betId:'straight:1',chipId:'c1',amount:1},true),empty);
+assert.equal(addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:1},null as unknown as undefined),empty);
 let chips=addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:2},true);
 chips=addBetChip(chips,{playerId:'blue',betId:'straight:1',chipId:'c2',amount:2},true);
 chips=addBetChip(chips,{playerId:'red',betId:'outside:1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18',chipId:'c3',amount:5},true);
 assert.equal(chips.length,3); assert.notEqual(chips[0].owner,chips[1].owner);
 assert.equal(addBetChip(chips,{playerId:'red',betId:'straight:1',chipId:'c2',amount:1},true),chips);
-const displayStacks=new Map();
+const displayStacks=new Map<string, {id: string; owner: ChipOwner; anchor: RouletteBet['anchor']}[]>();
 for(const chip of chips){const bet=getBoardBet(chip.betId);assert.ok(bet);displayStacks.set(chip.betId,[...(displayStacks.get(chip.betId)??[]),{id:chip.id,owner:chip.owner,anchor:bet.anchor}]);}
-assert.equal(displayStacks.get('straight:1').length,2);assert.equal(displayStacks.get('outside:1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18')[0].anchor.x,getBoardBet('outside:1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18').anchor.x);
+assert.equal(displayStacks.get('straight:1')!.length,2);assert.equal(displayStacks.get('outside:1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18')![0].anchor.x,getBoardBet('outside:1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18')!.anchor.x);
 assert.equal(undoBetChip(chips).length,2); assert.equal(undoBetChip(empty),empty);
-const denominations = [1, 10, 100, 1000, 10];
+const denominations = [1, 10, 100, 1000, 10] as const;
 for (const bet of BOARD_BETS) {
-  const request = { playerId: 'red', betId: bet.id, batchId: `batch-${bet.id}`, denominations };
+  const request = { playerId: 'red' as const, betId: bet.id, batchId: `batch-${bet.id}`, denominations };
   const accepted = addBetBatch(chips, request, true);
   assert.equal(accepted.length, chips.length + denominations.length);
   const added = accepted.slice(chips.length);
@@ -139,10 +139,10 @@ for (const bet of BOARD_BETS) {
   assert.equal(addBetBatch(accepted, request, true), accepted);
   assert.equal(addBetBatch(chips, request, false), chips);
 }
-assert.equal(addBetBatch(chips, { playerId: 'red', betId: 'straight:1', batchId: 'wrong', denominations: [10, 42] }, true), chips);
-const players = ['red','blue','green','black','gold','purple'];
+assert.equal(addBetBatch(chips, { playerId: 'red', betId: 'straight:1', batchId: 'wrong', denominations: [10, 42 as ChipDenomination] }, true), chips);
+const players = ['red','blue','green','black','gold','purple'] as const;
 for (const bet of BOARD_BETS) {
-  let mixed = [];
+  let mixed: readonly PlacedBetChip[] = [];
   for (const owner of [...players].reverse()) {
     mixed = addBetBatch(mixed, { playerId: owner, betId: bet.id, batchId: owner, denominations: [10, 100] }, true);
   }
@@ -153,6 +153,7 @@ for (const bet of BOARD_BETS) {
   const center = boardAnchorToLocal(bet.anchor);
   if (isOutsideBet(bet)) {
     assert.equal(mode, bet.type === 'column' ? 'stack' : bet.type === 'dozen' ? 'row' : 'grid', bet.id);
+    assert.ok(bet.zone);
     const width = bet.zone.width * BOARD_METERS.width / BOARD_TEXTURE_SIZE.width;
     const depth = bet.zone.height * BOARD_METERS.height / BOARD_TEXTURE_SIZE.height;
     for (const [i, stack] of stacks.entries()) {
@@ -166,13 +167,14 @@ for (const bet of BOARD_BETS) {
   }
 }
 const column = BOARD_BETS.find((bet) => bet.type === 'column');
+assert.ok(column);
 const modes = [];
-let round = [];
+let round: readonly PlacedBetChip[] = [];
 for (const owner of players.slice(0,5)) {
   round = addBetBatch(round, { playerId:owner, betId: column.id, batchId: `turn-${owner}`, denominations:[100] }, true);
   modes.push(layoutBetChips(column, round).mode);
 }
-for (const owner of ['gold','black','green']) {
+for (const owner of ['gold','black','green'] as const) {
   round = undoBetChip(round, owner);
   modes.push(layoutBetChips(column, round).mode);
 }
@@ -187,3 +189,19 @@ for(let i=0;i<10000;i++) { const p={x:350+(i*7919%2900),y:140+(i*3571%1120)}; co
 samples.sort((a,b)=>a-b);
 const avg=samples.reduce((a,b)=>a+b,0)/samples.length;
 console.log(`PASS 157 bets; shared boundaries, invalid regions, lock/registration/owner/undo and mixed-denomination batches. Mixed 10k resolves: avg ${(avg*1000).toFixed(1)}µs, p95 ${(samples[Math.floor(samples.length*.95)]*1000).toFixed(1)}µs`);
+
+const american = boardBets('american');
+for (const bet of american) {
+  assert.equal(hitTestBoard(bet.anchor, 'american'), bet, bet.id);
+  if (isOutsideBet(bet)) assert.ok(!bet.numbers.includes(0) && !bet.numbers.includes(DOUBLE_ZERO), bet.id);
+}
+for (const entry of betGuide('american')) {
+  for (const { bet } of entry.examples) assert.equal(hitTestBoard(bet.anchor, 'american'), bet);
+}
+const topLine = american.find((bet) => bet.type === 'topLine');
+assert.ok(topLine);
+assert.deepEqual(topLine.numbers, [0, 1, 2, 3, DOUBLE_ZERO]);
+assert.equal(grossBetMultiplier(topLine), 7);
+assert.equal(getBoardBet(topLine.id), null);
+assert.equal(getBoardBet(`straight:${DOUBLE_ZERO}`), null);
+console.log(`PASS ${american.length} American BET anchors and guide examples, 00 and Top Line`);

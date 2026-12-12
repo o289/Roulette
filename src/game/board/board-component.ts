@@ -1,3 +1,4 @@
+import type { RouletteVariant } from '../../../shared/roulette.ts';
 import * as THREE from 'three';
 import { BOARD_METERS, BOARD_TEXTURE_SIZE, getBoardBet, resolveBoardBet, type Point, type RouletteBet } from './board-model.ts';
 import { createBoardTextureCanvas, drawBoardHighlight, drawBoardDebugOverlay } from './board-texture.ts';
@@ -20,6 +21,7 @@ export type BoardComponentOptions = {
   bindPointerHandlers?: boolean;
   diagnosticsEnabled?: boolean;
   printOnFelt?: boolean;
+  variant?: RouletteVariant;
 };
 
 /** Independent roulette betting surface, raycaster, highlights and chip stacks. */
@@ -67,7 +69,7 @@ export class RouletteBoardComponent {
   private bound: boolean;
   private dragDebug = { start: 0, move: 0, drop: 0, cancel: 0, previewId: '—', finalId: '—', reject: '—' };
 
-  constructor(options: BoardComponentOptions) {
+  constructor(private readonly options: BoardComponentOptions) {
     this.setPickRay = options.setPickRay ?? ((raycaster, point) => {
       options.camera.updateMatrixWorld(true);
       raycaster.setFromCamera(point, options.camera);
@@ -79,7 +81,7 @@ export class RouletteBoardComponent {
     this.chipFactory = options.chipFactory ?? createChipVisualFactory(); this.ownsChipFactory = !options.chipFactory;
     const boardMaterial = new THREE.MeshBasicMaterial({ toneMapped: false });
     if (!options.printOnFelt) {
-      const texture = new THREE.CanvasTexture(createBoardTextureCanvas());
+      const texture = new THREE.CanvasTexture(createBoardTextureCanvas({ variant: options.variant }));
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = 8;
       boardMaterial.map = texture;
@@ -120,7 +122,7 @@ export class RouletteBoardComponent {
       if (payout === this.straightPayout && cached?.items.length === stack.length && cached.items.every((chip, i) => chip === stack[i])) {
         layouts.set(id, cached);
       } else {
-        const bet = getBoardBet(id);
+        const bet = getBoardBet(id, this.options.variant);
         if (!bet) continue;
         changed = true;
         layouts.set(id, { bet, items: stack, placement: layoutBetChips(bet, stack, payout) });
@@ -237,9 +239,9 @@ export class RouletteBoardComponent {
   showPayoutHighlights(bets: readonly RouletteBet[]) {
     this.activeBet = null;
     this.updateHighlight(null);
-    for (const bet of bets) drawBoardHighlight(this.overlayCanvas, bet, false);
+    for (const bet of bets) drawBoardHighlight(this.overlayCanvas, bet, false, this.options.variant);
   }
-  setDebugOverlay(enabled: boolean) { this.debugOverlay = enabled; this.debugPlane.visible = enabled; if (enabled) { drawBoardDebugOverlay(this.debugCanvas); this.debugTexture.needsUpdate = true; } }
+  setDebugOverlay(enabled: boolean) { this.debugOverlay = enabled; this.debugPlane.visible = enabled; if (enabled) { drawBoardDebugOverlay(this.debugCanvas, this.options.variant); this.debugTexture.needsUpdate = true; } }
   getDebugOverlay() { return this.debugOverlay; }
 
   private handlePointerMove = (event: PointerEvent) => {
@@ -279,12 +281,12 @@ export class RouletteBoardComponent {
     if (!hit) { this.lastPoint = null; this.lastCandidates = []; this.lastResolvedBet = null; this.lastAnchorDistance = 0; this.resolveMicros = 0; return null; }
     const local = this.boardPlane.worldToLocal(hit.point.clone());
     const point = boardTexturePointFromLocal(local);
-    const start = this.diagnosticsEnabled ? performance.now() : 0, result = resolveBoardBet(point, previousId ?? this.hoveredBet?.id);
+    const start = this.diagnosticsEnabled ? performance.now() : 0, result = resolveBoardBet(point, previousId ?? this.hoveredBet?.id, this.options.variant);
     if (this.diagnosticsEnabled) this.resolveMicros = (performance.now() - start) * 1000;
     this.lastPoint = point; this.lastCandidates = result.candidates; this.lastResolvedBet = result.bet;
     this.lastAnchorDistance = result.bet ? Math.hypot(point.x - result.bet.anchor.x, point.y - result.bet.anchor.y) : 0; return result.bet;
   }
-  private updateHighlight(bet: RouletteBet | null) { drawBoardHighlight(this.overlayCanvas, bet); this.overlayTexture.needsUpdate = true; }
+  private updateHighlight(bet: RouletteBet | null) { drawBoardHighlight(this.overlayCanvas, bet, true, this.options.variant); this.overlayTexture.needsUpdate = true; }
   dispose() {
     if (this.bound) { this.canvas.removeEventListener('pointermove', this.handlePointerMove); this.canvas.removeEventListener('pointerleave', this.handlePointerLeave); this.canvas.removeEventListener('pointerdown', this.handlePointerDown); }
     this.root.remove(this.boardPlane, this.previewChip, this.committedChips, this.debugPlane);

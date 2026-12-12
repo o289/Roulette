@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RouletteScene, type SceneSnapshot } from '../scene/roulette-scene.ts';
 import { ResultReveal, unlockResultAudio } from './result-reveal.tsx';
-import { pocketColor } from '../../../shared/roulette.ts';
+import { pocketColor, pocketLabel } from '../../../shared/roulette.ts';
 
 export function RouletteApp({ profile = false }: { profile?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export function RouletteApp({ profile = false }: { profile?: boolean }) {
       <h1>ルーレット</h1>
       <div className="gold-rule"><span>◇</span></div>
     </section>
-    {snapshot.result !== null && reveal === null && <div className="result-card"><span className="result-label">WINNING NUMBER</span><strong className={pocketColor(snapshot.result)}>{snapshot.result}</strong><span className="result-caption">{pocketColor(snapshot.result).toUpperCase()}</span></div>}
+    {snapshot.result !== null && reveal === null && <div className="result-card"><span className="result-label">WINNING NUMBER</span><strong className={pocketColor(snapshot.result)}>{pocketLabel(snapshot.result)}</strong><span className="result-caption">{pocketColor(snapshot.result).toUpperCase()}</span></div>}
     <footer className="controls">
       <div className="hint"><span className="hint-icon">◉</span><span role="status">{unavailable ? (snapshot.state === '読み込み中' ? 'ルーレットを読み込み中' : 'ルーレットを読み込めませんでした。ページを再読み込みしてください') : snapshot.state === '回転中' ? 'ボールの行方をお楽しみください' : snapshot.state === '再試行' ? 'もう一度スピンしてください' : snapshot.result !== null ? '結果を確認して、次のスピンへ' : 'ボールを放ち、運命の行方を見届ける'}</span></div>
       <div className="actions">

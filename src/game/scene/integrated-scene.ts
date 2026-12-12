@@ -1,3 +1,4 @@
+import type { RouletteVariant } from '../../../shared/roulette.ts';
 import * as THREE from 'three';
 import { VictoryCoins } from './victory-coins.ts';
 import { PMREMGenerator } from 'three';
@@ -78,7 +79,7 @@ export class IntegratedTableScene {
   private fpsFrames = 0;
   private fpsStarted = performance.now();
 
-  constructor(private host: HTMLElement, onSnapshot: (snapshot: SceneSnapshot) => void, private onHover?: (bet: import('../board/board-model.ts').RouletteBet | null) => void, remoteWheel = false) {
+  constructor(private host: HTMLElement, onSnapshot: (snapshot: SceneSnapshot) => void, private onHover?: (bet: import('../board/board-model.ts').RouletteBet | null) => void, remoteWheel = false, readonly variant?: RouletteVariant) {
     this.scene.background = new THREE.Color('#080907');
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -88,9 +89,9 @@ export class IntegratedTableScene {
     this.camera.position.set(0, 2.65, 3.15); this.camera.lookAt(0, 0, 0);
     document.addEventListener('visibilitychange', this.handleVisibility);
     this.lighting();
-    this.wheel = new RouletteWheel((snapshot) => { this.snapshot.current = snapshot; onSnapshot(snapshot); }, remoteWheel);
+    this.wheel = new RouletteWheel((snapshot) => { this.snapshot.current = snapshot; onSnapshot(snapshot); }, remoteWheel, variant);
     this.wheel.root.position.set(TABLE_ANCHORS.wheel.x, .074, TABLE_ANCHORS.wheel.z); this.scene.add(this.wheel.root);
-    this.board = new RouletteBoardComponent({ camera: this.camera, setPickRay: this.setPickRay, canvas: this.renderer.domElement, chipFactory: this.chipFactory, bindPointerHandlers: false, printOnFelt: true, onHover: (bet) => this.onHover?.(bet), diagnosticsEnabled: import.meta.env.DEV && !remoteWheel });
+    this.board = new RouletteBoardComponent({ camera: this.camera, setPickRay: this.setPickRay, canvas: this.renderer.domElement, chipFactory: this.chipFactory, bindPointerHandlers: false, printOnFelt: true, variant, onHover: (bet) => this.onHover?.(bet), diagnosticsEnabled: import.meta.env.DEV && !remoteWheel });
     this.board.root.position.set(TABLE_ANCHORS.board.x, 0, TABLE_ANCHORS.board.z); this.scene.add(this.board.root);
     this.settlement = new ChipSettlementScene(this.chipFactory, {
       boardY: () => this.board.boardPlane.position.y + this.board.root.position.y,
@@ -99,7 +100,7 @@ export class IntegratedTableScene {
       removeDolly: (clearance) => this.dolly.remove(clearance),
       resetDolly: () => this.dolly.reset(),
       stage: (stage) => this.onSettlementStage?.(stage),
-    }, this.scene);
+    }, this.scene, variant);
     this.scene.add(this.selectedChips.root, this.dolly.root);
     void this.loadTable(); void this.loadWheelEnvironment(); this.resize();
     void this.loadCasinoBackground();
@@ -227,7 +228,7 @@ export class IntegratedTableScene {
     this.selectedChips.show(owner, selection, audio);
   }
   async settleChips(chips: readonly PlacedBetChip[], number: number, audio: AudioContext | null, stage: (stage: SettlementStage) => void, isolatedStock = false) {
-    const plan = planSettlement(chips, number);
+    const plan = planSettlement(chips, number, this.variant);
     return await this.playSettlement(chips, plan, number, audio, stage, isolatedStock) ? plan : null;
   }
 
@@ -294,7 +295,7 @@ export class IntegratedTableScene {
       if (this.disposed) { disposeObjectTree(model); return; }
       this.table = model;
       this.scene.add(model);
-      this.boardInk = applyBoardPrint(model);
+      this.boardInk = applyBoardPrint(model, this.variant);
       const dealerTray = await loadDealerTray();
       if (this.disposed) { disposeObjectTree(dealerTray); return; }
       this.table.traverse((object) => { if (object.name.startsWith('Dealer_Tray')) object.visible = false; });

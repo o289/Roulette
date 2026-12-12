@@ -1,6 +1,6 @@
 import { RESULT_REVEAL_MS } from '../../../shared/round-timing.ts';
 import { useEffect, useRef, useState } from 'react';
-import { pocketColor } from '../../../shared/roulette.ts';
+import { pocketColor, pocketLabel } from '../../../shared/roulette.ts';
 
 export const RESULT_REVEAL_TIMING = { totalMs: RESULT_REVEAL_MS, dimMs: 500, frameMs: 500, numberMs: 800, tailMs: 1170, holdMs: 2400, fadeMs: 500 } as const;
 type Props = { number: number; demo?: boolean; onFadeStart?: () => void; onComplete?: () => void; onStop?: () => void };
@@ -63,7 +63,7 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
     try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); }
     catch { setFullscreenError('この環境では全画面表示を利用できません'); }
   };
-  return <div key={`${run}-${selectedNumber}`} className={`result-reveal ${playing ? 'is-playing' : 'is-finished'}`} data-testid="result-reveal" data-result-number={selectedNumber} data-result-color={color} style={{ '--result-duration': `${activeDuration}s`, '--number-scale': scale, '--frame-scale': frameScale, '--sheen-opacity': sheen } as React.CSSProperties} role="dialog" aria-modal="true" aria-label={`Winning number ${selectedNumber}`} onKeyDownCapture={blockGameKeys}>
+  return <div key={`${run}-${selectedNumber}`} className={`result-reveal ${playing ? 'is-playing' : 'is-finished'}`} data-testid="result-reveal" data-result-number={pocketLabel(selectedNumber)} data-result-color={color} style={{ '--result-duration': `${activeDuration}s`, '--number-scale': scale, '--frame-scale': frameScale, '--sheen-opacity': sheen } as React.CSSProperties} role="dialog" aria-modal="true" aria-label={`Winning number ${pocketLabel(selectedNumber)}`} onKeyDownCapture={blockGameKeys}>
     <div className="result-reveal-backdrop" />
     <div className="result-reveal-rule result-reveal-rule-top" /><div className="result-reveal-rule result-reveal-rule-bottom" />
     <div className="result-reveal-content">
@@ -71,7 +71,7 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
       <div className={`result-medallion ${color}`}>
         <span className="medallion-diamond medallion-left">◆</span><span className="medallion-diamond medallion-right">◆</span>
         <div className="medallion-ring ring-outer" /><div className="medallion-ring ring-middle" /><div className="medallion-ring ring-inner" />
-        <div className="medallion-core"><strong>{selectedNumber}</strong></div>
+        <div className="medallion-core"><strong>{pocketLabel(selectedNumber)}</strong></div>
         <div className="medallion-sheen" />
         {Array.from({ length: particleCount }, (_, i) => <i className="gold-particle" key={i} style={{ '--angle': `${i * 360 / Math.max(1, particleCount)}deg`, '--radius': `${Math.min(30, i % 4 * 2 + 24)}vh`, '--particle-delay': `${1 + i % 6 * .13}s`, '--particle-duration': `${2 + i % 5 * .24}s` } as React.CSSProperties} />)}
       </div>

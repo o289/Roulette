@@ -1,4 +1,4 @@
-import { EUROPEAN_RED_NUMBERS } from '../../../shared/roulette.ts';
+import { DEFAULT_ROULETTE_VARIANT, DOUBLE_ZERO, EUROPEAN_RED_NUMBERS, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
 
 export const BOARD_TEXTURE_SIZE = { width: 3200, height: 1400 } as const;
 export const BOARD_METERS = { width: 1.55, height: 0.678 } as const;
@@ -27,6 +27,7 @@ export const PAYOUT_MULTIPLIERS = {
   zeroSplit: 17,
   zeroTrio: 11,
   zeroFour: 8,
+  topLine: 6,
 } as const;
 
 export type BetKind = keyof typeof PAYOUT_MULTIPLIERS;
@@ -66,6 +67,15 @@ export function numberCellRect(number: number): Rect | null {
   const column = Math.floor((number - 1) / 3), row = 2 - ((number - 1) % 3);
   return cellRect(row, column);
 }
+export function zeroCells(variant: RouletteVariant): readonly { number: number; rect: Rect }[] {
+  const rect = BOARD.zero;
+  if (variant === 'european') return [{ number: 0, rect }];
+  const height = rect.height / 2;
+  return [
+    { number: DOUBLE_ZERO, rect: { ...rect, height } },
+    { number: 0, rect: { ...rect, y: rect.y + height, height } },
+  ];
+}
 function cellRect(row: number, column: number): Rect {
   return { x: BOARD.numbers.x + column * BOARD.cellWidth, y: BOARD.numbers.y + row * BOARD.rowHeight, width: BOARD.cellWidth, height: BOARD.rowHeight };
 }
@@ -75,14 +85,14 @@ function center(rect: Rect): Point { return { x: rect.x + rect.width / 2, y: rec
 const region = (x: number, y: number, radius = BOARD_HIT_TOLERANCE): Rect => ({ x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 });
 const makeId = (type: BetKind, nums: readonly number[]) => `${type}:${[...nums].sort((a,b)=>a-b).join('-')}`;
 const definitions: RouletteBet[] = [];
-function add(type: BetKind, nums: number[], anchor: Point, zones: Rect[] = [region(anchor.x, anchor.y)], label?: string, zone: Rect | null = null) {
+function add(type: BetKind, nums: number[], anchor: Point, zones: Rect[] = [region(anchor.x, anchor.y)], label?: string, zone: Rect | null = null, target = definitions) {
   const clean = sorted(nums), id = makeId(type, clean);
-  if (definitions.some((item) => item.id === id)) {
-    const old = definitions.find((item) => item.id === id)!;
+  const old = target.find((item) => item.id === id);
+  if (old) {
     (old.regions as Rect[]).push(...zones); return;
   }
-  const priority = ({ zeroFour: 10, zeroTrio: 10, corner: 10, line: 20, split: 30, zeroSplit: 30, street: 40, straight: 50, dozen: 60, column: 60, outside: 70 } as const)[type];
-  definitions.push({ id, priority, regions: zones, type, numbers: clean, multiplier: PAYOUT_MULTIPLIERS[type], label: label ?? clean.join(' / '), anchor, zone });
+  const priority = ({ zeroFour: 10, topLine: 10, zeroTrio: 10, corner: 10, line: 20, split: 30, zeroSplit: 30, street: 40, straight: 50, dozen: 60, column: 60, outside: 70 } as const)[type];
+  target.push({ id, priority, regions: zones, type, numbers: clean, multiplier: PAYOUT_MULTIPLIERS[type], label: label ?? clean.map(pocketLabel).join(' / '), anchor, zone });
 }
 for (let n = 1; n <= 36; n++) { const r = 2 - ((n - 1) % 3), c = Math.floor((n - 1) / 3), z = cellRect(r,c); add('straight',[n],center(z),[z],String(n),z); }
 add('straight',[0],{x:BOARD.zero.x+BOARD.zero.width/2,y:BOARD.zero.y+BOARD.zero.height/2},[BOARD.zero],'0',BOARD.zero);
@@ -100,15 +110,65 @@ add('zeroFour',[0,1,2,3],{x:BOARD.zero.x+BOARD.zero.width,y:BOARD.numbers.y+BOAR
 for(const d of DOZEN_ZONES) add('dozen',d.numbers,center(d.zone),[d.zone],d.label,d.zone);
 for(let r=0;r<3;r++){const z={x:BOARD.payout.x,y:BOARD.payout.y+r*BOARD.rowHeight,width:BOARD.payout.width,height:BOARD.rowHeight};add('column',range(0,11).map(c=>ROW_SETS[r][c]),center(z),[z],'2 to 1',z);}
 for(const o of OUTSIDE_ZONES) add('outside',o.numbers,center(o.zone),[o.zone],o.label,o.zone);
-export const BOARD_BETS: readonly RouletteBet[] = Object.freeze(definitions.map((item)=>Object.freeze({...item,regions:Object.freeze([...item.regions]),numbers:Object.freeze([...item.numbers])})));
-const BOARD_BET_BY_ID: ReadonlyMap<string, RouletteBet> = new Map(BOARD_BETS.map((item)=>[item.id,item]));
-export function getBoardBet(id: string): RouletteBet | null { return BOARD_BET_BY_ID.get(id) ?? null; }
-export function resolveBoardBet(point: Point, previousId?: string | null): { bet: RouletteBet | null; candidates: readonly RouletteBet[]; retained: boolean } {
+export const BOARD_BETS = freezeBets(definitions);
+const american: RouletteBet[] = [];
+for (const { number, rect } of zeroCells('american')) {
+  add('straight', [number], center(rect), [rect], pocketLabel(number), rect, american);
+}
+
+const { x, y, width, height } = BOARD.zero;
+const seam = x + width;
+const middle = y + height / 2;
+const tolerance = BOARD_HIT_TUNING.zeroSplitHalfWidth;
+add('zeroSplit', [0, DOUBLE_ZERO], { x: x + width / 2, y: middle },
+  [{ x, y: middle - tolerance, width, height: 2 * tolerance }], '0 / 00', null, american);
+const zeroEdges = [
+  { numbers: [DOUBLE_ZERO, 3], from: y, to: y + BOARD.rowHeight },
+  { numbers: [DOUBLE_ZERO, 2], from: y + BOARD.rowHeight, to: middle },
+  { numbers: [0, 2], from: middle, to: y + 2 * BOARD.rowHeight },
+  { numbers: [0, 1], from: y + 2 * BOARD.rowHeight, to: y + height },
+];
+for (const { numbers, from, to } of zeroEdges) {
+  add('zeroSplit', numbers, { x: seam, y: (from + to) / 2 },
+    [{ x: seam - tolerance, y: from, width: 2 * tolerance, height: to - from }], undefined, null, american);
+}
+for (const { numbers, at } of [
+  { numbers: [DOUBLE_ZERO, 2, 3], at: y + BOARD.rowHeight },
+  { numbers: [0, DOUBLE_ZERO, 2], at: middle },
+  { numbers: [0, 1, 2], at: y + 2 * BOARD.rowHeight },
+]) {
+  add('zeroTrio', numbers, { x: seam, y: at }, [region(seam, at)], undefined, null, american);
+}
+export const TOP_LINE_ZONE: Rect = { x, y: y + height, width, height: BOARD.dozens.height };
+add('topLine', [0, 1, 2, 3, DOUBLE_ZERO], center(TOP_LINE_ZONE), [TOP_LINE_ZONE],
+  '0 / 00 / 1 / 2 / 3', TOP_LINE_ZONE, american);
+
+function freezeBets(bets: RouletteBet[]): readonly RouletteBet[] {
+  return Object.freeze(bets.map((bet) => Object.freeze({
+    ...bet, regions: Object.freeze([...bet.regions]), numbers: Object.freeze([...bet.numbers]),
+  })));
+}
+
+const AMERICAN_BETS = Object.freeze([
+  ...BOARD_BETS.filter((bet) => !bet.numbers.includes(0)),
+  ...freezeBets(american),
+]);
+const BOARD_BET_BY_ID = {
+  european: new Map(BOARD_BETS.map((bet) => [bet.id, bet])),
+  american: new Map(AMERICAN_BETS.map((bet) => [bet.id, bet])),
+};
+export function boardBets(variant: RouletteVariant): readonly RouletteBet[] {
+  return variant === 'american' ? AMERICAN_BETS : BOARD_BETS;
+}
+export function getBoardBet(id: string, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT): RouletteBet | null {
+  return BOARD_BET_BY_ID[variant].get(id) ?? null;
+}
+export function resolveBoardBet(point: Point, previousId?: string | null, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT): { bet: RouletteBet | null; candidates: readonly RouletteBet[]; retained: boolean } {
   if(!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.y<BOARD.numbers.y||point.x>BOARD_TEXTURE_SIZE.width||point.y>BOARD_TEXTURE_SIZE.height) return {bet:null,candidates:[],retained:false};
-  const candidates=BOARD_BETS.filter(b=>b.regions.some(r=>contains(r,point))).sort((a,b)=>a.priority-b.priority||Math.hypot(point.x-a.anchor.x,point.y-a.anchor.y)-Math.hypot(point.x-b.anchor.x,point.y-b.anchor.y)||a.id.localeCompare(b.id));
+  const candidates=boardBets(variant).filter(b=>b.regions.some(r=>contains(r,point))).sort((a,b)=>a.priority-b.priority||Math.hypot(point.x-a.anchor.x,point.y-a.anchor.y)-Math.hypot(point.x-b.anchor.x,point.y-b.anchor.y)||a.id.localeCompare(b.id));
   let selected=candidates[0]??null;
   let retained=false;
-  const previous=previousId ? BOARD_BET_BY_ID.get(previousId) : undefined;
+  const previous=previousId ? getBoardBet(previousId, variant) : undefined;
   if(previous && selected && previous.id!==selected.id && previous.priority<=selected.priority){
     const gap=Math.min(...previous.regions.map((r)=>Math.hypot(Math.max(r.x-point.x,0,point.x-(r.x+r.width)),Math.max(r.y-point.y,0,point.y-(r.y+r.height)))));
     if(gap>0&&gap<=BOARD_HIT_TUNING.hysteresisExtra){ selected=previous; retained=true; }
@@ -116,9 +176,10 @@ export function resolveBoardBet(point: Point, previousId?: string | null): { bet
   return {bet:selected,candidates,retained};
 }
 
-export function hitTestBoard(point: Point): RouletteBet | null { return resolveBoardBet(point).bet; }
+export function hitTestBoard(point: Point, variant?: RouletteVariant): RouletteBet | null { return resolveBoardBet(point, null, variant).bet; }
 
 export function betKindName(bet: RouletteBet) {
   return ({ straight: 'ストレート', split: 'スプリット', street: 'ストリート', corner: 'コーナー', line: 'シックスライン',
-    dozen: 'ダズン', column: '縦列', outside: 'アウトサイド', zeroSplit: 'ゼロスプリット', zeroTrio: 'ゼロトリオ', zeroFour: '0-1-2-3' } satisfies Record<RouletteBet['type'], string>)[bet.type];
+    dozen: 'ダズン', column: '縦列', outside: 'アウトサイド', zeroSplit: 'ゼロスプリット', zeroTrio: 'ゼロトリオ',
+    zeroFour: '0-1-2-3', topLine: 'ファイブナンバー' } satisfies Record<RouletteBet['type'], string>)[bet.type];
 }

@@ -63,6 +63,8 @@
   letter-spacing: .09em;
 }
 
+.game-settings-variants { margin-top: 16px; }
+
 .game-settings-modes button, .game-settings-mode-name {
   width: 100%;
   margin: 0 0 6px;

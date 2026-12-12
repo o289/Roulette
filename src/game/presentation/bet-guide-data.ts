@@ -1,4 +1,5 @@
 import { BOARD_BETS, getBoardBet, type RouletteBet } from '../board/board-model.ts';
+import { DOUBLE_ZERO, type RouletteVariant } from '../../../shared/roulette.ts';
 
 type Example = { label: string; bet: RouletteBet };
 export type GuideEntry = {
@@ -11,8 +12,8 @@ export type GuideEntry = {
   examples: readonly Example[];
 };
 
-function sample(label: string, id: string): Example {
-  const bet = getBoardBet(id);
+function sample(label: string, id: string, variant?: RouletteVariant): Example {
+  const bet = getBoardBet(id, variant);
   if (!bet) throw new Error(`Unknown BET guide example: ${id}`);
   return { label, bet };
 }
@@ -100,3 +101,39 @@ export const BET_GUIDE: readonly GuideEntry[] = [
 
 export const BET_GUIDE_EXAMPLE_STAKE = 100;
 export function grossBetMultiplier(bet: RouletteBet) { return bet.multiplier + 1; }
+
+const [straight, split, street, trio, corner, , ...outsideAndSixLine] = BET_GUIDE;
+const AMERICAN_BET_GUIDE: readonly GuideEntry[] = [
+  {
+    ...straight,
+    condition: '選んだ番号が出ると当選です。0と00は別々の番号として扱います。',
+    examples: [...straight.examples.slice(0, 1), sample('0', 'straight:0', 'american'),
+      sample('00', `straight:${DOUBLE_ZERO}`, 'american')],
+  },
+  {
+    ...split,
+    condition: 'どちらかの番号が出ると当選です。0と00の境界にも賭けられます。',
+    examples: [...split.examples.slice(0, 2), sample('0・00の境界', `zeroSplit:0-${DOUBLE_ZERO}`, 'american')],
+  },
+  street,
+  {
+    ...trio,
+    placement: '0・00の枠と番号欄の境界線で、3つのマスが接する点にコインを置きます。',
+    condition: '選んだ組のいずれかが出ると当選です。',
+    examples: [sample('0・1・2', 'zeroTrio:0-1-2', 'american'),
+      sample('00・2・3', `zeroTrio:2-3-${DOUBLE_ZERO}`, 'american'),
+      sample('0・00・2', `zeroTrio:0-2-${DOUBLE_ZERO}`, 'american')],
+  },
+  corner,
+  {
+    id: 'top-line', inside: true, name: 'ファイブナンバー', english: 'Top Line',
+    placement: '0の手前にある「TOP LINE」欄にコインを置きます。',
+    condition: '0・00・1・2・3のいずれかが出ると当選です。',
+    examples: [sample('0・00・1・2・3', `topLine:0-1-2-3-${DOUBLE_ZERO}`, 'american')],
+  },
+  ...outsideAndSixLine,
+];
+
+export function betGuide(variant: RouletteVariant): readonly GuideEntry[] {
+  return variant === 'american' ? AMERICAN_BET_GUIDE : BET_GUIDE;
+}
