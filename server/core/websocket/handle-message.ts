@@ -11,7 +11,8 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
   const roundId = 'roundId' in message && typeof message.roundId === 'number'
     && Number.isSafeInteger(message.roundId) ? message.roundId : null;
   switch (message.type) {
-    case 'leave': return { type: 'leave' };
+    case 'leave': return 'roundId' in message
+      ? roundId === null ? null : { type: 'leave', roundId } : { type: 'leave' };
     case 'endPractice': return { type: 'endPractice' };
     case 'join': {
       if (!('token' in message)) return { type: 'join' };
@@ -41,7 +42,8 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
       return settings ? { type: 'updateSettings', roundId, settings } : null;
     }
     case 'startGame':
-      return roundId !== null && !('settings' in message) ? { type: 'startGame', roundId } : null;
+    case 'rematch':
+      return roundId !== null && !('settings' in message) ? { type: message.type, roundId } : null;
     case 'exchange': {
       if (roundId === null || !('from' in message) || !('to' in message)) return null;
       const { from, to } = message;

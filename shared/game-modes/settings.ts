@@ -1,5 +1,6 @@
 import { DEATHMATCH } from './deathmatch.ts';
 import { PRACTICE } from './practice.ts';
+import { SIMPLE } from './simple.ts';
 import type { RouletteVariant } from '../roulette.ts';
 import { JEWELRY_VARIANT_RULES } from './roulette-rules.ts';
 
@@ -19,7 +20,7 @@ type GameModeDefinition = {
   presets: Readonly<Record<string, Preset>>;
 };
 
-export const GAME_MODES = [DEATHMATCH, PRACTICE] as const satisfies readonly GameModeDefinition[];
+export const GAME_MODES = [DEATHMATCH, SIMPLE, PRACTICE] as const satisfies readonly GameModeDefinition[];
 
 type SettingsFor<Mode extends GameModeDefinition> = Mode extends GameModeDefinition ? {
   readonly mode: Mode['id'];

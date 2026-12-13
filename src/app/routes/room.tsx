@@ -28,7 +28,7 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
     const host = state.role === 'host';
     const count = state.players?.length ?? 0;
     const settingsOpen = settingsOpenedAt === state.round.id;
-    const manageNpc = host && state.room.settings.mode === 'deathmatch';
+    const manageNpc = host && state.room.settings.mode !== 'practice';
     const canStart = !settingsOpen && !pending && count >= 2;
 
     return <>

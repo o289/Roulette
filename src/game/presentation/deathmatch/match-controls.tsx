@@ -1,3 +1,4 @@
+import { requiredStake } from '../../../../shared/public-room-state.ts';
 import type { RoomCommand, RoomSnapshot } from '../../../../shared/protocol.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../state/chip-model.ts';
 import { playerLabel } from './elimination.tsx';
@@ -16,12 +17,14 @@ export function MatchControls({ state, canBet, send }: {
   const player = match.players[owner];
   if (!player) return null;
   const roster = Object.entries(match.players) as [ChipOwner, NonNullable<typeof player>][];
-  const shortfall = Math.max(0, match.minimumBet - player.stake);
+  const shortfall = Math.max(0, requiredStake(match, owner) - player.stake);
   const result = match.result && (match.result.kind === 'draw' && match.result.winners.includes(owner)
     ? '引き分け' : match.result.winners.includes(owner) ? '勝利' : '敗北');
 
-  return <aside className="match-controls" aria-label="デスマッチの進行">
-    <h2>DEATH MATCH</h2>
+  const ranked = Boolean(match.competition);
+  return <aside className={ranked ? 'match-controls ranked-controls' : 'match-controls'}
+    aria-label={ranked ? 'SIMPLEの進行' : 'デスマッチの進行'}>
+    <h2>{ranked ? 'SIMPLE' : 'DEATH MATCH'}</h2>
     <div className="match-status">
       <b>ラウンド {match.roundNumber}</b>
       {match.endsAt !== null && <MatchCountdown key={match.endsAt} endsAt={match.endsAt} />}
@@ -31,7 +34,7 @@ export function MatchControls({ state, canBet, send }: {
     {round.phase === 'closed' && roster.some(([, entry]) => entry.autoBet > 0) && <p role="status">不足分を自動BETしました</p>}
     <dl>
       <dt>最低BET</dt><dd>{number.format(match.minimumBet)}</dd>
-      {!result && <><dt>次の最低BET</dt><dd>{number.format(match.nextMinimumBet)}</dd></>}
+      {!ranked && !result && <><dt>次の最低BET</dt><dd>{number.format(match.nextMinimumBet)}</dd></>}
       <dt>保有資産</dt><dd>{number.format(player.assets)}</dd>
       <dt>今回のBET</dt><dd>{number.format(player.stake)}</dd>
       {match.endsAt !== null && !player.eliminated && <><dt>不足額</dt><dd>{number.format(shortfall)}</dd></>}

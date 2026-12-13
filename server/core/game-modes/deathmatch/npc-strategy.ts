@@ -8,7 +8,7 @@ import type { ChipOwner } from '../../../../src/game/state/chip-model.ts';
 
 export type NpcWager = { betId: string; amount: number };
 type Plan = { wagers: readonly NpcWager[]; score: number };
-type Decision = {
+export type NpcDecision = {
   match: DeathmatchState;
   bets: readonly PlacedBetChip[];
   owner: ChipOwner;
@@ -43,12 +43,16 @@ export function projectedAssets(assets: number, wagers: readonly NpcWager[], var
     total + (bet?.numbers.includes(pocket) ? amount * (bet.multiplier + 1) : 0), 0));
 }
 
-export function chooseNpcPlan(input: Decision, random: () => number, limit = 42, hasTime = () => true): { best: Plan; current?: Plan } | undefined {
+type RankingPolicy = { minimum: number; survivalThreshold: number; shareAdjustment: number; rankWeight: number };
+
+export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 42, hasTime = () => true,
+  ranking?: RankingPolicy): { best: Plan; current?: Plan } | undefined {
   const { match, bets, owner, personality, variant, now } = input;
   const self = match.players[owner];
-  if (!self || self.eliminated || self.confirmed || self.assets < match.minimumBet) return;
+  const minimum = ranking?.minimum ?? match.minimumBet;
+  if (!self || self.eliminated || self.confirmed || !minimum || self.assets < minimum) return;
   const { assets } = self;
-  const threshold = match.nextMinimumBet;
+  const threshold = ranking?.survivalThreshold ?? match.nextMinimumBet;
   const risk = Math.min(1, threshold / assets);
   const trait = traits[personality];
   const positions = aggregateNpcBets(bets);
@@ -61,15 +65,15 @@ export function chooseNpcPlan(input: Decision, random: () => number, limit = 42,
   const opponentRisk = opposition.length ? opposition.reduce((sum, { forecast }) =>
     sum + forecast.filter((value) => value < threshold).length / forecast.length, 0) / opposition.length : 0;
   const urgency = Math.max(0, 1 - ((match.endsAt ?? now) - now) / 9000);
-  const preferredShare = Math.max(match.minimumBet / assets, Math.min(1,
-    trait.share + behind * .20 + risk * .17 - opponentRisk * .19));
+  const preferredShare = Math.max(minimum / assets, Math.min(1,
+    trait.share + behind * .20 + risk * .17 - opponentRisk * .19 + (ranking?.shareAdjustment ?? 0)));
   const grade = (wagers: readonly NpcWager[]) => {
     const stake = wagers.reduce((sum, wager) => sum + wager.amount, 0);
     const inside = wagers.reduce((sum, wager) => sum + (isOutside(getBoardBet(wager.betId, variant)!) ? 0 : wager.amount), 0);
     const personalityFit = 1 - Math.abs(stake / assets - preferredShare) - Math.abs(inside / stake - trait.inside) * .65
       - Math.abs(wagers.length - trait.spread) * .12;
     const outcome = projectedAssets(assets, wagers, variant);
-    let survival = 0, growth = 0, competitive = 0;
+    let survival = 0, growth = 0, competitive = 0, wins = 0;
     for (const [index, future] of outcome.entries()) {
       const gain = (future - assets) / assets;
       growth += gain > 0 ? Math.min(3, Math.sqrt(gain)) + (gain >= .75 ? .75 : 0) : gain * 1.2;
@@ -80,6 +84,10 @@ export function chooseNpcPlan(input: Decision, random: () => number, limit = 42,
           || (future === other && self.totalBet + stake >= player.totalBet + player.stake));
       });
       if (stillIn || outlasts) survival++;
+      if (ranking && opposition.every(({ player, forecast }) => {
+        const other = player.confirmed ? forecast[index] : (forecast[index] + player.assets) / 2;
+        return future > other || (future === other && self.totalBet + stake >= player.totalBet + player.stake);
+      })) wins++;
       for (const { player, forecast } of opposition) {
         const confidence = player.confirmed ? 1 : .48;
         const other = confidence * forecast[index] + (1 - confidence) * player.assets;
@@ -88,7 +96,7 @@ export function chooseNpcPlan(input: Decision, random: () => number, limit = 42,
     }
     return personalityFit * 2.2 + survival / outcome.length * (trait.survival + risk * 2 + urgency * .4)
       + growth / outcome.length * (trait.gain + behind)
-      + competitive / (outcome.length * Math.max(1, opposition.length)) * (trait.rivals + behind);
+      + competitive / (outcome.length * Math.max(1, opposition.length)) * (trait.rivals + behind) + wins / outcome.length * (ranking?.rankWeight ?? 0);
   };
   const valid = boardBets(variant);
   const outside = valid.filter(isOutside);
@@ -97,12 +105,12 @@ export function chooseNpcPlan(input: Decision, random: () => number, limit = 42,
     .sort((a, b) => b.amount - a.amount).slice(0, 3);
   let best: Plan | undefined;
   const currentWagers = positions.get(owner) ?? [];
-  const current = currentWagers.length && self.stake >= match.minimumBet
+  const current = currentWagers.length && self.stake >= minimum
     ? { wagers: currentWagers, score: grade(currentWagers) } : undefined;
   for (let index = 0; index < limit; index++) {
     if (!hasTime()) return;
     const fraction = index % 7 === 0 ? 1 : preferredShare * (.55 + random());
-    const amount = Math.max(match.minimumBet, Math.min(assets, Math.floor(fraction * assets)));
+    const amount = Math.max(minimum, Math.min(assets, Math.floor(fraction * assets)));
     const targetCount = Math.min(amount, index % 5 === 0 ? 1 : index % 5 === 4 ? 3 : trait.spread);
     const wagers: NpcWager[] = [];
     let remaining = amount;

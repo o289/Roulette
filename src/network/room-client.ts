@@ -94,9 +94,9 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
       socket.send(JSON.stringify({ type: 'endPractice' } satisfies RoomRequest));
       return true;
     },
-    leave() {
+    leave(roundId?: number) {
       if (!joined || socket.readyState !== WebSocket.OPEN) return false;
-      socket.send(JSON.stringify({ type: 'leave' } satisfies RoomRequest));
+      socket.send(JSON.stringify({ type: 'leave', roundId } satisfies RoomRequest));
       return true;
     },
     completeSettlement(roundId: number) {

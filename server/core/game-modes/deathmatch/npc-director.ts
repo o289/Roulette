@@ -39,10 +39,11 @@ export function createNpcDirector(options: {
   random: () => number;
   after: Scheduler['after'];
   read: () => Round | undefined;
+  plan?: typeof chooseNpcPlan;
   place: (owner: ChipOwner, wagers: readonly NpcWager[], replace: boolean) => boolean;
   confirm: (owner: ChipOwner) => boolean;
 }) {
-  const { now, random, after, read, place, confirm } = options;
+  const { now, random, after, read, place, confirm, plan = chooseNpcPlan } = options;
   let id: number | undefined;
   let tasks: Task[] = [];
   let pending: { task: Task; due: number; cancel: CancelTimer } | undefined;
@@ -119,7 +120,7 @@ export function createNpcDirector(options: {
         && (signal !== task.signature || time >= task.nextReview + 1700));
     if (review) {
       const start = performance.now();
-      const result = chooseNpcPlan({ ...round, owner, personality, now: time }, random, thinkMs > 12 ? 18 : 42, () => performance.now() - start < 30);
+      const result = plan({ ...round, owner, personality, now: time }, random, thinkMs > 12 ? 18 : 42, () => performance.now() - start < 30);
       thinkMs = performance.now() - start;
       if (!result) { task.done = true; return; }
       const change = !result.current || result.best.score > result.current.score + policy.margin;

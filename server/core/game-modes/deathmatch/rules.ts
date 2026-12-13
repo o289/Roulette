@@ -1,5 +1,5 @@
 import type { DeathmatchSettings } from '../../../../shared/game-modes/deathmatch.ts';
-import type { DeathmatchState } from '../../../../shared/public-room-state.ts';
+import { requiredStake, type DeathmatchState } from '../../../../shared/public-room-state.ts';
 import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from '../../../../shared/roulette.ts';
 import { compatibleAutoBetTargets } from '../../../../shared/game-modes/roulette-rules.ts';
 import { boardBets } from '../../../../src/game/board/board-model.ts';
@@ -32,15 +32,18 @@ export function participants(match: DeathmatchState) {
 }
 
 export function startMatch(settings: DeathmatchSettings, owners: readonly ChipOwner[], now: number) {
-  const held = initialChips(settings.initialFunds);
+  return createMatch(settings.initialFunds, minimumBet(settings, 1), minimumBet(settings, 2), owners,
+    now + settings.betDurationSeconds * 1000);
+}
+
+export function createMatch(initialFunds: number, minimumBet: number, nextMinimumBet: number, owners: readonly ChipOwner[], endsAt: number) {
+  const held = initialChips(initialFunds);
   const ledger = createPlayerRound((owner) => owners.includes(owner) ? held : EMPTY_CHIP_COUNTS);
   const match: DeathmatchState = {
     roundNumber: 1,
-    minimumBet: minimumBet(settings, 1),
-    nextMinimumBet: minimumBet(settings, 2),
-    endsAt: now + settings.betDurationSeconds * 1000,
+    minimumBet, nextMinimumBet, endsAt,
     players: Object.fromEntries(owners.map((owner) => [owner, {
-      confirmed: false, eliminated: false, assets: settings.initialFunds, totalBet: 0, stake: 0, autoBet: 0,
+      confirmed: false, eliminated: false, assets: initialFunds, totalBet: 0, stake: 0, autoBet: 0,
     }])),
     result: null,
   };
@@ -99,10 +102,11 @@ export function closeBetting(match: DeathmatchState, ledger: BetLedger, random: 
   const players = { ...match.players };
   for (const [owner, player] of participants(match)) {
     if (player.eliminated) continue;
-    const missing = Math.max(0, match.minimumBet - player.stake);
+    const required = requiredStake(match, owner);
+    const missing = Math.max(0, required - player.stake);
     if (missing) next = autoStake(next, owner, missing, random, variant);
     const stake = roundStake(next, owner);
-    if (stake < match.minimumBet) return null;
+    if (stake < required) return null;
     players[owner] = { ...player, confirmed: true, stake, autoBet: missing, totalBet: player.totalBet + stake };
   }
   return { ledger: next, match: { ...match, players, endsAt: null } };

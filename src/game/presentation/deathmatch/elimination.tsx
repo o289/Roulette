@@ -77,7 +77,7 @@ export function EliminationOverlay({ event, match, owner, audio, volume }: {
   return <section className="elimination-overlay" role="status" aria-label={heading}
     style={{ '--elimination-offset': `-${elapsed}ms`, '--elimination-length': `${ELIMINATION_MS}ms` } as CSSProperties}>
     <div className="elimination-message">
-      <p className="elimination-brand">DEATH MATCH</p>
+      <p className="elimination-brand">{match.competition ? 'SIMPLE' : 'DEATH MATCH'}</p>
       {(count === 1 || allOut || lost) && <Emblem owner={allOut ? undefined : lost ? owner : event.eliminated[0]} />}
       <h2>{heading}</h2>
       {allOut && <p>全プレイヤー脱落</p>}

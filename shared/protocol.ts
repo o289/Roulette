@@ -18,7 +18,7 @@ export type CreatedRoom = { roomId: string; token: string };
 
 export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
-  | { type: 'undo' | 'start' | 'confirmBet' | 'startGame' }
+  | { type: 'undo' | 'start' | 'confirmBet' | 'startGame' | 'rematch' }
   | { type: 'addNpc' }
   | { type: 'removeNpc'; owner: ChipOwner }
   | { type: 'configureNpc'; owner: ChipOwner; preference: NpcPreference }
@@ -26,11 +26,11 @@ export type RoomCommand =
   | { type: 'exchange'; from: ChipDenomination; to: ChipDenomination; count?: number };
 
 export type RoomRequest = (RoomCommand & { roundId: number }) | { type: 'join'; token?: string }
-  | { type: 'settlementDone'; roundId: number } | { type: 'leave' } | { type: 'endPractice' };
+  | { type: 'settlementDone'; roundId: number } | { type: 'leave'; roundId?: number } | { type: 'endPractice' };
 
 export type RoomRound =
   | { id: number; phase: 'open' | 'closed' | 'spinning' | 'retry' }
-  | { id: number; phase: 'result' | 'settling' | 'elimination'; number: number }
+  | { id: number; phase: 'result' | 'settling' | 'elimination' | 'presentation'; number: number }
   | { id: number; phase: 'finished'; number?: number };
 
 export type RoomSnapshot = {

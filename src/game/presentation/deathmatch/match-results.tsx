@@ -3,6 +3,7 @@ import type { DeathmatchState, DeathmatchStatistics } from '../../../../shared/p
 import { MATCH_OUTCOME_MS, MATCH_RESULTS_MS } from '../../../../shared/round-timing.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../state/chip-model.ts';
 import { playerLabel } from './elimination.tsx';
+import { RankedResultDetails } from '../standings/ranked-presentation.tsx';
 import { AssetHistory } from './asset-history.tsx';
 import { playMatchOutcome } from './match-outcome-audio.ts';
 import '../../../styles/match-results.css';
@@ -17,9 +18,11 @@ export type MatchPresentation = {
   audio?: AudioContext | null;
   volume?: number;
   onLeave(): void;
+  onRematch?: () => void;
+  rematchDisabled?: boolean;
 };
 
-export function MatchOutcome({ match, owner, statistics, audio, volume, onLeave, onVictory }: MatchPresentation & {
+export function MatchOutcome({ match, owner, statistics, audio, volume, onLeave, onRematch, rematchDisabled, onVictory }: MatchPresentation & {
   onVictory(elapsed: number): (() => void) | undefined;
 }) {
   const [finishedAt] = useState(() => match.finishedAt ?? Date.now());
@@ -58,7 +61,7 @@ export function MatchOutcome({ match, owner, statistics, audio, volume, onLeave,
   if (!showComplete) return <section className={`match-outcome ${win ? 'match-outcome-win' : 'match-outcome-loss'}`}
     role="status" aria-label={win ? 'YOU WIN' : 'YOU LOSE'}>
     <div className="match-outcome-card">
-      <p>DEATH MATCH</p>
+      <p>{match.competition ? 'SIMPLE' : 'DEATH MATCH'}</p>
       {!win && <span className="match-loss-mark" aria-hidden="true">×</span>}
       <h2>{win ? 'YOU WIN' : 'YOU LOSE'}</h2>
       <p>{win ? playerLabel(owner, match.npcs?.[owner]) : `勝者 · ${winners.map((seat) => playerLabel(seat, match.npcs?.[seat])).join(' / ')}`}</p>
@@ -66,14 +69,16 @@ export function MatchOutcome({ match, owner, statistics, audio, volume, onLeave,
     </div>
   </section>;
 
-  return <MatchResults match={match} statistics={statistics} resultsAt={resultsAt} onLeave={leave} />;
+  return <MatchResults match={match} statistics={statistics} resultsAt={resultsAt} onLeave={leave} onRematch={onRematch} rematchDisabled={rematchDisabled} />;
 }
 
-function MatchResults({ match, statistics, resultsAt, onLeave }: {
+function MatchResults({ match, statistics, resultsAt, onLeave, onRematch, rematchDisabled }: {
   match: DeathmatchState;
   statistics?: DeathmatchStatistics;
   resultsAt: number;
   onLeave(): void;
+  onRematch?: () => void;
+  rematchDisabled?: boolean;
 }) {
   const remaining = () => Math.max(0, Math.ceil((resultsAt + MATCH_RESULTS_MS - Date.now()) / 1000));
   const [seconds, setSeconds] = useState(remaining);
@@ -93,12 +98,13 @@ function MatchResults({ match, statistics, resultsAt, onLeave }: {
     return () => { window.clearInterval(countdown); window.clearTimeout(automaticExit); };
   }, [resultsAt]);
 
-  return <section className="match-results" aria-label="最終結果" tabIndex={-1} ref={results}>
+  return <section className={match.competition ? 'match-results ranked-results' : 'match-results'} aria-label="最終結果" tabIndex={-1} ref={results}>
     <div className="match-results-content">
       <header className="match-results-header">
-        <p>DEATH MATCH</p><h2>最終結果</h2>
+        <p>{match.competition ? 'SIMPLE' : 'DEATH MATCH'}</p><h2>最終結果</h2>
         <strong>{!draw && <Trophy />}{draw ? '引き分け' : '勝者'} · {winners.map((seat) => playerLabel(seat, match.npcs?.[seat])).join(' / ')}</strong>
       </header>
+      {match.competition ? <RankedResultDetails match={match} statistics={statistics} /> : <>
       <dl className="match-summary">
         <div><dt>全ラウンド数</dt><dd>{format.format(match.roundNumber)}</dd></div>
         <div><dt>最大配当額{statistics?.partial ? '（記録分）' : ''}</dt><dd>{statistics ? format.format(statistics.maxPayout) : '—'}</dd></div>
@@ -117,9 +123,11 @@ function MatchResults({ match, statistics, resultsAt, onLeave }: {
         })}</tbody>
       </table>
       {statistics && <AssetHistory statistics={statistics} rounds={match.roundNumber} npcs={match.npcs} />}
+      </>}
       <footer className="match-results-footer">
         <span role="timer" aria-label="ロビーに戻るまでの残り時間">ロビーに戻るまで {seconds} 秒</span>
         <progress aria-label="ロビーに戻るまでの残り時間" value={seconds} max={MATCH_RESULTS_MS / 1000} />
+        {onRematch && <button type="button" disabled={rematchDisabled || seconds === 0} onClick={onRematch}>再対戦</button>}
         <button type="button" onClick={onLeave}>ロビーへ戻る</button>
       </footer>
     </div>

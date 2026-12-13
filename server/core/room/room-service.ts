@@ -1,13 +1,16 @@
 import { DEFAULT_ROULETTE_VARIANT, pocketOrder } from '../../../shared/roulette.ts';
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
-import { ELIMINATION_MS, SHOWDOWN_MS } from '../../../shared/round-timing.ts';
+import { ELIMINATION_MS, FINAL_ROUND_MS, SHOWDOWN_MS, STANDINGS_MS } from '../../../shared/round-timing.ts';
 import { DEFAULT_GAME_SETTINGS, readGameSettings } from '../../../shared/game-modes/settings.ts';
-import type { RoomMessage } from '../../../shared/protocol.ts';
+import { requiredStake, type DeathmatchState } from '../../../shared/public-room-state.ts';
+import type { RoomMessage, RoomRound } from '../../../shared/protocol.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { startStatistics, recordSettlement } from '../game-modes/deathmatch/statistics.ts';
 import { closeBetting, exchangeChips, finishRound, fundStake, participants, startMatch, updateStake } from '../game-modes/deathmatch/rules.ts';
 import { createNpcDirector } from '../game-modes/deathmatch/npc-director.ts';
-import type { NpcWager } from '../game-modes/deathmatch/npc-strategy.ts';
+import { chooseNpcPlan, type NpcWager } from '../game-modes/deathmatch/npc-strategy.ts';
+import { chooseSimplePlan } from '../game-modes/simple/npc-strategy.ts';
+import { openSimpleRound, settleSimple, startSimple } from '../game-modes/simple/rules.ts';
 import { drawNpcPersonalities, nextNpcNumber } from './npc-roster.ts';
 import type { RoomConnection, SendRoomMessage } from '../ports/connection.ts';
 import type { CancelTimer, Scheduler } from '../ports/scheduler.ts';
@@ -40,6 +43,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
   let driver: RoundDriver | undefined;
   let cancelDeadline: CancelTimer | undefined;
   let cancelElimination: CancelTimer | undefined;
+  let cancelPresentation: CancelTimer | undefined;
   const rouletteVariant = () => state.room?.settings.variant ?? DEFAULT_ROULETTE_VARIANT;
   const connectedOwners = () => [...seats.values()].filter((seat) => seat.send).map((seat) => seat.owner);
   const npcOwners = () => owners.filter((owner) => state.npcs?.[owner]);
@@ -51,6 +55,8 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       if (deleted || !driver || state.round.phase !== 'open' || !state.deathmatch || !state.npcs) return;
       return { id: state.round.id, match: state.deathmatch, roster: state.npcs, bets: state.ledger.bets, variant: rouletteVariant() };
     },
+    plan: (input, seed, budget = 42, hasTime = () => true) => input.match.competition
+      ? chooseSimplePlan(input, seed, budget, hasTime) : chooseNpcPlan(input, seed, budget, hasTime),
     place: placeNpcBets,
     confirm: (owner) => confirmMatchBet(owner),
   });
@@ -90,7 +96,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
 
   function confirmMatchBet(owner: ChipOwner, sender?: Seat) {
     const match = canMatchBet(owner);
-    if (!match || match.players[owner]!.stake < match.minimumBet) return false;
+    if (!match || match.players[owner]!.stake < requiredStake(match, owner)) return false;
     state.deathmatch = updateStake(match, state.ledger, owner, true);
     if (!participants(state.deathmatch).every(([, player]) => player.eliminated || player.confirmed)
       || !closeMatchBetting(sender)) publishState(sender, sender && 'confirmBet');
@@ -132,12 +138,15 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     const spectator = state.room?.phase === 'playing' && state.deathmatch && npcOwners().length > 0
       && state.deathmatch.players[seat.owner]?.eliminated
       && participants(state.deathmatch).every(([owner, player]) => state.npcs?.[owner] || player.eliminated);
-    if ((npcOwners().length && seats.size === 1) || (seat.token === state.hostToken && !spectator)) {
+    const rankedResults = Boolean(state.deathmatch?.competition && state.room?.phase === 'finished');
+    if (((npcOwners().length || rankedResults) && seats.size === 1)
+      || (seat.token === state.hostToken && !spectator && !rankedResults)) {
       deleted = true;
       director.stop();
       driver?.cancelRound?.();
       cancelDeadline?.();
       cancelElimination?.();
+      cancelPresentation?.();
       broadcast(seats.values(), (entry) => ({ type: entry === seat ? 'left' : 'roomClosed' }));
       seats.clear();
       awaitingPlayback.clear();
@@ -151,7 +160,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     seat.send?.({ type: 'left' });
     seat.send = null;
     const wasAwaiting = awaitingPlayback.delete(seat);
-    if (spectator) {
+    if (spectator || rankedResults) {
       if (seat.token === state.hostToken) state.hostToken = seats.values().next().value?.token;
       if (wasAwaiting && awaitingPlayback.size === 0 && advance('next')) return;
       publishState();
@@ -173,6 +182,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
         driver?.cancelRound?.();
         cancelDeadline?.();
         cancelElimination?.();
+        cancelPresentation?.();
         awaitingPlayback.clear();
         state.ledger = { ...state.ledger, bets: [] };
         state.settlement = null;
@@ -228,17 +238,67 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
   function expireElimination(id: number) {
     const match = state.deathmatch;
     const event = match?.elimination;
-    if (deleted || !match || !event || event.id !== id || state.room?.settings.mode !== 'deathmatch' || state.round.phase !== 'elimination') return;
+    const settings = state.room?.settings;
+    if (deleted || !match || !event || event.id !== id || !settings || settings.mode === 'practice'
+      || state.round.phase !== 'elimination') return;
     if (now() < event.endsAt) { scheduleElimination(); return; }
 
     const { elimination: _, ...completed } = match;
-    if (match.result) {
-      state.round = { ...state.round, phase: 'finished' };
-      state.room = { ...state.room, phase: 'finished' };
-      state.deathmatch = { ...completed, finishedAt: now() };
+    if (completed.competition) {
+      state.round = beginStandings(completed, state.round);
+      schedulePresentation();
+    } else if (match.result) {
+      finishMatch(completed);
     } else {
       state.round = { id: id + 1, phase: 'open' };
-      state.deathmatch = { ...completed, endsAt: now() + state.room.settings.values.betDurationSeconds * 1000 };
+      state.deathmatch = { ...completed, endsAt: now() + settings.values.betDurationSeconds * 1000 };
+      scheduleDeadline();
+    }
+    publishState();
+  }
+
+  function finishMatch(match: DeathmatchState) {
+    state.round = { ...state.round, phase: 'finished' };
+    state.room = { ...state.room!, phase: 'finished' };
+    state.deathmatch = { ...match, endsAt: null, finishedAt: now() };
+  }
+
+  function beginStandings(match: DeathmatchState, round: { id: number; number: number }): RoomRound {
+    const { pendingPresentation, ...competition } = match.competition!;
+    const start = now();
+    state.deathmatch = { ...match, competition: {
+      ...competition, presentation: { ...pendingPresentation!, startsAt: start, endsAt: start + STANDINGS_MS },
+    } };
+    return { ...round, phase: 'presentation' };
+  }
+
+  function schedulePresentation() {
+    cancelPresentation?.();
+    const event = state.deathmatch?.competition?.presentation;
+    if (deleted || state.round.phase !== 'presentation' || !event) return;
+    cancelPresentation = driver?.after(Math.max(0, event.endsAt - now()), () => expirePresentation(event.id));
+  }
+
+  function expirePresentation(id: number) {
+    const match = state.deathmatch;
+    const competition = match?.competition;
+    const settings = state.room?.settings;
+    if (deleted || state.round.phase !== 'presentation' || !match || !competition?.presentation
+      || competition.presentation.id !== id || settings?.mode !== 'simple') return;
+    const { presentation, ...completed } = competition;
+    if (now() < presentation.endsAt) { schedulePresentation(); return; }
+    if (match.result) {
+      finishMatch({ ...match, competition: completed });
+    } else if (presentation.kind === 'standings' && match.roundNumber + 1 === competition.roundLimit) {
+      const startsAt = now();
+      state.round = { ...state.round };
+      state.deathmatch = { ...match, competition: { ...completed, presentation: {
+        kind: 'finalRound', id, startsAt, endsAt: startsAt + FINAL_ROUND_MS,
+      } } };
+      schedulePresentation();
+    } else {
+      state.round = { id: id + 1, phase: 'open' };
+      state.deathmatch = openSimpleRound({ ...match, competition: completed }, now() + settings.values.betDurationSeconds * 1000);
       scheduleDeadline();
     }
     publishState();
@@ -265,26 +325,31 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       }
       state.settlement = null;
       awaitingPlayback.clear();
-      if (state.deathmatch && state.room?.settings.mode === 'deathmatch' && previous.phase === 'settling') {
+      const settings = state.room?.settings;
+      if (state.deathmatch && settings && settings.mode !== 'practice' && previous.phase === 'settling') {
         const before = state.deathmatch;
         const startsAt = now();
-        const after = finishRound(before, state.ledger, state.room.settings.values, startsAt);
+        const after = settings.mode === 'simple'
+          ? settleSimple(before, state.ledger, previous.id, startsAt)
+          : finishRound(before, state.ledger, settings.values, startsAt);
         const roster = participants(after);
         const eliminated = roster.filter(([owner, player]) => player.eliminated && !before.players[owner]?.eliminated)
           .map(([owner]) => owner);
         state.deathmatch = after;
-        state.statistics = recordSettlement(state.statistics, before, after, settlement, state.room.settings.values.initialFunds);
+        state.statistics = recordSettlement(state.statistics, before, after, settlement, settings.values.initialFunds);
         if (eliminated.length) {
           const survivors = roster.length - roster.filter(([, player]) => player.eliminated).length;
           const endsAt = startsAt + ELIMINATION_MS + (survivors === 0 ? SHOWDOWN_MS : 0);
           state.deathmatch = { ...after, endsAt: null, elimination: { id: previous.id, startsAt, endsAt, eliminated, survivors } };
           next = { ...previous, phase: 'elimination' };
+        } else if (after.competition) {
+          next = beginStandings(after, previous);
         }
       }
     }
     if (action === 'spin') state.wheel = null;
     state.round = next;
-    if (action === 'next') { scheduleDeadline(); scheduleElimination(); }
+    if (action === 'next') { scheduleDeadline(); scheduleElimination(); schedulePresentation(); }
     publishState(sender, sender ? 'start' : undefined);
     return next;
   }
@@ -295,13 +360,15 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       driver = next;
       scheduleDeadline();
       scheduleElimination();
+      schedulePresentation();
       director.sync();
       return () => {
-        if (driver === next) { director.stop(); cancelDeadline?.(); cancelElimination?.(); driver = undefined; }
+        if (driver === next) { director.stop(); cancelDeadline?.(); cancelElimination?.(); cancelPresentation?.(); driver = undefined; }
       };
     },
     expireBetting,
     expireElimination,
+    expirePresentation,
     advance: (action: 'spin' | 'result') => advance(action),
     beginSettlement() {
       const active = advance('settle');
@@ -359,7 +426,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
 
           if (!seat) return;
           if (command.type === 'leave') {
-            if (!state.room) return reject();
+            if (!state.room || (command.roundId !== undefined && command.roundId !== state.round.id)) return reject();
             const departing = seat;
             seat = undefined;
             leave(departing);
@@ -388,7 +455,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             return;
           }
           if (command.type === 'addNpc' || command.type === 'configureNpc' || command.type === 'removeNpc') {
-            if (!isHost || state.room?.phase !== 'waiting' || state.room.settings.mode !== 'deathmatch') return reject();
+            if (!isHost || state.room?.phase !== 'waiting' || state.room.settings.mode === 'practice') return reject();
             const roster = { ...state.npcs };
             if (command.type === 'addNpc') {
               const owner = freeOwner();
@@ -405,12 +472,15 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             publishState(seat, command.type);
             return;
           }
-          if (command.type === 'startGame') {
+          if (command.type === 'startGame' || command.type === 'rematch') {
             if (!driver || !isHost || !state.room || state.room.phase === 'playing') return reject();
+            const replay = command.type === 'rematch';
+            const rankedFinished = state.room.phase === 'finished' && state.room.settings.mode === 'simple';
+            if (replay !== rankedFinished) return reject();
             const humans = connectedOwners();
             const settings = readGameSettings(state.room.settings);
             if (!settings || !humans.includes(seat.owner)) return reject();
-            const players = settings.mode === 'deathmatch' ? [...humans, ...npcOwners()] : humans;
+            const players = settings.mode === 'practice' ? humans : [...humans, ...npcOwners()];
             if (players.length < 2) return reject();
             for (const [owner, entry] of seats) {
               if (entry.send) continue;
@@ -424,16 +494,22 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
               state.deathmatch = undefined;
               state.statistics = undefined;
             } else {
-              const { ledger, match } = startMatch(settings.values, players, now());
+              const { ledger, match } = settings.mode === 'simple'
+                ? startSimple(settings.values, players, now()) : startMatch(settings.values, players, now());
               state.ledger = ledger;
               state.practice = undefined;
-              if (state.npcs) state.npcs = drawNpcPersonalities(state.npcs, npcRandom);
+              if (state.npcs && !replay) state.npcs = drawNpcPersonalities(state.npcs, npcRandom);
               state.deathmatch = state.npcs ? { ...match, npcs: state.npcs } : match;
               state.statistics = startStatistics(match, settings.values.initialFunds);
             }
             state.round = { id: state.round.id + 1, phase: 'open' };
             state.wheel = null;
-            publishState(seat, 'startGame');
+            if (replay) {
+              driver.cancelRound?.();
+              awaitingPlayback.clear();
+              state.settlement = null;
+            }
+            publishState(seat, command.type);
             scheduleDeadline();
             return;
           }

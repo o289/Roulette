@@ -10,6 +10,7 @@ import { chipValue } from './state/chip-exchange.ts';
 import { BetAmountControls } from './presentation/bet-amount-controls.tsx';
 import { EliminationOverlay, SpectatorPanel } from './presentation/deathmatch/elimination.tsx';
 import { MatchOutcome, type MatchPresentation } from './presentation/deathmatch/match-results.tsx';
+import { FinalRoundBanner, RankedLeaderboard } from './presentation/standings/ranked-presentation.tsx';
 import { MatchControls } from './presentation/deathmatch/match-controls.tsx';
 import { BetGuide } from './presentation/bet-guide.tsx';
 import { BetStackTooltip, type BetStackHover } from './presentation/bet-stack-tooltip.tsx';
@@ -22,7 +23,7 @@ import { ROOM_ID, type RoomCommand, type RoomMessage, type RoomRound, type RoomS
 import { connectRoom, type EnteredRoom } from '../network/room-client.ts';
 
 const ROUND_STATUS: Record<RoomRound['phase'], string> = {
-  open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '結果発表', settling: '精算中', elimination: '脱落発表', retry: '回転をやり直せます', finished: 'ゲーム終了',
+  open: 'BET受付中', closed: 'BET締切', spinning: '回転中', result: '結果発表', settling: '精算中', elimination: '脱落発表', presentation: '順位発表', retry: '回転をやり直せます', finished: 'ゲーム終了',
 };
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
 const EMPTY_SELECTION: readonly ChipDenomination[] = [];
@@ -160,7 +161,7 @@ export function IntegratedTableDemo({
       }
       lastWheelFrame.current = message.state.wheel;
       if (message.state.wheel) scene.current?.wheel.receiveRoomFrame(message.state.wheel, true);
-      setRoom((current) => current?.round.phase === 'finished' ? current : message.state);
+      setRoom((current) => current && current.round.id > message.state.round.id ? current : message.state);
       const matchPlayer = message.state.deathmatch?.players[message.state.owner];
       const practiceConfirmed = message.state.practice?.confirmed.includes(message.state.owner);
       if (message.state.round.phase === 'open' && message.state.room?.phase !== 'waiting' && !practiceConfirmed && !matchPlayer?.confirmed && !matchPlayer?.eliminated) {
@@ -173,7 +174,7 @@ export function IntegratedTableDemo({
         closeGuide();
       }
       if (message.type === 'joined' || message.accepted === 'place'
-        || message.accepted === 'startGame' || message.state.room?.phase === 'waiting' || practiceConfirmed || matchPlayer?.confirmed || matchPlayer?.eliminated || message.state.round.phase !== 'open') {
+        || message.accepted === 'startGame' || message.accepted === 'rematch' || message.state.room?.phase === 'waiting' || practiceConfirmed || matchPlayer?.confirmed || matchPlayer?.eliminated || message.state.round.phase !== 'open') {
         updateRound({ type: 'clear', owner: message.state.owner });
       }
       if (message.type === 'state' && message.accepted === 'updateSettings') resolveSettings(true);
@@ -205,8 +206,14 @@ export function IntegratedTableDemo({
   const match = room?.deathmatch;
   const matchPlayer = room && match?.players[room.owner];
   const elimination = match?.elimination;
+  const ranked = match?.competition;
+  const presentation = ranked?.presentation;
   const outcome = outcomePreview ?? (room && match?.result && roomPhase === 'finished' && onLeave
-    ? { match, owner: room.owner, statistics: room.statistics, audio: betCloseAudio.current, onLeave } : undefined);
+    ? { match, owner: room.owner, statistics: room.statistics, audio: betCloseAudio.current,
+      onLeave: ranked ? () => { if (!roomConnection.current?.leave(room.round.id)) onLeave(); } : onLeave,
+      onRematch: ranked && room.role === 'host' ? () => sendRoomCommand({ type: 'rematch' }) : undefined,
+      rematchDisabled: roomPending || (room.players?.length ?? 0) < 2,
+    } : undefined);
   const betInputReady = !online || (roomPhase === 'open' && !roomPending
     && room?.room?.phase !== 'waiting' && !practiceConfirmed && !matchPlayer?.confirmed && !matchPlayer?.eliminated);
   const [focus, setFocus] = useState<TableFocus>('table');
@@ -538,7 +545,7 @@ export function IntegratedTableDemo({
     unlockResultAudio();
   };
   return <main className="integrated-demo" onPointerDown={room?.room ? unlockGameAudio : undefined}>
-    <div className="integrated-game-layer" inert={Boolean(outcome) || reveal !== null || showOnlineResult || (roomPhase === 'closed' || roomPhase === 'settling' || roomPhase === 'elimination') || closing || settling}>
+    <div className="integrated-game-layer" inert={Boolean(outcome) || reveal !== null || showOnlineResult || (roomPhase === 'closed' || roomPhase === 'settling' || roomPhase === 'elimination' || roomPhase === 'presentation') || closing || settling}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startBetPointer} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />
     <div className="integrated-shade" />
     {!outcome && <nav className="integrated-focus" aria-label="カメラ視点">{!waiting && ([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => selectFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>}
@@ -639,7 +646,11 @@ export function IntegratedTableDemo({
       </button>}
       {endPracticeButton}
     </aside>}
-    {room?.deathmatch && !elimination && !outcome && <MatchControls state={room} canBet={betInputReady && !dragging}
+    {match && ranked && <RankedLeaderboard owner={owner} match={match}
+      visible={!outcome && !elimination && (roomPhase === 'open' || presentation?.kind === 'standings')}
+      audio={betCloseAudio.current} />}
+    {presentation?.kind === 'finalRound' && <FinalRoundBanner key={presentation.id} event={presentation} audio={betCloseAudio.current} />}
+    {room?.deathmatch && !elimination && !outcome && !presentation && <MatchControls state={room} canBet={betInputReady && !dragging}
       send={sendRoomCommand} />}
     {guideOpen && betInputReady && open && !hideBetControls && !settling && reveal === null && <BetGuide key={variant} variant={variant} onClose={closeGuide} actions={endPracticeButton} />}
     {online && !outcome && <div className="integrated-feedback" role="status">

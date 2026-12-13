@@ -1,3 +1,4 @@
+import type { RankedCompetition } from './game-modes/standings.ts';
 import type { NpcRoster } from './game-modes/npc.ts';
 import type { GameSettings } from './game-modes/settings.ts';
 
@@ -42,6 +43,7 @@ export type DeathmatchStatistics = {
 
 export type DeathmatchState = {
   npcs?: NpcRoster;
+  readonly competition?: RankedCompetition;
   readonly roundNumber: number;
   readonly minimumBet: number;
   readonly nextMinimumBet: number;
@@ -51,3 +53,8 @@ export type DeathmatchState = {
   readonly elimination?: EliminationEvent;
   readonly finishedAt?: number;
 };
+
+export function requiredStake(match: DeathmatchState, owner: ChipOwner): number {
+  const player = match.players[owner];
+  return match.competition && player ? Math.min(match.minimumBet, player.assets) : match.minimumBet;
+}
