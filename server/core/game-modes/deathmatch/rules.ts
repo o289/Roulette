@@ -83,8 +83,10 @@ function autoStake(ledger: BetLedger, owner: ChipOwner, amount: number, random: 
   if (!funded) return ledger;
   const placed = ledger.bets.filter((chip) => chip.owner === owner);
   const bets = compatibleAutoBetTargets(boardBets(variant), placed, variant);
+  const bet = bets[Math.floor(random() * bets.length)];
+  if (!bet) return ledger;
   return applyBetCommand(funded.ledger, owner, {
-    type: 'place', betId: bets[Math.floor(random() * bets.length)].id, values: funded.values,
+    type: 'place', betId: bet.id, values: funded.values,
   }, false, variant);
 }
 

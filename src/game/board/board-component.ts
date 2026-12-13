@@ -1,6 +1,7 @@
 import type { RouletteVariant } from '../../../shared/roulette.ts';
 import * as THREE from 'three';
-import { BOARD_METERS, BOARD_TEXTURE_SIZE, getBoardBet, resolveBoardBet, isJewelryBet, type Point, type RouletteBet } from './board-model.ts';
+import { BOARD_METERS, BOARD_TEXTURE_SIZE, getBoardBet, resolveBoardBet, type Point, type RouletteBet } from './board-model.ts';
+import { blockedJewelryBetCategories, jewelryBetCategory, type JewelryBetCategory } from '../../../shared/game-modes/roulette-rules.ts';
 import { createBoardTextureCanvas, drawBoardHighlight, drawBoardAvailability, drawBoardDebugOverlay } from './board-texture.ts';
 import { createChipVisualFactory } from '../scene/chip-scene.ts';
 import type { ChipOwner } from '../state/chip-model.ts';
@@ -41,7 +42,7 @@ export class RouletteBoardComponent {
   private renderDragPreview = true;
   private previewOwner: ChipOwner = 'red';
   private previewDenominations: readonly ChipDenomination[] | null = null;
-  private betRestrictions = { regular: false, jewels: false };
+  private betRestrictions: readonly JewelryBetCategory[] = [];
   private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   private readonly dragPoint = new THREE.Vector3();
   private previewBet: RouletteBet | null = null;
@@ -145,10 +146,8 @@ export class RouletteBoardComponent {
   setBetAvailability(owner: ChipOwner, items: readonly PlacedBetChip[]) {
     if (this.options.variant !== 'jewelry') return;
     const owned = items.filter((item) => item.owner === owner);
-    const hasJewels = owned.some((item) => isJewelryBet(item.betId));
-    const hasRegular = owned.some((item) => !isJewelryBet(item.betId));
-    const next = { regular: hasJewels, jewels: hasRegular };
-    if (next.regular === this.betRestrictions.regular && next.jewels === this.betRestrictions.jewels) return;
+    const next = blockedJewelryBetCategories(owned);
+    if (next.length === this.betRestrictions.length && next.every((category, index) => category === this.betRestrictions[index])) return;
     this.betRestrictions = next;
     this.updateHighlight(this.hoveredBet ?? this.activeBet);
   }
@@ -298,7 +297,7 @@ export class RouletteBoardComponent {
     const start = this.diagnosticsEnabled ? performance.now() : 0, result = resolveBoardBet(point, previousId ?? this.hoveredBet?.id, this.options.variant);
     if (this.diagnosticsEnabled) this.resolveMicros = (performance.now() - start) * 1000;
     const blocked = result.bet && this.options.variant === 'jewelry'
-      && (isJewelryBet(result.bet.id) ? this.betRestrictions.jewels : this.betRestrictions.regular);
+      && this.betRestrictions.includes(jewelryBetCategory(result.bet.id));
     const bet = blocked ? null : result.bet;
     this.lastPoint = point; this.lastCandidates = result.candidates; this.lastResolvedBet = bet;
     this.lastAnchorDistance = bet ? Math.hypot(point.x - bet.anchor.x, point.y - bet.anchor.y) : 0; return bet;

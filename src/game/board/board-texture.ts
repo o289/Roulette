@@ -1,5 +1,6 @@
-import { BOARD, boardBets, BOARD_TEXTURE_SIZE, type Rect, type RouletteBet, jewelCellRect, numberCellRect, zeroCells } from './board-model.ts';
+import { ALL_JEWELS_ZONE, BOARD, boardBets, BOARD_TEXTURE_SIZE, JEWELRY_FRAME_BOTTOM, type Rect, type RouletteBet, jewelCellRect, numberCellRect, zeroCells } from './board-model.ts';
 import { DEFAULT_ROULETTE_VARIANT, JEWEL_POCKETS, pocketColor, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
+import { jewelryBetCategory, type JewelryBetCategory } from '../../../shared/game-modes/roulette-rules.ts';
 
 export function createBoardTextureCanvas({ printed = false, variant = DEFAULT_ROULETTE_VARIANT }: { printed?: boolean; variant?: RouletteVariant } = {}) {
   const canvas = document.createElement('canvas');
@@ -33,35 +34,40 @@ export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet |
   ctx.restore();
 }
 
-export function drawBoardAvailability(canvas: HTMLCanvasElement, disabled: { regular: boolean; jewels: boolean }, variant: RouletteVariant) {
+export function drawBoardAvailability(canvas: HTMLCanvasElement, disabled: readonly JewelryBetCategory[], variant: RouletteVariant) {
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, BOARD_TEXTURE_SIZE.width, BOARD_TEXTURE_SIZE.height);
-  if (variant !== 'jewelry' || (!disabled.regular && !disabled.jewels)) return;
+  if (variant !== 'jewelry' || !disabled.length) return;
+  const blocked = new Set(disabled);
   ctx.save();
   ctx.fillStyle = 'rgba(4, 5, 4, .70)';
-  if (disabled.regular) {
-    const frameY = 8, frameBottom = BOARD.frame.y + BOARD.frame.height;
+  if (blocked.has('regular')) {
+    const frameY = 8, frameBottom = JEWELRY_FRAME_BOTTOM;
     ctx.fillRect(BOARD.frame.x, frameY, BOARD.frame.width, frameBottom - frameY);
     ctx.globalCompositeOperation = 'destination-out';
     for (const jewel of JEWEL_POCKETS) {
       const rect = jewelCellRect(jewel.after)!;
       ctx.clearRect(rect.x, rect.y, rect.width, rect.height);
     }
+    ctx.clearRect(ALL_JEWELS_ZONE.x, ALL_JEWELS_ZONE.y, ALL_JEWELS_ZONE.width, ALL_JEWELS_ZONE.height);
   }
-  if (disabled.jewels) {
-    ctx.globalCompositeOperation = 'source-over';
-    for (const jewel of JEWEL_POCKETS) {
-      const rect = jewelCellRect(jewel.after)!;
-      ctx.fillStyle = 'rgba(4, 5, 4, .70)';
-      ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
-    }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const jewel of JEWEL_POCKETS) {
+    if (!blocked.has(jewelryBetCategory(`straight:${jewel.id}`))) continue;
+    const rect = jewelCellRect(jewel.after)!;
+    ctx.fillStyle = 'rgba(4, 5, 4, .70)';
+    ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+  }
+  if (blocked.has('all-jewels')) {
+    ctx.fillStyle = 'rgba(4, 5, 4, .70)';
+    ctx.fillRect(ALL_JEWELS_ZONE.x, ALL_JEWELS_ZONE.y, ALL_JEWELS_ZONE.width, ALL_JEWELS_ZONE.height);
   }
   ctx.restore();
 }
 
 export function drawBoardDebugOverlay(canvas: HTMLCanvasElement, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
   const ctx = canvas.getContext('2d')!;
-  const colors: Record<RouletteBet['type'], string> = { straight:'#438fff', split:'#ffd447', street:'#5ce38a', corner:'#d279ff', line:'#ff9c44', dozen:'#35d5d0', column:'#4db27b', outside:'#ff5f70', zeroSplit:'#b8fa46', zeroTrio:'#f56cc6', zeroFour:'#f4f1a0', courtesy:'#f4f1a0' };
+  const colors: Record<RouletteBet['type'], string> = { straight:'#438fff', split:'#ffd447', street:'#5ce38a', corner:'#d279ff', line:'#ff9c44', dozen:'#35d5d0', column:'#4db27b', outside:'#ff5f70', zeroSplit:'#b8fa46', zeroTrio:'#f56cc6', zeroFour:'#f4f1a0', courtesy:'#f4f1a0', jewelPool:'#e8bd62' };
   boardBets(variant).forEach((bet) => {
     const color = colors[bet.type];
     ctx.fillStyle = `${color}22`;
@@ -84,15 +90,16 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean, variant: Rou
 
     // Recessed brass perimeter and thin inner pinstripe, built from warm layered strokes.
     const frameY = variant === 'jewelry' ? 4 : 74;
-    roundedRect(ctx, 84, frameY, 3032, 1326 - frameY, 40);
+    const frameBottom = variant === 'jewelry' ? JEWELRY_FRAME_BOTTOM : BOARD.frame.y + BOARD.frame.height;
+    roundedRect(ctx, 84, frameY, 3032, frameBottom - frameY, 40);
     ctx.fillStyle = '#092e22'; ctx.fill();
-    ctx.lineWidth = 15; ctx.strokeStyle = goldGradient(ctx, 74, 1326); ctx.stroke();
+    ctx.lineWidth = 15; ctx.strokeStyle = goldGradient(ctx, 74, frameBottom); ctx.stroke();
     const innerTop = variant === 'jewelry' ? 10 : 95;
-    const innerBottom = 1305;
+    const innerBottom = variant === 'jewelry' ? 1358 : 1305;
     roundedRect(ctx, 105, innerTop, 2990, innerBottom - innerTop, 29); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,224,153,.72)'; ctx.stroke();
     roundedRect(ctx, 120, innerTop + 15, 2960, innerBottom - innerTop - 30, 24); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(117,76,31,.85)'; ctx.stroke();
     if (variant !== 'jewelry') drawOrnament(ctx, width / 2, 126, 1);
-    drawOrnament(ctx, width / 2, 1280, -1);
+    drawOrnament(ctx, width / 2, variant === 'jewelry' ? 1373 : 1280, -1);
   }
 
   for (const { number, rect } of zeroCells(variant)) drawNumberCell(ctx, rect, number, printed);
@@ -122,7 +129,10 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean, variant: Rou
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(courtesy.label, x + width / 2, y + height / 2);
   }
-  if (variant === 'jewelry') drawJewelBand(ctx, printed);
+  if (variant === 'jewelry') {
+    drawJewelBand(ctx, printed);
+    drawAllJewelsCell(ctx, printed);
+  }
   const outsideLabels = ['1 to 18', 'EVEN', 'RED', 'BLACK', 'ODD', '19 to 36'];
   outsideLabels.forEach((label, i) => {
     const rect = { x: BOARD.outside.x + i * 400, y: BOARD.outside.y, width: 400, height: BOARD.outside.height };
@@ -135,9 +145,28 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean, variant: Rou
   if (!printed) {
     ctx.lineWidth = 4; ctx.strokeStyle = goldGradient(ctx, 130, 1270);
     ctx.beginPath();
-    if (variant !== 'jewelry') { ctx.moveTo(148, 133); ctx.lineTo(width - 148, 133); }
-    ctx.moveTo(148, 1267); ctx.lineTo(width - 148, 1267); ctx.stroke();
+    if (variant !== 'jewelry') {
+      ctx.moveTo(148, 133); ctx.lineTo(width - 148, 133);
+      ctx.moveTo(148, 1267); ctx.lineTo(width - 148, 1267);
+      ctx.stroke();
+    }
   }
+}
+
+function drawAllJewelsCell(ctx: CanvasRenderingContext2D, printed: boolean) {
+  drawRectCell(ctx, ALL_JEWELS_ZONE, '#aa772c', false, printed);
+  const centerX = ALL_JEWELS_ZONE.x + ALL_JEWELS_ZONE.width / 2;
+  const centerY = ALL_JEWELS_ZONE.y + ALL_JEWELS_ZONE.height / 2;
+  const radius = 53;
+  JEWEL_POCKETS.forEach((jewel, index) => {
+    const angle = -Math.PI / 2 + index * Math.PI / 3;
+    drawGemImage(ctx, centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius, 20, jewel.color);
+  });
+  ctx.save();
+  ctx.fillStyle = '#fff0cf'; ctx.font = 'italic bold 18px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#3d2109'; ctx.shadowBlur = 5;
+  ctx.fillText('ALL', centerX, centerY);
+  ctx.restore();
 }
 
 function drawJewelBand(ctx: CanvasRenderingContext2D, printed: boolean) {

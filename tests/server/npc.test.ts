@@ -9,7 +9,7 @@ import { DEFAULT_GAME_SETTINGS } from '../../shared/game-modes/settings.ts';
 import type { RoomCommand, RoomMessage, RoomRequest } from '../../shared/protocol.ts';
 import { chipValue } from '../../src/game/state/chip-exchange.ts';
 import { JEWEL_POCKETS } from '../../shared/roulette.ts';
-import { isJewelryBetId } from '../../shared/game-modes/roulette-rules.ts';
+import { ALL_JEWELS_BET_ID, jewelryBetCategory } from '../../shared/game-modes/roulette-rules.ts';
 import type { WheelPhysicsState } from '../../src/game/wheel/wheel-physics.ts';
 import type { PlacedBetChip } from '../../src/game/state/board-bets.ts';
 
@@ -193,7 +193,7 @@ test('the strategy uses the board payout for every pocket and returns fundable w
   assert.equal(stake + chipValue(placed.wallets.red.held), match.players.red?.assets);
 });
 
-test('NPCs and deadline bets respect each player’s exclusive Jewelry bet category', () => {
+test('NPC plans and deadline bets preserve the exact selected Jewelry category', () => {
   const { host, state, elapse } = setup();
   host.command({ type: 'updateSettings', settings: { ...DEFAULT_GAME_SETTINGS, variant: 'jewelry' } });
   for (let index = 0; index < 5; index++) host.command({ type: 'addNpc' });
@@ -205,8 +205,22 @@ test('NPCs and deadline bets respect each player’s exclusive Jewelry bet categ
   for (const [owner, player] of Object.entries(state.deathmatch!.players)) {
     const placed = state.ledger.bets.filter((bet) => bet.owner === owner);
     assert(placed.length > 0);
-    assert.equal(new Set(placed.map((bet) => isJewelryBetId(bet.betId))).size, 1);
+    assert.equal(new Set(placed.map((bet) => jewelryBetCategory(bet.betId))).size, 1);
     assert.equal(placed.reduce((total, bet) => total + bet.amount, 0), player.stake);
-    if (owner === 'red') assert(placed.every((bet) => isJewelryBetId(bet.betId)));
+    if (owner === 'red') assert(placed.every((bet) => bet.betId === ruby));
   }
+});
+
+test('deadline auto-bet adds to the chosen all-jewels cell without mixing categories', () => {
+  const { host, state, elapse } = setup();
+  host.command({ type: 'updateSettings', settings: { ...DEFAULT_GAME_SETTINGS, variant: 'jewelry' } });
+  for (let index = 0; index < 5; index++) host.command({ type: 'addNpc' });
+  host.command({ type: 'startGame' });
+  host.command({ type: 'place', betId: ALL_JEWELS_BET_ID, values: [100] });
+  elapse(60000);
+  const player = state.deathmatch!.players.red!;
+  const placed = state.ledger.bets.filter((bet) => bet.owner === 'red');
+  assert(placed.length > 1);
+  assert(placed.every((bet) => bet.betId === ALL_JEWELS_BET_ID));
+  assert.equal(placed.reduce((total, bet) => total + bet.amount, 0), player.stake);
 });

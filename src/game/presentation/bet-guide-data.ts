@@ -1,5 +1,6 @@
 import { BOARD_BETS, getBoardBet, type RouletteBet } from '../board/board-model.ts';
 import { DOUBLE_ZERO, JEWEL_POCKETS, type RouletteVariant } from '../../../shared/roulette.ts';
+import { ALL_JEWELS_BET_ID } from '../../../shared/game-modes/roulette-rules.ts';
 
 type Example = { label: string; bet: RouletteBet };
 export type GuideEntry = {
@@ -137,9 +138,15 @@ const AMERICAN_BET_GUIDE: readonly GuideEntry[] = [
 const JEWELRY_BET_GUIDE: readonly GuideEntry[] = [
   {
     ...BET_GUIDE[0],
-    placement: '選んだ番号のマス、または番号欄の上にある宝石マスにコインを置きます。',
-    condition: '数字は通常のストレート配当、宝石は同じ宝石が出た場合のみ当選します。宝石は元金込み54倍です。',
+    placement: '通常の番号マス、または番号欄の上にある6つの宝石マスのうち1つにコインを置きます。同じ枠への追加BETはできます。',
+    condition: '数字は通常のストレート配当です。宝石ストレートは選んだ宝石だけが当選し、同じ枠への追加BETもできます。別の宝石や通常BETとは併用できません。宝石ストレートは元金込み54倍です。',
     examples: [BET_GUIDE[0].examples[0], ...JEWEL_POCKETS.map(({ id, name }) => sample(name, `straight:${id}`, 'jewelry'))],
+  },
+  {
+    id: 'all-jewels', inside: true, name: '全宝石BET', english: 'All Gems Bet',
+    placement: '赤・黒の直下にある金色の「ALL」枠にコインを置きます。同じ枠への追加BETもできます。',
+    condition: '6種類の宝石のどれかが出ると当選です。受取は元金込み21倍で、純利益はBET額の20倍です。通常BETや個別の宝石ストレートとは併用できません。',
+    examples: [sample('6種類すべて', ALL_JEWELS_BET_ID, 'jewelry')],
   },
   ...BET_GUIDE.slice(1),
 ];

@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { BOARD, BOARD_TEXTURE_SIZE, type Rect, type RouletteBet } from '../board/board-model.ts';
+import { ALL_JEWELS_ZONE, BOARD, BOARD_TEXTURE_SIZE, type Rect, type RouletteBet } from '../board/board-model.ts';
 import { createBoardTextureCanvas, drawBoardHighlight } from '../board/board-texture.ts';
 import { betGuide, BET_GUIDE_EXAMPLE_STAKE, grossBetMultiplier } from './bet-guide-data.ts';
 import { DEFAULT_ROULETTE_VARIANT, pocketColor, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
@@ -8,6 +8,10 @@ const format = new Intl.NumberFormat('ja-JP');
 const CLOSE_MS = 150;
 
 function diagramArea(bet: RouletteBet, inside: boolean): Rect {
+  if (bet.type === 'jewelPool') return {
+    x: ALL_JEWELS_ZONE.x - 30, y: BOARD.outside.y - 24,
+    width: ALL_JEWELS_ZONE.width + 60, height: ALL_JEWELS_ZONE.y + ALL_JEWELS_ZONE.height - BOARD.outside.y + 48,
+  };
   if (!inside || bet.type === 'courtesy') return { x: 0, y: 0, ...BOARD_TEXTURE_SIZE };
   const includesZero = bet.numbers.some((number) => pocketColor(number) === 'green');
   const first = Math.floor(((bet.numbers.find((number) => pocketColor(number) !== 'green') ?? 1) - 1) / 3);
@@ -102,7 +106,7 @@ export function BetGuide({ onClose, actions, variant = DEFAULT_ROULETTE_VARIANT 
       <button type="button" className="bet-guide-close" onClick={() => setClosing(true)} aria-label="BETガイドを閉じる">閉じる</button>
     </header>
     <div className="bet-guide-content">
-      {variant === 'jewelry' && <p className="bet-guide-variant-note">ジュエリー式では、各プレイヤーは数字のBETか宝石のBETのどちらか一方を選びます。すべて取り消すと、もう一方も選べます。</p>}
+      {variant === 'jewelry' && <p className="bet-guide-variant-note">ジュエリー式では、通常BETの集合、1種類の宝石ストレート（同じ枠への追加可）、全宝石BETのいずれか1カテゴリを選びます。カテゴリを切り替えるには、そのプレイヤーのBETをすべて取り消してください。</p>}
       <nav className="bet-guide-nav" aria-label="BET種類">
         {[true, false].map((inside) => <div key={String(inside)}>
           <h2>{inside ? 'INSIDE BET' : 'OUTSIDE BET'}</h2>

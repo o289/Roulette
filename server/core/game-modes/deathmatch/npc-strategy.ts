@@ -121,13 +121,16 @@ export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 
       const allowed = compatibleAutoBetTargets(preferred, wagers, variant);
       const pool = allowed.length ? allowed : compatibleAutoBetTargets(valid, wagers, variant);
       const mirror = slot === 0 && index < observed.length ? observed[index].betId : undefined;
-      const betId = mirror ?? pool[Math.floor(random() * pool.length)].id;
+      const betId = mirror && pool.some((bet) => bet.id === mirror)
+        ? mirror : pool[Math.floor(random() * pool.length)]?.id;
+      if (!betId) break;
       if (wagers.some((wager) => wager.betId === betId)) continue;
       const share = slot === targetCount - 1 ? remaining
         : Math.max(1, Math.min(remaining, Math.floor(remaining * (.30 + random() * .40))));
       remaining -= share;
       wagers.push({ betId, amount: share });
     }
+    if (!wagers.length) continue;
     wagers[0].amount += remaining;
     const score = grade(wagers) + random() * .26;
     if (!best || score > best.score) best = { wagers, score };

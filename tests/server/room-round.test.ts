@@ -6,7 +6,8 @@ import { createRoomState, createWaitingRoomState, type RoomState } from '../../s
 import { createRoom } from '../../server/core/room/room-service.ts';
 import { PRACTICE } from '../../shared/game-modes/practice.ts';
 import { selectGameMode } from '../../shared/game-modes/settings.ts';
-import { DOUBLE_ZERO } from '../../shared/roulette.ts';
+import { DOUBLE_ZERO, JEWEL_POCKETS } from '../../shared/roulette.ts';
+import { ALL_JEWELS_BET_ID } from '../../shared/game-modes/roulette-rules.ts';
 import { planSettlement } from '../../src/game/state/roulette-settlement.ts';
 
 const MOVING_WHEEL: WheelPhysicsState = {
@@ -221,4 +222,32 @@ test('Courtesy pays the split multiplier for both zeros and loses on 1, 2, and 3
   const player = join(createRoom());
   player.send({ type: 'place', roundId: 1, betId, values: [100] });
   player.rejected();
+});
+
+test('server accepts additions to one jewel category and unlocks only after every bet is undone', () => {
+  const hostToken = crypto.randomUUID();
+  const room = createRoom(createWaitingRoomState(hostToken));
+  room.bindRoundDriver({ after: () => () => {}, playRound: () => {} });
+  const host = join(room, hostToken);
+  join(room);
+  const settings = { ...selectGameMode(undefined, PRACTICE), variant: 'jewelry' as const };
+  host.send({ type: 'updateSettings', roundId: 1, settings });
+  host.send({ type: 'startGame', roundId: 1 });
+  const ruby = `straight:${JEWEL_POCKETS[0].id}`;
+  const bet = { type: 'place', roundId: 2, values: [10] } as const;
+  host.send({ ...bet, betId: ruby });
+  host.send({ ...bet, betId: ruby });
+  assert.equal(host.snapshot().bets.filter(({ owner }) => owner === 'red').length, 2);
+  host.send({ ...bet, betId: `straight:${JEWEL_POCKETS[1].id}` });
+  host.rejected();
+  host.send({ ...bet, betId: 'straight:12' });
+  host.rejected();
+  host.send({ ...bet, betId: ALL_JEWELS_BET_ID });
+  host.rejected();
+  host.send({ type: 'undo', roundId: 2 });
+  host.send({ ...bet, betId: ALL_JEWELS_BET_ID });
+  host.rejected();
+  host.send({ type: 'undo', roundId: 2 });
+  host.send({ ...bet, betId: ALL_JEWELS_BET_ID });
+  assert.equal(host.snapshot().bets.filter(({ owner }) => owner === 'red').every(({ betId }) => betId === ALL_JEWELS_BET_ID), true);
 });
