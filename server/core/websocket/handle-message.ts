@@ -43,6 +43,7 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
     }
     case 'startGame':
     case 'rematch':
+    case 'returnToWaiting':
       return roundId !== null && !('settings' in message) ? { type: message.type, roundId } : null;
     case 'exchange': {
       if (roundId === null || !('from' in message) || !('to' in message)) return null;

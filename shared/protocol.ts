@@ -18,7 +18,7 @@ export type CreatedRoom = { roomId: string; token: string };
 
 export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
-  | { type: 'undo' | 'start' | 'confirmBet' | 'startGame' | 'rematch' }
+  | { type: 'undo' | 'start' | 'confirmBet' | 'startGame' | 'rematch' | 'returnToWaiting' }
   | { type: 'addNpc' }
   | { type: 'removeNpc'; owner: ChipOwner }
   | { type: 'configureNpc'; owner: ChipOwner; preference: NpcPreference }

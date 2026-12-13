@@ -39,7 +39,7 @@ export default function MatchResultDemo() {
   return <>
     <IntegratedTableDemo outcomePreview={view ? {
       ...view, statistics, audio: sound ? audio.current : null, volume,
-      onLeave: () => { setView(undefined); setReturned(true); },
+      onReturnToWaiting: () => { setView(undefined); setReturned(true); },
     } : undefined} />
     {!view && <div className="match-demo-tools">
       <button onClick={() => preview('red')}>勝利演出</button>

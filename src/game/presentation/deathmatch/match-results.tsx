@@ -17,17 +17,18 @@ export type MatchPresentation = {
   statistics?: DeathmatchStatistics;
   audio?: AudioContext | null;
   volume?: number;
-  onLeave(): void;
+  onReturnToWaiting(): void;
+  returnStatus?: string;
+  returnPending?: boolean;
   onRematch?: () => void;
   rematchDisabled?: boolean;
 };
 
-export function MatchOutcome({ match, owner, statistics, audio, volume, onLeave, onRematch, rematchDisabled, onVictory }: MatchPresentation & {
+export function MatchOutcome({ match, owner, statistics, audio, volume, onReturnToWaiting, returnStatus, returnPending, onRematch, rematchDisabled, onVictory }: MatchPresentation & {
   onVictory(elapsed: number): (() => void) | undefined;
 }) {
   const [finishedAt] = useState(() => match.finishedAt ?? Date.now());
   const [showComplete, setShowComplete] = useState(() => match.result?.kind === 'draw' || Date.now() >= finishedAt + MATCH_OUTCOME_MS);
-  const left = useRef(false);
   const winners = match.result?.winners ?? [];
   const win = match.result?.kind === 'win' && winners.includes(owner);
   const presentationMs = match.result?.kind === 'draw' ? 0 : MATCH_OUTCOME_MS;
@@ -52,12 +53,6 @@ export function MatchOutcome({ match, owner, statistics, audio, volume, onLeave,
     };
   }, [showComplete, finishedAt, resultsAt, win, audio, volume, onVictory]);
 
-  function leave() {
-    if (left.current) return;
-    left.current = true;
-    onLeave();
-  }
-
   if (!showComplete) return <section className={`match-outcome ${win ? 'match-outcome-win' : 'match-outcome-loss'}`}
     role="status" aria-label={win ? 'YOU WIN' : 'YOU LOSE'}>
     <div className="match-outcome-card">
@@ -69,21 +64,24 @@ export function MatchOutcome({ match, owner, statistics, audio, volume, onLeave,
     </div>
   </section>;
 
-  return <MatchResults match={match} statistics={statistics} resultsAt={resultsAt} onLeave={leave} onRematch={onRematch} rematchDisabled={rematchDisabled} />;
+  return <MatchResults match={match} statistics={statistics} resultsAt={resultsAt} onReturnToWaiting={onReturnToWaiting}
+    returnStatus={returnStatus} returnPending={returnPending} onRematch={onRematch} rematchDisabled={rematchDisabled} />;
 }
 
-function MatchResults({ match, statistics, resultsAt, onLeave, onRematch, rematchDisabled }: {
+function MatchResults({ match, statistics, resultsAt, onReturnToWaiting, returnStatus, returnPending, onRematch, rematchDisabled }: {
   match: DeathmatchState;
   statistics?: DeathmatchStatistics;
   resultsAt: number;
-  onLeave(): void;
+  onReturnToWaiting(): void;
+  returnStatus?: string;
+  returnPending?: boolean;
   onRematch?: () => void;
   rematchDisabled?: boolean;
 }) {
   const remaining = () => Math.max(0, Math.ceil((resultsAt + MATCH_RESULTS_MS - Date.now()) / 1000));
   const [seconds, setSeconds] = useState(remaining);
-  const exit = useRef(onLeave);
-  exit.current = onLeave;
+  const exit = useRef(onReturnToWaiting);
+  exit.current = onReturnToWaiting;
   const results = useRef<HTMLElement>(null);
   const draw = match.result?.kind === 'draw';
   const winners = match.result?.winners ?? [];
@@ -127,8 +125,9 @@ function MatchResults({ match, statistics, resultsAt, onLeave, onRematch, rematc
       <footer className="match-results-footer">
         <span role="timer" aria-label="ロビーに戻るまでの残り時間">ロビーに戻るまで {seconds} 秒</span>
         <progress aria-label="ロビーに戻るまでの残り時間" value={seconds} max={MATCH_RESULTS_MS / 1000} />
+        {returnStatus && <span role="status">{returnStatus}</span>}
         {onRematch && <button type="button" disabled={rematchDisabled || seconds === 0} onClick={onRematch}>再対戦</button>}
-        <button type="button" onClick={onLeave}>ロビーへ戻る</button>
+        <button type="button" disabled={returnPending} onClick={onReturnToWaiting}>ロビーへ戻る</button>
       </footer>
     </div>
   </section>;

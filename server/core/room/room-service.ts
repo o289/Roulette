@@ -140,6 +140,25 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     publishState(seat, 'endPractice');
   }
 
+  function returnToWaiting(seat: Seat) {
+    if (state.room?.phase !== 'finished' || state.round.phase !== 'finished') return false;
+    driver?.cancelRound?.();
+    cancelDeadline?.();
+    cancelElimination?.();
+    cancelPresentation?.();
+    awaitingPlayback.clear();
+    state.practice = undefined;
+    state.deathmatch = undefined;
+    state.statistics = undefined;
+    state.settlement = null;
+    state.wheel = null;
+    state.ledger = createPlayerRound(() => EMPTY_CHIP_COUNTS);
+    state.round = { id: state.round.id + 1, phase: 'open' };
+    state.room = { phase: 'waiting', settings: state.room.settings };
+    publishState(seat, 'returnToWaiting');
+    return true;
+  }
+
   function leave(seat: Seat) {
     const spectator = state.room?.phase === 'playing' && state.deathmatch && npcOwners().length > 0
       && state.deathmatch.players[seat.owner]?.eliminated
@@ -451,6 +470,10 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           if (command.type === 'endPractice') {
             if (!isHost || !state.practice) return reject();
             endPractice(seat);
+            return;
+          }
+          if (command.type === 'returnToWaiting') {
+            if (command.roundId !== state.round.id || !returnToWaiting(seat)) return reject();
             return;
           }
           if (command.roundId !== state.round.id) return reject();

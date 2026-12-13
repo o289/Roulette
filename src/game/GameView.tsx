@@ -114,6 +114,7 @@ export function IntegratedTableDemo({
     settingsRequest.current = null;
   }, []);
   const roomConnection = useRef<ReturnType<typeof connectRoom> | null>(null);
+  const returnToWaitingPending = useRef(false);
   const bets = online ? room?.bets ?? EMPTY_BETS : round.bets;
   const roomRoundId = room?.round.id;
   const roomPhase = room?.round.phase;
@@ -155,6 +156,7 @@ export function IntegratedTableDemo({
         return;
       }
       if (message.type === 'error') {
+        returnToWaitingPending.current = false;
         resolveSettings(false);
         setRoomPending(false);
         setRoomStatus(message.code === 'full' ? '満席です' : '操作を反映できませんでした');
@@ -179,12 +181,14 @@ export function IntegratedTableDemo({
         updateRound({ type: 'clear', owner: message.state.owner });
       }
       if (message.type === 'state' && message.accepted === 'updateSettings') resolveSettings(true);
+      if (message.type === 'state' && message.accepted === 'returnToWaiting') returnToWaitingPending.current = false;
       if (message.type === 'joined' || message.accepted) {
         setRoomPending(false);
         setRoomStatus('');
       }
     };
     const disconnect = () => {
+      returnToWaitingPending.current = false;
       resolveSettings(false);
       scene.current?.wheel.pauseRoomPlayback();
       setRoom((current) => current?.round.phase === 'finished' ? current : undefined);
@@ -214,9 +218,18 @@ export function IntegratedTableDemo({
   const showJewel = showOnlineResult && jewels?.reveal?.roundId === roomRoundId;
   const showJewelCounter = jewels && (roomPhase === 'open' || roomPhase === 'spinning' || showJewel
     || presentation?.kind === 'standings');
-  const outcome = outcomePreview ?? (room && match?.result && roomPhase === 'finished' && onLeave
+  const outcome = outcomePreview ?? (room && match?.result && roomPhase === 'finished'
     ? { match, owner: room.owner, statistics: room.statistics, audio: betCloseAudio.current,
-      onLeave: ranked ? () => { if (!roomConnection.current?.leave(room.round.id)) onLeave(); } : onLeave,
+      onReturnToWaiting: () => {
+        if (roomPending || returnToWaitingPending.current) return;
+        returnToWaitingPending.current = true;
+        if (!sendRoomCommand({ type: 'returnToWaiting' })) {
+          returnToWaitingPending.current = false;
+          setRoomStatus('再接続してから待機画面へ戻ってください');
+        }
+      },
+      returnStatus: roomStatus,
+      returnPending: roomPending,
       onRematch: ranked && room.role === 'host' ? () => sendRoomCommand({ type: 'rematch' }) : undefined,
       rematchDisabled: roomPending || (room.players?.length ?? 0) < 2,
     } : undefined);

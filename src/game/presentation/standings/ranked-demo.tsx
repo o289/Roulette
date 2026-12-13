@@ -42,7 +42,7 @@ export default function RankedDemo() {
     {view === 'finalRound' && <FinalRoundBanner key={started} event={{ kind: 'finalRound', id: started, startsAt: started, endsAt: started + 1700 }}
       audio={audio.current} />}
     {view === 'results' && <MatchOutcome key={started} match={match} owner="red"
-      statistics={{ maxPayout: 7500, series: {} }} onLeave={() => setView('standings')}
+      statistics={{ maxPayout: 7500, series: {} }} onReturnToWaiting={() => setView('standings')}
       onRematch={() => change('standings')} onVictory={() => undefined} />}
   </main>;
 }
