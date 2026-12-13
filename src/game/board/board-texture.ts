@@ -1,4 +1,4 @@
-import { BOARD, boardBets, BOARD_TEXTURE_SIZE, COURTESY_ZONE, type Rect, type RouletteBet, jewelCellRect, numberCellRect, zeroCells } from './board-model.ts';
+import { BOARD, boardBets, BOARD_TEXTURE_SIZE, type Rect, type RouletteBet, jewelCellRect, numberCellRect, zeroCells } from './board-model.ts';
 import { DEFAULT_ROULETTE_VARIANT, JEWEL_POCKETS, pocketColor, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
 
 export function createBoardTextureCanvas({ printed = false, variant = DEFAULT_ROULETTE_VARIANT }: { printed?: boolean; variant?: RouletteVariant } = {}) {
@@ -113,13 +113,14 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean, variant: Rou
     ctx.fillStyle = '#f4e1b5'; ctx.font = 'italic 60px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(`${['1st', '2nd', '3rd'][i]} 12`, rect.x + rect.width / 2, rect.y + rect.height / 2 + 2);
   }
-  if (variant === 'american') {
-    const { x, y, width, height } = COURTESY_ZONE;
-    drawRectCell(ctx, COURTESY_ZONE, '#1a6243', false, printed);
+  const courtesy = boardBets(variant).find((bet) => bet.type === 'courtesy');
+  if (courtesy?.zone) {
+    const { x, y, width, height } = courtesy.zone;
+    drawRectCell(ctx, courtesy.zone, '#1a6243', false, printed);
     ctx.fillStyle = '#f8f0dc';
     ctx.font = 'bold 58px Georgia, serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('0 / 00', x + width / 2, y + height / 2);
+    ctx.fillText(courtesy.label, x + width / 2, y + height / 2);
   }
   if (variant === 'jewelry') drawJewelBand(ctx, printed);
   const outsideLabels = ['1 to 18', 'EVEN', 'RED', 'BLACK', 'ODD', '19 to 36'];
