@@ -1,4 +1,5 @@
-import { EUROPEAN_RED_NUMBERS } from '../../../shared/roulette.ts';
+import { DEFAULT_ROULETTE_VARIANT, DOUBLE_ZERO, EUROPEAN_RED_NUMBERS, JEWEL_POCKETS, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
+import { ALL_JEWELS_BET_ID, JEWELRY_VARIANT_RULES, isJewelryBetId } from '../../../shared/game-modes/roulette-rules.ts';
 
 export const BOARD_TEXTURE_SIZE = { width: 3200, height: 1400 } as const;
 export const BOARD_METERS = { width: 1.55, height: 0.678 } as const;
@@ -12,21 +13,27 @@ export const BOARD = {
   dozens: { x: 360, y: 780, width: 2400, height: 190 },
   outside: { x: 360, y: 970, width: 2400, height: 190 },
 } as const;
+export const JEWEL_BAND = { y: 8, height: 134 } as const;
+export const ALL_JEWELS_ZONE: Rect = { x: BOARD.outside.x + BOARD.outside.width / 3, y: BOARD.outside.y + BOARD.outside.height, width: BOARD.outside.width / 3, height: BOARD.outside.height };
+export const JEWELRY_FRAME_BOTTOM = 1390;
 export const BOARD_HIT_TOLERANCE = 15;
 export const BOARD_HIT_TUNING = Object.freeze({ splitHalfWidth: BOARD_HIT_TOLERANCE, cornerHalfWidth: BOARD_HIT_TOLERANCE, streetHalfHeight: BOARD_HIT_TOLERANCE, zeroSplitHalfWidth: BOARD_HIT_TOLERANCE, hysteresisExtra: 6 });
 
+const SPLIT_MULTIPLIER = 17;
 export const PAYOUT_MULTIPLIERS = {
   straight: 35,
-  split: 17,
+  split: SPLIT_MULTIPLIER,
   street: 11,
   corner: 8,
   line: 5,
   dozen: 2,
   column: 2,
   outside: 1,
-  zeroSplit: 17,
+  zeroSplit: SPLIT_MULTIPLIER,
   zeroTrio: 11,
   zeroFour: 8,
+  courtesy: SPLIT_MULTIPLIER,
+  jewelPool: JEWELRY_VARIANT_RULES.allJewelsProfitMultiplier,
 } as const;
 
 export type BetKind = keyof typeof PAYOUT_MULTIPLIERS;
@@ -44,6 +51,14 @@ const DOZEN_ZONES: ReadonlyArray<{ label: string; numbers: number[]; zone: Rect 
   numbers: Array.from({ length: 12 }, (_, i) => (dozen - 1) * 12 + i + 1),
   zone: { x: BOARD.dozens.x + (dozen - 1) * 800, y: BOARD.dozens.y, width: 800, height: BOARD.dozens.height },
 }));
+const COURTESY_WIDTH = 310;
+const COURTESY_INSET = 22;
+export const COURTESY_ZONE: Rect = {
+  x: DOZEN_ZONES[2].zone.x - COURTESY_WIDTH / 2,
+  y: BOARD.dozens.y + COURTESY_INSET,
+  width: COURTESY_WIDTH,
+  height: BOARD.dozens.height - 2 * COURTESY_INSET,
+};
 const OUTSIDE_ZONES: ReadonlyArray<{ label: string; numbers: number[]; zone: Rect }> = [
   { label: '1 to 18', numbers: range(1, 18), zone: outsideRect(0) },
   { label: 'EVEN', numbers: range(1, 36).filter((n) => n % 2 === 0), zone: outsideRect(1) },
@@ -66,6 +81,20 @@ export function numberCellRect(number: number): Rect | null {
   const column = Math.floor((number - 1) / 3), row = 2 - ((number - 1) % 3);
   return cellRect(row, column);
 }
+export function jewelCellRect(number: number): Rect | null {
+  if (![12, 15, 18, 21, 24, 27].includes(number)) return null;
+  const cell = numberCellRect(number);
+  return cell ? { x: cell.x, y: JEWEL_BAND.y, width: cell.width, height: JEWEL_BAND.height } : null;
+}
+export function zeroCells(variant: RouletteVariant): readonly { number: number; rect: Rect }[] {
+  const rect = BOARD.zero;
+  if (variant === 'european') return [{ number: 0, rect }];
+  const height = rect.height / 2;
+  return [
+    { number: DOUBLE_ZERO, rect: { ...rect, height } },
+    { number: 0, rect: { ...rect, y: rect.y + height, height } },
+  ];
+}
 function cellRect(row: number, column: number): Rect {
   return { x: BOARD.numbers.x + column * BOARD.cellWidth, y: BOARD.numbers.y + row * BOARD.rowHeight, width: BOARD.cellWidth, height: BOARD.rowHeight };
 }
@@ -75,14 +104,14 @@ function center(rect: Rect): Point { return { x: rect.x + rect.width / 2, y: rec
 const region = (x: number, y: number, radius = BOARD_HIT_TOLERANCE): Rect => ({ x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 });
 const makeId = (type: BetKind, nums: readonly number[]) => `${type}:${[...nums].sort((a,b)=>a-b).join('-')}`;
 const definitions: RouletteBet[] = [];
-function add(type: BetKind, nums: number[], anchor: Point, zones: Rect[] = [region(anchor.x, anchor.y)], label?: string, zone: Rect | null = null) {
+function add(type: BetKind, nums: number[], anchor: Point, zones: Rect[] = [region(anchor.x, anchor.y)], label?: string, zone: Rect | null = null, target = definitions) {
   const clean = sorted(nums), id = makeId(type, clean);
-  if (definitions.some((item) => item.id === id)) {
-    const old = definitions.find((item) => item.id === id)!;
+  const old = target.find((item) => item.id === id);
+  if (old) {
     (old.regions as Rect[]).push(...zones); return;
   }
-  const priority = ({ zeroFour: 10, zeroTrio: 10, corner: 10, line: 20, split: 30, zeroSplit: 30, street: 40, straight: 50, dozen: 60, column: 60, outside: 70 } as const)[type];
-  definitions.push({ id, priority, regions: zones, type, numbers: clean, multiplier: PAYOUT_MULTIPLIERS[type], label: label ?? clean.join(' / '), anchor, zone });
+  const priority = ({ zeroFour: 10, zeroTrio: 10, corner: 10, line: 20, split: 30, zeroSplit: 30, street: 40, jewelPool: 50, straight: 50, courtesy: 55, dozen: 60, column: 60, outside: 70 } as const)[type];
+  target.push({ id: type === 'jewelPool' ? ALL_JEWELS_BET_ID : id, priority, regions: zones, type, numbers: clean, multiplier: PAYOUT_MULTIPLIERS[type], label: label ?? clean.map(pocketLabel).join(' / '), anchor, zone });
 }
 for (let n = 1; n <= 36; n++) { const r = 2 - ((n - 1) % 3), c = Math.floor((n - 1) / 3), z = cellRect(r,c); add('straight',[n],center(z),[z],String(n),z); }
 add('straight',[0],{x:BOARD.zero.x+BOARD.zero.width/2,y:BOARD.zero.y+BOARD.zero.height/2},[BOARD.zero],'0',BOARD.zero);
@@ -100,25 +129,92 @@ add('zeroFour',[0,1,2,3],{x:BOARD.zero.x+BOARD.zero.width,y:BOARD.numbers.y+BOAR
 for(const d of DOZEN_ZONES) add('dozen',d.numbers,center(d.zone),[d.zone],d.label,d.zone);
 for(let r=0;r<3;r++){const z={x:BOARD.payout.x,y:BOARD.payout.y+r*BOARD.rowHeight,width:BOARD.payout.width,height:BOARD.rowHeight};add('column',range(0,11).map(c=>ROW_SETS[r][c]),center(z),[z],'2 to 1',z);}
 for(const o of OUTSIDE_ZONES) add('outside',o.numbers,center(o.zone),[o.zone],o.label,o.zone);
-export const BOARD_BETS: readonly RouletteBet[] = Object.freeze(definitions.map((item)=>Object.freeze({...item,regions:Object.freeze([...item.regions]),numbers:Object.freeze([...item.numbers])})));
-const BOARD_BET_BY_ID: ReadonlyMap<string, RouletteBet> = new Map(BOARD_BETS.map((item)=>[item.id,item]));
-export function getBoardBet(id: string): RouletteBet | null { return BOARD_BET_BY_ID.get(id) ?? null; }
-export function resolveBoardBet(point: Point, previousId?: string | null): { bet: RouletteBet | null; candidates: readonly RouletteBet[]; retained: boolean } {
-  if(!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.y<BOARD.numbers.y||point.x>BOARD_TEXTURE_SIZE.width||point.y>BOARD_TEXTURE_SIZE.height) return {bet:null,candidates:[],retained:false};
-  const candidates=BOARD_BETS.filter(b=>b.regions.some(r=>contains(r,point))).sort((a,b)=>a.priority-b.priority||Math.hypot(point.x-a.anchor.x,point.y-a.anchor.y)-Math.hypot(point.x-b.anchor.x,point.y-b.anchor.y)||a.id.localeCompare(b.id));
+export const BOARD_BETS = freezeBets(definitions);
+const american: RouletteBet[] = [];
+for (const { number, rect } of zeroCells('american')) {
+  add('straight', [number], center(rect), [rect], pocketLabel(number), rect, american);
+}
+
+const { x, y, width, height } = BOARD.zero;
+const seam = x + width;
+const middle = y + height / 2;
+const tolerance = BOARD_HIT_TUNING.zeroSplitHalfWidth;
+add('zeroSplit', [0, DOUBLE_ZERO], { x: x + width / 2, y: middle },
+  [{ x, y: middle - tolerance, width, height: 2 * tolerance }], '0 / 00', null, american);
+const zeroEdges = [
+  { numbers: [DOUBLE_ZERO, 3], from: y, to: y + BOARD.rowHeight },
+  { numbers: [DOUBLE_ZERO, 2], from: y + BOARD.rowHeight, to: middle },
+  { numbers: [0, 2], from: middle, to: y + 2 * BOARD.rowHeight },
+  { numbers: [0, 1], from: y + 2 * BOARD.rowHeight, to: y + height },
+];
+for (const { numbers, from, to } of zeroEdges) {
+  add('zeroSplit', numbers, { x: seam, y: (from + to) / 2 },
+    [{ x: seam - tolerance, y: from, width: 2 * tolerance, height: to - from }], undefined, null, american);
+}
+for (const { numbers, at } of [
+  { numbers: [DOUBLE_ZERO, 2, 3], at: y + BOARD.rowHeight },
+  { numbers: [0, DOUBLE_ZERO, 2], at: middle },
+  { numbers: [0, 1, 2], at: y + 2 * BOARD.rowHeight },
+]) {
+  add('zeroTrio', numbers, { x: seam, y: at }, [region(seam, at)], undefined, null, american);
+}
+add('courtesy', [0, DOUBLE_ZERO], center(COURTESY_ZONE), [COURTESY_ZONE], '0 / 00', COURTESY_ZONE, american);
+
+function freezeBets(bets: RouletteBet[]): readonly RouletteBet[] {
+  return Object.freeze(bets.map((bet) => Object.freeze({
+    ...bet, regions: Object.freeze([...bet.regions]), numbers: Object.freeze([...bet.numbers]),
+  })));
+}
+
+const AMERICAN_BETS = Object.freeze([
+  ...BOARD_BETS.filter((bet) => !bet.numbers.includes(0)),
+  ...freezeBets(american),
+]);
+const JEWEL_BETS: readonly RouletteBet[] = Object.freeze(JEWEL_POCKETS.map((pocket) => {
+  const zone = jewelCellRect(pocket.after)!;
+  return Object.freeze({
+    id: `straight:${pocket.id}`, priority: 50, regions: Object.freeze([zone]), type: 'straight' as const,
+    numbers: Object.freeze([pocket.id]), multiplier: JEWELRY_VARIANT_RULES.straightMultiplier, label: pocket.name,
+    anchor: Object.freeze(center(zone)), zone: Object.freeze(zone),
+  });
+}));
+const ALL_JEWELS_BET: RouletteBet = Object.freeze({
+  id: ALL_JEWELS_BET_ID, priority: 50, regions: Object.freeze([ALL_JEWELS_ZONE]), type: 'jewelPool',
+  numbers: Object.freeze(JEWEL_POCKETS.map(({ id }) => id)), multiplier: JEWELRY_VARIANT_RULES.allJewelsProfitMultiplier,
+  label: '全宝石', anchor: Object.freeze(center(ALL_JEWELS_ZONE)), zone: Object.freeze(ALL_JEWELS_ZONE),
+});
+const JEWELRY_BETS = Object.freeze([...AMERICAN_BETS, ...JEWEL_BETS, ALL_JEWELS_BET]);
+export function isJewelryBet(betId: string) { return isJewelryBetId(betId); }
+const BOARD_BET_BY_ID = {
+  european: new Map(BOARD_BETS.map((bet) => [bet.id, bet])),
+  american: new Map(AMERICAN_BETS.map((bet) => [bet.id, bet])),
+  jewelry: new Map(JEWELRY_BETS.map((bet) => [bet.id, bet])),
+};
+export function boardBets(variant: RouletteVariant): readonly RouletteBet[] {
+  return variant === 'jewelry' ? JEWELRY_BETS : variant === 'american' ? AMERICAN_BETS : BOARD_BETS;
+}
+export function getBoardBet(id: string, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT): RouletteBet | null {
+  return BOARD_BET_BY_ID[variant].get(id) ?? null;
+}
+export function resolveBoardBet(point: Point, previousId?: string | null, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT): { bet: RouletteBet | null; candidates: readonly RouletteBet[]; retained: boolean } {
+  const top = variant === 'jewelry' ? JEWEL_BAND.y : BOARD.numbers.y;
+  const bottom = variant === 'jewelry' ? JEWELRY_FRAME_BOTTOM : BOARD.frame.y + BOARD.frame.height;
+  if(!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.y<top||point.x>BOARD_TEXTURE_SIZE.width||point.y>bottom) return {bet:null,candidates:[],retained:false};
+  const candidates=boardBets(variant).filter(b=>b.regions.some(r=>contains(r,point))).sort((a,b)=>a.priority-b.priority||Math.hypot(point.x-a.anchor.x,point.y-a.anchor.y)-Math.hypot(point.x-b.anchor.x,point.y-b.anchor.y)||a.id.localeCompare(b.id));
   let selected=candidates[0]??null;
   let retained=false;
-  const previous=previousId ? BOARD_BET_BY_ID.get(previousId) : undefined;
-  if(previous && selected && previous.id!==selected.id && previous.priority<=selected.priority){
+  const previous=previousId ? getBoardBet(previousId, variant) : undefined;
+  if(previous && selected && previous.type!=='courtesy' && previous.id!==selected.id && previous.priority<=selected.priority){
     const gap=Math.min(...previous.regions.map((r)=>Math.hypot(Math.max(r.x-point.x,0,point.x-(r.x+r.width)),Math.max(r.y-point.y,0,point.y-(r.y+r.height)))));
     if(gap>0&&gap<=BOARD_HIT_TUNING.hysteresisExtra){ selected=previous; retained=true; }
   }
   return {bet:selected,candidates,retained};
 }
 
-export function hitTestBoard(point: Point): RouletteBet | null { return resolveBoardBet(point).bet; }
+export function hitTestBoard(point: Point, variant?: RouletteVariant): RouletteBet | null { return resolveBoardBet(point, null, variant).bet; }
 
 export function betKindName(bet: RouletteBet) {
   return ({ straight: 'ストレート', split: 'スプリット', street: 'ストリート', corner: 'コーナー', line: 'シックスライン',
-    dozen: 'ダズン', column: '縦列', outside: 'アウトサイド', zeroSplit: 'ゼロスプリット', zeroTrio: 'ゼロトリオ', zeroFour: '0-1-2-3' } satisfies Record<RouletteBet['type'], string>)[bet.type];
+    dozen: 'ダズン', column: '縦列', outside: 'アウトサイド', zeroSplit: 'ゼロスプリット', zeroTrio: 'ゼロトリオ', jewelPool: '全宝石BET',
+    zeroFour: '0-1-2-3', courtesy: 'コーテシー・ベット' } satisfies Record<RouletteBet['type'], string>)[bet.type];
 }

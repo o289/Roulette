@@ -85,3 +85,15 @@ Classic と同一構成の厳密な真上・真横の実写、製品図面、内
 ## 次に精度を上げる場合
 
 Classicの公称断面図や同じ構成の真横写真を入手できれば、外周の壁高とポケット断面を実測値に近づけられる。完成図との差を詰める場合は、実物の化粧板の撮影画像と、番号プレートの字形・間隔を確認できる近接写真を次の比較資料にする。
+
+## Jewelry variant
+
+Jewelry keeps the American 38-pocket order and inserts Ruby, Sapphire, Emerald, Amethyst, Topaz, and Onyx after 12, 15, 18, 21, 24, and 27. The editable GLB has 44 gold-backed gem pockets, each with a transparent RGBA facet decal from the generated atlas. Runtime scales the fixed wheel and rotor by 1.16; the ball stays at its original 18 mm diameter. Rapier uses the same scaled track, pocket tray, and separators, with the ball collider unchanged.
+
+Regenerate with Python 3.13 and bpy 5.3.0:
+
+```sh
+python scripts/roulette-model/build.py --variant jewelry --renders none
+```
+
+The command writes [roulette-wheel-jewelry.glb](../../public/roulette/roulette-wheel-jewelry.glb), [roulette-jewelry.blend](roulette-jewelry.blend), and the [gem-atlas.png](textures/gem-atlas.png) source. The GLB is about 4.1 MiB and contains the alpha blended gem texture. The shared dealer board uses six separately hit-tested canvas cells aligned above the corresponding number columns.

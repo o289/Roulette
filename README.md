@@ -34,6 +34,8 @@ python -m pip install -r scripts/roulette-model/requirements.txt
 python scripts/roulette-model/build.py
 ```
 
+For the expanded Jewelry wheel, add `--variant jewelry`; it writes the 44-pocket GLB and matching editable `roulette-jewelry.blend`.
+
 The generator writes the wheel and ball GLBs and the studio HDR environment to `public/roulette`. It saves the editable scene, finish textures, and review images to `assets/roulette-review`. Use `--renders none` for a model-only export, or `--renders final` for the seven assembled views.
 
 Use the ホイール button in the INTEGRATED LAB panel to open the wheel-only preview and log rendering metrics to the browser console. The same panel opens the betting board, chip, and table previews.

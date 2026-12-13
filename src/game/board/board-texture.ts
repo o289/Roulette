@@ -1,20 +1,23 @@
-import { BOARD, BOARD_BETS, BOARD_TEXTURE_SIZE, type Rect, type RouletteBet, numberCellRect } from './board-model.ts';
-import { EUROPEAN_RED_NUMBERS } from '../../../shared/roulette.ts';
+import { ALL_JEWELS_ZONE, BOARD, boardBets, BOARD_TEXTURE_SIZE, JEWELRY_FRAME_BOTTOM, type Rect, type RouletteBet, jewelCellRect, numberCellRect, zeroCells } from './board-model.ts';
+import { DEFAULT_ROULETTE_VARIANT, JEWEL_POCKETS, pocketColor, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
+import { jewelryBetCategory, type JewelryBetCategory } from '../../../shared/game-modes/roulette-rules.ts';
 
-export function createBoardTextureCanvas({ printed = false }: { printed?: boolean } = {}) {
+export function createBoardTextureCanvas({ printed = false, variant = DEFAULT_ROULETTE_VARIANT }: { printed?: boolean; variant?: RouletteVariant } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = BOARD_TEXTURE_SIZE.width; canvas.height = BOARD_TEXTURE_SIZE.height;
-  drawBoardBase(canvas, printed);
+  drawBoardBase(canvas, printed, variant);
   return canvas;
 }
 
-export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet | null, clear = true) {
+export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet | null, clear = true, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
   const ctx = canvas.getContext('2d')!;
   const { width, height } = BOARD_TEXTURE_SIZE;
   if (clear) ctx.clearRect(0, 0, width, height);
   if (!bet) return;
   const covered: Rect[] = [];
-  if (bet.numbers.includes(0)) covered.push(BOARD.zero);
+  for (const { number, rect } of zeroCells(variant)) {
+    if (bet.numbers.includes(number)) covered.push(rect);
+  }
   for (const number of bet.numbers) {
     const rect = numberCellRect(number);
     if (rect) covered.push(rect);
@@ -31,10 +34,41 @@ export function drawBoardHighlight(canvas: HTMLCanvasElement, bet: RouletteBet |
   ctx.restore();
 }
 
-export function drawBoardDebugOverlay(canvas: HTMLCanvasElement) {
+export function drawBoardAvailability(canvas: HTMLCanvasElement, disabled: readonly JewelryBetCategory[], variant: RouletteVariant) {
   const ctx = canvas.getContext('2d')!;
-  const colors: Record<RouletteBet['type'], string> = { straight:'#438fff', split:'#ffd447', street:'#5ce38a', corner:'#d279ff', line:'#ff9c44', dozen:'#35d5d0', column:'#4db27b', outside:'#ff5f70', zeroSplit:'#b8fa46', zeroTrio:'#f56cc6', zeroFour:'#f4f1a0' };
-  BOARD_BETS.forEach((bet) => {
+  ctx.clearRect(0, 0, BOARD_TEXTURE_SIZE.width, BOARD_TEXTURE_SIZE.height);
+  if (variant !== 'jewelry' || !disabled.length) return;
+  const blocked = new Set(disabled);
+  ctx.save();
+  ctx.fillStyle = 'rgba(4, 5, 4, .70)';
+  if (blocked.has('regular')) {
+    const frameY = 8, frameBottom = JEWELRY_FRAME_BOTTOM;
+    ctx.fillRect(BOARD.frame.x, frameY, BOARD.frame.width, frameBottom - frameY);
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const jewel of JEWEL_POCKETS) {
+      const rect = jewelCellRect(jewel.after)!;
+      ctx.clearRect(rect.x, rect.y, rect.width, rect.height);
+    }
+    ctx.clearRect(ALL_JEWELS_ZONE.x, ALL_JEWELS_ZONE.y, ALL_JEWELS_ZONE.width, ALL_JEWELS_ZONE.height);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const jewel of JEWEL_POCKETS) {
+    if (!blocked.has(jewelryBetCategory(`straight:${jewel.id}`))) continue;
+    const rect = jewelCellRect(jewel.after)!;
+    ctx.fillStyle = 'rgba(4, 5, 4, .70)';
+    ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+  }
+  if (blocked.has('all-jewels')) {
+    ctx.fillStyle = 'rgba(4, 5, 4, .70)';
+    ctx.fillRect(ALL_JEWELS_ZONE.x, ALL_JEWELS_ZONE.y, ALL_JEWELS_ZONE.width, ALL_JEWELS_ZONE.height);
+  }
+  ctx.restore();
+}
+
+export function drawBoardDebugOverlay(canvas: HTMLCanvasElement, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
+  const ctx = canvas.getContext('2d')!;
+  const colors: Record<RouletteBet['type'], string> = { straight:'#438fff', split:'#ffd447', street:'#5ce38a', corner:'#d279ff', line:'#ff9c44', dozen:'#35d5d0', column:'#4db27b', outside:'#ff5f70', zeroSplit:'#b8fa46', zeroTrio:'#f56cc6', zeroFour:'#f4f1a0', courtesy:'#f4f1a0', jewelPool:'#e8bd62' };
+  boardBets(variant).forEach((bet) => {
     const color = colors[bet.type];
     ctx.fillStyle = `${color}22`;
     ctx.strokeStyle = `${color}dd`;
@@ -44,7 +78,7 @@ export function drawBoardDebugOverlay(canvas: HTMLCanvasElement) {
   });
 }
 
-function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
+function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean, variant: RouletteVariant) {
   const ctx = canvas.getContext('2d')!, { width, height } = BOARD_TEXTURE_SIZE;
   if (!printed) {
     const felt = ctx.createLinearGradient(0, 0, width, height);
@@ -55,15 +89,20 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
     edgeShade.addColorStop(0, 'rgba(0,0,0,0)'); edgeShade.addColorStop(1, 'rgba(0,0,0,.32)'); ctx.fillStyle = edgeShade; ctx.fillRect(0, 0, width, height);
 
     // Recessed brass perimeter and thin inner pinstripe, built from warm layered strokes.
-    roundedRect(ctx, 84, 74, 3032, 1252, 40);
+    const frameY = variant === 'jewelry' ? 4 : 74;
+    const frameBottom = variant === 'jewelry' ? JEWELRY_FRAME_BOTTOM : BOARD.frame.y + BOARD.frame.height;
+    roundedRect(ctx, 84, frameY, 3032, frameBottom - frameY, 40);
     ctx.fillStyle = '#092e22'; ctx.fill();
-    ctx.lineWidth = 15; ctx.strokeStyle = goldGradient(ctx, 74, 1326); ctx.stroke();
-    roundedRect(ctx, 105, 95, 2990, 1210, 29); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,224,153,.72)'; ctx.stroke();
-    roundedRect(ctx, 120, 110, 2960, 1180, 24); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(117,76,31,.85)'; ctx.stroke();
-    drawOrnament(ctx, width / 2, 126, 1); drawOrnament(ctx, width / 2, 1280, -1);
+    ctx.lineWidth = 15; ctx.strokeStyle = goldGradient(ctx, 74, frameBottom); ctx.stroke();
+    const innerTop = variant === 'jewelry' ? 10 : 95;
+    const innerBottom = variant === 'jewelry' ? 1358 : 1305;
+    roundedRect(ctx, 105, innerTop, 2990, innerBottom - innerTop, 29); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,224,153,.72)'; ctx.stroke();
+    roundedRect(ctx, 120, innerTop + 15, 2960, innerBottom - innerTop - 30, 24); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(117,76,31,.85)'; ctx.stroke();
+    if (variant !== 'jewelry') drawOrnament(ctx, width / 2, 126, 1);
+    drawOrnament(ctx, width / 2, variant === 'jewelry' ? 1373 : 1280, -1);
   }
 
-  drawNumberCell(ctx, BOARD.zero, 0, printed);
+  for (const { number, rect } of zeroCells(variant)) drawNumberCell(ctx, rect, number, printed);
   const cellH = BOARD.rowHeight, cellW = BOARD.cellWidth;
   for (let col = 0; col < 12; col++) for (let row = 0; row < 3; row++) {
     const number = row === 0 ? col * 3 + 3 : row === 1 ? col * 3 + 2 : col * 3 + 1;
@@ -81,6 +120,19 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
     ctx.fillStyle = '#f4e1b5'; ctx.font = 'italic 60px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(`${['1st', '2nd', '3rd'][i]} 12`, rect.x + rect.width / 2, rect.y + rect.height / 2 + 2);
   }
+  const courtesy = boardBets(variant).find((bet) => bet.type === 'courtesy');
+  if (courtesy?.zone) {
+    const { x, y, width, height } = courtesy.zone;
+    drawRectCell(ctx, courtesy.zone, '#1a6243', false, printed);
+    ctx.fillStyle = '#f8f0dc';
+    ctx.font = 'bold 58px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(courtesy.label, x + width / 2, y + height / 2);
+  }
+  if (variant === 'jewelry') {
+    drawJewelBand(ctx, printed);
+    drawAllJewelsCell(ctx, printed);
+  }
   const outsideLabels = ['1 to 18', 'EVEN', 'RED', 'BLACK', 'ODD', '19 to 36'];
   outsideLabels.forEach((label, i) => {
     const rect = { x: BOARD.outside.x + i * 400, y: BOARD.outside.y, width: 400, height: BOARD.outside.height };
@@ -92,12 +144,69 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean) {
   });
   if (!printed) {
     ctx.lineWidth = 4; ctx.strokeStyle = goldGradient(ctx, 130, 1270);
-    ctx.beginPath(); ctx.moveTo(148, 133); ctx.lineTo(width - 148, 133); ctx.moveTo(148, 1267); ctx.lineTo(width - 148, 1267); ctx.stroke();
+    ctx.beginPath();
+    if (variant !== 'jewelry') {
+      ctx.moveTo(148, 133); ctx.lineTo(width - 148, 133);
+      ctx.moveTo(148, 1267); ctx.lineTo(width - 148, 1267);
+      ctx.stroke();
+    }
   }
 }
 
+function drawAllJewelsCell(ctx: CanvasRenderingContext2D, printed: boolean) {
+  drawRectCell(ctx, ALL_JEWELS_ZONE, '#aa772c', false, printed);
+  const centerX = ALL_JEWELS_ZONE.x + ALL_JEWELS_ZONE.width / 2;
+  const centerY = ALL_JEWELS_ZONE.y + ALL_JEWELS_ZONE.height / 2;
+  const radius = 53;
+  JEWEL_POCKETS.forEach((jewel, index) => {
+    const angle = -Math.PI / 2 + index * Math.PI / 3;
+    drawGemImage(ctx, centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius, 20, jewel.color);
+  });
+  ctx.save();
+  ctx.fillStyle = '#fff0cf'; ctx.font = 'italic bold 18px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#3d2109'; ctx.shadowBlur = 5;
+  ctx.fillText('ALL', centerX, centerY);
+  ctx.restore();
+}
+
+function drawJewelBand(ctx: CanvasRenderingContext2D, printed: boolean) {
+  JEWEL_POCKETS.forEach((jewel) => {
+    const rect = jewelCellRect(jewel.after)!;
+    drawRectCell(ctx, rect, '#aa772c', false, printed);
+    drawGemImage(ctx, rect.x + rect.width / 2, rect.y + rect.height / 2, 43, jewel.color);
+  });
+}
+
+export function drawGemImage(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, color: string) {
+  const points = [
+    [cx - radius * .72, cy - radius * .34], [cx - radius * .42, cy - radius * .78],
+    [cx + radius * .42, cy - radius * .78], [cx + radius * .72, cy - radius * .34],
+    [cx + radius * .48, cy + radius * .62], [cx, cy + radius], [cx - radius * .48, cy + radius * .62],
+  ];
+  const facets = [
+    { ids: [0, 1, 2, 3], shade: 1.28 }, { ids: [0, 3, 4, 5, 6], shade: .60 },
+    { ids: [0, 1, 5, 6], shade: .90 }, { ids: [1, 2, 5], shade: 1.52 },
+    { ids: [2, 3, 5], shade: 1.14 }, { ids: [3, 4, 5], shade: .76 },
+  ];
+  ctx.save();
+  ctx.lineJoin = 'round';
+  facets.forEach(({ ids, shade }) => {
+    ctx.beginPath();
+    ids.forEach((id, index) => index ? ctx.lineTo(points[id][0], points[id][1]) : ctx.moveTo(points[id][0], points[id][1]));
+    ctx.closePath(); ctx.fillStyle = shadeHex(color, shade); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 2; ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function shadeHex(hex: string, factor: number) {
+  const value = Number.parseInt(hex.slice(1), 16);
+  const channel = (shift: number) => Math.max(0, Math.min(255, Math.round(((value >> shift) & 255) * factor)));
+  return `rgb(${channel(16)},${channel(8)},${channel(0)})`;
+}
+
 function drawNumberCell(ctx: CanvasRenderingContext2D, rect: Rect, number: number, printed: boolean) {
-  const color = number === 0 ? '#1a6243' : EUROPEAN_RED_NUMBERS.has(number) ? '#911d18' : '#101514';
+  const color = { green: '#1a6243', red: '#911d18', black: '#101514' }[pocketColor(number) as 'green' | 'red' | 'black'] ?? '#101514';
   drawRectCell(ctx, rect, color, false, printed);
   ctx.save();
   ctx.fillStyle = '#f8f0dc';
@@ -106,7 +215,7 @@ function drawNumberCell(ctx: CanvasRenderingContext2D, rect: Rect, number: numbe
   ctx.textBaseline = 'middle';
   ctx.shadowColor = '#fff0cc';
   ctx.shadowBlur = printed ? 0 : 3;
-  ctx.fillText(String(number), rect.x + rect.width / 2, rect.y + rect.height / 2 + 1);
+  ctx.fillText(pocketLabel(number), rect.x + rect.width / 2, rect.y + rect.height / 2 + 1);
   ctx.restore();
 }
 

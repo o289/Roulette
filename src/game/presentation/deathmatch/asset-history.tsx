@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { NpcRoster } from '../../../../shared/game-modes/npc.ts';
 import type { AssetPoint, DeathmatchStatistics } from '../../../../shared/public-room-state.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../state/chip-model.ts';
 import { playerLabel } from './elimination.tsx';
@@ -15,7 +16,7 @@ const lineColors: Record<ChipOwner, string> = {
   red: '#ed7775', blue: '#7cb1ed', green: '#6fcb91', black: '#c7c2b6', gold: '#f3c96f', purple: '#c895ea',
 };
 
-export function AssetHistory({ statistics, rounds }: { statistics: DeathmatchStatistics; rounds: number }) {
+export function AssetHistory({ statistics, rounds, npcs }: { statistics: DeathmatchStatistics; rounds: number; npcs?: NpcRoster }) {
   const [focused, setFocused] = useState<{ owner: ChipOwner; point: AssetPoint }>();
   const rows = Object.entries(statistics.series) as [ChipOwner, readonly AssetPoint[]][];
   const maximum = rows.reduce((largest, [, points]) => points.reduce((max, point) => Math.max(max, point.assets), largest), 1);
@@ -41,7 +42,7 @@ export function AssetHistory({ statistics, rounds }: { statistics: DeathmatchSta
           return `${connected ? 'L' : 'M'}${x(point.round)},${y(point.assets)}`;
         }).join(' ')} fill="none" stroke="currentColor" strokeWidth="2.6" strokeDasharray={paths[index]} />
         {points.map((point) => {
-          const label = `${playerLabel(owner)} · ${point.round === 0 ? '開始時' : `ラウンド ${point.round}`} · ${format.format(point.assets)}`;
+          const label = `${playerLabel(owner, npcs?.[owner])} · ${point.round === 0 ? '開始時' : `ラウンド ${point.round}`} · ${format.format(point.assets)}`;
           return <circle key={point.round} cx={x(point.round)} cy={y(point.assets)} r="4" fill="currentColor" tabIndex={0}
             aria-label={label} onPointerEnter={() => setFocused({ owner, point })} onPointerLeave={() => setFocused(undefined)}
             onFocus={() => setFocused({ owner, point })} onBlur={() => setFocused(undefined)}><title>{label}</title></circle>;
@@ -49,9 +50,9 @@ export function AssetHistory({ statistics, rounds }: { statistics: DeathmatchSta
       </g>)}
     </svg>
     <p className="match-history-point" aria-live="polite">{focused
-      ? `${playerLabel(focused.owner)} · ${focused.point.round ? `ラウンド ${focused.point.round}` : '開始時'} · ${format.format(focused.point.assets)}`
+      ? `${playerLabel(focused.owner, npcs?.[focused.owner])} · ${focused.point.round ? `ラウンド ${focused.point.round}` : '開始時'} · ${format.format(focused.point.assets)}`
       : 'グラフの点を選ぶと資産額を表示します'}</p>
     <ul>{rows.map(([owner]) => <li key={owner}><i style={{ background: lineColors[owner], borderColor: CHIP_OWNERS[owner].color }} />
-      {playerLabel(owner)}</li>)}</ul>
+      {playerLabel(owner, npcs?.[owner])}</li>)}</ul>
   </section>;
 }

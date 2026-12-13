@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { PlacedBetChip } from '../state/board-bets.ts';
 import { chipsByPlayer, layoutBetChips, type StraightPayoutLayout } from '../board/board-chip-layout.ts';
+import type { RouletteVariant } from '../../../shared/roulette.ts';
 import { getBoardBet, type RouletteBet } from '../board/board-model.ts';
 import { boardAnchorToLocal } from '../board/board-world.ts';
 import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination, type ChipOwner, type ChipRecord } from '../state/chip-model.ts';
@@ -71,7 +72,7 @@ export class ChipSettlementScene {
 
   private get interrupted() { return this.disposed || this.signal?.aborted; }
 
-  constructor(private factory: Factory, private hosts: Hosts, scene: THREE.Scene) {
+  constructor(private factory: Factory, private hosts: Hosts, scene: THREE.Scene, private readonly variant?: RouletteVariant) {
     this.dealer = factory.createLayout([]);
     this.motion = new ChipSettlementMotion(factory);
     scene.add(this.dealer, this.motion.root);
@@ -100,7 +101,7 @@ export class ChipSettlementScene {
     this.incoming.clear();
     this.motion.useAudio(context);
     try {
-      const winner = getBoardBet(`straight:${number}`);
+      const winner = getBoardBet(`straight:${number}`, this.variant);
       if (!winner) throw new Error('Invalid dolly pocket');
       const stack = this.currentStacks(winner)[0];
       const spot = stack ?? boardAnchorToLocal(winner.anchor);

@@ -1,3 +1,4 @@
+import { DEFAULT_ROULETTE_VARIANT, JEWELRY_WHEEL_SCALE, type RouletteVariant } from '../../../shared/roulette.ts';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -5,10 +6,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const assetBase = `${import.meta.env.BASE_URL}roulette/`;
 
-export async function loadRouletteModel() {
+export async function loadRouletteModel(variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
+  const wheelFile = variant === 'jewelry' ? 'roulette-wheel-jewelry.glb' : variant === 'american' ? 'roulette-wheel-american.glb' : 'roulette-wheel.glb';
   const loader = new GLTFLoader();
   const [wheel, ball, hdr] = await Promise.allSettled([
-    loader.loadAsync(`${assetBase}roulette-wheel.glb`),
+    loader.loadAsync(`${assetBase}${wheelFile}`),
     loader.loadAsync(`${assetBase}roulette-ball.glb`),
     new HDRLoader().loadAsync(`${assetBase}salon.hdr`),
   ]);
@@ -17,6 +19,7 @@ export async function loadRouletteModel() {
     const rotor = wheel.value.scene.getObjectByName('WheelRotor');
     const sphere = ball.value.scene.getObjectByName('RouletteBall');
     if (fixed && rotor && sphere) {
+      if (variant === 'jewelry') { fixed.scale.setScalar(JEWELRY_WHEEL_SCALE); rotor.scale.setScalar(JEWELRY_WHEEL_SCALE); }
       fixed.traverse(setWheelShadows);
       rotor.traverse(setWheelShadows);
       sphere.traverse(setWheelShadows);

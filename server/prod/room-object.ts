@@ -50,6 +50,7 @@ export class RouletteRoom {
         const match = state.deathmatch;
         this.alarmAt = state.round.phase === 'open' ? match?.endsAt ?? null
           : state.round.phase === 'elimination' ? match?.elimination?.endsAt ?? null
+          : state.round.phase === 'presentation' ? match?.competition?.presentation?.endsAt ?? null
           : delay === undefined ? null : Date.now() + delay;
         if (this.alarmAt === null) void this.context.storage.deleteAlarm();
         else void this.context.storage.setAlarm(this.alarmAt);
@@ -112,6 +113,9 @@ export class RouletteRoom {
         break;
       case 'elimination':
         this.room.expireElimination(id);
+        break;
+      case 'presentation':
+        this.room.expirePresentation(id);
         break;
       case 'settling':
         this.room.expireSettlement(id);

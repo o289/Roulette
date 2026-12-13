@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test:server": "node --experimental-strip-types --test tests/server/*.test.ts",
     "diagnose:physics": "node --experimental-strip-types scripts/physics-diagnostics.mjs",
-    "diagnose:board": "node --experimental-strip-types scripts/board-diagnostics.mjs",
+    "diagnose:board": "node --experimental-strip-types scripts/board-diagnostics.ts",
     "diagnose:chips": "node --experimental-strip-types scripts/chip-diagnostics.mjs"
   },
   "dependencies": {

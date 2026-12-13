@@ -1,4 +1,6 @@
 import { BOARD_BETS, getBoardBet, type RouletteBet } from '../board/board-model.ts';
+import { DOUBLE_ZERO, JEWEL_POCKETS, type RouletteVariant } from '../../../shared/roulette.ts';
+import { ALL_JEWELS_BET_ID } from '../../../shared/game-modes/roulette-rules.ts';
 
 type Example = { label: string; bet: RouletteBet };
 export type GuideEntry = {
@@ -11,8 +13,8 @@ export type GuideEntry = {
   examples: readonly Example[];
 };
 
-function sample(label: string, id: string): Example {
-  const bet = getBoardBet(id);
+function sample(label: string, id: string, variant?: RouletteVariant): Example {
+  const bet = getBoardBet(id, variant);
   if (!bet) throw new Error(`Unknown BET guide example: ${id}`);
   return { label, bet };
 }
@@ -100,3 +102,55 @@ export const BET_GUIDE: readonly GuideEntry[] = [
 
 export const BET_GUIDE_EXAMPLE_STAKE = 100;
 export function grossBetMultiplier(bet: RouletteBet) { return bet.multiplier + 1; }
+
+const [straight, split, street, trio, corner, , ...outsideAndSixLine] = BET_GUIDE;
+const AMERICAN_BET_GUIDE: readonly GuideEntry[] = [
+  {
+    ...straight,
+    condition: '選んだ番号が出ると当選です。0と00は別々の番号として扱います。',
+    examples: [...straight.examples.slice(0, 1), sample('0', 'straight:0', 'american'),
+      sample('00', `straight:${DOUBLE_ZERO}`, 'american')],
+  },
+  {
+    ...split,
+    condition: 'どちらかの番号が出ると当選です。0と00の境界にも賭けられます。',
+    examples: [...split.examples.slice(0, 2), sample('0・00の境界', `zeroSplit:0-${DOUBLE_ZERO}`, 'american')],
+  },
+  street,
+  {
+    ...trio,
+    placement: '0・00の枠と番号欄の境界線で、3つのマスが接する点にコインを置きます。',
+    condition: '選んだ組のいずれかが出ると当選です。',
+    examples: [sample('0・1・2', 'zeroTrio:0-1-2', 'american'),
+      sample('00・2・3', `zeroTrio:2-3-${DOUBLE_ZERO}`, 'american'),
+      sample('0・00・2', `zeroTrio:0-2-${DOUBLE_ZERO}`, 'american')],
+  },
+  corner,
+  {
+    id: 'courtesy', inside: true, name: 'コーテシー・ベット', english: 'Courtesy Bet',
+    placement: '「2nd 12」と「3rd 12」の境目にある「0 / 00」枠にコインを置きます。',
+    condition: '枠内のどこに置いても0と00へのスプリットになり、どちらかが出ると当選です。',
+    examples: [sample('0・00', `courtesy:0-${DOUBLE_ZERO}`, 'american')],
+  },
+  ...outsideAndSixLine,
+];
+
+const JEWELRY_BET_GUIDE: readonly GuideEntry[] = [
+  {
+    ...BET_GUIDE[0],
+    placement: '通常の番号マス、または番号欄の上にある6つの宝石マスのうち1つにコインを置きます。同じ枠への追加BETはできます。',
+    condition: '数字は通常のストレート配当です。宝石ストレートは選んだ宝石だけが当選し、同じ枠への追加BETもできます。別の宝石や通常BETとは併用できません。宝石ストレートは元金込み54倍です。',
+    examples: [BET_GUIDE[0].examples[0], ...JEWEL_POCKETS.map(({ id, name }) => sample(name, `straight:${id}`, 'jewelry'))],
+  },
+  {
+    id: 'all-jewels', inside: true, name: '全宝石BET', english: 'All Gems Bet',
+    placement: '赤・黒の直下にある金色の「ALL」枠にコインを置きます。同じ枠への追加BETもできます。',
+    condition: '6種類の宝石のどれかが出ると当選です。受取は元金込み21倍で、純利益はBET額の20倍です。通常BETや個別の宝石ストレートとは併用できません。',
+    examples: [sample('6種類すべて', ALL_JEWELS_BET_ID, 'jewelry')],
+  },
+  ...BET_GUIDE.slice(1),
+];
+
+export function betGuide(variant: RouletteVariant): readonly GuideEntry[] {
+  return variant === 'jewelry' ? JEWELRY_BET_GUIDE : variant === 'american' ? AMERICAN_BET_GUIDE : BET_GUIDE;
+}

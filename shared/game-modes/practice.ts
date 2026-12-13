@@ -1,6 +1,10 @@
+import { JEWELRY_VARIANT_RULES } from './roulette-rules.ts';
+
 export const PRACTICE = {
   id: 'practice',
   name: 'PRACTICE MODE',
+  rouletteVariants: ['european', 'american', 'jewelry'],
+  rouletteRules: JEWELRY_VARIANT_RULES,
   description: [
     { title: 'プラクティスモード', text: ['2〜6人でBET、ルーレットの回転、配当を練習できます。'] },
     { title: 'BETルール', text: ['コインは全額面で無制限です。最低BET額や制限時間はありません。全員がBETを確定すると回転します。'] },

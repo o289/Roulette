@@ -1,6 +1,7 @@
 import type { RoomRequest } from '../../../shared/protocol.ts';
 import { readGameSettings } from '../../../shared/game-modes/settings.ts';
-import { isChipDenomination } from '../../../src/game/state/chip-model.ts';
+import { isNpcPreference } from '../../../shared/game-modes/npc.ts';
+import { CHIP_OWNERS, type ChipOwner, isChipDenomination } from '../../../src/game/state/chip-model.ts';
 
 export function parseRoomRequest(raw: string): RoomRequest | null {
   let message: unknown;
@@ -10,7 +11,8 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
   const roundId = 'roundId' in message && typeof message.roundId === 'number'
     && Number.isSafeInteger(message.roundId) ? message.roundId : null;
   switch (message.type) {
-    case 'leave': return { type: 'leave' };
+    case 'leave': return 'roundId' in message
+      ? roundId === null ? null : { type: 'leave', roundId } : { type: 'leave' };
     case 'endPractice': return { type: 'endPractice' };
     case 'join': {
       if (!('token' in message)) return { type: 'join' };
@@ -23,13 +25,26 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
       return roundId !== null && Array.isArray(values) && values.length > 0 && values.every(isChipDenomination)
         ? { type: 'place', betId, values, roundId } : null;
     }
+    case 'addNpc':
+      return roundId === null ? null : { type: 'addNpc', roundId };
+    case 'removeNpc':
+    case 'configureNpc': {
+      if (roundId === null || !('owner' in message) || typeof message.owner !== 'string'
+        || !Object.hasOwn(CHIP_OWNERS, message.owner)) return null;
+      const owner = message.owner as ChipOwner;
+      if (message.type === 'removeNpc') return { type: 'removeNpc', roundId, owner };
+      return 'preference' in message && isNpcPreference(message.preference)
+        ? { type: 'configureNpc', roundId, owner, preference: message.preference } : null;
+    }
     case 'updateSettings': {
       if (roundId === null || !('settings' in message)) return null;
       const settings = readGameSettings(message.settings);
       return settings ? { type: 'updateSettings', roundId, settings } : null;
     }
     case 'startGame':
-      return roundId !== null && !('settings' in message) ? { type: 'startGame', roundId } : null;
+    case 'rematch':
+    case 'returnToWaiting':
+      return roundId !== null && !('settings' in message) ? { type: message.type, roundId } : null;
     case 'exchange': {
       if (roundId === null || !('from' in message) || !('to' in message)) return null;
       const { from, to } = message;

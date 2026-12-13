@@ -1,10 +1,12 @@
 import geometry from './wheel-geometry.json' with { type: 'json' };
+import { DEFAULT_ROULETTE_VARIANT, JEWELRY_WHEEL_SCALE, type RouletteVariant } from '../../../shared/roulette.ts';
 
 /** True on the position edge where the ball enters the lower pocket band. */
 export function enteredPocketRegion(previous: { localRadius: number; ball: { y: number } } | null,
-  current: { localRadius: number; ball: { y: number } }) {
-  const maxRadius = geometry.numberRing.outerRadius + geometry.ballRadius;
-  const maxHeight = geometry.numberRing.outerHeight + 3 * geometry.ballRadius;
+  current: { localRadius: number; ball: { y: number } }, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
+  const scale = variant === 'jewelry' ? JEWELRY_WHEEL_SCALE : 1;
+  const maxRadius = geometry.numberRing.outerRadius * scale + geometry.ballRadius;
+  const maxHeight = geometry.numberRing.outerHeight * scale + 3 * geometry.ballRadius;
   const inside = current.localRadius <= maxRadius && current.ball.y <= maxHeight;
   return inside && (!previous || previous.localRadius > maxRadius || previous.ball.y > maxHeight);
 }

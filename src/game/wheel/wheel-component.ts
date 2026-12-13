@@ -1,3 +1,4 @@
+import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from '../../../shared/roulette.ts';
 import * as THREE from 'three';
 import { disposeMeshes, loadRouletteModel } from './roulette-model.ts';
 import { WheelPlayback } from './wheel-playback.ts';
@@ -32,7 +33,7 @@ export class RouletteWheel {
   private playbackPaused = false;
   private readonly playback: WheelPlayback | null;
 
-  constructor(private onSnapshot: OnSnapshot, remote = false) {
+  constructor(private onSnapshot: OnSnapshot, remote = false, private readonly variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
     this.playback = remote ? new WheelPlayback() : null;
     this.root.add(this.rotorVisual, this.ballVisual);
   }
@@ -41,7 +42,7 @@ export class RouletteWheel {
   async initialize(): Promise<THREE.DataTexture> {
     if (this.initialized) throw new Error('RouletteWheel.initialize() may only be called once.');
     this.initialized = true;
-    const model = await loadRouletteModel();
+    const model = await loadRouletteModel(this.variant);
     this.environment = model.environment;
     if (this.disposed) {
       disposeMeshes(model.fixed); disposeMeshes(model.rotor); disposeMeshes(model.sphere);
@@ -54,7 +55,7 @@ export class RouletteWheel {
     try {
       if (!this.playback) {
         const { WheelPhysics } = await import('./wheel-physics.ts');
-        if (!this.disposed) this.physics = await WheelPhysics.create();
+        if (!this.disposed) this.physics = await WheelPhysics.create(this.variant);
       }
     } catch (error) {
       if (!this.disposed) {
@@ -70,7 +71,7 @@ export class RouletteWheel {
       throw new Error('RouletteWheel was disposed during initialization.');
     }
     this.ready = true;
-    const state = this.physics?.state() ?? this.playback?.sample(performance.now()) ?? openingWheelState();
+    const state = this.physics?.state() ?? this.playback?.sample(performance.now()) ?? openingWheelState(this.variant);
     this.previousAudioState = state;
     this.syncVisuals(state);
     this.publish(state);
@@ -126,7 +127,7 @@ export class RouletteWheel {
 
   reset() {
     if (this.playback) {
-      this.receiveRoomFrame(openingWheelState(), true);
+      this.receiveRoomFrame(openingWheelState(this.variant), true);
       this.pauseRoomPlayback();
       return;
     }
@@ -205,7 +206,7 @@ export class RouletteWheel {
       gain.gain.setTargetAtTime((0.024 + speed * 0.052) * BALL_SOUND_GAIN_MULTIPLIER, now, 0.09);
     } else this.stopRollingAudio();
 
-    if (state.spinning && !this.dropPlayed && this.previousAudioState && enteredPocketRegion(this.previousAudioState, state)) {
+    if (state.spinning && !this.dropPlayed && this.previousAudioState && enteredPocketRegion(this.previousAudioState, state, this.variant)) {
       this.dropPlayed = true;
       this.playDropSound(context);
     }

@@ -1,3 +1,4 @@
+import type { RouletteVariant } from '../../../shared/roulette.ts';
 import * as THREE from 'three';
 import { BOARD_METERS } from './board-model.ts';
 import { createBoardTextureCanvas } from './board-texture.ts';
@@ -7,13 +8,13 @@ import { TABLE_ANCHORS } from '../scene/table-model.ts';
 const FELT_LUMINANCE = .008;
 const FELT_SURFACE_NAME = 'Felt_Playing_Surface';
 
-export function applyBoardPrint(table: THREE.Group) {
+export function applyBoardPrint(table: THREE.Group, variant?: RouletteVariant) {
   const felt = table.getObjectByName(FELT_SURFACE_NAME);
   if (!(felt instanceof THREE.Mesh) || !(felt.material instanceof THREE.MeshStandardMaterial)) {
     throw new Error('Casino table is missing its felt surface material');
   }
 
-  const ink = new THREE.CanvasTexture(createBoardTextureCanvas({ printed: true }));
+  const ink = new THREE.CanvasTexture(createBoardTextureCanvas({ printed: true, variant }));
   ink.colorSpace = THREE.SRGBColorSpace;
   ink.anisotropy = 8;
   const material = felt.material;

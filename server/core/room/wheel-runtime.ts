@@ -1,3 +1,4 @@
+import type { RouletteVariant } from '../../../shared/roulette.ts';
 import type { CancelTimer, Scheduler } from '../ports/scheduler.ts';
 import { BET_CLOSE_MS, RESULT_REVEAL_MS } from '../../../shared/round-timing.ts';
 import { WheelPhysics } from '../../../src/game/wheel/wheel-physics.ts';
@@ -8,6 +9,7 @@ const BROADCAST_INTERVAL_MS = 1000 / 30;
 
 export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: { error(message: string): void },
   scheduler: Scheduler) {
+  let physicsVariant: RouletteVariant | undefined;
   let physics: WheelPhysics | undefined;
   let stopTick: CancelTimer | undefined;
   let cancelTransition: CancelTimer | undefined;
@@ -22,10 +24,16 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
   async function spin(roundId: number) {
     const active = generation;
     try {
+      const variant = room.rouletteVariant();
+      if (physicsVariant !== variant) {
+        physics?.dispose();
+        physics = undefined;
+      }
       if (!physics) {
-        const world = await WheelPhysics.create();
+        const world = await WheelPhysics.create(variant);
         if (active !== generation) { world.dispose(); return; }
         physics = world;
+        physicsVariant = variant;
       }
       const wheel = physics;
       wheel.launch(crypto.getRandomValues(new Uint32Array(1))[0]);

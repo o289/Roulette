@@ -2,8 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { RoomMessage, RoomRequest } from '../../shared/protocol.ts';
 import type { WheelPhysicsState } from '../../src/game/wheel/wheel-physics.ts';
-import { createRoomState, type RoomState } from '../../server/core/room/room-state.ts';
+import { createRoomState, createWaitingRoomState, type RoomState } from '../../server/core/room/room-state.ts';
 import { createRoom } from '../../server/core/room/room-service.ts';
+import { PRACTICE } from '../../shared/game-modes/practice.ts';
+import { selectGameMode } from '../../shared/game-modes/settings.ts';
+import { DOUBLE_ZERO, JEWEL_POCKETS } from '../../shared/roulette.ts';
+import { ALL_JEWELS_BET_ID } from '../../shared/game-modes/roulette-rules.ts';
+import { planSettlement } from '../../src/game/state/roulette-settlement.ts';
 
 const MOVING_WHEEL: WheelPhysicsState = {
   elapsed: 0.5, spinning: true, finished: false, result: null,
@@ -164,4 +169,85 @@ test('a round with no bets waits for the table result marker and preserves the w
   player.send({ type: 'settlementDone', roundId: 1 });
   assert.deepEqual(player.snapshot().round, { id: 2, phase: 'open' });
   assert.deepEqual(player.snapshot().held, opening);
+});
+
+test('American tables synchronize 00, reject European-only wagers and pay the shared result', () => {
+  const hostToken = crypto.randomUUID();
+  const room = createRoom(createWaitingRoomState(hostToken));
+  room.bindRoundDriver({ after: () => () => {}, playRound: () => {} });
+  const host = join(room, hostToken);
+  const guest = join(room);
+  const practice = selectGameMode(undefined, PRACTICE);
+  guest.send({ type: 'updateSettings', roundId: 1, settings: { ...practice, variant: 'american' } });
+  guest.rejected();
+  host.send({ type: 'updateSettings', roundId: 1, settings: { ...practice, variant: 'american' } });
+  assert.equal(guest.snapshot().room?.settings.variant, 'american');
+  host.send({ type: 'startGame', roundId: 1 });
+  host.send({ type: 'updateSettings', roundId: 2, settings: practice });
+  host.rejected();
+  assert.equal(room.rouletteVariant(), 'american');
+
+  const place = { type: 'place', roundId: 2, values: [10] } as const;
+  host.send({ ...place, betId: 'zeroFour:0-1-2-3' });
+  host.rejected();
+  host.send({ ...place, betId: `straight:${DOUBLE_ZERO}` });
+  host.send({ ...place, betId: `courtesy:0-${DOUBLE_ZERO}` });
+  guest.send({ ...place, betId: 'straight:0' });
+  host.send({ type: 'confirmBet', roundId: 2 });
+  guest.send({ type: 'confirmBet', roundId: 2 });
+  room.advance('spin');
+  room.publishWheel(2, { ...MOVING_WHEEL, spinning: false, finished: true, result: DOUBLE_ZERO });
+  assert.deepEqual(room.advance('result'), { id: 2, phase: 'result', number: DOUBLE_ZERO });
+  assert.equal(room.beginSettlement(), true);
+  const plan = host.snapshot().settlement;
+  assert.ok(plan);
+  assert.deepEqual(guest.snapshot().settlement, plan);
+  assert.deepEqual(plan.winning.map(({ total }) => total), [170, 350]);
+  assert.deepEqual(plan.losing.map(({ bet }) => bet.id), ['straight:0']);
+});
+
+test('Courtesy pays the split multiplier for both zeros and loses on 1, 2, and 3', () => {
+  const betId = `courtesy:0-${DOUBLE_ZERO}`;
+  const chips = [{ id: 'courtesy', owner: 'red', betId, amount: 100 }] as const;
+  for (const pocket of [0, DOUBLE_ZERO]) {
+    const { winning, losing } = planSettlement(chips, pocket, 'american');
+    assert.equal(losing.length, 0);
+    assert.equal(winning[0]?.players[0]?.amount, 1700);
+  }
+  for (const pocket of [1, 2, 3, 36]) {
+    const { winning, losing } = planSettlement(chips, pocket, 'american');
+    assert.equal(winning.length, 0);
+    assert.equal(losing[0]?.bet.id, betId);
+  }
+  const player = join(createRoom());
+  player.send({ type: 'place', roundId: 1, betId, values: [100] });
+  player.rejected();
+});
+
+test('server accepts additions to one jewel category and unlocks only after every bet is undone', () => {
+  const hostToken = crypto.randomUUID();
+  const room = createRoom(createWaitingRoomState(hostToken));
+  room.bindRoundDriver({ after: () => () => {}, playRound: () => {} });
+  const host = join(room, hostToken);
+  join(room);
+  const settings = { ...selectGameMode(undefined, PRACTICE), variant: 'jewelry' as const };
+  host.send({ type: 'updateSettings', roundId: 1, settings });
+  host.send({ type: 'startGame', roundId: 1 });
+  const ruby = `straight:${JEWEL_POCKETS[0].id}`;
+  const bet = { type: 'place', roundId: 2, values: [10] } as const;
+  host.send({ ...bet, betId: ruby });
+  host.send({ ...bet, betId: ruby });
+  assert.equal(host.snapshot().bets.filter(({ owner }) => owner === 'red').length, 2);
+  host.send({ ...bet, betId: `straight:${JEWEL_POCKETS[1].id}` });
+  host.rejected();
+  host.send({ ...bet, betId: 'straight:12' });
+  host.rejected();
+  host.send({ ...bet, betId: ALL_JEWELS_BET_ID });
+  host.rejected();
+  host.send({ type: 'undo', roundId: 2 });
+  host.send({ ...bet, betId: ALL_JEWELS_BET_ID });
+  host.rejected();
+  host.send({ type: 'undo', roundId: 2 });
+  host.send({ ...bet, betId: ALL_JEWELS_BET_ID });
+  assert.equal(host.snapshot().bets.filter(({ owner }) => owner === 'red').every(({ betId }) => betId === ALL_JEWELS_BET_ID), true);
 });

@@ -1,3 +1,4 @@
+import type { RouletteVariant } from '../../../shared/roulette.ts';
 import type { RoomCommand } from '../../../shared/protocol.ts';
 import { CHIP_DENOMINATIONS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { createPlayerRound, placePlayerBet, updatePlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
@@ -7,13 +8,13 @@ export type BetLedger = ReturnType<typeof createPlayerRound>;
 type BetCommand = Extract<RoomCommand, { type: 'place' }> | { type: 'undo' };
 const openingWallets = createPlayerRound().wallets;
 
-export function applyBetCommand(ledger: BetLedger, owner: ChipOwner, command: BetCommand, unlimited = false): BetLedger {
+export function applyBetCommand(ledger: BetLedger, owner: ChipOwner, command: BetCommand, unlimited = false, variant?: RouletteVariant): BetLedger {
   if (command.type === 'undo') return updatePlayerRound(ledger, { type: 'undo', owner, unlimited });
-  return placePlayerBet(ledger, { ...command, owner, batchId: crypto.randomUUID() }, unlimited);
+  return placePlayerBet(ledger, { ...command, owner, batchId: crypto.randomUUID() }, unlimited, variant);
 }
 
-export function prepareSettlement(ledger: BetLedger, number: number): SettlementPlan {
-  return planSettlement(ledger.bets, number);
+export function prepareSettlement(ledger: BetLedger, number: number, variant?: RouletteVariant): SettlementPlan {
+  return planSettlement(ledger.bets, number, variant);
 }
 
 export function settleBets(ledger: BetLedger, plan: SettlementPlan): BetLedger {

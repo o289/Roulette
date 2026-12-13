@@ -1,7 +1,7 @@
 """Build the editable scene, the two browser GLBs and the inspection views."""
 import argparse
 import json
-from math import pi, tau
+from math import cos, pi, sin, tau
 from pathlib import Path
 import re
 
@@ -19,9 +19,17 @@ DEFAULT_OUTPUT = ROOT / "public" / "roulette"
 DEFAULT_REVIEW = ROOT / "assets" / "roulette-review"
 SIZE = json.loads((SOURCE / "wheel-geometry.json").read_text())
 DATA = (ROOT / "shared/roulette.ts").read_text()
-ORDER = [int(n) for n in re.search(r"EUROPEAN_ORDER = \[([\d,\s]+)\]", DATA)[1].split(",")]
+
+
+def pocket_order(variant):
+    return [int(n) for n in re.search(rf"{variant.upper()}_ORDER = \[([\d,\s]+)\]", DATA)[1].split(",")]
+
+
+DOUBLE_ZERO = int(re.search(r"DOUBLE_ZERO = (\d+)", DATA)[1])
 RED = {int(n) for n in re.search(r"EUROPEAN_RED_NUMBERS = new Set\(\[([\d,\s]+)\]", DATA)[1].split(",")}
-assert len(ORDER) == 37 and set(ORDER) == set(range(37)) and len(RED) == 18
+JEWELS = {38: ("Ruby", "a71930"), 39: ("Sapphire", "2474b8"), 40: ("Emerald", "23845c"),
+          41: ("Amethyst", "8753a5"), 42: ("Topaz", "d68d28"), 43: ("Onyx", "262522")}
+assert len(RED) == 18
 
 
 def linear(channel):
@@ -80,7 +88,67 @@ def finish_materials(textures):
         "green": paint("Green single-zero enamel", "1a6243", roughness=.34, coat=.24),
         "ink": paint("Warm ivory numerals", "f8e3bc", roughness=.48),
         "ball": paint("Ivory-white roulette ball", "f7efdc", roughness=.19, coat=.22),
+        "jewel_gold": paint("Jewelry pocket • engraved gold", "d6ad68", metal=.86, roughness=.22, coat=.32),
+        **{f"jewel_{number}": paint(f"{name} faceted gemstone", color, metal=.13, roughness=.18, coat=.72, coat_roughness=.12)
+           for number, (name, color) in JEWELS.items()},
     }
+
+
+def gem_decal_material(textures):
+    """Generate one RGBA atlas of six transparent, faceted gemstone silhouettes."""
+    width, height, tile = 192, 128, 64
+    palette = ["a71930", "2474b8", "23845c", "8753a5", "d68d28", "262522"]
+    pixels = [0.0] * (width * height * 4)
+
+    def rgb(color):
+        return tuple(int(color[i:i+2], 16) / 255 for i in (0, 2, 4))
+
+    def inside(px, py, polygon):
+        hit = False
+        j = len(polygon) - 1
+        for i, (x, y) in enumerate(polygon):
+            xj, yj = polygon[j]
+            if ((y > py) != (yj > py)) and px < (xj-x) * (py-y) / (yj-y) + x:
+                hit = not hit
+            j = i
+        return hit
+
+    facets = [([(12,24),(22,10),(42,10),(52,24)], 1.45), ([(12,24),(52,24),(45,48),(32,59),(19,48)], .62),
+              ([(12,24),(22,10),(32,34),(19,48)], .92), ([(22,10),(42,10),(32,34)], 1.65),
+              ([(42,10),(52,24),(45,48),(32,34)], 1.12), ([(19,48),(32,34),(45,48),(32,59)], .82)]
+    silhouette = [(12,24),(22,10),(42,10),(52,24),(45,48),(32,59),(19,48)]
+    for index, base in enumerate(palette):
+        ox, oy = (index % 3) * tile, (index // 3) * tile
+        for y in range(tile):
+            for x in range(tile):
+                alpha, color = 0, (0, 0, 0)
+                for polygon, factor in facets:
+                    if inside(x+.5, y+.5, polygon):
+                        alpha = 1
+                        color = tuple(max(0, min(1, channel * factor)) for channel in rgb(base))
+                if inside(x+.5, y+.5, silhouette) and min(abs(y-10), abs(x-12), abs(x-52), abs(y-59)) < 1.5:
+                    alpha = 1
+                    color = tuple(channel * .35 for channel in rgb(base))
+                at = ((oy+y) * width + ox+x) * 4
+                pixels[at:at+4] = [*color, alpha]
+    image = bpy.data.images.new("Pocket gemstones • transparent RGBA atlas", width=width, height=height, alpha=True)
+    image.pixels.foreach_set(pixels)
+    image.filepath_raw = str(textures / "gem-atlas.png")
+    image.file_format = "PNG"
+    image.save()
+    image.pack()
+    material = bpy.data.materials.new("Transparent faceted gemstones • pocket decals")
+    material.use_nodes = True
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    shader.inputs["Metallic"].default_value = .08
+    shader.inputs["Roughness"].default_value = .22
+    texture = nodes.new("ShaderNodeTexImage")
+    texture.image = image
+    links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+    links.new(texture.outputs["Alpha"], shader.inputs["Alpha"])
+    material.surface_render_method = "DITHERED"
+    return material
 
 
 def turn_housing(fixed, materials):
@@ -141,7 +209,7 @@ def turn_cone(rotor, materials):
 
 def engrave(number, angle, radial, base, slope, materials, rotor):
     label = bpy.data.curves.new(f"{number:02d} numeral shape", "FONT")
-    label.body = str(number)
+    label.body = "00" if number == DOUBLE_ZERO else str(number)
     label.align_x = "CENTER"
     label.align_y = "CENTER"
     label.size = .029
@@ -164,19 +232,22 @@ def engrave(number, angle, radial, base, slope, materials, rotor):
     return bpy.context.object
 
 
-def turn_number_ring(rotor, materials):
+def turn_number_ring(rotor, materials, order):
     pocket_specs, config = SIZE["pockets"], SIZE["numberRing"]
     inside, h0 = pocket_specs["outerRadius"], pocket_specs["outerLipHeight"]
     outside, h1 = config["outerRadius"], config["outerHeight"]
-    stride = tau / len(ORDER)
+    stride = tau / len(order)
     slope = (h1-h0)/(outside-inside)
-    for index, number in enumerate(ORDER):
+    for index, number in enumerate(order):
         a = index*stride
-        color = pocket_material(number, materials)
+        color = materials["jewel_gold"] if number in JEWELS else pocket_material(number, materials)
         profile = [(inside+.0008, h0+slope*.0008), (outside-.0007, h1-slope*.0007)]
         turned(f"Number plate {number:02d}", profile, color, rotor,
                segments=8, angle_start=a-stride/2, angle_span=stride)
-        engrave(number, a, (inside+outside)/2, (h0+h1)/2, slope, materials, rotor)
+        if number in JEWELS:
+            faceted_jewel(number, a, (inside+outside)/2, (h0+h1)/2, slope, materials["gem_decal"], rotor)
+        else:
+            engrave(number, a, (inside+outside)/2, (h0+h1)/2, slope, materials, rotor)
     turned("Outer lip and number ring backing",
            [(inside+.002, h0-.003), (outside-.001, h1-.003), (outside, h1-.001),
             (outside, h1-.011), (inside+.002, .016), (inside, .019), (inside, h0-.002)],
@@ -189,7 +260,28 @@ def turn_number_ring(rotor, materials):
 
 
 def pocket_material(number, materials):
-    return materials["green" if not number else "red" if number in RED else "black"]
+    if number in JEWELS:
+        return materials["jewel_gold"]
+    return materials["green" if number in (0, DOUBLE_ZERO) else "red" if number in RED else "black"]
+
+
+def faceted_jewel(number, angle, radial, base, slope, material, rotor):
+    """Place an RGBA gemstone decal on the sloped golden number plate."""
+    tangent = Vector((cos(angle), -sin(angle), 0))
+    outward = Vector((sin(angle), cos(angle), slope)).normalized()
+    normal = tangent.cross(outward).normalized()
+    center = Vector(point(radial, angle, base)) + normal * .00016
+    half = .0135
+    vertices = [center-tangent*half-outward*half, center+tangent*half-outward*half,
+                center+tangent*half+outward*half, center-tangent*half+outward*half]
+    obj = mesh(f"{JEWELS[number][0]} transparent pocket decal", vertices, [(0, 1, 2, 3)], material, rotor)
+    uv = obj.data.uv_layers.new(name="UVMap")
+    col, row = (number-38) % 3, (number-38) // 3
+    inset = .02
+    u0, u1 = (col+inset)/3, (col+1-inset)/3
+    v0, v1 = row/2+inset/2, (row+1)/2-inset/2
+    for loop_index, value in zip(obj.data.polygons[0].loop_indices, [(u0,v0),(u1,v0),(u1,v1),(u0,v1)]):
+        uv.data[loop_index].uv = value
 
 
 def turn_turret(rotor, materials):
@@ -215,7 +307,7 @@ def turn_turret(rotor, materials):
     bead("Turret foot trim", .047, .164, .0017, .0015, materials["satin"], rotor)
 
 
-def build(fixed, rotor, ball_root, materials):
+def build(fixed, rotor, ball_root, materials, order):
     turn_housing(fixed, materials)
     yield "01-housing", (0, -.92, .74), (0, 0, .075), 1.02
     turn_track(fixed, materials)
@@ -228,13 +320,13 @@ def build(fixed, rotor, ball_root, materials):
     yield "04-deflectors", (.06,.02,.60), (.129,-.305,.104), .30
     turn_cone(rotor, materials)
     yield "05-cone", (0, -.60, .48), (0, 0, .08), .62
-    turn_number_ring(rotor, materials)
+    turn_number_ring(rotor, materials, order)
     yield "06-number-ring", (0, 0, 1.25), (0, 0, 0), .93
-    stride = tau/len(ORDER)
-    for i, n in enumerate(ORDER):
+    stride = tau/len(order)
+    for i, n in enumerate(order):
         pocket(f"Pocket {n:02d}", i*stride, stride/2, SIZE["pockets"], pocket_material(n, materials), rotor)
     yield "07-pockets", (.21, -.56, .47), (.13, -.23, .031), .30
-    for i, n in enumerate(ORDER):
+    for i, n in enumerate(order):
         fret(f"Separator after {n:02d}", (i+.5)*stride, SIZE["pockets"], materials["gold"], rotor)
     yield "08-frets", (.21, -.56, .47), (.13, -.23, .031), .30
     turn_turret(rotor, materials)
@@ -345,7 +437,11 @@ def main():
     parser.add_argument("--renders", choices=("none", "final", "all"), default="all")
     parser.add_argument("--width", type=int, default=1200)
     parser.add_argument("--samples", type=int, default=36)
+    parser.add_argument("--variant", choices=("european", "american", "jewelry"), default="european")
     options = parser.parse_args()
+    order = pocket_order(options.variant)
+    pocket_count = {"european": 37, "american": 38, "jewelry": 44}[options.variant]
+    assert set(order) == set(range(pocket_count)) and len(order) == len(set(order))
 
     output, review = options.output.resolve(), options.review.resolve()
     textures, steps = review / "textures", review / "parts"
@@ -358,9 +454,10 @@ def main():
     wood_maps(textures)
     hdr_environment(output / "salon.hdr")
     materials = finish_materials(textures)
+    materials["gem_decal"] = gem_decal_material(textures)
     scene, camera, _ = studio(output / "salon.hdr")
     fixed, rotor, ball = map(group, ("WheelFixed", "WheelRotor", "RouletteBall"))
-    for view in build(fixed, rotor, ball, materials):
+    for view in build(fixed, rotor, ball, materials, order):
         if options.renders == "all":
             steps.mkdir(exist_ok=True)
             inspect(scene, camera, steps, view, min(options.width, 680), min(options.samples, 14))
@@ -372,13 +469,16 @@ def main():
     scene.render.resolution_x, scene.render.resolution_y = options.width, round(options.width*.76)
     scene.cycles.samples = options.samples
     bpy.ops.file.pack_all()
-    bpy.ops.wm.save_as_mainfile(filepath=str(review / "roulette.blend"))
+    blend_name = "roulette-jewelry.blend" if options.variant == "jewelry" else "roulette.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(review / blend_name))
 
-    export(output / "roulette-wheel.glb", (fixed, rotor))
+    wheel_asset = {"european": "roulette-wheel.glb", "american": "roulette-wheel-american.glb",
+                   "jewelry": "roulette-wheel-jewelry.glb"}[options.variant]
+    export(output / wheel_asset, (fixed, rotor))
     ball.location = (0, 0, 0)
     bpy.context.view_layer.update()
     export(output / "roulette-ball.glb", (ball,))
-    ball.location = point(.272, 15*tau/37, SIZE["pockets"]["floorHeight"]+SIZE["ballRadius"])
+    ball.location = point(.272, 15*tau/len(order), SIZE["pockets"]["floorHeight"]+SIZE["ballRadius"])
     bpy.context.view_layer.update()
 
     if options.renders != "none":

@@ -1,3 +1,4 @@
+import type { RouletteVariant } from '../../../shared/roulette.ts';
 import { addBetBatch, undoBetChip, type PlacedBetChip } from './board-bets.ts';
 import { CHIP_OWNERS, isChipDenomination, type ChipDenomination, type ChipOwner } from './chip-model.ts';
 import { quoteExchange } from './chip-exchange.ts';
@@ -11,7 +12,7 @@ type WalletAction =
   | { type: 'clearSelections' }
   | { type: 'select'; owner: ChipOwner; value: ChipDenomination; held?: ChipCounts; unlimited?: boolean }
   | { type: 'clear' | 'undo'; owner: ChipOwner; unlimited?: boolean }
-  | { type: 'place'; owner: ChipOwner; betId: string; batchId: string; values: readonly ChipDenomination[] }
+  | { type: 'place'; owner: ChipOwner; betId: string; batchId: string; values: readonly ChipDenomination[]; variant?: RouletteVariant }
   | { type: 'exchange'; owner: ChipOwner; from: ChipDenomination; to: ChipDenomination; count: number }
   | { type: 'settle'; bets: readonly PlacedBetChip[]; winning: readonly WinningBet[] };
 
@@ -85,12 +86,12 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
     }
     case 'place': {
       if (action.values !== wallet.selected) return round;
-      return placePlayerBet(round, action);
+      return placePlayerBet(round, action, false, action.variant);
     }
   }
 }
 
-export function placePlayerBet(round: Round, action: Extract<WalletAction, { type: 'place' }>, unlimited = false): Round {
+export function placePlayerBet(round: Round, action: Extract<WalletAction, { type: 'place' }>, unlimited = false, variant?: RouletteVariant): Round {
   const { owner, values, betId, batchId } = action;
   const wallet = round.wallets[owner];
   const counts = countChips(values);
@@ -101,7 +102,7 @@ export function placePlayerBet(round: Round, action: Extract<WalletAction, { typ
     1000: wallet.held[1000] - counts[1000],
   };
   if (Object.values(held).some((count) => count < 0)) return round;
-  const bets = addBetBatch(round.bets, { playerId: owner, betId, batchId, denominations: values }, true);
+  const bets = addBetBatch(round.bets, { playerId: owner, betId, batchId, denominations: values }, true, variant);
   return bets === round.bets ? round : {
     bets, wallets: { ...round.wallets, [owner]: { held, selected: [] } },
   };
