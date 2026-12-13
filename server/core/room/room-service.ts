@@ -1,19 +1,21 @@
 import { DEFAULT_ROULETTE_VARIANT, pocketOrder } from '../../../shared/roulette.ts';
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
 import { ELIMINATION_MS, FINAL_ROUND_MS, SHOWDOWN_MS, STANDINGS_MS } from '../../../shared/round-timing.ts';
-import { DEFAULT_GAME_SETTINGS, readGameSettings } from '../../../shared/game-modes/settings.ts';
+import { readGameSettings } from '../../../shared/game-modes/settings.ts';
 import { requiredStake, type DeathmatchState } from '../../../shared/public-room-state.ts';
 import type { RoomMessage, RoomRound } from '../../../shared/protocol.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { startStatistics, recordSettlement } from '../game-modes/deathmatch/statistics.ts';
-import { closeBetting, exchangeChips, finishRound, fundStake, participants, startMatch, updateStake } from '../game-modes/deathmatch/rules.ts';
+import { closeBetting, exchangeChips, finishRound, fundStake, participants, updateStake } from '../game-modes/deathmatch/rules.ts';
 import { createNpcDirector } from '../game-modes/deathmatch/npc-director.ts';
 import { chooseNpcPlan, type NpcWager } from '../game-modes/deathmatch/npc-strategy.ts';
 import { chooseSimplePlan } from '../game-modes/simple/npc-strategy.ts';
-import { settleSimple, startSimple } from '../game-modes/simple/rules.ts';
+import { settleSimple } from '../game-modes/simple/rules.ts';
 import { openRankedRound } from '../game-modes/ranked/rules.ts';
 import { chooseJewelRacePlan } from '../game-modes/jewel-race/npc-strategy.ts';
-import { recordJewel, settleJewelRace, startJewelRace } from '../game-modes/jewel-race/rules.ts';
+import { recordJewel, settleJewelRace } from '../game-modes/jewel-race/rules.ts';
+import { canClosePracticeBets, canEndPractice, confirmPracticeBet, continuePractice, endPracticeSettings } from '../game-modes/practice/rules.ts';
+import { startGameMode } from '../game-modes/registry.ts';
 import { drawNpcPersonalities, nextNpcNumber } from './npc-roster.ts';
 import type { RoomConnection, SendRoomMessage } from '../ports/connection.ts';
 import type { CancelTimer, Scheduler } from '../ports/scheduler.ts';
@@ -119,8 +121,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
 
   function closePracticeBetting(sender?: Seat) {
     const { practice } = state;
-    if (!practice || !driver || state.round.phase !== 'open' || seats.size < 2
-      || ![...seats.keys()].every((owner) => practice.confirmed.includes(owner))) return false;
+    if (!practice || !driver || !canClosePracticeBets(practice, [...seats.keys()], state.round.phase)) return false;
     state.round = { id: state.round.id, phase: 'closed' };
     publishState(sender, sender && 'confirmBet');
     driver.playRound(state.round.id);
@@ -135,8 +136,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     state.wheel = null;
     state.ledger = createPlayerRound(() => EMPTY_CHIP_COUNTS);
     state.round = { id: state.round.id + 1, phase: 'open' };
-    const variant = state.room?.settings.variant;
-    state.room = { phase: 'waiting', settings: { ...DEFAULT_GAME_SETTINGS, ...(variant && { variant }) } };
+    state.room = { phase: 'waiting', settings: endPracticeSettings(state.room?.settings) };
     publishState(seat, 'endPractice');
   }
 
@@ -347,7 +347,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       const settlement = state.settlement;
       if (state.practice) {
         state.ledger = createPlayerRound();
-        state.practice = { confirmed: [], roundNumber: state.practice.roundNumber + 1 };
+        state.practice = continuePractice(state.practice);
       } else {
         state.ledger = settleBets(state.ledger, settlement);
       }
@@ -468,7 +468,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           }
           const isHost = seat.token === state.hostToken;
           if (command.type === 'endPractice') {
-            if (!isHost || !state.practice) return reject();
+            if (!canEndPractice(isHost, state.practice)) return reject();
             endPractice(seat);
             return;
           }
@@ -520,21 +520,18 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
               delete state.sessions[owner];
             }
             state.room = { phase: 'playing', settings };
-            if (settings.mode === 'practice') {
-              state.ledger = createPlayerRound();
-              state.practice = { confirmed: [], roundNumber: 1 };
+            const started = startGameMode(settings, players, now());
+            if (started.kind === 'practice') {
+              state.ledger = started.ledger;
+              state.practice = started.practice;
               state.deathmatch = undefined;
               state.statistics = undefined;
             } else {
-              const timestamp = now();
-              const { ledger, match } = settings.mode === 'deathmatch' ? startMatch(settings.values, players, timestamp)
-                : settings.mode === 'simple' ? startSimple(settings.values, players, timestamp)
-                : startJewelRace(settings.values, players, timestamp);
-              state.ledger = ledger;
+              state.ledger = started.ledger;
               state.practice = undefined;
               if (state.npcs && !replay) state.npcs = drawNpcPersonalities(state.npcs, npcRandom);
-              state.deathmatch = state.npcs ? { ...match, npcs: state.npcs } : match;
-              state.statistics = startStatistics(match, settings.values.initialFunds);
+              state.deathmatch = state.npcs ? { ...started.match, npcs: state.npcs } : started.match;
+              state.statistics = startStatistics(started.match, started.initialFunds);
             }
             state.round = { id: state.round.id + 1, phase: 'open' };
             state.wheel = null;
@@ -572,7 +569,9 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           if (state.practice) {
             if (state.practice.confirmed.includes(seat.owner)) return reject();
             if (command.type === 'confirmBet') {
-              state.practice = { ...state.practice, confirmed: [...state.practice.confirmed, seat.owner] };
+              const practice = confirmPracticeBet(state.practice, seat.owner);
+              if (!practice) return reject();
+              state.practice = practice;
               if (!closePracticeBetting(seat)) publishState(seat, command.type);
               return;
             }
