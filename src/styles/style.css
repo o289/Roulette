@@ -220,6 +220,13 @@ button { font: inherit; }
 .result-medallion.red .medallion-core { background:radial-gradient(circle at 45% 32%,#7a2821,#4b100f 62%,#260907); }
 .result-medallion.black .medallion-core { background:radial-gradient(circle at 45% 32%,#35342f,#171713 60%,#090909); }
 .result-medallion.green .medallion-core { background:radial-gradient(circle at 45% 32%,#1d5941,#103b2a 60%,#061b13); }
+.result-medallion.ruby .medallion-core { background:radial-gradient(circle at 45% 32%,#a73548,#681324 60%,#260711); }
+.result-medallion.sapphire .medallion-core { background:radial-gradient(circle at 45% 32%,#3c82be,#1a477c 60%,#071a33); }
+.result-medallion.emerald .medallion-core { background:radial-gradient(circle at 45% 32%,#36a97a,#146444 60%,#062819); }
+.result-medallion.amethyst .medallion-core { background:radial-gradient(circle at 45% 32%,#a978c3,#65407c 60%,#25122f); }
+.result-medallion.topaz .medallion-core { background:radial-gradient(circle at 45% 32%,#efb54e,#a56c23 60%,#402409); }
+.result-medallion.onyx .medallion-core { background:radial-gradient(circle at 45% 32%,#494741,#24231f 60%,#080808); }
+.result-medallion[data-jewel="true"] .medallion-core strong { font-size:calc(min(14vh, 108px) * var(--number-scale)); letter-spacing:.045em; text-transform:uppercase; }
 .medallion-core strong { position:relative; z-index:2; color:#f3d795; font:500 calc(min(32vh, 250px) * var(--number-scale)) 'Cormorant Garamond',Baskerville,'Times New Roman',serif; line-height:1; letter-spacing:-.045em; text-shadow:0 2px 2px #fff4,0 5px 16px #000d; opacity:0; transform:scale(.65); animation:result-number .3s cubic-bezier(.18,.82,.22,1) .8s both; }
 .medallion-sheen { position:absolute; z-index:3; inset:7%; border-radius:50%; overflow:hidden; pointer-events:none; opacity:var(--sheen-opacity); }
 .medallion-sheen::after { content:''; position:absolute; top:-30%; left:-55%; width:38%; height:160%; transform:translateX(0) rotate(28deg); background:linear-gradient(90deg,transparent,#fff7,#e7c882aa,transparent); animation:result-sheen 1s ease-out 1.02s both; }
@@ -318,6 +325,7 @@ button { font: inherit; }
 .bet-guide button[aria-pressed="true"] { border-color:#caa364; background:#51412a; color:#fff0c8; }
 .bet-guide .bet-guide-close { position:absolute; top:0; right:0; font-size:12px; }
 .bet-guide-content { display:grid; grid-template-columns:minmax(132px, 23%) minmax(0,1fr); gap:20px; padding-top:14px; }
+.bet-guide-variant-note { grid-column:1 / -1; margin:0; padding:9px 12px; border:1px solid #b18a4d; color:#f1dcae; background:#17140f; font-size:.92rem; line-height:1.45; }
 .bet-guide-nav { display:grid; align-content:start; gap:13px; }
 .bet-guide-nav h2 { margin:0 0 5px; color:#cdb179; font:600 12px Georgia,serif; letter-spacing:.09em; }
 .bet-guide-nav button { display:block; width:100%; margin:4px 0 0; text-align:left; font-size:12px; }

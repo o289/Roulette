@@ -1,6 +1,6 @@
 import { RESULT_REVEAL_MS } from '../../../shared/round-timing.ts';
 import { useEffect, useRef, useState } from 'react';
-import { pocketColor, pocketLabel } from '../../../shared/roulette.ts';
+import { JEWEL_POCKETS, JEWELRY_ORDER, pocketColor, pocketLabel } from '../../../shared/roulette.ts';
 
 export const RESULT_REVEAL_TIMING = { totalMs: RESULT_REVEAL_MS, dimMs: 500, frameMs: 500, numberMs: 800, tailMs: 1170, holdMs: 2400, fadeMs: 500 } as const;
 type Props = { number: number; demo?: boolean; onFadeStart?: () => void; onComplete?: () => void; onStop?: () => void };
@@ -11,6 +11,7 @@ function stopVoices(voices: Voice[]) { for (const voice of voices.splice(0)) { c
 
 function attributes(number: number) {
   const color = pocketColor(number);
+  if (color !== 'green' && color !== 'red' && color !== 'black') return { color, label: color.toUpperCase() };
   if (color === 'green') return { color, label: 'GREEN' };
   return { color, label: `${color.toUpperCase()} · ${number % 2 ? 'ODD' : 'EVEN'} · ${number <= 18 ? '1–18' : '19–36'}` };
 }
@@ -68,7 +69,7 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
     <div className="result-reveal-rule result-reveal-rule-top" /><div className="result-reveal-rule result-reveal-rule-bottom" />
     <div className="result-reveal-content">
       <div className="result-reveal-heading"><i /> <span>WINNING NUMBER</span> <i /></div>
-      <div className={`result-medallion ${color}`}>
+      <div className={`result-medallion ${color}`} data-jewel={JEWEL_POCKETS.some((jewel) => jewel.id === selectedNumber) ? 'true' : undefined}>
         <span className="medallion-diamond medallion-left">◆</span><span className="medallion-diamond medallion-right">◆</span>
         <div className="medallion-ring ring-outer" /><div className="medallion-ring ring-middle" /><div className="medallion-ring ring-inner" />
         <div className="medallion-core"><strong>{pocketLabel(selectedNumber)}</strong></div>
@@ -79,7 +80,7 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
       <div className="result-reveal-ornament"><i />✦<i /></div>
     </div>
     {demo && <aside className="result-demo-panel" aria-label="演出デモ設定">
-      <label>数字 <select value={selectedNumber} onChange={(e) => setSelectedNumber(Number(e.target.value))}>{Array.from({ length: 37 }, (_, i) => <option key={i} value={i}>{i}</option>)}</select></label>
+      <label>数字 <select value={selectedNumber} onChange={(e) => setSelectedNumber(Number(e.target.value))}>{JEWELRY_ORDER.map((pocket) => <option key={pocket} value={pocket}>{pocketLabel(pocket)}</option>)}</select></label>
       <label>時間 <input aria-label="演出時間" type="range" min="2" max="8" step=".5" value={duration} onChange={e => setDuration(Number(e.target.value))} />{duration}s</label>
       <label>数字サイズ <input aria-label="数字の拡大率" type="range" min=".8" max="1.25" step=".05" value={scale} onChange={e => setScale(Number(e.target.value))} /></label>
       <label>枠サイズ <input aria-label="フレームのサイズ" type="range" min=".8" max="1.2" step=".05" value={frameScale} onChange={e => setFrameScale(Number(e.target.value))} /></label>

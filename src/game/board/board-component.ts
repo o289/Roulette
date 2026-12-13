@@ -1,7 +1,7 @@
 import type { RouletteVariant } from '../../../shared/roulette.ts';
 import * as THREE from 'three';
-import { BOARD_METERS, BOARD_TEXTURE_SIZE, getBoardBet, resolveBoardBet, type Point, type RouletteBet } from './board-model.ts';
-import { createBoardTextureCanvas, drawBoardHighlight, drawBoardDebugOverlay } from './board-texture.ts';
+import { BOARD_METERS, BOARD_TEXTURE_SIZE, getBoardBet, resolveBoardBet, isJewelryBet, type Point, type RouletteBet } from './board-model.ts';
+import { createBoardTextureCanvas, drawBoardHighlight, drawBoardAvailability, drawBoardDebugOverlay } from './board-texture.ts';
 import { createChipVisualFactory } from '../scene/chip-scene.ts';
 import type { ChipOwner } from '../state/chip-model.ts';
 import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination } from '../state/chip-model.ts';
@@ -41,6 +41,7 @@ export class RouletteBoardComponent {
   private renderDragPreview = true;
   private previewOwner: ChipOwner = 'red';
   private previewDenominations: readonly ChipDenomination[] | null = null;
+  private betRestrictions = { regular: false, jewels: false };
   private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   private readonly dragPoint = new THREE.Vector3();
   private previewBet: RouletteBet | null = null;
@@ -140,6 +141,19 @@ export class RouletteBoardComponent {
     this.committedChips.position.y = this.boardPlane.position.y;
     if (this.dragging && this.renderDragPreview && this.previewBet) this.positionSnappedPreview(this.previewBet);
   }
+
+  setBetAvailability(owner: ChipOwner, items: readonly PlacedBetChip[]) {
+    if (this.options.variant !== 'jewelry') return;
+    const owned = items.filter((item) => item.owner === owner);
+    const hasJewels = owned.some((item) => isJewelryBet(item.betId));
+    const hasRegular = owned.some((item) => !isJewelryBet(item.betId));
+    const next = { regular: hasJewels, jewels: hasRegular };
+    if (next.regular === this.betRestrictions.regular && next.jewels === this.betRestrictions.jewels) return;
+    this.betRestrictions = next;
+    this.updateHighlight(this.hoveredBet ?? this.activeBet);
+  }
+
+  cancelActivePointer() { this.cancelDrag(); }
 
   pickCommittedStack(clientX: number, clientY: number) {
     if (this.dragging || !this.betLayouts.size || !this.setPointerRay(clientX, clientY)) return null;
@@ -283,10 +297,17 @@ export class RouletteBoardComponent {
     const point = boardTexturePointFromLocal(local);
     const start = this.diagnosticsEnabled ? performance.now() : 0, result = resolveBoardBet(point, previousId ?? this.hoveredBet?.id, this.options.variant);
     if (this.diagnosticsEnabled) this.resolveMicros = (performance.now() - start) * 1000;
-    this.lastPoint = point; this.lastCandidates = result.candidates; this.lastResolvedBet = result.bet;
-    this.lastAnchorDistance = result.bet ? Math.hypot(point.x - result.bet.anchor.x, point.y - result.bet.anchor.y) : 0; return result.bet;
+    const blocked = result.bet && this.options.variant === 'jewelry'
+      && (isJewelryBet(result.bet.id) ? this.betRestrictions.jewels : this.betRestrictions.regular);
+    const bet = blocked ? null : result.bet;
+    this.lastPoint = point; this.lastCandidates = result.candidates; this.lastResolvedBet = bet;
+    this.lastAnchorDistance = bet ? Math.hypot(point.x - bet.anchor.x, point.y - bet.anchor.y) : 0; return bet;
   }
-  private updateHighlight(bet: RouletteBet | null) { drawBoardHighlight(this.overlayCanvas, bet, true, this.options.variant); this.overlayTexture.needsUpdate = true; }
+  private updateHighlight(bet: RouletteBet | null) {
+    drawBoardAvailability(this.overlayCanvas, this.betRestrictions, this.options.variant ?? 'european');
+    drawBoardHighlight(this.overlayCanvas, bet, false, this.options.variant);
+    this.overlayTexture.needsUpdate = true;
+  }
   dispose() {
     if (this.bound) { this.canvas.removeEventListener('pointermove', this.handlePointerMove); this.canvas.removeEventListener('pointerleave', this.handlePointerLeave); this.canvas.removeEventListener('pointerdown', this.handlePointerDown); }
     this.root.remove(this.boardPlane, this.previewChip, this.committedChips, this.debugPlane);

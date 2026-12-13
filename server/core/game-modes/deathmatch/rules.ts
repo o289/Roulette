@@ -1,6 +1,7 @@
 import type { DeathmatchSettings } from '../../../../shared/game-modes/deathmatch.ts';
 import type { DeathmatchState } from '../../../../shared/public-room-state.ts';
 import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from '../../../../shared/roulette.ts';
+import { compatibleAutoBetTargets } from '../../../../shared/game-modes/roulette-rules.ts';
 import { boardBets } from '../../../../src/game/board/board-model.ts';
 import { CHIP_DENOMINATIONS, type ChipDenomination, type ChipOwner } from '../../../../src/game/state/chip-model.ts';
 import { chipValue, exchangeStep } from '../../../../src/game/state/chip-exchange.ts';
@@ -69,11 +70,13 @@ function autoStake(ledger: BetLedger, owner: ChipOwner, amount: number, random: 
     if (largerIndex <= 0) return ledger;
     available = exchangeChips(available, owner, CHIP_DENOMINATIONS[largerIndex], CHIP_DENOMINATIONS[largerIndex - 1]);
   }
-  const bets = boardBets(variant);
+  const placed = ledger.bets.filter((chip) => chip.owner === owner);
+  const bets = compatibleAutoBetTargets(boardBets(variant), placed, variant);
   return applyBetCommand(available, owner, {
     type: 'place', betId: bets[Math.floor(random() * bets.length)].id, values,
   }, false, variant);
 }
+
 
 export function updateStake(match: DeathmatchState, ledger: BetLedger, owner: ChipOwner, confirmed?: boolean): DeathmatchState {
   const player = match.players[owner];

@@ -82,7 +82,7 @@ function SettingsDialog({
           )) : <p className="game-settings-mode-name">{mode.name}</p>}
           <div className="game-settings-variants" role="group" aria-label="ルーレット方式">
             <h2>ルーレット方式</h2>
-            {(Object.entries(rouletteVariants) as [RouletteVariant, string][]).map(([id, label]) =>
+            {(Object.entries(rouletteVariants) as [RouletteVariant, string][]).filter(([id]) => mode.rouletteVariants.includes(id)).map(([id, label]) =>
               editable ? <button key={id} type="button" aria-pressed={(selected.variant ?? DEFAULT_ROULETTE_VARIANT) === id}
                 disabled={pending} onClick={() => setDraft((current) => ({ ...current, variant: id }))}>{label}</button>
                 : (selected.variant ?? DEFAULT_ROULETTE_VARIANT) === id && <p key={id} className="game-settings-mode-name">{label}</p>,
@@ -131,4 +131,5 @@ function SettingsDialog({
 const rouletteVariants: Record<RouletteVariant, string> = {
   european: 'ヨーロピアン式',
   american: 'アメリカン式',
+  jewelry: 'ジュエリー式',
 };

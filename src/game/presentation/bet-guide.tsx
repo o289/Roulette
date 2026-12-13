@@ -102,6 +102,7 @@ export function BetGuide({ onClose, actions, variant = DEFAULT_ROULETTE_VARIANT 
       <button type="button" className="bet-guide-close" onClick={() => setClosing(true)} aria-label="BETガイドを閉じる">閉じる</button>
     </header>
     <div className="bet-guide-content">
+      {variant === 'jewelry' && <p className="bet-guide-variant-note">ジュエリー式では、各プレイヤーは数字のBETか宝石のBETのどちらか一方を選びます。すべて取り消すと、もう一方も選べます。</p>}
       <nav className="bet-guide-nav" aria-label="BET種類">
         {[true, false].map((inside) => <div key={String(inside)}>
           <h2>{inside ? 'INSIDE BET' : 'OUTSIDE BET'}</h2>

@@ -302,7 +302,8 @@ export function IntegratedTableDemo({
     if (!playingRoomSettlement && !(roomPhase === 'settling' && presentedSettlement.current === roomRoundId)) {
       scene.current?.setBets(bets);
     }
-  }, [bets, playingRoomSettlement, roomPhase, roomRoundId, variant]);
+    scene.current?.setBetAvailability(owner, bets);
+  }, [bets, owner, playingRoomSettlement, roomPhase, roomRoundId, variant]);
   useEffect(() => {
     const visible = open && !practiceConfirmed && !matchPlayer?.confirmed && !matchPlayer?.eliminated
       && (!online || (roomPhase === 'open' && !waiting));
@@ -387,7 +388,7 @@ export function IntegratedTableDemo({
         return;
       }
       const batchId = `table-bet-${crypto.randomUUID()}`;
-      updateRound({ type: 'place', owner: active.owner, betId: bet.id, batchId, values: active.denominations });
+      updateRound({ type: 'place', owner: active.owner, betId: bet.id, batchId, values: active.denominations, variant });
     };
     const cancel = (event: PointerEvent) => { if (pointer.current?.id === event.pointerId) cancelBetPointer(); };
     const key = (event: KeyboardEvent) => { if (event.key === 'Escape') cancelBetPointer(); };

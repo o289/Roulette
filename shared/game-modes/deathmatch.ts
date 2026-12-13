@@ -1,6 +1,10 @@
+import { JEWELRY_VARIANT_RULES } from './roulette-rules.ts';
+
 export const DEATHMATCH = {
   id: 'deathmatch',
   name: 'DEATH MATCH',
+  rouletteVariants: ['european', 'american', 'jewelry'],
+  rouletteRules: JEWELRY_VARIANT_RULES,
   description: [
     {
       title: 'ゲーム概要',

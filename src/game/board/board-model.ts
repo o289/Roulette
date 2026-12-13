@@ -1,4 +1,5 @@
-import { DEFAULT_ROULETTE_VARIANT, DOUBLE_ZERO, EUROPEAN_RED_NUMBERS, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
+import { DEFAULT_ROULETTE_VARIANT, DOUBLE_ZERO, EUROPEAN_RED_NUMBERS, JEWEL_POCKETS, pocketLabel, type RouletteVariant } from '../../../shared/roulette.ts';
+import { JEWELRY_VARIANT_RULES, isJewelryBetId } from '../../../shared/game-modes/roulette-rules.ts';
 
 export const BOARD_TEXTURE_SIZE = { width: 3200, height: 1400 } as const;
 export const BOARD_METERS = { width: 1.55, height: 0.678 } as const;
@@ -12,6 +13,7 @@ export const BOARD = {
   dozens: { x: 360, y: 780, width: 2400, height: 190 },
   outside: { x: 360, y: 970, width: 2400, height: 190 },
 } as const;
+export const JEWEL_BAND = { y: 8, height: 134 } as const;
 export const BOARD_HIT_TOLERANCE = 15;
 export const BOARD_HIT_TUNING = Object.freeze({ splitHalfWidth: BOARD_HIT_TOLERANCE, cornerHalfWidth: BOARD_HIT_TOLERANCE, streetHalfHeight: BOARD_HIT_TOLERANCE, zeroSplitHalfWidth: BOARD_HIT_TOLERANCE, hysteresisExtra: 6 });
 
@@ -75,6 +77,11 @@ export function numberCellRect(number: number): Rect | null {
   if (!Number.isInteger(number) || number < 1 || number > 36) return null;
   const column = Math.floor((number - 1) / 3), row = 2 - ((number - 1) % 3);
   return cellRect(row, column);
+}
+export function jewelCellRect(number: number): Rect | null {
+  if (![12, 15, 18, 21, 24, 27].includes(number)) return null;
+  const cell = numberCellRect(number);
+  return cell ? { x: cell.x, y: JEWEL_BAND.y, width: cell.width, height: JEWEL_BAND.height } : null;
 }
 export function zeroCells(variant: RouletteVariant): readonly { number: number; rect: Rect }[] {
   const rect = BOARD.zero;
@@ -160,18 +167,30 @@ const AMERICAN_BETS = Object.freeze([
   ...BOARD_BETS.filter((bet) => !bet.numbers.includes(0)),
   ...freezeBets(american),
 ]);
+const JEWEL_BETS: readonly RouletteBet[] = Object.freeze(JEWEL_POCKETS.map((pocket) => {
+  const zone = jewelCellRect(pocket.after)!;
+  return Object.freeze({
+    id: `straight:${pocket.id}`, priority: 50, regions: Object.freeze([zone]), type: 'straight' as const,
+    numbers: Object.freeze([pocket.id]), multiplier: JEWELRY_VARIANT_RULES.straightMultiplier, label: pocket.name,
+    anchor: Object.freeze(center(zone)), zone: Object.freeze(zone),
+  });
+}));
+const JEWELRY_BETS = Object.freeze([...AMERICAN_BETS, ...JEWEL_BETS]);
+export function isJewelryBet(betId: string) { return isJewelryBetId(betId); }
 const BOARD_BET_BY_ID = {
   european: new Map(BOARD_BETS.map((bet) => [bet.id, bet])),
   american: new Map(AMERICAN_BETS.map((bet) => [bet.id, bet])),
+  jewelry: new Map(JEWELRY_BETS.map((bet) => [bet.id, bet])),
 };
 export function boardBets(variant: RouletteVariant): readonly RouletteBet[] {
-  return variant === 'american' ? AMERICAN_BETS : BOARD_BETS;
+  return variant === 'jewelry' ? JEWELRY_BETS : variant === 'american' ? AMERICAN_BETS : BOARD_BETS;
 }
 export function getBoardBet(id: string, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT): RouletteBet | null {
   return BOARD_BET_BY_ID[variant].get(id) ?? null;
 }
 export function resolveBoardBet(point: Point, previousId?: string | null, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT): { bet: RouletteBet | null; candidates: readonly RouletteBet[]; retained: boolean } {
-  if(!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.y<BOARD.numbers.y||point.x>BOARD_TEXTURE_SIZE.width||point.y>BOARD_TEXTURE_SIZE.height) return {bet:null,candidates:[],retained:false};
+  const top = variant === 'jewelry' ? JEWEL_BAND.y : BOARD.numbers.y;
+  if(!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.y<top||point.x>BOARD_TEXTURE_SIZE.width||point.y>BOARD_TEXTURE_SIZE.height) return {bet:null,candidates:[],retained:false};
   const candidates=boardBets(variant).filter(b=>b.regions.some(r=>contains(r,point))).sort((a,b)=>a.priority-b.priority||Math.hypot(point.x-a.anchor.x,point.y-a.anchor.y)-Math.hypot(point.x-b.anchor.x,point.y-b.anchor.y)||a.id.localeCompare(b.id));
   let selected=candidates[0]??null;
   let retained=false;

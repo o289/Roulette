@@ -1,6 +1,7 @@
 import { DEATHMATCH } from './deathmatch.ts';
 import { PRACTICE } from './practice.ts';
 import type { RouletteVariant } from '../roulette.ts';
+import { JEWELRY_VARIANT_RULES } from './roulette-rules.ts';
 
 type Preset = {
   label: string;
@@ -12,6 +13,8 @@ type Preset = {
 type GameModeDefinition = {
   id: string;
   name: string;
+  rouletteVariants: readonly RouletteVariant[];
+  rouletteRules: typeof JEWELRY_VARIANT_RULES;
   description: readonly { title: string; text: readonly string[] }[];
   presets: Readonly<Record<string, Preset>>;
 };
@@ -41,7 +44,10 @@ export function selectGameMode<Mode extends GameModeDefinition>(
   const values = Object.fromEntries(
     Object.entries(mode.presets).map(([key, preset]) => [key, preset.defaultValue]),
   ) as SettingsFor<Mode>['values'];
-  return { mode: mode.id, values, ...(current?.variant && { variant: current.variant }) } as SettingsFor<Mode>;
+  const variant = current?.variant && mode.rouletteVariants.includes(current.variant)
+    ? current.variant
+    : mode.rouletteVariants[0] === 'european' ? undefined : mode.rouletteVariants[0];
+  return { mode: mode.id, values, ...(variant && { variant }) } as SettingsFor<Mode>;
 }
 
 export const DEFAULT_GAME_SETTINGS: SettingsFor<typeof DEATHMATCH> = selectGameMode(undefined, DEATHMATCH);
@@ -77,6 +83,7 @@ export function readGameSettings(input: unknown): GameSettings | null {
     if (!Object.hasOwn(values, key) || typeof selection !== 'number' || !preset.options.includes(selection)) return null;
   }
   const { variant } = input;
-  if (variant !== undefined && variant !== 'european' && variant !== 'american') return null;
+  if (variant !== undefined && (variant !== 'european' && variant !== 'american' && variant !== 'jewelry'
+    || !mode.rouletteVariants.includes(variant))) return null;
   return { mode: mode.id, values: { ...values }, ...(variant && { variant }) } as GameSettings;
 }

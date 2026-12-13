@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { INITIAL_BALL, INITIAL_ROTOR_SPEED, trackLaunchPose } from './wheel-launch-pose.ts';
+import { INITIAL_ROTOR_SPEED, trackLaunchPose, wheelGeometryForVariant } from './wheel-launch-pose.ts';
 import { DEFAULT_ROULETTE_VARIANT, pocketOrder, type RouletteVariant } from '../../../shared/roulette.ts';
 import geometry from './wheel-geometry.json' with { type: 'json' };
 
@@ -26,6 +26,8 @@ export class WheelPhysics {
   private rotor: RAPIER.RigidBody;
   private ball: RAPIER.RigidBody;
   private readonly pockets: readonly number[];
+  private readonly geometry: typeof geometry;
+  private readonly variant: RouletteVariant;
   private fixedAccumulator = 0;
   private launchIndex = 0;
   private rotorSign = 1;
@@ -38,9 +40,10 @@ export class WheelPhysics {
   spinning = false;
   finished = false;
 
-  private constructor(world: RAPIER.World, rotor: RAPIER.RigidBody, ball: RAPIER.RigidBody, pockets: readonly number[]) {
+  private constructor(world: RAPIER.World, rotor: RAPIER.RigidBody, ball: RAPIER.RigidBody, pockets: readonly number[], variant: RouletteVariant) {
     this.world = world; this.rotor = rotor; this.ball = ball;
     this.pockets = pockets;
+    this.variant = variant; this.geometry = wheelGeometryForVariant(variant);
   }
 
   static async create(variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
@@ -55,7 +58,8 @@ export class WheelPhysics {
     world.integrationParameters.numInternalPgsIterations = 2;
     const base = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     world.createCollider(RAPIER.ColliderDesc.cuboid(2, 0.01, 2).setTranslation(0, -0.09, 0).setRestitution(0.08).setFriction(0.8), base);
-    const { track, trackWallTop, cone, pockets, numberRing, deflectors } = geometry;
+    const wheel = wheelGeometryForVariant(variant);
+    const { track, trackWallTop, cone, pockets, numberRing, deflectors } = wheel;
     const meshFlags = RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES_TWO_SIDED;
     const runningSurface = radialSurface([...track, [track.at(-1)![0], trackWallTop]], 192);
     world.createCollider(RAPIER.ColliderDesc.trimesh(runningSurface.vertices, runningSurface.indices, meshFlags)
@@ -63,7 +67,7 @@ export class WheelPhysics {
       .setRestitution(0.04).setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Min), base);
     for (let i = 0; i < deflectors.count; i++) {
       const angle = (i + 0.5) * TAU / deflectors.count;
-      const { vertices, indices } = ballStop(angle);
+      const { vertices, indices } = ballStop(angle, wheel);
       world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices, meshFlags)
         .setFriction(0.15).setRestitution(0.12), base);
     }
@@ -95,15 +99,15 @@ export class WheelPhysics {
       .setFriction(0.3).setRestitution(0.16), rotor);
     for (let i = 0; i < order.length; i++) {
       const a = (i + 0.5) * TAU / order.length;
-      const { vertices, indices } = pocketSeparator(a);
+      const { vertices, indices } = pocketSeparator(a, wheel);
       world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices, meshFlags)
         .setFriction(0.18).setRestitution(0.38), rotor);
     }
-    const start = INITIAL_BALL;
+    const start = trackLaunchPose(2.465, 0, variant);
     const ball = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(start.x, start.y, start.z)
       .setLinearDamping(0.009).setAngularDamping(0.01).setCcdEnabled(true));
-    world.createCollider(RAPIER.ColliderDesc.ball(geometry.ballRadius).setDensity(930).setFriction(0.13).setRestitution(0.58), ball);
-    return new WheelPhysics(world, rotor, ball, order);
+    world.createCollider(RAPIER.ColliderDesc.ball(wheel.ballRadius).setDensity(930).setFriction(0.13).setRestitution(0.58), ball);
+    return new WheelPhysics(world, rotor, ball, order, variant);
   }
 
   launch(seed?: number) {
@@ -117,11 +121,11 @@ export class WheelPhysics {
     this.rotorSign = -direction;
     this.rotorSpeed = -direction * (0.31 + random() * 0.16);
     this.angle += random() * 0.4;
-    const pose = trackLaunchPose(speed, angle);
+    const pose = trackLaunchPose(speed, angle, this.variant);
     this.ball.setTranslation({ x: pose.x, y: pose.y, z: pose.z }, true);
     // Positive angle is clockwise from the top of the rotor (x=sin(a), z=-cos(a)).
     this.ball.setLinvel({ x: Math.cos(angle) * direction * speed, y: 0, z: Math.sin(angle) * direction * speed }, true);
-    const spin = speed * direction / geometry.ballRadius;
+    const spin = speed * direction / this.geometry.ballRadius;
     this.ball.setAngvel({ x: pose.cosBank * Math.sin(angle) * spin, y: pose.sinBank * spin,
       z: -pose.cosBank * Math.cos(angle) * spin }, true);
   }
@@ -129,7 +133,7 @@ export class WheelPhysics {
   reset() {
     this.elapsed = 0; this.settlingTime = 0; this.settlingPocket = null; this.winner = null; this.finished = false; this.spinning = false;
     this.rotorSpeed = INITIAL_ROTOR_SPEED;
-    const start = INITIAL_BALL;
+    const start = trackLaunchPose(2.465, 0, this.variant);
     this.ball.setTranslation({ x: start.x, y: start.y, z: start.z }, true);
     this.ball.setLinvel({ x: 0, y: 0, z: 0 }, true); this.ball.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
@@ -148,6 +152,14 @@ export class WheelPhysics {
       this.world.step();
       this.fixedAccumulator -= FIXED_DT;
       if (this.spinning) {
+        const ballPosition = this.ball.translation();
+        const pocketBand = this.variant === 'jewelry' && Math.hypot(ballPosition.x, ballPosition.z) >= this.geometry.pockets.innerRadius - .009
+          && Math.hypot(ballPosition.x, ballPosition.z) <= this.geometry.numberRing.outerRadius + .002
+          && ballPosition.y <= this.geometry.numberRing.outerHeight + .02;
+        // The deeper gold pocket tray catches the ball progressively; damping is applied
+        // only while it physically occupies that tray, leaving the launch unchanged.
+        this.ball.setLinearDamping(pocketBand ? 1.8 : 0.009);
+        this.ball.setAngularDamping(pocketBand ? 1.2 : 0.01);
         this.elapsed += FIXED_DT;
         const pocket = this.restingPocket();
         if (pocket !== null && pocket === this.settlingPocket) this.settlingTime += FIXED_DT;
@@ -166,14 +178,14 @@ export class WheelPhysics {
     const radialSpeed = radial > 0.001 ? (p.x * v.x + p.z * v.z) / radial : 0;
     return { ball: { x: p.x, y: p.y, z: p.z }, ballSpeed: Math.hypot(v.x, v.y, v.z), rotorAngle: this.angle,
       rotorSpeed: this.rotorSpeed, elapsed: this.elapsed, spinning: this.spinning, finished: this.finished,
-      result: this.finished ? this.winner : null, localRadius: radial, relativeSpeed: Math.hypot(tangential, radialSpeed, v.y, Math.hypot(w.x, w.z) * geometry.ballRadius),
+      result: this.finished ? this.winner : null, localRadius: radial, relativeSpeed: Math.hypot(tangential, radialSpeed, v.y, Math.hypot(w.x, w.z) * this.geometry.ballRadius),
       ballRotation: { x: q.x, y: q.y, z: q.z, w: q.w } };
   }
 
   private resultAt(x: number, z: number) {
     // Read the ball angle in rotor-local coordinates; only accept a number once it actually rests in the pocket band.
     const radius = Math.hypot(x, z);
-    if (radius < 0.238 || radius > 0.322) return null;
+    if (radius < this.geometry.pockets.innerRadius - .009 || radius > this.geometry.numberRing.outerRadius + .002) return null;
     const local = Math.atan2(x, -z) - this.angle;
     const count = this.pockets.length;
     const index = ((Math.round(local / (TAU / count)) % count) + count) % count;
@@ -182,17 +194,18 @@ export class WheelPhysics {
 
   private restingPocket() {
     const s = this.state();
-    if (!(s.localRadius >= 0.238 && s.localRadius <= 0.322 && s.ball.y >= 0.024 && s.ball.y <= 0.072 && s.relativeSpeed < 0.14)) return null;
+    if (!(s.localRadius >= this.geometry.pockets.innerRadius - .009 && s.localRadius <= this.geometry.numberRing.outerRadius + .002
+      && s.ball.y >= this.geometry.pockets.floorHeight + .003 && s.ball.y <= this.geometry.numberRing.outerHeight + .02 && s.relativeSpeed < 0.14)) return null;
     return this.resultAt(s.ball.x, s.ball.z);
   }
 
   dispose() { this.world.free(); }
 }
 
-export async function runPhysicsDiagnostics(count = 8, frameRate = 120) {
+export async function runPhysicsDiagnostics(count = 8, frameRate = 120, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
   const outcomes: Array<{ seed: number; result: number | null; elapsed: number; radius: number; height: number }> = [];
   for (let i = 1; i <= count; i++) {
-    const physics = await WheelPhysics.create();
+    const physics = await WheelPhysics.create(variant);
     const seed = i * 104729;
     physics.launch(seed);
     let simSteps = 0;
@@ -201,13 +214,15 @@ export async function runPhysicsDiagnostics(count = 8, frameRate = 120) {
     outcomes.push({ seed, result: state.result, elapsed: state.elapsed, radius: state.localRadius, height: state.ball.y });
     physics.dispose();
   }
-  const valid = outcomes.every((outcome) => outcome.result !== null && outcome.result >= 0 && outcome.result <= 36 &&
-    outcome.radius >= 0.238 && outcome.radius <= 0.322 && outcome.height >= 0.024 && outcome.height <= 0.072);
+  const wheel = wheelGeometryForVariant(variant);
+  const valid = outcomes.every((outcome) => outcome.result !== null && pocketOrder(variant).includes(outcome.result) &&
+    outcome.radius >= wheel.pockets.innerRadius - .009 && outcome.radius <= wheel.numberRing.outerRadius + .002
+    && outcome.height >= wheel.pockets.floorHeight + .003 && outcome.height <= wheel.numberRing.outerHeight + .02);
   return { valid, outcomes, distinctResults: new Set(outcomes.map((outcome) => outcome.result)).size };
 }
 
-export async function runConsecutiveDiagnostics(count = 50, frameRate = 60) {
-  const physics = await WheelPhysics.create();
+export async function runConsecutiveDiagnostics(count = 50, frameRate = 60, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
+  const physics = await WheelPhysics.create(variant);
   const outcomes: Array<{ spin: number; result: number | null; elapsed: number; radius: number; height: number }> = [];
   for (let i = 1; i <= count; i++) {
     physics.launch(i * 104729);
@@ -217,8 +232,10 @@ export async function runConsecutiveDiagnostics(count = 50, frameRate = 60) {
     outcomes.push({ spin: i, result: state.result, elapsed: state.elapsed, radius: state.localRadius, height: state.ball.y });
   }
   physics.dispose();
-  const valid = outcomes.every((outcome) => outcome.result !== null && outcome.result >= 0 && outcome.result <= 36 &&
-    outcome.radius >= 0.238 && outcome.radius <= 0.322 && outcome.height >= 0.024 && outcome.height <= 0.072);
+  const wheel = wheelGeometryForVariant(variant);
+  const valid = outcomes.every((outcome) => outcome.result !== null && pocketOrder(variant).includes(outcome.result) &&
+    outcome.radius >= wheel.pockets.innerRadius - .009 && outcome.radius <= wheel.numberRing.outerRadius + .002
+    && outcome.height >= wheel.pockets.floorHeight + .003 && outcome.height <= wheel.numberRing.outerHeight + .02);
   return { valid, outcomes, distinctResults: new Set(outcomes.map((outcome) => outcome.result)).size };
 }
 
@@ -254,8 +271,8 @@ function localPoint(a: number, radius: number, offset: number, height: number) {
     -Math.cos(a) * radius + Math.sin(a) * offset];
 }
 
-function trackHeight(radius: number) {
-  const track = geometry.track;
+function trackHeight(radius: number, geometryForWheel = geometry) {
+  const track = geometryForWheel.track;
   const hi = track.findIndex(([r], i) => i > 0 && radius <= r);
   if (hi < 0) return track.at(-1)![1];
   const [[r0, h0], [r1, h1]] = track.slice(hi - 1, hi + 1);
@@ -264,13 +281,13 @@ function trackHeight(radius: number) {
 
 
 
-function ballStop(a: number) {
-  const { radius, radialHalf: l, widthHalf: w, height, topLift } = geometry.deflectors;
+function ballStop(a: number, geometryForWheel = geometry) {
+  const { radius, radialHalf: l, widthHalf: w, height, topLift } = geometryForWheel.deflectors;
   const outline = [[0, -l], [0.74 * w, -0.23 * l], [w, 0], [0.74 * w, 0.26 * l], [0, l],
     [-0.74 * w, 0.26 * l], [-w, 0], [-0.74 * w, -0.23 * l]];
   const outlineVertices = outline.flatMap(([offset, delta]) => {
     const r = radius + delta;
-    return localPoint(a, r, offset, trackHeight(Math.hypot(r, offset)) - 0.0005);
+    return localPoint(a, r, offset, trackHeight(Math.hypot(r, offset), geometryForWheel) - 0.0005);
   });
   const vertices = Float32Array.from([...outlineVertices, ...localPoint(a, radius, 0, height + topLift),
     ...localPoint(a, radius - 0.003, 0, height + 0.003)]);
@@ -278,8 +295,8 @@ function ballStop(a: number) {
   return { vertices, indices: Uint32Array.from([...indices, 1, 8, 9, 6, 9, 8]) };
 }
 
-function pocketSeparator(a: number) {
-  const { innerRadius: r0, outerRadius: r1, fretHeight, floorHeight, fretWidth } = geometry.pockets;
+function pocketSeparator(a: number, geometryForWheel = geometry) {
+  const { innerRadius: r0, outerRadius: r1, fretHeight, floorHeight, fretWidth } = geometryForWheel.pockets;
   const profile = [[r0, 0.009], [r0 + 0.002, 0.008], [r0 + 0.010, 0.0015],
     [(r0 + r1) / 2, 0], [r1 - 0.007, 0.002], [r1 - 0.001, 0.007], [r1, 0.007]];
   const width = fretWidth / 2;

@@ -12,7 +12,7 @@ type WalletAction =
   | { type: 'clearSelections' }
   | { type: 'select'; owner: ChipOwner; value: ChipDenomination; held?: ChipCounts; unlimited?: boolean }
   | { type: 'clear' | 'undo'; owner: ChipOwner; unlimited?: boolean }
-  | { type: 'place'; owner: ChipOwner; betId: string; batchId: string; values: readonly ChipDenomination[] }
+  | { type: 'place'; owner: ChipOwner; betId: string; batchId: string; values: readonly ChipDenomination[]; variant?: RouletteVariant }
   | { type: 'exchange'; owner: ChipOwner; from: ChipDenomination; to: ChipDenomination; count: number }
   | { type: 'settle'; bets: readonly PlacedBetChip[]; winning: readonly WinningBet[] };
 
@@ -86,7 +86,7 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
     }
     case 'place': {
       if (action.values !== wallet.selected) return round;
-      return placePlayerBet(round, action);
+      return placePlayerBet(round, action, false, action.variant);
     }
   }
 }

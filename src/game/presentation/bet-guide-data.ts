@@ -1,5 +1,5 @@
 import { BOARD_BETS, getBoardBet, type RouletteBet } from '../board/board-model.ts';
-import { DOUBLE_ZERO, type RouletteVariant } from '../../../shared/roulette.ts';
+import { DOUBLE_ZERO, JEWEL_POCKETS, type RouletteVariant } from '../../../shared/roulette.ts';
 
 type Example = { label: string; bet: RouletteBet };
 export type GuideEntry = {
@@ -134,6 +134,16 @@ const AMERICAN_BET_GUIDE: readonly GuideEntry[] = [
   ...outsideAndSixLine,
 ];
 
+const JEWELRY_BET_GUIDE: readonly GuideEntry[] = [
+  {
+    ...BET_GUIDE[0],
+    placement: '選んだ番号のマス、または番号欄の上にある宝石マスにコインを置きます。',
+    condition: '数字は通常のストレート配当、宝石は同じ宝石が出た場合のみ当選します。宝石は元金込み54倍です。',
+    examples: [BET_GUIDE[0].examples[0], ...JEWEL_POCKETS.map(({ id, name }) => sample(name, `straight:${id}`, 'jewelry'))],
+  },
+  ...BET_GUIDE.slice(1),
+];
+
 export function betGuide(variant: RouletteVariant): readonly GuideEntry[] {
-  return variant === 'american' ? AMERICAN_BET_GUIDE : BET_GUIDE;
+  return variant === 'jewelry' ? JEWELRY_BET_GUIDE : variant === 'american' ? AMERICAN_BET_GUIDE : BET_GUIDE;
 }

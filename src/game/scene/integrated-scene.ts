@@ -1,4 +1,4 @@
-import type { RouletteVariant } from '../../../shared/roulette.ts';
+import { JEWELRY_WHEEL_SCALE, type RouletteVariant } from '../../../shared/roulette.ts';
 import * as THREE from 'three';
 import { VictoryCoins } from './victory-coins.ts';
 import { PMREMGenerator } from 'three';
@@ -199,6 +199,7 @@ export class IntegratedTableScene {
   }
 
   setBets(bets: readonly PlacedBetChip[]) { this.board.setCommittedBets(bets); }
+  setBetAvailability(owner: ChipOwner, bets: readonly PlacedBetChip[]) { this.board.setBetAvailability(owner, bets); }
   clearBetHighlight() { this.board.showPayoutHighlights([]); }
   setBoardDebug(enabled: boolean) { this.board.setDebugOverlay(enabled); }
   setBackgroundVisible(enabled: boolean) { this.backgroundVisible = enabled; if (this.casino) this.casino.root.visible = enabled; if (this.backgroundLight) this.backgroundLight.visible = enabled && this.backgroundLightsEnabled; }
@@ -326,7 +327,7 @@ export class IntegratedTableScene {
   private resize() {
     const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1;
     const aspect = this.camera.aspect = w / h;
-    const halfHeight = wheelGeometry.outerRadius / (WHEEL_FRAME_FRACTION * Math.min(1, aspect));
+    const halfHeight = wheelGeometry.outerRadius * (this.variant === 'jewelry' ? JEWELRY_WHEEL_SCALE : 1) / (WHEEL_FRAME_FRACTION * Math.min(1, aspect));
     this.wheelHalfViewHeight = halfHeight;
     if (this.activeCamera === this.wheelCamera) this.halfViewHeight = halfHeight;
     this.wheelCamera.left = -halfHeight * aspect;
