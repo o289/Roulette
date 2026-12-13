@@ -6,16 +6,13 @@ import { requiredStake, type DeathmatchState } from '../../../shared/public-room
 import type { RoomMessage, RoomRound } from '../../../shared/protocol.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { startStatistics, recordSettlement } from '../game-modes/deathmatch/statistics.ts';
-import { closeBetting, exchangeChips, finishRound, fundStake, participants, updateStake } from '../game-modes/deathmatch/rules.ts';
+import { closeBetting, exchangeChips, fundStake, participants, updateStake } from '../game-modes/deathmatch/rules.ts';
 import { createNpcDirector } from '../game-modes/deathmatch/npc-director.ts';
 import { chooseNpcPlan, type NpcWager } from '../game-modes/deathmatch/npc-strategy.ts';
-import { chooseSimplePlan } from '../game-modes/simple/npc-strategy.ts';
-import { settleSimple } from '../game-modes/simple/rules.ts';
 import { openRankedRound } from '../game-modes/ranked/rules.ts';
-import { chooseJewelRacePlan } from '../game-modes/jewel-race/npc-strategy.ts';
-import { recordJewel, settleJewelRace } from '../game-modes/jewel-race/rules.ts';
+import { recordJewel } from '../game-modes/jewel-race/rules.ts';
 import { canClosePracticeBets, canEndPractice, confirmPracticeBet, continuePractice, endPracticeSettings } from '../game-modes/practice/rules.ts';
-import { startGameMode } from '../game-modes/registry.ts';
+import { getServerGameModeRules, startGameMode, settleGameMode } from '../game-modes/registry.ts';
 import { drawNpcPersonalities, nextNpcNumber } from './npc-roster.ts';
 import type { RoomConnection, SendRoomMessage } from '../ports/connection.ts';
 import type { CancelTimer, Scheduler } from '../ports/scheduler.ts';
@@ -61,8 +58,8 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       return { id: state.round.id, match: state.deathmatch, roster: state.npcs, bets: state.ledger.bets, variant: rouletteVariant() };
     },
     plan: (input, seed, budget = 42, hasTime = () => true) => {
-      const competition = input.match.competition;
-      const choose = competition?.jewels ? chooseJewelRacePlan : competition ? chooseSimplePlan : chooseNpcPlan;
+      const mode = state.room?.settings.mode;
+      const choose = mode ? getServerGameModeRules(mode).chooseNpcPlan : chooseNpcPlan;
       return choose(input, seed, budget, hasTime);
     },
     place: placeNpcBets,
@@ -357,9 +354,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       if (state.deathmatch && settings && settings.mode !== 'practice' && previous.phase === 'settling') {
         const before = state.deathmatch;
         const startsAt = now();
-        const after = settings.mode === 'deathmatch' ? finishRound(before, state.ledger, settings.values, startsAt)
-          : settings.mode === 'simple' ? settleSimple(before, state.ledger, previous.id, startsAt)
-          : settleJewelRace(before, state.ledger, previous.id, startsAt);
+        const after = settleGameMode(settings, before, state.ledger, previous.id, startsAt);
         const roster = participants(after);
         const eliminated = roster.filter(([owner, player]) => player.eliminated && !before.players[owner]?.eliminated)
           .map(([owner]) => owner);

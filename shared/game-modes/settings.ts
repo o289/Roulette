@@ -4,6 +4,7 @@ import { SIMPLE } from './simple.ts';
 import { JEWEL_RACE } from './jewel-race.ts';
 import type { RouletteVariant } from '../roulette.ts';
 import { JEWELRY_VARIANT_RULES } from './roulette-rules.ts';
+// scaffold:mode-imports
 
 type Preset = {
   label: string;
@@ -21,7 +22,9 @@ type GameModeDefinition = {
   presets: Readonly<Record<string, Preset>>;
 };
 
-export const GAME_MODES = [DEATHMATCH, SIMPLE, JEWEL_RACE, PRACTICE] as const satisfies readonly GameModeDefinition[];
+export const GAME_MODES = [DEATHMATCH, SIMPLE, JEWEL_RACE, PRACTICE,
+  // scaffold:mode-entries
+] as const satisfies readonly GameModeDefinition[];
 
 type SettingsFor<Mode extends GameModeDefinition> = Mode extends GameModeDefinition ? {
   readonly mode: Mode['id'];
