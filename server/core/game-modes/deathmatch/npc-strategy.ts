@@ -1,5 +1,5 @@
 import type { NpcPersonality } from '../../../../shared/game-modes/npc.ts';
-import { compatibleAutoBetTargets } from '../../../../shared/game-modes/roulette-rules.ts';
+import { compatibleAutoBetTargets, isJewelryBetId } from '../../../../shared/game-modes/roulette-rules.ts';
 import type { DeathmatchState } from '../../../../shared/public-room-state.ts';
 import { pocketOrder, type RouletteVariant } from '../../../../shared/roulette.ts';
 import { boardBets, getBoardBet, type RouletteBet } from '../../../../src/game/board/board-model.ts';
@@ -43,7 +43,7 @@ export function projectedAssets(assets: number, wagers: readonly NpcWager[], var
     total + (bet?.numbers.includes(pocket) ? amount * (bet.multiplier + 1) : 0), 0));
 }
 
-type RankingPolicy = { minimum: number; survivalThreshold: number; shareAdjustment: number; rankWeight: number };
+type RankingPolicy = { minimum: number; survivalThreshold: number; shareAdjustment: number; rankWeight: number; jewelPreference?: number };
 
 export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 42, hasTime = () => true,
   ranking?: RankingPolicy): { best: Plan; current?: Plan } | undefined {
@@ -101,6 +101,7 @@ export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 
   const valid = boardBets(variant);
   const outside = valid.filter(isOutside);
   const inside = valid.filter((bet) => !isOutside(bet));
+  const jewels = ranking?.jewelPreference ? valid.filter((bet) => isJewelryBetId(bet.id)) : [];
   const observed = [...positions].filter(([seat]) => seat !== owner).flatMap(([, wagers]) => wagers)
     .sort((a, b) => b.amount - a.amount).slice(0, 3);
   let best: Plan | undefined;
@@ -115,7 +116,8 @@ export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 
     const wagers: NpcWager[] = [];
     let remaining = amount;
     for (let slot = 0; slot < targetCount && remaining > 0; slot++) {
-      const preferred = (index + slot) % 7 === 0 ? valid : random() < trait.inside ? inside : outside;
+      const preferJewel = jewels.length > 0 && slot === 0 && random() < ranking!.jewelPreference!;
+      const preferred = preferJewel ? jewels : (index + slot) % 7 === 0 ? valid : random() < trait.inside ? inside : outside;
       const allowed = compatibleAutoBetTargets(preferred, wagers, variant);
       const pool = allowed.length ? allowed : compatibleAutoBetTargets(valid, wagers, variant);
       const mirror = slot === 0 && index < observed.length ? observed[index].betId : undefined;

@@ -19,6 +19,7 @@ const previews = [
     default: () => <SettingsDemo participant />,
   }))) },
   { label: 'デスマッチの試合結果', View: lazy(() => import('../../game/presentation/deathmatch/match-result-demo.tsx')) },
+  { label: 'JEWEL RACEの宝石演出', View: lazy(() => import('../../game/presentation/jewel-race/jewel-demo.tsx')) },
   { label: 'SIMPLEの順位・試合結果', View: lazy(() => import('../../game/presentation/standings/ranked-demo.tsx')) },
   { label: 'デスマッチの脱落演出', View: lazy(() => import('../../game/presentation/deathmatch/elimination-demo.tsx')) },
 ];

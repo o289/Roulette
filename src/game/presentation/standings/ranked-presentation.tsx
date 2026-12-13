@@ -105,7 +105,7 @@ export function RankedLeaderboard({ match, owner, visible, audio }: {
   const maximum = Math.max(1, leader?.assets ?? 0);
   const delta = leader && own ? Math.max(0, leader.assets - own.assets) : undefined;
   return <aside className="ranked-leaderboard" aria-label="順位表">
-    <header><strong>LEADERBOARD</strong><span>ROUND {match.roundNumber} / {competition.roundLimit}</span></header>
+    <header><strong>LEADERBOARD</strong><span>ROUND {match.roundNumber}{competition.roundLimit !== undefined && ' / ' + competition.roundLimit}</span></header>
     <button className="ranked-toggle" type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
       {expanded ? '順位表を折りたたむ' : '順位表を展開する'}
     </button>
@@ -130,11 +130,12 @@ export function RankedLeaderboard({ match, owner, visible, audio }: {
 
 export function RankedResultDetails({ match, statistics }: { match: DeathmatchState; statistics?: { maxPayout: number } }) {
   const competition = match.competition!;
-  const { standings, initialFunds, settledRounds, roundLimit } = competition;
+  const { standings, initialFunds, settledRounds, roundLimit, jewels } = competition;
   const totalBet = standings.reduce((total, row) => total + row.totalBet, 0);
   const label = (row: Standing) => playerLabel(row.owner, match.npcs?.[row.owner], false);
   return <>
-    <p className="ranked-result-rounds">{settledRounds} / {roundLimit} ROUNDS</p>
+    <p className="ranked-result-rounds">{settledRounds}{roundLimit !== undefined && ' / ' + roundLimit} ROUNDS</p>
+    {jewels && <p className="ranked-result-rounds">宝石の出現 {jewels.count} / {jewels.target}</p>}
     <table className="match-results-table ranked-results-table" aria-label="最終順位">
       <thead><tr><th scope="col">順位</th><th scope="col">プレイヤー</th><th scope="col">最終資産</th>
         <th scope="col">増減額</th><th scope="col">増減率</th><th scope="col">累計BET</th></tr></thead>

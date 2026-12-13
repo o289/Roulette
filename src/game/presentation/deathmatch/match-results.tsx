@@ -61,7 +61,7 @@ export function MatchOutcome({ match, owner, statistics, audio, volume, onLeave,
   if (!showComplete) return <section className={`match-outcome ${win ? 'match-outcome-win' : 'match-outcome-loss'}`}
     role="status" aria-label={win ? 'YOU WIN' : 'YOU LOSE'}>
     <div className="match-outcome-card">
-      <p>{match.competition ? 'SIMPLE' : 'DEATH MATCH'}</p>
+      <p>{match.competition?.jewels ? 'JEWEL RACE' : match.competition ? 'SIMPLE' : 'DEATH MATCH'}</p>
       {!win && <span className="match-loss-mark" aria-hidden="true">×</span>}
       <h2>{win ? 'YOU WIN' : 'YOU LOSE'}</h2>
       <p>{win ? playerLabel(owner, match.npcs?.[owner]) : `勝者 · ${winners.map((seat) => playerLabel(seat, match.npcs?.[seat])).join(' / ')}`}</p>
@@ -101,7 +101,7 @@ function MatchResults({ match, statistics, resultsAt, onLeave, onRematch, rematc
   return <section className={match.competition ? 'match-results ranked-results' : 'match-results'} aria-label="最終結果" tabIndex={-1} ref={results}>
     <div className="match-results-content">
       <header className="match-results-header">
-        <p>{match.competition ? 'SIMPLE' : 'DEATH MATCH'}</p><h2>最終結果</h2>
+        <p>{match.competition?.jewels ? 'JEWEL RACE' : match.competition ? 'SIMPLE' : 'DEATH MATCH'}</p><h2>最終結果</h2>
         <strong>{!draw && <Trophy />}{draw ? '引き分け' : '勝者'} · {winners.map((seat) => playerLabel(seat, match.npcs?.[seat])).join(' / ')}</strong>
       </header>
       {match.competition ? <RankedResultDetails match={match} statistics={statistics} /> : <>

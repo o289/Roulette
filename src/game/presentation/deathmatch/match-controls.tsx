@@ -23,8 +23,8 @@ export function MatchControls({ state, canBet, send }: {
 
   const ranked = Boolean(match.competition);
   return <aside className={ranked ? 'match-controls ranked-controls' : 'match-controls'}
-    aria-label={ranked ? 'SIMPLEの進行' : 'デスマッチの進行'}>
-    <h2>{ranked ? 'SIMPLE' : 'DEATH MATCH'}</h2>
+    aria-label={match.competition?.jewels ? 'JEWEL RACEの進行' : ranked ? 'SIMPLEの進行' : 'デスマッチの進行'}>
+    <h2>{match.competition?.jewels ? 'JEWEL RACE' : ranked ? 'SIMPLE' : 'DEATH MATCH'}</h2>
     <div className="match-status">
       <b>ラウンド {match.roundNumber}</b>
       {match.endsAt !== null && <MatchCountdown key={match.endsAt} endsAt={match.endsAt} />}

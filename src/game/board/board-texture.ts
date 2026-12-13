@@ -147,7 +147,7 @@ function drawJewelBand(ctx: CanvasRenderingContext2D, printed: boolean) {
   });
 }
 
-function drawGemImage(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, color: string) {
+export function drawGemImage(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, color: string) {
   const points = [
     [cx - radius * .72, cy - radius * .34], [cx - radius * .42, cy - radius * .78],
     [cx + radius * .42, cy - radius * .78], [cx + radius * .72, cy - radius * .34],

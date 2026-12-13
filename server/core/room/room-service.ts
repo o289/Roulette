@@ -10,7 +10,10 @@ import { closeBetting, exchangeChips, finishRound, fundStake, participants, star
 import { createNpcDirector } from '../game-modes/deathmatch/npc-director.ts';
 import { chooseNpcPlan, type NpcWager } from '../game-modes/deathmatch/npc-strategy.ts';
 import { chooseSimplePlan } from '../game-modes/simple/npc-strategy.ts';
-import { openSimpleRound, settleSimple, startSimple } from '../game-modes/simple/rules.ts';
+import { settleSimple, startSimple } from '../game-modes/simple/rules.ts';
+import { openRankedRound } from '../game-modes/ranked/rules.ts';
+import { chooseJewelRacePlan } from '../game-modes/jewel-race/npc-strategy.ts';
+import { recordJewel, settleJewelRace, startJewelRace } from '../game-modes/jewel-race/rules.ts';
 import { drawNpcPersonalities, nextNpcNumber } from './npc-roster.ts';
 import type { RoomConnection, SendRoomMessage } from '../ports/connection.ts';
 import type { CancelTimer, Scheduler } from '../ports/scheduler.ts';
@@ -55,8 +58,11 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       if (deleted || !driver || state.round.phase !== 'open' || !state.deathmatch || !state.npcs) return;
       return { id: state.round.id, match: state.deathmatch, roster: state.npcs, bets: state.ledger.bets, variant: rouletteVariant() };
     },
-    plan: (input, seed, budget = 42, hasTime = () => true) => input.match.competition
-      ? chooseSimplePlan(input, seed, budget, hasTime) : chooseNpcPlan(input, seed, budget, hasTime),
+    plan: (input, seed, budget = 42, hasTime = () => true) => {
+      const competition = input.match.competition;
+      const choose = competition?.jewels ? chooseJewelRacePlan : competition ? chooseSimplePlan : chooseNpcPlan;
+      return choose(input, seed, budget, hasTime);
+    },
     place: placeNpcBets,
     confirm: (owner) => confirmMatchBet(owner),
   });
@@ -284,7 +290,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     const competition = match?.competition;
     const settings = state.room?.settings;
     if (deleted || state.round.phase !== 'presentation' || !match || !competition?.presentation
-      || competition.presentation.id !== id || settings?.mode !== 'simple') return;
+      || competition.presentation.id !== id || !settings || settings.mode === 'practice') return;
     const { presentation, ...completed } = competition;
     if (now() < presentation.endsAt) { schedulePresentation(); return; }
     if (match.result) {
@@ -298,7 +304,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       schedulePresentation();
     } else {
       state.round = { id: id + 1, phase: 'open' };
-      state.deathmatch = openSimpleRound({ ...match, competition: completed }, now() + settings.values.betDurationSeconds * 1000);
+      state.deathmatch = openRankedRound({ ...match, competition: completed }, now() + settings.values.betDurationSeconds * 1000);
       scheduleDeadline();
     }
     publishState();
@@ -309,6 +315,9 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     const previous = state.round;
     let next = advanceRound(previous, action, state.wheel?.result ?? null);
     if (!next) return null;
+    if (action === 'result' && next.phase === 'result' && state.deathmatch?.competition?.jewels) {
+      state.deathmatch = recordJewel(state.deathmatch, next.id, next.number, now());
+    }
     if (action === 'settle' && next.phase === 'settling') {
       state.settlement = prepareSettlement(state.ledger, next.number, rouletteVariant());
       for (const seat of seats.values()) {
@@ -329,9 +338,9 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       if (state.deathmatch && settings && settings.mode !== 'practice' && previous.phase === 'settling') {
         const before = state.deathmatch;
         const startsAt = now();
-        const after = settings.mode === 'simple'
-          ? settleSimple(before, state.ledger, previous.id, startsAt)
-          : finishRound(before, state.ledger, settings.values, startsAt);
+        const after = settings.mode === 'deathmatch' ? finishRound(before, state.ledger, settings.values, startsAt)
+          : settings.mode === 'simple' ? settleSimple(before, state.ledger, previous.id, startsAt)
+          : settleJewelRace(before, state.ledger, previous.id, startsAt);
         const roster = participants(after);
         const eliminated = roster.filter(([owner, player]) => player.eliminated && !before.players[owner]?.eliminated)
           .map(([owner]) => owner);
@@ -475,7 +484,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           if (command.type === 'startGame' || command.type === 'rematch') {
             if (!driver || !isHost || !state.room || state.room.phase === 'playing') return reject();
             const replay = command.type === 'rematch';
-            const rankedFinished = state.room.phase === 'finished' && state.room.settings.mode === 'simple';
+            const rankedFinished = state.room.phase === 'finished' && Boolean(state.deathmatch?.competition);
             if (replay !== rankedFinished) return reject();
             const humans = connectedOwners();
             const settings = readGameSettings(state.room.settings);
@@ -494,8 +503,10 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
               state.deathmatch = undefined;
               state.statistics = undefined;
             } else {
-              const { ledger, match } = settings.mode === 'simple'
-                ? startSimple(settings.values, players, now()) : startMatch(settings.values, players, now());
+              const timestamp = now();
+              const { ledger, match } = settings.mode === 'deathmatch' ? startMatch(settings.values, players, timestamp)
+                : settings.mode === 'simple' ? startSimple(settings.values, players, timestamp)
+                : startJewelRace(settings.values, players, timestamp);
               state.ledger = ledger;
               state.practice = undefined;
               if (state.npcs && !replay) state.npcs = drawNpcPersonalities(state.npcs, npcRandom);

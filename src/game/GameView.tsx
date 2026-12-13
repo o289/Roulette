@@ -10,6 +10,7 @@ import { chipValue } from './state/chip-exchange.ts';
 import { BetAmountControls } from './presentation/bet-amount-controls.tsx';
 import { EliminationOverlay, SpectatorPanel } from './presentation/deathmatch/elimination.tsx';
 import { MatchOutcome, type MatchPresentation } from './presentation/deathmatch/match-results.tsx';
+import { JewelCounter, JewelReveal } from './presentation/jewel-race/jewel-presentation.tsx';
 import { FinalRoundBanner, RankedLeaderboard } from './presentation/standings/ranked-presentation.tsx';
 import { MatchControls } from './presentation/deathmatch/match-controls.tsx';
 import { BetGuide } from './presentation/bet-guide.tsx';
@@ -208,6 +209,11 @@ export function IntegratedTableDemo({
   const elimination = match?.elimination;
   const ranked = match?.competition;
   const presentation = ranked?.presentation;
+  const startingRanked = Boolean(ranked && match?.roundNumber === 1 && roomPhase === 'open' && !room?.wheel);
+  const jewels = ranked?.jewels;
+  const showJewel = showOnlineResult && jewels?.reveal?.roundId === roomRoundId;
+  const showJewelCounter = jewels && (roomPhase === 'open' || roomPhase === 'spinning' || showJewel
+    || presentation?.kind === 'standings');
   const outcome = outcomePreview ?? (room && match?.result && roomPhase === 'finished' && onLeave
     ? { match, owner: room.owner, statistics: room.statistics, audio: betCloseAudio.current,
       onLeave: ranked ? () => { if (!roomConnection.current?.leave(room.round.id)) onLeave(); } : onLeave,
@@ -305,6 +311,9 @@ export function IntegratedTableDemo({
   useEffect(() => {
     if (roomPhase === 'open') scene.current?.clearBetHighlight();
   }, [roomPhase, roomRoundId]);
+  useEffect(() => {
+    if (startingRanked) scene.current?.reset();
+  }, [startingRanked, roomRoundId, variant]);
   const playingRoomSettlement = online && settling;
   const npcRoster = room?.deathmatch?.npcs;
   useEffect(() => {
@@ -667,7 +676,10 @@ export function IntegratedTableDemo({
       match={match} event={elimination} owner={owner} audio={betCloseAudio.current} />}
     {roomPhase === 'closed' && <NoMoreBets context={betCloseAudio.current} />}
     {betPhase === 'presenting' && <NoMoreBets context={betCloseAudio.current} onComplete={handleBetClosePresentationComplete} />}
-    {showOnlineResult && <ResultReveal key={roomRoundId} number={onlineResult}
+    {showJewelCounter && <JewelCounter key={'jewel-count-' + (showJewel ? roomRoundId : 'total')} progress={jewels} revealing={showJewel} />}
+    {showJewel && jewels && <JewelReveal key={roomRoundId} progress={jewels} audio={betCloseAudio.current}
+      onComplete={() => setRevealedRound(roomRoundId)} />}
+    {showOnlineResult && !showJewel && <ResultReveal key={roomRoundId} number={onlineResult}
       onComplete={() => setRevealedRound(roomRoundId)} />}
     {reveal !== null && <ResultReveal number={reveal}
       onComplete={() => startSettlement(reveal, bets)}

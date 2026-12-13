@@ -1,6 +1,7 @@
 import { DEATHMATCH } from './deathmatch.ts';
 import { PRACTICE } from './practice.ts';
 import { SIMPLE } from './simple.ts';
+import { JEWEL_RACE } from './jewel-race.ts';
 import type { RouletteVariant } from '../roulette.ts';
 import { JEWELRY_VARIANT_RULES } from './roulette-rules.ts';
 
@@ -20,7 +21,7 @@ type GameModeDefinition = {
   presets: Readonly<Record<string, Preset>>;
 };
 
-export const GAME_MODES = [DEATHMATCH, SIMPLE, PRACTICE] as const satisfies readonly GameModeDefinition[];
+export const GAME_MODES = [DEATHMATCH, SIMPLE, JEWEL_RACE, PRACTICE] as const satisfies readonly GameModeDefinition[];
 
 type SettingsFor<Mode extends GameModeDefinition> = Mode extends GameModeDefinition ? {
   readonly mode: Mode['id'];
@@ -84,7 +85,9 @@ export function readGameSettings(input: unknown): GameSettings | null {
     if (!Object.hasOwn(values, key) || typeof selection !== 'number' || !preset.options.includes(selection)) return null;
   }
   const { variant } = input;
+  const allowedVariants: readonly RouletteVariant[] = mode.rouletteVariants;
   if (variant !== undefined && (variant !== 'european' && variant !== 'american' && variant !== 'jewelry'
-    || !mode.rouletteVariants.includes(variant))) return null;
-  return { mode: mode.id, values: { ...values }, ...(variant && { variant }) } as GameSettings;
+    || !allowedVariants.includes(variant))) return null;
+  const resolvedVariant = variant ?? (mode.rouletteVariants.length === 1 ? mode.rouletteVariants[0] : undefined);
+  return { mode: mode.id, values: { ...values }, ...(resolvedVariant && { variant: resolvedVariant }) } as GameSettings;
 }

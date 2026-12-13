@@ -6,7 +6,7 @@ export function chooseSimplePlan(input: NpcDecision, random: () => number, limit
   const player = input.match.players[input.owner]!;
   const standing = competition.standings.find((entry) => entry.owner === input.owner);
   const leadAssets = competition.standings[0]?.assets ?? player.assets;
-  const roundsLeft = competition.roundLimit - input.match.roundNumber + 1;
+  const roundsLeft = competition.roundLimit! - input.match.roundNumber + 1;
   const pressure = 1 / Math.max(1, roundsLeft);
   const gap = Math.max(0, leadAssets - player.assets) / Math.max(1, leadAssets);
   return chooseNpcPlan(input, random, limit, hasTime, {
