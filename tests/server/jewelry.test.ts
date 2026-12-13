@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { JEWELRY_ORDER, JEWEL_POCKETS, pocketOrder, type RouletteVariant } from '../../shared/roulette.ts';
+import { AMERICAN_ORDER, JEWELRY_ORDER, JEWEL_POCKETS, pocketOrder, type RouletteVariant } from '../../shared/roulette.ts';
 import { DEATHMATCH } from '../../shared/game-modes/deathmatch.ts';
 import { PRACTICE } from '../../shared/game-modes/practice.ts';
 import { compatibleAutoBetTargets, JEWELRY_VARIANT_RULES } from '../../shared/game-modes/roulette-rules.ts';
@@ -16,6 +16,14 @@ test('Jewelry wheel is a unique 44-pocket American variant with six named gems',
   assert.equal(order.length, 44);
   assert.equal(new Set(order).size, 44);
   assert.deepEqual([...order].sort((a, b) => a - b), Array.from({ length: 44 }, (_, i) => i));
+  assert.deepEqual(order.filter((number) => number < 38), AMERICAN_ORDER);
+  assert.equal(order.indexOf(37), 22);
+  assert.deepEqual(JEWEL_POCKETS.map(({ wheelIndex }) => wheelIndex), [4, 11, 18, 26, 33, 40]);
+  const jewelGaps = JEWEL_POCKETS.map(({ wheelIndex }, index, jewels) => {
+    const next = jewels[(index + 1) % jewels.length]!.wheelIndex;
+    return (next - wheelIndex + order.length) % order.length;
+  });
+  assert.deepEqual(jewelGaps, [7, 7, 8, 7, 7, 8]);
   assert.deepEqual(JEWEL_POCKETS.map(({ name }) => name), ['Ruby', 'Sapphire', 'Emerald', 'Amethyst', 'Topaz', 'Onyx']);
   assert.equal(JEWELRY_VARIANT_RULES.straightMultiplier, 53);
 });
@@ -35,7 +43,7 @@ test('six independent jewel straight bets occupy the matching number columns', (
     assert.equal(bet.label, jewel.name);
     assert.equal(hitTestBoard({ x: gemRect.x + gemRect.width / 2, y: gemRect.y + gemRect.height / 2 }, variant)?.id, bet.id);
     assert.equal(index, ['Ruby', 'Sapphire', 'Emerald', 'Amethyst', 'Topaz', 'Onyx'].indexOf(jewel.name));
-    assert.equal(order[order.indexOf(jewel.after) + 1], jewel.id);
+    assert.equal(order[jewel.wheelIndex], jewel.id);
   }
 });
 
