@@ -1,5 +1,6 @@
 import type { RoomCommand, RoomSnapshot } from '../../../../shared/protocol.ts';
-import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS, type ChipOwner } from '../../state/chip-model.ts';
+import { CHIP_OWNERS, type ChipOwner } from '../../state/chip-model.ts';
+import { playerLabel } from './elimination.tsx';
 import { MatchCountdown } from './match-countdown.tsx';
 import '../../../styles/deathmatch.css';
 
@@ -25,7 +26,7 @@ export function MatchControls({ state, canBet, send }: {
       <b>ラウンド {match.roundNumber}</b>
       {match.endsAt !== null && <MatchCountdown key={match.endsAt} endsAt={match.endsAt} />}
     </div>
-    {result && <p className="match-result" role="status">{result} · {match.result?.winners.map((winner) => 'Player ' + CHIP_PLAYER_NUMBERS[winner]).join(' / ')}</p>}
+    {result && <p className="match-result" role="status">{result} · {match.result?.winners.map((winner) => playerLabel(winner, match.npcs?.[winner])).join(' / ')}</p>}
     {player.eliminated && !result && <p role="status">脱落 · 観戦中</p>}
     {round.phase === 'closed' && roster.some(([, entry]) => entry.autoBet > 0) && <p role="status">不足分を自動BETしました</p>}
     <dl>
@@ -38,7 +39,7 @@ export function MatchControls({ state, canBet, send }: {
     <p>生存 {roster.filter(([, entry]) => !entry.eliminated).length} / {roster.length}</p>
     <ul>{roster.map(([seat, entry]) => <li key={seat}>
       <i style={{ background: CHIP_OWNERS[seat].color }} />
-      <span>Player {CHIP_PLAYER_NUMBERS[seat]}{seat === owner ? '（自分）' : ''}</span>
+      <span>{playerLabel(seat, match.npcs?.[seat])}{seat === owner ? '（自分）' : ''}</span>
       <span>{entry.eliminated ? '脱落' : entry.confirmed ? '確定済み' : '未確定'}</span>
     </li>)}</ul>
     {match.endsAt !== null && !player.eliminated && <>

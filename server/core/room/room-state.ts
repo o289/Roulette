@@ -1,5 +1,6 @@
 import type { DeathmatchState, DeathmatchStatistics, PublicRoomSettings } from '../../../shared/public-room-state.ts';
 import { DEFAULT_GAME_SETTINGS } from '../../../shared/game-modes/settings.ts';
+import type { NpcRoster } from '../../../shared/game-modes/npc.ts';
 import type { RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
 import type { ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { createPlayerRound, EMPTY_CHIP_COUNTS } from '../../../src/game/state/player-chip-wallet.ts';
@@ -13,6 +14,7 @@ export interface RoomState {
   practice?: Omit<NonNullable<RoomSnapshot['practice']>, 'playerCount'>;
   statistics?: DeathmatchStatistics;
   hostToken?: string;
+  npcs?: NpcRoster;
   ledger: BetLedger;
   sessions: Partial<Record<ChipOwner, string>>;
   round: RoomRound;
@@ -37,6 +39,7 @@ export function roomSnapshot(state: RoomState, owner: ChipOwner, players: readon
     ...(round.phase === 'finished' && state.statistics && { statistics: state.statistics }),
     round, wheel, settlement, bets: ledger.bets, owner, held: state.room?.phase === 'waiting' ? EMPTY_CHIP_COUNTS : ledger.wallets[owner].held,
     ...(state.room && {
+      ...(state.npcs && { npcs: state.npcs }),
       room: state.room, players, deathmatch: state.deathmatch, practice: state.practice && { ...state.practice, playerCount: Object.keys(state.sessions).length },
       role: state.sessions[owner] === state.hostToken ? 'host' : 'participant',
     }),

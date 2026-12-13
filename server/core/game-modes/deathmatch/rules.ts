@@ -52,7 +52,7 @@ export function exchangeChips(ledger: BetLedger, owner: ChipOwner, from: ChipDen
   return updatePlayerRound(ledger, { type: 'exchange', owner, from, to, count });
 }
 
-function autoStake(ledger: BetLedger, owner: ChipOwner, amount: number, random: () => number, variant: RouletteVariant) {
+export function fundStake(ledger: BetLedger, owner: ChipOwner, amount: number) {
   let available = ledger;
   let remaining = amount;
   const values: ChipDenomination[] = [];
@@ -67,13 +67,21 @@ function autoStake(ledger: BetLedger, owner: ChipOwner, amount: number, random: 
     }
     if (remaining === 0) break;
     const largerIndex = CHIP_DENOMINATIONS.findIndex((coin) => coin > remaining && held[coin] > reserved[coin]);
-    if (largerIndex <= 0) return ledger;
-    available = exchangeChips(available, owner, CHIP_DENOMINATIONS[largerIndex], CHIP_DENOMINATIONS[largerIndex - 1]);
+    if (largerIndex <= 0) return;
+    const exchanged = exchangeChips(available, owner, CHIP_DENOMINATIONS[largerIndex], CHIP_DENOMINATIONS[largerIndex - 1]);
+    if (exchanged === available) return;
+    available = exchanged;
   }
+  return { ledger: available, values };
+}
+
+function autoStake(ledger: BetLedger, owner: ChipOwner, amount: number, random: () => number, variant: RouletteVariant) {
+  const funded = fundStake(ledger, owner, amount);
+  if (!funded) return ledger;
   const placed = ledger.bets.filter((chip) => chip.owner === owner);
   const bets = compatibleAutoBetTargets(boardBets(variant), placed, variant);
-  return applyBetCommand(available, owner, {
-    type: 'place', betId: bets[Math.floor(random() * bets.length)].id, values,
+  return applyBetCommand(funded.ledger, owner, {
+    type: 'place', betId: bets[Math.floor(random() * bets.length)].id, values: funded.values,
   }, false, variant);
 }
 

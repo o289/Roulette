@@ -1,3 +1,4 @@
+import type { NpcRoster } from './game-modes/npc.ts';
 import type { GameSettings } from './game-modes/settings.ts';
 
 import type { ChipOwner } from '../src/game/state/chip-model.ts';
@@ -40,6 +41,7 @@ export type DeathmatchStatistics = {
 };
 
 export type DeathmatchState = {
+  npcs?: NpcRoster;
   readonly roundNumber: number;
   readonly minimumBet: number;
   readonly nextMinimumBet: number;

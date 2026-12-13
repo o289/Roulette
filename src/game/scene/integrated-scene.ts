@@ -1,3 +1,4 @@
+import type { NpcRoster } from '../../../shared/game-modes/npc.ts';
 import { JEWELRY_WHEEL_SCALE, type RouletteVariant } from '../../../shared/roulette.ts';
 import * as THREE from 'three';
 import { VictoryCoins } from './victory-coins.ts';
@@ -8,6 +9,7 @@ import { createChipVisualFactory } from './chip-scene.ts';
 import { RouletteWheel, type SceneSnapshot } from '../wheel/wheel-component.ts';
 import { RouletteBoardComponent } from '../board/board-component.ts';
 import { applyBoardPrint } from '../board/board-print.ts';
+import { NpcBetMotion } from './npc-bet-motion.ts';
 import { ChipSettlementScene, type SettlementStage } from './chip-settlement-scene.ts';
 import { disposeObjectTree, loadCasinoTable, loadDealerTray } from './table-assets.ts';
 import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from './casino-background.ts';
@@ -71,6 +73,7 @@ export class IntegratedTableScene {
   private readonly selectedChips = new SelectedChipScene(this.chipFactory);
   private readonly dolly = new DollyScene();
   private readonly settlement: ChipSettlementScene;
+  private readonly npcBets: NpcBetMotion;
   private onSettlementStage: ((stage: SettlementStage) => void) | null = null;
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
@@ -93,6 +96,9 @@ export class IntegratedTableScene {
     this.wheel.root.position.set(TABLE_ANCHORS.wheel.x, .074, TABLE_ANCHORS.wheel.z); this.scene.add(this.wheel.root);
     this.board = new RouletteBoardComponent({ camera: this.camera, setPickRay: this.setPickRay, canvas: this.renderer.domElement, chipFactory: this.chipFactory, bindPointerHandlers: false, printOnFelt: true, variant, onHover: (bet) => this.onHover?.(bet), diagnosticsEnabled: import.meta.env.DEV && !remoteWheel });
     this.board.root.position.set(TABLE_ANCHORS.board.x, 0, TABLE_ANCHORS.board.z); this.scene.add(this.board.root);
+    this.npcBets = new NpcBetMotion(this.chipFactory, () => this.board.boardPlane.position.y,
+      (bets, hidden) => this.board.setCommittedBets(bets, hidden), variant);
+    this.scene.add(this.npcBets.motion.root);
     this.settlement = new ChipSettlementScene(this.chipFactory, {
       boardY: () => this.board.boardPlane.position.y + this.board.root.position.y,
       updateBoard: (items, hidden, payout) => this.board.setCommittedBets(items, hidden, payout),
@@ -198,7 +204,9 @@ export class IntegratedTableScene {
     projectionMatrixInverse.copy(projectionMatrix).invert();
   }
 
-  setBets(bets: readonly PlacedBetChip[]) { this.board.setCommittedBets(bets); }
+  setBets(bets: readonly PlacedBetChip[], npcRound?: { id: number; roster: NpcRoster }) {
+    this.npcBets.setBets(bets, npcRound);
+  }
   setBetAvailability(owner: ChipOwner, bets: readonly PlacedBetChip[]) { this.board.setBetAvailability(owner, bets); }
   clearBetHighlight() { this.board.showPayoutHighlights([]); }
   setBoardDebug(enabled: boolean) { this.board.setDebugOverlay(enabled); }
@@ -235,6 +243,7 @@ export class IntegratedTableScene {
 
   async playSettlement(chips: readonly PlacedBetChip[], plan: SettlementPlan, number: number, audio: AudioContext | null,
     stage: (stage: SettlementStage) => void, isolatedStock = false, signal?: AbortSignal) {
+    this.npcBets.clear();
     this.clearBetHighlight();
     this.onSettlementStage = stage;
     try {
@@ -261,7 +270,7 @@ export class IntegratedTableScene {
   pickBetStack(x: number, y: number) { return this.board.pickCommittedStack(x, y); }
   prepareSpinAudio() { this.wheel.prepareAudio(); }
   spin() { this.wheel.spin(); }
-  reset() { this.dolly.reset(); this.wheel.reset(); }
+  reset() { this.npcBets.setBets([]); this.dolly.reset(); this.wheel.reset(); }
   async toggleFullscreen() { const target = this.host.closest('.integrated-demo') as HTMLElement | null; if (!target) return; if (document.fullscreenElement === target) await document.exitFullscreen(); else await target.requestFullscreen(); this.resize(); }
   captureImage() { this.renderer.render(this.scene, this.activeCamera); this.renderer.domElement.toBlob((blob) => { if (!blob) return; const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = 'roulette-table-integrated.jpg'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }, 'image/jpeg', .94); }
   showVictoryCoins(elapsed: number) {
@@ -284,7 +293,7 @@ export class IntegratedTableScene {
   }
 
   getMetrics() { return { cssWidth: this.host.clientWidth, cssHeight: this.host.clientHeight, pixelWidth: this.renderer.domElement.width, pixelHeight: this.renderer.domElement.height, dpr: this.renderer.getPixelRatio(), calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, fps: this.fps }; }
-  dispose() { this.disposed = true; this.clearVictoryCoins(); document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.settlement.dispose(); this.dolly.dispose(); this.selectedChips.dispose(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.boardInk?.dispose(); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose() { this.disposed = true; this.clearVictoryCoins(); document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.npcBets.dispose(); this.settlement.dispose(); this.dolly.dispose(); this.selectedChips.dispose(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.boardInk?.dispose(); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 
   private async loadWheelEnvironment() {
     try { const texture = await this.wheel.initialize(); if (this.disposed) { texture.dispose(); return; } const pmrem = new PMREMGenerator(this.renderer); try { this.environmentTarget = pmrem.fromEquirectangular(texture); this.scene.environment = this.environmentTarget.texture; } finally { texture.dispose(); pmrem.dispose(); } }
@@ -345,6 +354,7 @@ export class IntegratedTableScene {
     const dt = Math.max(0, (now - this.lastTime) / 1000); this.lastTime = now; this.wheel.advance(dt);
     this.updateCamera(now);
     this.settlement.update(now);
+    this.npcBets.motion.update(now);
     this.dolly.update(now);
     this.selectedChips.update(now);
     if (this.focusBlend === 1 && this.onFocusComplete) {

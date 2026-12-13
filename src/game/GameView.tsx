@@ -52,6 +52,7 @@ export type WaitingTableProps = {
   pending: boolean;
   start(): boolean;
   saveSettings(settings: GameSettings): Promise<boolean>;
+  send(command: RoomCommand): boolean;
 };
 
 export function IntegratedTableDemo({
@@ -298,12 +299,14 @@ export function IntegratedTableDemo({
     if (roomPhase === 'open') scene.current?.clearBetHighlight();
   }, [roomPhase, roomRoundId]);
   const playingRoomSettlement = online && settling;
+  const npcRoster = room?.deathmatch?.npcs;
   useEffect(() => {
     if (!playingRoomSettlement && !(roomPhase === 'settling' && presentedSettlement.current === roomRoundId)) {
-      scene.current?.setBets(bets);
+      const animateNpc = npcRoster && roomRoundId !== undefined && (roomPhase === 'open' || roomPhase === 'closed');
+      scene.current?.setBets(bets, animateNpc ? { id: roomRoundId, roster: npcRoster } : undefined);
     }
     scene.current?.setBetAvailability(owner, bets);
-  }, [bets, owner, playingRoomSettlement, roomPhase, roomRoundId, variant]);
+  }, [bets, npcRoster, owner, playingRoomSettlement, roomPhase, roomRoundId, variant]);
   useEffect(() => {
     const visible = open && !practiceConfirmed && !matchPlayer?.confirmed && !matchPlayer?.eliminated
       && (!online || (roomPhase === 'open' && !waiting));
@@ -582,7 +585,11 @@ export function IntegratedTableDemo({
           }}>{roomPhase === 'retry' ? 'もう一度回す' : 'ルーレットを回す'}</button>
       </div>}
     </section>}
-    {!hideBetControls && matchPlayer?.eliminated && match && !match.result && <SpectatorPanel match={match} />}
+    {!hideBetControls && matchPlayer?.eliminated && match && !match.result && <SpectatorPanel match={match}
+      onLeave={match.npcs && Object.entries(match.players).every(([seat, player]) =>
+        match.npcs?.[seat as ChipOwner] || player.eliminated) ? () => {
+          if (!roomConnection.current?.leave()) setRoomStatus('再接続してから退出してください');
+        } : undefined} />}
     {debug && !outcome && <aside className="dev-panel integrated-debug">
       <div className="dev-title"><span className="dev-dot" /> INTEGRATED LAB · DEV</div>
       <div className="dev-readout"><span>CSS / px / DPR</span><b>{metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} / {Number(metrics.dpr.toFixed(2))}</b></div>
@@ -619,7 +626,7 @@ export function IntegratedTableDemo({
         return true;
       }} />}
     {room && waiting && renderWaiting?.({
-      state: room, pending: roomPending, start: () => sendRoomCommand({ type: 'startGame' }), saveSettings,
+      state: room, pending: roomPending, start: () => sendRoomCommand({ type: 'startGame' }), saveSettings, send: sendRoomCommand,
     })}
     {practice && <aside className="match-controls practice-controls" aria-label="プラクティスモード">
       <h2>PRACTICE MODE</h2>

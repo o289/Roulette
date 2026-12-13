@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { isNpcPreference, npcLabel, npcPersonalityLabel, NPC_PERSONALITIES } from '../../../shared/game-modes/npc.ts';
+import { CHIP_OWNERS } from '../../game/state/chip-model.ts';
+import { playerLabel } from '../../game/presentation/deathmatch/elimination.tsx';
 import { IntegratedTableDemo, type WaitingTableProps } from '../../game/GameView.tsx';
 import { GameSettingsDialog } from '../../game/presentation/game-settings.tsx';
 import type { EnteredRoom } from '../../network/room-client.ts';
@@ -20,11 +23,12 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
     }
   }
 
-  function waitingView({ state, pending, start, saveSettings }: WaitingTableProps) {
+  function waitingView({ state, pending, start, saveSettings, send }: WaitingTableProps) {
     if (!state.room || !state.role) return null;
     const host = state.role === 'host';
     const count = state.players?.length ?? 0;
     const settingsOpen = settingsOpenedAt === state.round.id;
+    const manageNpc = host && state.room.settings.mode === 'deathmatch';
     const canStart = !settingsOpen && !pending && count >= 2;
 
     return <>
@@ -32,13 +36,39 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
         <p role="status">
           {host ? (count < 2 ? 'ゲーム開始には2人以上が必要です' : 'ゲームを開始できます') : 'ホストのゲーム開始を待っています'}
         </p>
-        <p>参加者 {count} / 6</p>
+        <section aria-labelledby="room-participants">
+          <h2 id="room-participants">参加者 {count} / 6</h2>
+          <ul className="room-participants">
+            {state.players?.map((owner) => {
+              const npc = state.npcs?.[owner];
+              return <li key={owner}>
+                <span><i style={{ background: CHIP_OWNERS[owner].color }} />{playerLabel(owner, npc, false)}
+                  {owner === state.owner && '（自分）'}</span>
+                {npc && (manageNpc ? <>
+                  <select aria-label={npcLabel(npc) + ' の性格'} value={npc.preference} disabled={pending || settingsOpen}
+                    onChange={(event) => {
+                      const preference = event.currentTarget.value;
+                      if (isNpcPreference(preference)) send({ type: 'configureNpc', owner, preference });
+                    }}>
+                    <option value="random">ランダム</option>
+                    {Object.entries(NPC_PERSONALITIES).map(([value, label]) =>
+                      <option key={value} value={value}>{label}</option>)}
+                  </select>
+                  <button type="button" aria-label={npcLabel(npc) + ' を削除'} disabled={pending || settingsOpen}
+                    onClick={() => send({ type: 'removeNpc', owner })}>削除</button>
+                </> : <span>{npcPersonalityLabel(npc)}</span>)}
+              </li>;
+            })}
+          </ul>
+          {manageNpc && <button type="button" className="room-add-npc" disabled={pending || settingsOpen || count >= 6}
+            onClick={() => send({ type: 'addNpc' })}>NPCを追加</button>}
+        </section>
         <div className="room-waiting-actions">
           <button type="button" onClick={() => setSettingsOpenedAt(state.round.id)} disabled={pending}>
             {host ? 'ゲームルール設定' : 'ゲームルール確認'}
           </button>
           {host && <button type="button" disabled={!canStart} onClick={() => { if (canStart) start(); }}>
-            {pending && !settingsOpen ? '開始中…' : 'ゲーム開始'}
+            ゲーム開始
           </button>}
           <button type="button" onClick={copyInvite}>部屋に招待</button>
           <button type="button" onClick={() => setLeaveError(!entry.connection.leave())}>退出</button>

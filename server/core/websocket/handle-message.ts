@@ -1,6 +1,7 @@
 import type { RoomRequest } from '../../../shared/protocol.ts';
 import { readGameSettings } from '../../../shared/game-modes/settings.ts';
-import { isChipDenomination } from '../../../src/game/state/chip-model.ts';
+import { isNpcPreference } from '../../../shared/game-modes/npc.ts';
+import { CHIP_OWNERS, type ChipOwner, isChipDenomination } from '../../../src/game/state/chip-model.ts';
 
 export function parseRoomRequest(raw: string): RoomRequest | null {
   let message: unknown;
@@ -22,6 +23,17 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
       const { betId, values } = message;
       return roundId !== null && Array.isArray(values) && values.length > 0 && values.every(isChipDenomination)
         ? { type: 'place', betId, values, roundId } : null;
+    }
+    case 'addNpc':
+      return roundId === null ? null : { type: 'addNpc', roundId };
+    case 'removeNpc':
+    case 'configureNpc': {
+      if (roundId === null || !('owner' in message) || typeof message.owner !== 'string'
+        || !Object.hasOwn(CHIP_OWNERS, message.owner)) return null;
+      const owner = message.owner as ChipOwner;
+      if (message.type === 'removeNpc') return { type: 'removeNpc', roundId, owner };
+      return 'preference' in message && isNpcPreference(message.preference)
+        ? { type: 'configureNpc', roundId, owner, preference: message.preference } : null;
     }
     case 'updateSettings': {
       if (roundId === null || !('settings' in message)) return null;

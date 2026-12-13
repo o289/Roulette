@@ -34,3 +34,10 @@
   color: inherit;
   font: inherit;
 }
+.room-waiting h2 { margin: 0 0 8px; font-size: 13px; color: #f1d18c; }
+.room-participants { display: grid; gap: 4px; padding: 0; margin: 0 0 8px; list-style: none; }
+.room-participants li { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-height: 26px; }
+.room-participants i { display: inline-block; width: .75em; height: .75em; margin-right: 6px; border: 1px solid #f1d18c99; border-radius: 50%; }
+.room-participants select { padding: 3px 4px; border: 1px solid #caa46088; background: #172016; color: inherit; font: inherit; }
+.room-participants button { padding: 3px 5px; }
+.room-add-npc { width: 100%; margin-bottom: 10px; }

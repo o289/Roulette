@@ -61,7 +61,7 @@ export function MatchOutcome({ match, owner, statistics, audio, volume, onLeave,
       <p>DEATH MATCH</p>
       {!win && <span className="match-loss-mark" aria-hidden="true">×</span>}
       <h2>{win ? 'YOU WIN' : 'YOU LOSE'}</h2>
-      <p>{win ? playerLabel(owner) : `勝者 · ${winners.map(playerLabel).join(' / ')}`}</p>
+      <p>{win ? playerLabel(owner, match.npcs?.[owner]) : `勝者 · ${winners.map((seat) => playerLabel(seat, match.npcs?.[seat])).join(' / ')}`}</p>
       <strong>{win ? 'CHAMPION' : 'GAME OVER'}</strong>
     </div>
   </section>;
@@ -97,7 +97,7 @@ function MatchResults({ match, statistics, resultsAt, onLeave }: {
     <div className="match-results-content">
       <header className="match-results-header">
         <p>DEATH MATCH</p><h2>最終結果</h2>
-        <strong>{!draw && <Trophy />}{draw ? '引き分け' : '勝者'} · {winners.map(playerLabel).join(' / ')}</strong>
+        <strong>{!draw && <Trophy />}{draw ? '引き分け' : '勝者'} · {winners.map((seat) => playerLabel(seat, match.npcs?.[seat])).join(' / ')}</strong>
       </header>
       <dl className="match-summary">
         <div><dt>全ラウンド数</dt><dd>{format.format(match.roundNumber)}</dd></div>
@@ -110,13 +110,13 @@ function MatchResults({ match, statistics, resultsAt, onLeave }: {
         <tbody>{rows.map(([owner, player]) => {
           const winner = winners.includes(owner);
           const lastRound = statistics?.series[owner]?.at(-1)?.round;
-          return <tr key={owner}><th scope="row"><i style={{ background: CHIP_OWNERS[owner].color }} />{playerLabel(owner)}</th>
+          return <tr key={owner}><th scope="row"><i style={{ background: CHIP_OWNERS[owner].color }} />{playerLabel(owner, match.npcs?.[owner])}</th>
             <td className={winner ? 'match-winner' : undefined}>{winner ? draw ? 'DRAW' : 'WINNER' : 'LOSER'}</td>
             <td>{format.format(player.assets)}</td><td>{format.format(player.totalBet)}</td>
             <td>{player.eliminated ? lastRound ? `ラウンド ${lastRound} で脱落` : '脱落' : '生存'}</td></tr>;
         })}</tbody>
       </table>
-      {statistics && <AssetHistory statistics={statistics} rounds={match.roundNumber} />}
+      {statistics && <AssetHistory statistics={statistics} rounds={match.roundNumber} npcs={match.npcs} />}
       <footer className="match-results-footer">
         <span role="timer" aria-label="ロビーに戻るまでの残り時間">ロビーに戻るまで {seconds} 秒</span>
         <progress aria-label="ロビーに戻るまでの残り時間" value={seconds} max={MATCH_RESULTS_MS / 1000} />
