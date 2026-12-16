@@ -1,3 +1,4 @@
+import { bluffFrequencyLabel } from '../../../shared/game-modes/bluff.ts';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { GAME_MODES, cyclePreset, getGameMode, selectGameMode, type GameSettings } from '../../../shared/game-modes/settings.ts';
 import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from '../../../shared/roulette.ts';
@@ -106,7 +107,7 @@ function SettingsDialog({
               <div className="game-settings-value">
                 {editable && <button type="button" aria-label={preset.label + 'を前の候補に変更'} disabled={pending}
                   onClick={() => setDraft((current) => cyclePreset(current, key, -1))}>←</button>}
-                <output>{numberFormat.format(values[key])}{preset.unit}</output>
+                <output>{key === 'liarFrequency' ? bluffFrequencyLabel(values[key]) : numberFormat.format(values[key])}{preset.unit}</output>
                 {editable && <button type="button" aria-label={preset.label + 'を次の候補に変更'} disabled={pending}
                   onClick={() => setDraft((current) => cyclePreset(current, key, 1))}>→</button>}
               </div>

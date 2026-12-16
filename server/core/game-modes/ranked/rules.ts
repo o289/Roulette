@@ -24,7 +24,7 @@ export function createRankedMatch(initialFunds: number, minimumBet: number, owne
 }
 
 export function settleRankedRound(match: DeathmatchState, ledger: BetLedger, id: number, now: number,
-  targetReached: boolean, newestEliminationsOnly = false): DeathmatchState {
+  targetReached: boolean, newestEliminationsOnly = false, minimumSurvivors = 2): DeathmatchState {
   const competition = match.competition!;
   const players = { ...match.players };
   const lastSurvivors = new Set<ChipOwner>();
@@ -38,7 +38,7 @@ export function settleRankedRound(match: DeathmatchState, ledger: BetLedger, id:
   }
   // JEWEL RACEでは最後に脱落した組を、それ以前に脱落した参加者より上位にする。
   const standings = rankPlayers({ ...match, players }, newestEliminationsOnly && !survivors.length ? lastSurvivors : undefined);
-  const finished = targetReached || survivors.length <= 1;
+  const finished = targetReached || survivors.length < minimumSurvivors;
   const leaders = standings.filter(({ rank }) => rank === 1);
   const winners = survivors.length === 1 ? survivors : leaders.map(({ owner }) => owner);
   const previous = competition.standings;

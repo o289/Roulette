@@ -11,7 +11,7 @@ export function advanceRound(round: RoomRound, action: RoundAction, winningPocke
     case 'result':
       return round.phase === 'spinning' && winningPocket !== null ? { id: round.id, phase: 'result', number: winningPocket } : null;
     case 'settle':
-      return round.phase === 'result' ? { ...round, phase: 'settling' } : null;
+      return (round.phase === 'result' || round.phase === 'bluffIdentity') ? { ...round, phase: 'settling' } : null;
     case 'next':
       return round.phase === 'settling' ? { id: round.id + 1, phase: 'open' } : null;
   }

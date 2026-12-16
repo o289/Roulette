@@ -45,7 +45,7 @@ test('モード雛形生成で登録済みの実行可能な3ファイルを作�
     const rules = await readFile(path.join(root, 'server/core/game-modes/time-attack/rules.ts'), 'utf8');
     const testFile = await readFile(path.join(root, 'tests/server/time-attack.test.ts'), 'utf8');
     assert.match(shared, /import \{ TIME_ATTACK \} from '\.\/time-attack\.ts'/);
-    assert.match(shared, /PRACTICE,\s*TIME_ATTACK,/);
+    assert.match(shared, /TIME_ATTACK,\s*\/\/ scaffold:mode-entries/);
     assert.match(registry, /'time-attack': TIME_ATTACK_RULES/);
     assert.match(mode, /id: 'time-attack'/);
     assert.match(rules, /createRankedMatch/);

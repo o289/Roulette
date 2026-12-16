@@ -1,3 +1,4 @@
+import { getGameMode } from '../../../../shared/game-modes/settings.ts';
 import { requiredStake } from '../../../../shared/public-room-state.ts';
 import type { RoomCommand, RoomSnapshot } from '../../../../shared/protocol.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../state/chip-model.ts';
@@ -22,9 +23,10 @@ export function MatchControls({ state, canBet, send }: {
     ? '引き分け' : match.result.winners.includes(owner) ? '勝利' : '敗北');
 
   const ranked = Boolean(match.competition);
+  const modeName = getGameMode(room.settings.mode).name;
   return <aside className={ranked ? 'match-controls ranked-controls' : 'match-controls'}
-    aria-label={match.competition?.jewels ? 'JEWEL RACEの進行' : ranked ? 'SIMPLEの進行' : 'デスマッチの進行'}>
-    <h2>{match.competition?.jewels ? 'JEWEL RACE' : ranked ? 'SIMPLE' : 'DEATH MATCH'}</h2>
+    aria-label={modeName + 'の進行'}>
+    <h2>{modeName}</h2>
     <div className="match-status">
       <b>ラウンド {match.roundNumber}</b>
       {match.endsAt !== null && <MatchCountdown key={match.endsAt} endsAt={match.endsAt} />}

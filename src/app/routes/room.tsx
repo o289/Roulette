@@ -29,12 +29,13 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
     const count = state.players?.length ?? 0;
     const settingsOpen = settingsOpenedAt === state.round.id;
     const manageNpc = host && state.room.settings.mode !== 'practice';
-    const canStart = !settingsOpen && !pending && count >= 2;
+    const minimumPlayers = state.room.settings.mode === 'bluff' ? 3 : 2;
+    const canStart = !settingsOpen && !pending && count >= minimumPlayers;
 
     return <>
       <aside className="room-waiting" aria-label="ゲーム開始待機">
         <p role="status">
-          {host ? (count < 2 ? 'ゲーム開始には2人以上が必要です' : 'ゲームを開始できます') : 'ホストのゲーム開始を待っています'}
+          {host ? (count < minimumPlayers ? `ゲーム開始には${minimumPlayers}人以上が必要です` : 'ゲームを開始できます') : 'ホストのゲーム開始を待っています'}
         </p>
         <section aria-labelledby="room-participants">
           <h2 id="room-participants">参加者 {count} / 6</h2>

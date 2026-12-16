@@ -10,6 +10,7 @@ import { canClosePracticeBets, canEndPractice, confirmPracticeBet, continuePract
 import { chooseSimplePlan } from './simple/npc-strategy.ts';
 import { settleSimple, startSimple } from './simple/rules.ts';
 // scaffold:mode-imports
+import { BLUFF_RULES } from './bluff/rules.ts';
 
 export type MatchGameMode = Exclude<GameSettings['mode'], 'practice'>;
 export type StartedGameMode =
@@ -72,6 +73,7 @@ export const SERVER_GAME_MODES: Record<GameSettings['mode'], ServerGameModeRules
   simple: simpleRules,
   jewelRace: jewelRaceRules,
   practice: practiceRules,
+  'bluff': BLUFF_RULES,
   // scaffold:mode-entries
 };
 

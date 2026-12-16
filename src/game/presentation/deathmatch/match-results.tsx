@@ -13,6 +13,7 @@ function Trophy() { return <span className="match-trophy" aria-hidden="true"><i 
 
 export type MatchPresentation = {
   match: DeathmatchState;
+  modeName?: string;
   owner: ChipOwner;
   statistics?: DeathmatchStatistics;
   audio?: AudioContext | null;
@@ -24,7 +25,7 @@ export type MatchPresentation = {
   rematchDisabled?: boolean;
 };
 
-export function MatchOutcome({ match, owner, statistics, audio, volume, onReturnToWaiting, returnStatus, returnPending, onRematch, rematchDisabled, onVictory }: MatchPresentation & {
+export function MatchOutcome({ match, modeName = match.competition?.jewels ? 'JEWEL RACE' : match.competition ? 'SIMPLE' : 'DEATH MATCH', owner, statistics, audio, volume, onReturnToWaiting, returnStatus, returnPending, onRematch, rematchDisabled, onVictory }: MatchPresentation & {
   onVictory(elapsed: number): (() => void) | undefined;
 }) {
   const [finishedAt] = useState(() => match.finishedAt ?? Date.now());
@@ -56,7 +57,7 @@ export function MatchOutcome({ match, owner, statistics, audio, volume, onReturn
   if (!showComplete) return <section className={`match-outcome ${win ? 'match-outcome-win' : 'match-outcome-loss'}`}
     role="status" aria-label={win ? 'YOU WIN' : 'YOU LOSE'}>
     <div className="match-outcome-card">
-      <p>{match.competition?.jewels ? 'JEWEL RACE' : match.competition ? 'SIMPLE' : 'DEATH MATCH'}</p>
+      <p>{modeName}</p>
       {!win && <span className="match-loss-mark" aria-hidden="true">×</span>}
       <h2>{win ? 'YOU WIN' : 'YOU LOSE'}</h2>
       <p>{win ? playerLabel(owner, match.npcs?.[owner]) : `勝者 · ${winners.map((seat) => playerLabel(seat, match.npcs?.[seat])).join(' / ')}`}</p>
@@ -64,13 +65,14 @@ export function MatchOutcome({ match, owner, statistics, audio, volume, onReturn
     </div>
   </section>;
 
-  return <MatchResults match={match} statistics={statistics} resultsAt={resultsAt} onReturnToWaiting={onReturnToWaiting}
+  return <MatchResults match={match} modeName={modeName} statistics={statistics} resultsAt={resultsAt} onReturnToWaiting={onReturnToWaiting}
     returnStatus={returnStatus} returnPending={returnPending} onRematch={onRematch} rematchDisabled={rematchDisabled} />;
 }
 
-function MatchResults({ match, statistics, resultsAt, onReturnToWaiting, returnStatus, returnPending, onRematch, rematchDisabled }: {
+function MatchResults({ match, modeName, statistics, resultsAt, onReturnToWaiting, returnStatus, returnPending, onRematch, rematchDisabled }: {
   match: DeathmatchState;
   statistics?: DeathmatchStatistics;
+  modeName: string;
   resultsAt: number;
   onReturnToWaiting(): void;
   returnStatus?: string;
@@ -99,7 +101,7 @@ function MatchResults({ match, statistics, resultsAt, onReturnToWaiting, returnS
   return <section className={match.competition ? 'match-results ranked-results' : 'match-results'} aria-label="最終結果" tabIndex={-1} ref={results}>
     <div className="match-results-content">
       <header className="match-results-header">
-        <p>{match.competition?.jewels ? 'JEWEL RACE' : match.competition ? 'SIMPLE' : 'DEATH MATCH'}</p><h2>最終結果</h2>
+        <p>{modeName}</p><h2>最終結果</h2>
         <strong>{!draw && <Trophy />}{draw ? '引き分け' : '勝者'} · {winners.map((seat) => playerLabel(seat, match.npcs?.[seat])).join(' / ')}</strong>
       </header>
       {match.competition ? <RankedResultDetails match={match} statistics={statistics} /> : <>

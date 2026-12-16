@@ -18,7 +18,7 @@ export function prepareSettlement(ledger: BetLedger, number: number, variant?: R
 }
 
 export function settleBets(ledger: BetLedger, plan: SettlementPlan): BetLedger {
-  return updatePlayerRound(ledger, { type: 'settle', bets: ledger.bets, winning: plan.winning });
+  return updatePlayerRound(ledger, { type: 'settle', bets: ledger.bets, winning: plan.winning, directPayouts: plan.directPayouts });
 }
 
 export function canReleaseSeat(ledger: BetLedger, owner: ChipOwner): boolean {

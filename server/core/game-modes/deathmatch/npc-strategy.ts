@@ -43,7 +43,7 @@ export function projectedAssets(assets: number, wagers: readonly NpcWager[], var
     total + (bet?.numbers.includes(pocket) ? amount * (bet.multiplier + 1) : 0), 0));
 }
 
-type RankingPolicy = { minimum: number; survivalThreshold: number; shareAdjustment: number; rankWeight: number; jewelPreference?: number };
+type RankingPolicy = { minimum: number; survivalThreshold: number; shareAdjustment: number; rankWeight: number; jewelPreference?: number; growthWeight?: number };
 
 export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 42, hasTime = () => true,
   ranking?: RankingPolicy): { best: Plan; current?: Plan } | undefined {
@@ -95,7 +95,7 @@ export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 
       }
     }
     return personalityFit * 2.2 + survival / outcome.length * (trait.survival + risk * 2 + urgency * .4)
-      + growth / outcome.length * (trait.gain + behind)
+      + growth / outcome.length * (trait.gain + behind) * (ranking?.growthWeight ?? 1)
       + competitive / (outcome.length * Math.max(1, opposition.length)) * (trait.rivals + behind) + wins / outcome.length * (ranking?.rankWeight ?? 0);
   };
   const valid = boardBets(variant);

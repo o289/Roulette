@@ -64,13 +64,13 @@ function game() {
   };
 }
 
-test('4つのゲームモードを共通のサーバー登録経由で開始する', () => {
+test('ゲームモードを共通のサーバー登録経由で開始する', () => {
   const modes = GAME_MODES.map((mode) => selectGameMode(undefined, mode));
-  const started = modes.map((settings) => startGameMode(settings, ['red', 'blue'], 100));
-  assert.deepEqual(started.map(({ kind }) => kind), ['match', 'match', 'match', 'practice']);
-  assert.deepEqual(started.slice(0, 3).map((entry) => entry.kind === 'match' ? entry.mode : undefined),
-    ['deathmatch', 'simple', 'jewelRace']);
-  assert.deepEqual(started[3]?.kind === 'practice' && started[3].practice, { confirmed: [], roundNumber: 1 });
+  const started = modes.map((settings) => startGameMode(settings, ['red', 'blue', 'green'], 100));
+  assert.deepEqual(started.filter((entry) => entry.kind === 'match').map(({ mode }) => mode),
+    modes.filter(({ mode }) => mode !== 'practice').map(({ mode }) => mode));
+  const practice = started.find((entry) => entry.kind === 'practice');
+  assert.deepEqual(practice?.practice, { confirmed: [], roundNumber: 1 });
 });
 
 test('練習モードのルールで確定・続行・終了を管理し、選んだホイールを維持する', () => {

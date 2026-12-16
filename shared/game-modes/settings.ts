@@ -5,6 +5,7 @@ import { JEWEL_RACE } from './jewel-race.ts';
 import type { RouletteVariant } from '../roulette.ts';
 import { JEWELRY_VARIANT_RULES } from './roulette-rules.ts';
 // scaffold:mode-imports
+import { BLUFF } from './bluff.ts';
 
 type Preset = {
   label: string;
@@ -23,6 +24,7 @@ type GameModeDefinition = {
 };
 
 export const GAME_MODES = [DEATHMATCH, SIMPLE, JEWEL_RACE, PRACTICE,
+  BLUFF,
   // scaffold:mode-entries
 ] as const satisfies readonly GameModeDefinition[];
 

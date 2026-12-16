@@ -2,7 +2,7 @@ import type { RouletteVariant } from '../../../shared/roulette.ts';
 import { addBetBatch, undoBetChip, type PlacedBetChip } from './board-bets.ts';
 import { CHIP_OWNERS, isChipDenomination, type ChipDenomination, type ChipOwner } from './chip-model.ts';
 import { quoteExchange } from './chip-exchange.ts';
-import type { WinningBet } from './roulette-settlement.ts';
+import type { DirectPayout, WinningBet } from './roulette-settlement.ts';
 
 export type ChipCounts = Readonly<Record<ChipDenomination, number>>;
 type PlayerWallet = { held: ChipCounts; selected: readonly ChipDenomination[] };
@@ -14,7 +14,7 @@ type WalletAction =
   | { type: 'clear' | 'undo'; owner: ChipOwner; unlimited?: boolean }
   | { type: 'place'; owner: ChipOwner; betId: string; batchId: string; values: readonly ChipDenomination[]; variant?: RouletteVariant }
   | { type: 'exchange'; owner: ChipOwner; from: ChipDenomination; to: ChipDenomination; count: number }
-  | { type: 'settle'; bets: readonly PlacedBetChip[]; winning: readonly WinningBet[] };
+  | { type: 'settle'; bets: readonly PlacedBetChip[]; winning: readonly WinningBet[]; directPayouts?: readonly DirectPayout[] };
 
 export const EMPTY_CHIP_COUNTS: ChipCounts = { 1: 0, 10: 0, 100: 0, 1000: 0 };
 // ローカルデモの初期所持コイン。BETパネルの例と同じ構成。
@@ -53,6 +53,11 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
         for (const coin of [...player.stake, ...player.payout]) held[coin.amount]++;
         wallets[player.owner] = { held, selected: [] };
       }
+    }
+    for (const { owner, values } of action.directPayouts ?? []) {
+      const held = { ...wallets[owner].held };
+      for (const value of values) held[value]++;
+      wallets[owner] = { held, selected: [] };
     }
     return { bets: [], wallets };
   }
