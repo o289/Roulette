@@ -1,3 +1,4 @@
+import { TargetAssets, showTargetAssets } from './presentation/target-race/target-race-presentation.tsx';
 import { BluffPresentation } from './presentation/bluff/bluff-presentation.tsx';
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { addBetBatch, type PlacedBetChip } from './state/board-bets.ts';
@@ -227,7 +228,7 @@ export function IntegratedTableDemo({
   const outcome = outcomePreview ?? (room && match?.result && roomPhase === 'finished'
     ? { match, modeName: room.room && getGameMode(room.room.settings.mode).name, owner: room.owner, statistics: room.statistics, audio: betCloseAudio.current,
       onReturnToWaiting: () => {
-        if (room.room?.settings.mode === 'bluff') {
+        if (room.room?.settings.mode === 'bluff' || room.room?.settings.mode === 'target-race') {
           if (!roomPending && !roomConnection.current?.leave(room.round.id)) setRoomStatus('再接続してから退出してください');
           return;
         }
@@ -678,6 +679,8 @@ export function IntegratedTableDemo({
       </button>}
       {endPracticeButton}
     </aside>}
+    {match && ranked?.targetAssets !== undefined && showTargetAssets(roomPhase, presentation?.kind === 'standings')
+      && <TargetAssets amount={ranked.targetAssets} round={match.roundNumber} />}
     {match && ranked && <RankedLeaderboard owner={owner} match={match}
       visible={!outcome && !elimination && (roomPhase === 'open' || presentation?.kind === 'standings')}
       audio={betCloseAudio.current} />}

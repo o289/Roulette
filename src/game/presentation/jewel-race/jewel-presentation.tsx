@@ -3,6 +3,7 @@ import type { JewelRaceProgress } from '../../../../shared/game-modes/jewel-race
 import { jewelPocket } from '../../../../shared/roulette.ts';
 import { RESULT_REVEAL_MS } from '../../../../shared/round-timing.ts';
 import { drawGemImage } from '../../board/board-texture.ts';
+import '../../../styles/ranked-goal.css';
 import '../../../styles/jewel-race.css';
 
 const IMPACT_MS = 820;
@@ -23,7 +24,7 @@ export function JewelCounter({ progress, revealing = false }: { progress: JewelR
 
   const count = reveal && !lit ? Math.max(0, progress.count - 1) : progress.count;
   const remaining = progress.target - progress.count;
-  return <aside className={revealing ? 'jewel-counter is-revealing' : 'jewel-counter'} aria-label="宝石出現カウンター">
+  return <aside className={revealing ? 'ranked-goal-card jewel-counter is-revealing' : 'ranked-goal-card jewel-counter'} aria-label="宝石出現カウンター">
     <span>JEWEL COUNT</span>
     <div className="jewel-counter-icons" aria-hidden="true">
       {Array.from({ length: progress.target }, (_, index) => <i key={index}

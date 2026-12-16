@@ -36,7 +36,7 @@ export function settleRankedRound(match: DeathmatchState, ledger: BetLedger, id:
     players[owner] = { ...player, assets, eliminated: assets === 0 };
     if (assets > 0) survivors.push(owner);
   }
-  // JEWEL RACEでは最後に脱落した組を、それ以前に脱落した参加者より上位にする。
+  // 同時脱落時に最後の組で勝者を決めるモードでは、その組を上位にする。
   const standings = rankPlayers({ ...match, players }, newestEliminationsOnly && !survivors.length ? lastSurvivors : undefined);
   const finished = targetReached || survivors.length < minimumSurvivors;
   const leaders = standings.filter(({ rank }) => rank === 1);
