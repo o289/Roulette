@@ -1,4 +1,3 @@
-.jewel-counter { position: absolute; z-index: 5; top: 48px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 5px; padding: 7px 13px; pointer-events: none; border: 1px solid #caa46077; background: #100d08f3; color: #ead2a0; font: 11px system-ui,sans-serif; box-shadow: 0 4px 18px #0008; }
 .jewel-counter.is-revealing { z-index: 1002; }
 .jewel-counter-icons { display: flex; gap: 5px; padding: 2px; }
 .jewel-counter-icons i { display: block; width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #9a804f; background: #292418; }

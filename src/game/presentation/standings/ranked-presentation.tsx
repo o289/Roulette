@@ -130,11 +130,12 @@ export function RankedLeaderboard({ match, owner, visible, audio }: {
 
 export function RankedResultDetails({ match, statistics }: { match: DeathmatchState; statistics?: { maxPayout: number } }) {
   const competition = match.competition!;
-  const { standings, initialFunds, settledRounds, roundLimit, jewels } = competition;
+  const { standings, initialFunds, settledRounds, roundLimit, jewels, targetAssets } = competition;
   const totalBet = standings.reduce((total, row) => total + row.totalBet, 0);
   const label = (row: Standing) => playerLabel(row.owner, match.npcs?.[row.owner], false);
   return <>
     <p className="ranked-result-rounds">{settledRounds}{roundLimit !== undefined && ' / ' + roundLimit} ROUNDS</p>
+    {targetAssets !== undefined && <p className="ranked-result-rounds">目標資産額 {format.format(targetAssets)}</p>}
     {jewels && <p className="ranked-result-rounds">宝石の出現 {jewels.count} / {jewels.target}</p>}
     <table className="match-results-table ranked-results-table" aria-label="最終順位">
       <thead><tr><th scope="col">順位</th><th scope="col">プレイヤー</th><th scope="col">最終資産</th>

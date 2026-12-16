@@ -53,7 +53,7 @@ function setup(npcRandom = () => .33) {
   return { room, state, connect, host: connect(token), elapse, spinIds, scheduled, deletes: () => deletes, cancellations: () => cancellations };
 }
 
-test('a host shares six seats with NPCs and their randomly assigned personalities avoid fixed choices', () => {
+test('ホストとNPCで6席を共有し、NPCに固定せず性格を割り当てる', () => {
   const { host, connect, state } = setup();
   const guest = connect();
   guest.command({ type: 'addNpc' });
@@ -78,7 +78,7 @@ test('a host shares six seats with NPCs and their randomly assigned personalitie
   assert.equal(chipValue(state.ledger.wallets.purple.held), DEFAULT_GAME_SETTINGS.values.initialFunds);
 });
 
-test('five NPCs finalize valid bets promptly when the only human confirms', () => {
+test('人間が確定すると5人のNPCが速やかに有効なBETを確定する', () => {
   const { host, state, elapse, spinIds, scheduled } = setup();
   for (let i = 0; i < 5; i++) host.command({ type: 'addNpc' });
   host.command({ type: 'startGame' });
@@ -103,7 +103,7 @@ test('five NPCs finalize valid bets promptly when the only human confirms', () =
   }
 });
 
-test('a failed NPC decision leaves its placed bets and lets the existing deadline fund the shortfall', () => {
+test('NPCの判断失敗時は既存BETを残し、締切処理で不足分を補う', () => {
   let fail = false;
   const { host, state, elapse, spinIds } = setup(() => {
     if (fail) throw new Error('NPC decision unavailable');
@@ -131,7 +131,7 @@ test('a failed NPC decision leaves its placed bets and lets the existing deadlin
   assert.equal(state.deathmatch?.players.red?.totalBet, 1000);
 });
 
-test('a departed host can leave other spectators watching, and the last spectator deletes the room', () => {
+test('ホスト退出後も他の観戦者は視聴でき、最後の観戦者が部屋を削除する', () => {
   const { room, host, state, connect, elapse, scheduled, deletes, cancellations } = setup();
   const guest = connect();
   for (let i = 0; i < 4; i++) host.command({ type: 'addNpc' });
@@ -168,7 +168,7 @@ test('a departed host can leave other spectators watching, and the last spectato
   assert.equal(connect().last()?.type, 'roomClosed');
 });
 
-test('the strategy uses the board payout for every pocket and returns fundable wagers', () => {
+test('戦略は全ポケットの配当を使い、資金で賄えるBETを返す', () => {
   const bets = [{ betId: 'straight:0', amount: 100 }, { betId: 'outside:1-3-5-7-9-12-14-16-18-19-21-23-25-27-30-32-34-36', amount: 200 }];
   const forecast = projectedAssets(2500, bets, 'european');
   assert.equal(forecast.length, 37);
@@ -193,7 +193,7 @@ test('the strategy uses the board payout for every pocket and returns fundable w
   assert.equal(stake + chipValue(placed.wallets.red.held), match.players.red?.assets);
 });
 
-test('NPC plans and deadline bets preserve the exact selected Jewelry category', () => {
+test('NPCの計画と締切BETは選んだジュエリー区分を維持する', () => {
   const { host, state, elapse } = setup();
   host.command({ type: 'updateSettings', settings: { ...DEFAULT_GAME_SETTINGS, variant: 'jewelry' } });
   for (let index = 0; index < 5; index++) host.command({ type: 'addNpc' });
@@ -211,7 +211,7 @@ test('NPC plans and deadline bets preserve the exact selected Jewelry category',
   }
 });
 
-test('deadline auto-bet adds to the chosen all-jewels cell without mixing categories', () => {
+test('締切時の自動BETは全宝石枠へ追加し、他の区分と混在させない', () => {
   const { host, state, elapse } = setup();
   host.command({ type: 'updateSettings', settings: { ...DEFAULT_GAME_SETTINGS, variant: 'jewelry' } });
   for (let index = 0; index < 5; index++) host.command({ type: 'addNpc' });

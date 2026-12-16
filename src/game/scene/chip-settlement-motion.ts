@@ -123,7 +123,7 @@ export class ChipSettlementMotion {
   cancel() {
     for (const update of this.running) update(0, true);
     for (const source of this.sources) {
-      try { source.stop(); } catch { /* The cue may already have finished. */ }
+      try { source.stop(); } catch { /* 音声は再生を終えている場合がある。 */ }
       source.disconnect();
     }
     this.sources.clear();
@@ -230,6 +230,6 @@ export class ChipSettlementMotion {
       this.sources.add(source);
       source.onended = () => { source.disconnect(); this.sources.delete(source); };
       source.start(now);
-    } catch { /* The round can continue silently. */ }
+    } catch { /* 消音状態でもラウンドを続行できる。 */ }
   }
 }

@@ -16,7 +16,7 @@ root.addEventListener('auxclick', (event) => event.preventDefault());
 root.addEventListener('wheel', (event) => {
   if (event.ctrlKey) event.preventDefault();
 }, { passive: false });
-// Safari delivers trackpad pinch as gesture events.
+// Safariはトラックパッドのピンチ操作をgestureイベントとして通知する。
 root.addEventListener('gesturestart', (event) => event.preventDefault());
 root.addEventListener('gesturechange', (event) => event.preventDefault());
 

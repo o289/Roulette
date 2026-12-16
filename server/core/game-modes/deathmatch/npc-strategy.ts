@@ -43,7 +43,7 @@ export function projectedAssets(assets: number, wagers: readonly NpcWager[], var
     total + (bet?.numbers.includes(pocket) ? amount * (bet.multiplier + 1) : 0), 0));
 }
 
-type RankingPolicy = { minimum: number; survivalThreshold: number; shareAdjustment: number; rankWeight: number; jewelPreference?: number };
+type RankingPolicy = { minimum: number; survivalThreshold: number; shareAdjustment: number; rankWeight: number; jewelPreference?: number; growthWeight?: number; target?: { assets: number; weight: number } };
 
 export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 42, hasTime = () => true,
   ranking?: RankingPolicy): { best: Plan; current?: Plan } | undefined {
@@ -73,7 +73,7 @@ export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 
     const personalityFit = 1 - Math.abs(stake / assets - preferredShare) - Math.abs(inside / stake - trait.inside) * .65
       - Math.abs(wagers.length - trait.spread) * .12;
     const outcome = projectedAssets(assets, wagers, variant);
-    let survival = 0, growth = 0, competitive = 0, wins = 0;
+    let survival = 0, growth = 0, competitive = 0, wins = 0, reachesTarget = 0, losesRace = 0;
     for (const [index, future] of outcome.entries()) {
       const gain = (future - assets) / assets;
       growth += gain > 0 ? Math.min(3, Math.sqrt(gain)) + (gain >= .75 ? .75 : 0) : gain * 1.2;
@@ -88,6 +88,13 @@ export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 
         const other = player.confirmed ? forecast[index] : (forecast[index] + player.assets) / 2;
         return future > other || (future === other && self.totalBet + stake >= player.totalBet + player.stake);
       })) wins++;
+      if (ranking?.target) {
+        const goal = ranking.target.assets;
+        const ahead = opposition.every(({ player, forecast }) => future > forecast[index]
+          || (future === forecast[index] && self.totalBet + stake >= player.totalBet + player.stake));
+        if (future >= goal && ahead) reachesTarget++;
+        else if (opposition.some(({ forecast }) => forecast[index] >= goal)) losesRace++;
+      }
       for (const { player, forecast } of opposition) {
         const confidence = player.confirmed ? 1 : .48;
         const other = confidence * forecast[index] + (1 - confidence) * player.assets;
@@ -95,10 +102,15 @@ export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 
       }
     }
     return personalityFit * 2.2 + survival / outcome.length * (trait.survival + risk * 2 + urgency * .4)
-      + growth / outcome.length * (trait.gain + behind)
-      + competitive / (outcome.length * Math.max(1, opposition.length)) * (trait.rivals + behind) + wins / outcome.length * (ranking?.rankWeight ?? 0);
+      + growth / outcome.length * (trait.gain + behind) * (ranking?.growthWeight ?? 1)
+      + competitive / (outcome.length * Math.max(1, opposition.length)) * (trait.rivals + behind) + wins / outcome.length * (ranking?.rankWeight ?? 0)
+      + (reachesTarget - losesRace * .45) / outcome.length * (ranking?.target?.weight ?? 0);
   };
   const valid = boardBets(variant);
+  const targetWagers = ranking?.target ? valid.flatMap((bet) => {
+    const needed = Math.max(minimum, Math.ceil((ranking.target!.assets - assets) / bet.multiplier));
+    return needed <= assets ? [{ betId: bet.id, amount: needed }] : [];
+  }) : [];
   const outside = valid.filter(isOutside);
   const inside = valid.filter((bet) => !isOutside(bet));
   const jewels = ranking?.jewelPreference ? valid.filter((bet) => isJewelryBetId(bet.id)) : [];
@@ -110,6 +122,11 @@ export function chooseNpcPlan(input: NpcDecision, random: () => number, limit = 
     ? { wagers: currentWagers, score: grade(currentWagers) } : undefined;
   for (let index = 0; index < limit; index++) {
     if (!hasTime()) return;
+    if (targetWagers.length && index % 3 === 0) {
+      const wager = targetWagers[Math.floor(random() * targetWagers.length)];
+      const score = grade([wager]);
+      if (!best || score > best.score) best = { wagers: [wager], score };
+    }
     const fraction = index % 7 === 0 ? 1 : preferredShare * (.55 + random());
     const amount = Math.max(minimum, Math.min(assets, Math.floor(fraction * assets)));
     const targetCount = Math.min(amount, index % 5 === 0 ? 1 : index % 5 === 4 ? 3 : trait.spread);

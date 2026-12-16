@@ -1,19 +1,22 @@
+import { BLUFF_TIMING, type BluffVote } from '../../../shared/game-modes/bluff.ts';
 import { DEFAULT_ROULETTE_VARIANT, pocketOrder } from '../../../shared/roulette.ts';
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
 import { ELIMINATION_MS, FINAL_ROUND_MS, SHOWDOWN_MS, STANDINGS_MS } from '../../../shared/round-timing.ts';
-import { DEFAULT_GAME_SETTINGS, readGameSettings } from '../../../shared/game-modes/settings.ts';
+import { readGameSettings } from '../../../shared/game-modes/settings.ts';
 import { requiredStake, type DeathmatchState } from '../../../shared/public-room-state.ts';
 import type { RoomMessage, RoomRound } from '../../../shared/protocol.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { startStatistics, recordSettlement } from '../game-modes/deathmatch/statistics.ts';
-import { closeBetting, exchangeChips, finishRound, fundStake, participants, startMatch, updateStake } from '../game-modes/deathmatch/rules.ts';
+import { closeBetting, exchangeChips, fundStake, participants, updateStake } from '../game-modes/deathmatch/rules.ts';
+import { chooseLiarPlan, inferBluffVote } from '../game-modes/bluff/npc-strategy.ts';
+import { collectEvidence, distributeBluff, pickLiar, type PreparedSpin } from '../game-modes/bluff/round.ts';
+import { MAX_SETTLEMENT_WAIT_MS } from './wheel-runtime.ts';
 import { createNpcDirector } from '../game-modes/deathmatch/npc-director.ts';
 import { chooseNpcPlan, type NpcWager } from '../game-modes/deathmatch/npc-strategy.ts';
-import { chooseSimplePlan } from '../game-modes/simple/npc-strategy.ts';
-import { settleSimple, startSimple } from '../game-modes/simple/rules.ts';
 import { openRankedRound } from '../game-modes/ranked/rules.ts';
-import { chooseJewelRacePlan } from '../game-modes/jewel-race/npc-strategy.ts';
-import { recordJewel, settleJewelRace, startJewelRace } from '../game-modes/jewel-race/rules.ts';
+import { recordJewel } from '../game-modes/jewel-race/rules.ts';
+import { canClosePracticeBets, canEndPractice, confirmPracticeBet, continuePractice, endPracticeSettings } from '../game-modes/practice/rules.ts';
+import { getServerGameModeRules, startGameMode, settleGameMode } from '../game-modes/registry.ts';
 import { drawNpcPersonalities, nextNpcNumber } from './npc-roster.ts';
 import type { RoomConnection, SendRoomMessage } from '../ports/connection.ts';
 import type { CancelTimer, Scheduler } from '../ports/scheduler.ts';
@@ -27,7 +30,7 @@ import { advanceRound, type RoundAction } from './round.ts';
 
 type Seat = { owner: ChipOwner; token: string; send: SendRoomMessage | null };
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
-type RoundDriver = { after: Scheduler['after']; playRound(roundId: number): void; cancelRound?(): void };
+type RoundDriver = { after: Scheduler['after']; playRound(roundId: number): void; cancelRound?(): void; prepareBluff?(roundId: number): void };
 
 export function createRoom(state: RoomState = createRoomState(), save?: (state: RoomState) => void,
   { now = Date.now, random = Math.random, npcRandom = Math.random, onDelete }:
@@ -47,6 +50,8 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
   let cancelDeadline: CancelTimer | undefined;
   let cancelElimination: CancelTimer | undefined;
   let cancelPresentation: CancelTimer | undefined;
+  let cancelBluff: CancelTimer | undefined;
+  const livePlayers = () => state.deathmatch ? participants(state.deathmatch).filter(([, player]) => !player.eliminated).map(([owner]) => owner) : [];
   const rouletteVariant = () => state.room?.settings.variant ?? DEFAULT_ROULETTE_VARIANT;
   const connectedOwners = () => [...seats.values()].filter((seat) => seat.send).map((seat) => seat.owner);
   const npcOwners = () => owners.filter((owner) => state.npcs?.[owner]);
@@ -59,8 +64,13 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       return { id: state.round.id, match: state.deathmatch, roster: state.npcs, bets: state.ledger.bets, variant: rouletteVariant() };
     },
     plan: (input, seed, budget = 42, hasTime = () => true) => {
-      const competition = input.match.competition;
-      const choose = competition?.jewels ? chooseJewelRacePlan : competition ? chooseSimplePlan : chooseNpcPlan;
+      const mode = state.room?.settings.mode;
+      const bluff = state.bluff;
+      if (mode === 'bluff' && bluff?.liar === input.owner && bluff.spin) {
+        if (!hasTime()) return;
+        return chooseLiarPlan(input, bluff.spin.pocket, bluff.history, seed);
+      }
+      const choose = mode ? getServerGameModeRules(mode).chooseNpcPlan : chooseNpcPlan;
       return choose(input, seed, budget, hasTime);
     },
     place: placeNpcBets,
@@ -95,6 +105,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     }
     if (!canMatchBet(owner)) return false;
     state.ledger = ledger;
+    if (replace && state.bluff) state.bluff.edits[owner] = (state.bluff.edits[owner] ?? 0) + 1;
     state.deathmatch = updateStake(match, ledger, owner);
     publishState();
     return true;
@@ -119,8 +130,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
 
   function closePracticeBetting(sender?: Seat) {
     const { practice } = state;
-    if (!practice || !driver || state.round.phase !== 'open' || seats.size < 2
-      || ![...seats.keys()].every((owner) => practice.confirmed.includes(owner))) return false;
+    if (!practice || !driver || !canClosePracticeBets(practice, [...seats.keys()], state.round.phase)) return false;
     state.round = { id: state.round.id, phase: 'closed' };
     publishState(sender, sender && 'confirmBet');
     driver.playRound(state.round.id);
@@ -135,8 +145,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     state.wheel = null;
     state.ledger = createPlayerRound(() => EMPTY_CHIP_COUNTS);
     state.round = { id: state.round.id + 1, phase: 'open' };
-    const variant = state.room?.settings.variant;
-    state.room = { phase: 'waiting', settings: { ...DEFAULT_GAME_SETTINGS, ...(variant && { variant }) } };
+    state.room = { phase: 'waiting', settings: endPracticeSettings(state.room?.settings) };
     publishState(seat, 'endPractice');
   }
 
@@ -146,6 +155,8 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     cancelDeadline?.();
     cancelElimination?.();
     cancelPresentation?.();
+    cancelBluff?.();
+    state.bluff = undefined;
     awaitingPlayback.clear();
     state.practice = undefined;
     state.deathmatch = undefined;
@@ -172,6 +183,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       cancelDeadline?.();
       cancelElimination?.();
       cancelPresentation?.();
+      cancelBluff?.();
       broadcast(seats.values(), (entry) => ({ type: entry === seat ? 'left' : 'roomClosed' }));
       seats.clear();
       awaitingPlayback.clear();
@@ -223,7 +235,114 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       }
     }
     if (wasAwaiting && awaitingPlayback.size === 0 && advance('next')) return;
+    if (state.round.phase === 'bluffVoting' && state.bluff) {
+      for (const vote of Object.values(state.bluff.votes)) {
+        if (!vote.confirmed && vote.choice === owner) vote.choice = null;
+      }
+      if (livePlayers().every((player) => state.bluff?.votes[player]?.confirmed)) { closeBluffVoting(); return; }
+    }
     publishState();
+  }
+
+  function prepareBluffRound() {
+    const settings = state.room?.settings;
+    if (settings?.mode !== 'bluff') return;
+    const previous = state.bluff;
+    state.bluff = {
+      since: now(), liar: pickLiar(livePlayers(), settings.values.liarFrequency === 1, random),
+      votes: {}, edits: {}, evidence: [],
+      history: previous?.evidence.length ? [...previous.history.slice(-15), previous.evidence] : previous?.history ?? [],
+    };
+    state.round = { id: state.round.id, phase: 'bluffPreparing' };
+    if (state.deathmatch) state.deathmatch = { ...state.deathmatch, endsAt: null };
+    state.wheel = null;
+    driver?.prepareBluff?.(state.round.id);
+  }
+
+  function bluffTransitionTime() {
+    const phase = state.round.phase;
+    const since = state.bluff?.since;
+    if (since === undefined) return;
+    const duration = phase === 'bluffRole' ? BLUFF_TIMING.role
+      : phase === 'bluffDiscussion' ? BLUFF_TIMING.discussion
+      : phase === 'bluffVotes' ? BLUFF_TIMING.votes
+      : phase === 'bluffIdentity' ? BLUFF_TIMING.identity : undefined;
+    return duration === undefined ? undefined : since + duration;
+  }
+
+  function scheduleBluff() {
+    cancelBluff?.();
+    const time = bluffTransitionTime();
+    const { id, phase } = state.round;
+    if (time !== undefined) cancelBluff = driver?.after(Math.max(0, time - now()), () => expireBluff(id, phase));
+  }
+
+  function expireBluff(id: number, phase: RoomRound['phase']) {
+    const { bluff, round, deathmatch: match } = state;
+    const settings = state.room?.settings;
+    if (deleted || !bluff || !match || settings?.mode !== 'bluff' || round.id !== id || round.phase !== phase) return;
+    const time = bluffTransitionTime();
+    if (time === undefined) return;
+    if (now() < time) { scheduleBluff(); return; }
+    bluff.since = now();
+    if (round.phase === 'bluffRole') {
+      state.round = { id, phase: 'open' };
+      state.deathmatch = { ...match, endsAt: now() + settings.values.betDurationSeconds * 1000 };
+      scheduleDeadline();
+    } else if (round.phase === 'bluffDiscussion') {
+      state.round = { ...round, phase: 'bluffVoting' };
+      const always = settings.values.liarFrequency === 1;
+      for (const owner of livePlayers()) {
+        const personality = state.npcs?.[owner]?.personality;
+        if (!personality) continue;
+        const choice = inferBluffVote(owner, personality, bluff.evidence, bluff.history, always, npcRandom);
+        bluff.votes[owner] = { choice, confirmed: true };
+      }
+      if (livePlayers().every((owner) => bluff.votes[owner]?.confirmed)) { closeBluffVoting(); return; }
+    } else if (round.phase === 'bluffVotes') {
+      state.round = { ...round, phase: 'bluffIdentity' };
+      scheduleBluff();
+    } else if (round.phase === 'bluffIdentity') {
+      if (advance('settle')) {
+        if (!awaitingPlayback.size) advance('next');
+        else cancelBluff = driver?.after(MAX_SETTLEMENT_WAIT_MS, () => {
+          if (state.round.id === id) advance('next');
+        });
+      }
+      return;
+    }
+    publishState();
+  }
+
+  function closeBluffVoting(sender?: Seat, accepted?: 'confirmBluffVote' | 'closeBluffVote') {
+    const { bluff, round } = state;
+    if (!bluff || round.phase !== 'bluffVoting') return false;
+    for (const { owner } of bluff.evidence) {
+      if (!bluff.votes[owner]?.confirmed) bluff.votes[owner] = { choice: bluff.votes[owner]?.choice ?? null, confirmed: true };
+    }
+    bluff.since = now();
+    state.round = { ...round, phase: 'bluffVotes' };
+    scheduleBluff();
+    publishState(sender, accepted);
+    return true;
+  }
+
+  function changeBluffVote(seat: Seat, command: 'selectBluffVote' | 'confirmBluffVote', choice?: BluffVote) {
+    const { bluff } = state;
+    const roster = livePlayers();
+    const owner = seat.owner;
+    if (!bluff || state.round.phase !== 'bluffVoting' || !roster.includes(owner) || bluff.votes[owner]?.confirmed) return false;
+    if (command === 'selectBluffVote') {
+      if (choice === undefined || (choice !== null && (choice === owner || !roster.includes(choice)))) return false;
+      bluff.votes[owner] = { choice, confirmed: false };
+    } else {
+      const vote = bluff.votes[owner];
+      if (!vote) return false;
+      vote.confirmed = true;
+      if (roster.every((player) => bluff.votes[player]?.confirmed)) return closeBluffVoting(seat, command);
+    }
+    publishState(seat, command);
+    return true;
   }
 
   function scheduleDeadline() {
@@ -324,6 +443,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     } else {
       state.round = { id: id + 1, phase: 'open' };
       state.deathmatch = openRankedRound({ ...match, competition: completed }, now() + settings.values.betDurationSeconds * 1000);
+      if (settings.mode === 'bluff') prepareBluffRound();
       scheduleDeadline();
     }
     publishState();
@@ -338,7 +458,8 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       state.deathmatch = recordJewel(state.deathmatch, next.id, next.number, now());
     }
     if (action === 'settle' && next.phase === 'settling') {
-      state.settlement = prepareSettlement(state.ledger, next.number, rouletteVariant());
+      const normal = prepareSettlement(state.ledger, next.number, rouletteVariant());
+      state.settlement = state.bluff ? distributeBluff(state.bluff, normal) : normal;
       for (const seat of seats.values()) {
         if (seat.send) awaitingPlayback.add(seat);
       }
@@ -347,7 +468,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       const settlement = state.settlement;
       if (state.practice) {
         state.ledger = createPlayerRound();
-        state.practice = { confirmed: [], roundNumber: state.practice.roundNumber + 1 };
+        state.practice = continuePractice(state.practice);
       } else {
         state.ledger = settleBets(state.ledger, settlement);
       }
@@ -357,9 +478,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       if (state.deathmatch && settings && settings.mode !== 'practice' && previous.phase === 'settling') {
         const before = state.deathmatch;
         const startsAt = now();
-        const after = settings.mode === 'deathmatch' ? finishRound(before, state.ledger, settings.values, startsAt)
-          : settings.mode === 'simple' ? settleSimple(before, state.ledger, previous.id, startsAt)
-          : settleJewelRace(before, state.ledger, previous.id, startsAt);
+        const after = settleGameMode(settings, before, state.ledger, previous.id, startsAt);
         const roster = participants(after);
         const eliminated = roster.filter(([owner, player]) => player.eliminated && !before.players[owner]?.eliminated)
           .map(([owner]) => owner);
@@ -389,16 +508,44 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       scheduleDeadline();
       scheduleElimination();
       schedulePresentation();
+      scheduleBluff();
+      if (state.round.phase === 'bluffPreparing') driver.prepareBluff?.(state.round.id);
       director.sync();
       return () => {
-        if (driver === next) { director.stop(); cancelDeadline?.(); cancelElimination?.(); cancelPresentation?.(); driver = undefined; }
+        if (driver === next) { director.stop(); cancelDeadline?.(); cancelElimination?.(); cancelPresentation?.(); cancelBluff?.(); driver = undefined; }
       };
     },
     expireBetting,
     expireElimination,
     expirePresentation,
+    expireBluff,
+    bluffTransitionTime,
+    bluffSpin: (id: number) => state.round.id === id ? state.bluff?.spin : undefined,
+    acceptBluffSpin(id: number, spin: PreparedSpin) {
+      if (deleted || id !== state.round.id || state.round.phase !== 'bluffPreparing' || !state.bluff) return;
+      state.bluff.spin = spin;
+      state.bluff.since = now();
+      state.round = { id, phase: 'bluffRole' };
+      publishState();
+      scheduleBluff();
+    },
+    rejectBluffSpin(id: number) {
+      if (deleted || id !== state.round.id || state.round.phase !== 'bluffPreparing') return;
+      state.round = { id, phase: 'retry' };
+      publishState();
+    },
     advance: (action: 'spin' | 'result') => advance(action),
     beginSettlement() {
+      const { bluff, round } = state;
+      if (bluff) {
+        if (deleted || round.phase !== 'result') return false;
+        bluff.evidence = collectEvidence(livePlayers(), state.ledger.bets, round.number, rouletteVariant(), bluff.edits);
+        bluff.since = now();
+        state.round = { ...round, phase: 'bluffDiscussion' };
+        scheduleBluff();
+        publishState();
+        return false;
+      }
       const active = advance('settle');
       if (!active) return false;
       if (awaitingPlayback.size === 0) { advance('next'); return false; }
@@ -468,7 +615,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           }
           const isHost = seat.token === state.hostToken;
           if (command.type === 'endPractice') {
-            if (!isHost || !state.practice) return reject();
+            if (!canEndPractice(isHost, state.practice)) return reject();
             endPractice(seat);
             return;
           }
@@ -513,43 +660,58 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             const settings = readGameSettings(state.room.settings);
             if (!settings || !humans.includes(seat.owner)) return reject();
             const players = settings.mode === 'practice' ? humans : [...humans, ...npcOwners()];
-            if (players.length < 2) return reject();
+            if (players.length < (settings.mode === 'bluff' ? 3 : 2) || (settings.mode === 'bluff' && !driver.prepareBluff)) return reject();
             for (const [owner, entry] of seats) {
               if (entry.send) continue;
               seats.delete(owner);
               delete state.sessions[owner];
             }
             state.room = { phase: 'playing', settings };
-            if (settings.mode === 'practice') {
-              state.ledger = createPlayerRound();
-              state.practice = { confirmed: [], roundNumber: 1 };
+            const started = startGameMode(settings, players, now());
+            if (started.kind === 'practice') {
+              state.ledger = started.ledger;
+              state.practice = started.practice;
               state.deathmatch = undefined;
               state.statistics = undefined;
             } else {
-              const timestamp = now();
-              const { ledger, match } = settings.mode === 'deathmatch' ? startMatch(settings.values, players, timestamp)
-                : settings.mode === 'simple' ? startSimple(settings.values, players, timestamp)
-                : startJewelRace(settings.values, players, timestamp);
-              state.ledger = ledger;
+              state.ledger = started.ledger;
               state.practice = undefined;
               if (state.npcs && !replay) state.npcs = drawNpcPersonalities(state.npcs, npcRandom);
-              state.deathmatch = state.npcs ? { ...match, npcs: state.npcs } : match;
-              state.statistics = startStatistics(match, settings.values.initialFunds);
+              state.deathmatch = state.npcs ? { ...started.match, npcs: state.npcs } : started.match;
+              state.statistics = startStatistics(started.match, started.initialFunds);
             }
             state.round = { id: state.round.id + 1, phase: 'open' };
             state.wheel = null;
+            state.bluff = undefined;
+            cancelBluff?.();
             if (replay) {
               driver.cancelRound?.();
               awaitingPlayback.clear();
               state.settlement = null;
             }
+            if (settings.mode === 'bluff') prepareBluffRound();
             publishState(seat, command.type);
             scheduleDeadline();
             return;
           }
           if (state.room?.phase === 'waiting' || state.room?.phase === 'finished') return reject();
 
+          if (command.type === 'selectBluffVote' || command.type === 'confirmBluffVote') {
+            if (!changeBluffVote(seat, command.type, command.type === 'selectBluffVote' ? command.choice : undefined)) return reject();
+            return;
+          }
+          if (command.type === 'closeBluffVote') {
+            if (!isHost || !state.bluff || now() - state.bluff.since < BLUFF_TIMING.hostClose
+              || !closeBluffVoting(seat, command.type)) return reject();
+            return;
+          }
           if (command.type === 'start') {
+            if (isHost && state.round.phase === 'retry' && state.bluff && !state.bluff.spin) {
+              state.round = { id: state.round.id, phase: 'bluffPreparing' };
+              driver?.prepareBluff?.(state.round.id);
+              publishState(seat, command.type);
+              return;
+            }
             const managed = state.deathmatch || state.practice;
             if (managed && (!isHost || state.round.phase !== 'retry')) return reject();
             const play = managed ? driver?.playRound : startRound;
@@ -572,7 +734,9 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           if (state.practice) {
             if (state.practice.confirmed.includes(seat.owner)) return reject();
             if (command.type === 'confirmBet') {
-              state.practice = { ...state.practice, confirmed: [...state.practice.confirmed, seat.owner] };
+              const practice = confirmPracticeBet(state.practice, seat.owner);
+              if (!practice) return reject();
+              state.practice = practice;
               if (!closePracticeBetting(seat)) publishState(seat, command.type);
               return;
             }
@@ -586,6 +750,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           if (next === state.ledger) return reject();
 
           state.ledger = next;
+          if (state.bluff && command.type === 'undo') state.bluff.edits[seat.owner] = (state.bluff.edits[seat.owner] ?? 0) + 1;
           if (state.deathmatch) state.deathmatch = updateStake(state.deathmatch, next, seat.owner);
           publishState(seat, command.type);
         },

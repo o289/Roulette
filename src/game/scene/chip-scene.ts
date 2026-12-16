@@ -237,8 +237,8 @@ export function createChipVisualFactory() {
     for (const primitive of primitives) {
       const slices = stacks.map(({ chips, poses, upright, baseY }) => {
         const last = chips.length - 1;
-        // The tray shows the edges of its upright coins and the face of each end coin.
-        // Omit the tiny relief from stock only, where the denomination label covers it.
+        // トレイには縦向きコインの側面と、両端にあるコインの表面を表示する。
+        // 額面表示で隠れる初期在庫では、小さな浮き彫りを省略する。
         if (upright && primitive.centerOrnament) return { chips, poses, baseY, last, start: chips.length, hideInteriorFaces: false };
         const hideInteriorFaces = upright && (primitive.name.startsWith("Chip_Face") || primitive.name.startsWith("Champagne_Gold"));
         const topOnly = primitive.centerOrnament && chips.at(-1)?.denomination !== undefined;

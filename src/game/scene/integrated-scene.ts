@@ -141,7 +141,7 @@ export class IntegratedTableScene {
     if (focus === 'result') {
       const ball = this.wheel.resultBallWorldPosition(new THREE.Vector3());
       this.targetLook.copy(ball);
-      // A close, elevated angle puts the confirmed pocket and ball in the center of the reveal shot.
+      // 少し高い近距離の視点から、確定したポケットとボールを発表画面の中央に映す。
       this.targetPosition.copy(ball).add(new THREE.Vector3(.38, .62, .92));
       this.targetUp.set(0, 1, 0);
     } else if (focus === 'wheel') {
@@ -191,7 +191,7 @@ export class IntegratedTableScene {
     const distance = this.camera.position.distanceTo(this.currentLook);
     const halfNearHeight = this.halfViewHeight * near / distance;
     const halfNearWidth = halfNearHeight * aspect;
-    // Match both projections at the plane through the look target before blending them.
+    // 切り替え前に注視点を通る面で両方の投影を合わせる。
     projectionMatrix.makePerspective(-halfNearWidth, halfNearWidth, halfNearHeight, -halfNearHeight, near, far, coordinateSystem);
     projectionMatrix.multiplyScalar(1 / distance);
     const halfWidth = this.halfViewHeight * aspect;
@@ -283,7 +283,7 @@ export class IntegratedTableScene {
       if (template && !cancelled && !this.disposed) {
         this.victoryCoins = new VictoryCoins(elapsed + performance.now() - initiated, reduced, template);
       }
-    }).catch(() => { /* The outcome overlay does not depend on the coin assets. */ });
+    }).catch(() => { /* 結果オーバーレイはコイン素材に依存しない。 */ });
     return () => { cancelled = true; this.clearVictoryCoins(); };
   }
 
@@ -377,7 +377,7 @@ export class IntegratedTableScene {
       raycaster.setFromCamera(point, camera);
       return;
     }
-    // Two unprojected points give a correct ray while the projection is in between.
+    // 投影が切替途中でも、2点を逆投影して正しいレイを求める。
     const { origin, direction } = raycaster.ray;
     origin.set(point.x, point.y, -1).unproject(camera);
     direction.set(point.x, point.y, 1).unproject(camera).sub(origin).normalize();

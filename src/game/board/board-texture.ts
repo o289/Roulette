@@ -88,7 +88,7 @@ function drawBoardBase(canvas: HTMLCanvasElement, printed: boolean, variant: Rou
     const edgeShade = ctx.createRadialGradient(width / 2, height / 2, height * 0.12, width / 2, height / 2, width * 0.72);
     edgeShade.addColorStop(0, 'rgba(0,0,0,0)'); edgeShade.addColorStop(1, 'rgba(0,0,0,.32)'); ctx.fillStyle = edgeShade; ctx.fillRect(0, 0, width, height);
 
-    // Recessed brass perimeter and thin inner pinstripe, built from warm layered strokes.
+    // 温かみのある色を重ね、くぼんだ真鍮の外枠と細い内側の飾り線を描く。
     const frameY = variant === 'jewelry' ? 4 : 74;
     const frameBottom = variant === 'jewelry' ? JEWELRY_FRAME_BOTTOM : BOARD.frame.y + BOARD.frame.height;
     roundedRect(ctx, 84, frameY, 3032, frameBottom - frameY, 40);

@@ -15,7 +15,7 @@ export const workerScheduler: Scheduler = {
   },
 };
 
-// Alarms recover interrupted timers after the object restarts.
+// オブジェクト再起動後はアラームで中断したタイマーを復旧する。
 export function roundAlarmDelay(phase: RoomRound['phase']): number | undefined {
   switch (phase) {
     case 'closed': return BET_CLOSE_MS + 1_000;

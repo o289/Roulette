@@ -6,10 +6,12 @@ import type { ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { createPlayerRound, EMPTY_CHIP_COUNTS } from '../../../src/game/state/player-chip-wallet.ts';
 import type { SettlementPlan } from '../../../src/game/state/roulette-settlement.ts';
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
+import { publicBluff, type BluffRound } from '../game-modes/bluff/round.ts';
 import type { BetLedger } from './bets.ts';
 
 export interface RoomState {
   room?: PublicRoomSettings;
+  bluff?: BluffRound;
   deathmatch?: DeathmatchState;
   practice?: Omit<NonNullable<RoomSnapshot['practice']>, 'playerCount'>;
   statistics?: DeathmatchStatistics;
@@ -37,6 +39,7 @@ export function roomSnapshot(state: RoomState, owner: ChipOwner, players: readon
   const { round, wheel, settlement, ledger } = state;
   return {
     ...(round.phase === 'finished' && state.statistics && { statistics: state.statistics }),
+    ...(state.bluff && { bluff: publicBluff(state.bluff, round.phase, owner, state.deathmatch?.players[owner]?.eliminated === false) }),
     round, wheel, settlement, bets: ledger.bets, owner, held: state.room?.phase === 'waiting' ? EMPTY_CHIP_COUNTS : ledger.wallets[owner].held,
     ...(state.room && {
       ...(state.npcs && { npcs: state.npcs }),

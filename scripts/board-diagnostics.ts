@@ -71,7 +71,7 @@ for (const bet of BOARD_BETS) {
     }
   }
 }
-// Every normal cell center, seam midpoint, and supported near-player anchor.
+// 通常マスの中心・境界の中点・プレイヤー近くで対応する基準点。
 for (let n=1;n<=36;n++) {
   const c=Math.floor((n-1)/3), r=2-((n-1)%3);
   expectAt(BOARD.numbers.x+(c+.5)*BOARD.cellWidth,BOARD.numbers.y+(r+.5)*BOARD.rowHeight,'straight',[n]);
@@ -86,7 +86,7 @@ expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.numbers.y+BOARD.numbers.height,'zer
 for (const [r,nums] of [[0,[0,3]],[1,[0,2]],[2,[0,1]]] as const) expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.zero.y+(r+.5)*BOARD.rowHeight,'zeroSplit',nums);
 expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.zero.y+BOARD.rowHeight,'zeroTrio',[0,2,3]);
 expectAt(BOARD.zero.x+BOARD.zero.width,BOARD.zero.y+2*BOARD.rowHeight,'zeroTrio',[0,1,2]);
-// Full-length split and street regions; upper cell edge is normal straight, outside top is invalid.
+// 全長のスプリットとストリート領域。上側のマス境界は通常のストレート、外側の上端は無効。
 expectAt(BOARD.numbers.x+BOARD.cellWidth,BOARD.numbers.y+40,'split',[3,6]);
 expectAt(BOARD.numbers.x+40,BOARD.numbers.y,'straight',[3]);
 assert.equal(resolveBoardBet({x:BOARD.numbers.x+40,y:BOARD.numbers.y-1}).bet,null);
@@ -94,13 +94,13 @@ assert.equal(resolveBoardBet({x:100,y:BOARD.numbers.y+100}).bet,null);
 assert.equal(resolveBoardBet({x:3201,y:300}).bet,null);
 assert.equal(resolveBoardBet({x:-1,y:0}).bet,null);
 assert.equal(resolveBoardBet({x:NaN,y:0}).bet,null);
-// Required local precedence at shared intersections.
+// 交差点で必要となる局所的な優先順位。
 const x=BOARD.numbers.x+BOARD.cellWidth, bottom=BOARD.numbers.y+BOARD.numbers.height;
 assert.equal(resolveBoardBet({x:BOARD.zero.x+BOARD.zero.width,y:bottom}).bet?.type,'zeroFour');
 assert.equal(resolveBoardBet({x:BOARD.numbers.x+BOARD.cellWidth,y:BOARD.numbers.y+BOARD.rowHeight}).bet?.type,'corner');
 assert.equal(resolveBoardBet({x:BOARD.numbers.x+BOARD.cellWidth,y:bottom-BOARD_HIT_TOLERANCE/2}).bet?.type,'line');
 assert.equal(resolveBoardBet({x:BOARD.numbers.x+BOARD.cellWidth/2,y:bottom}).bet?.type,'street');
-// Hysteresis is bounded: a stale zero split must not hold over the trio joint.
+// ヒステリシス幅を制限し、古いゼロ分割判定がトリオの接合点を覆わないようにする。
 const trioJoint={x:BOARD.zero.x+BOARD.zero.width,y:BOARD.zero.y+BOARD.rowHeight};
 assert.equal(resolveBoardBet(trioJoint,'zeroSplit:0-3').bet?.type,'zeroTrio');
 assert.equal(resolveBoardBet(trioJoint,'zeroSplit:0-3').retained,false);
@@ -110,7 +110,7 @@ assert.equal(resolveBoardBet({x:seamX+BOARD_HIT_TOLERANCE+7,y:seamY},'split:3-6'
 assert.equal(BOARD_HIT_TUNING.splitHalfWidth,BOARD_HIT_TOLERANCE);
 assert.equal(BOARD_HIT_TUNING.cornerHalfWidth,BOARD_HIT_TOLERANCE);
 assert.equal(hitTestBoard({x:NaN,y:0}),null);
-// Actual pure ledger operations: lock, invalid input, registration, different owners, undo.
+// 台帳の実操作を検証する。固定、不正入力、登録、別所有者、取り消し。
 const empty: readonly PlacedBetChip[] = [];
 assert.equal(addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:1},false),empty);
 assert.equal(addBetChip(empty,{playerId:'red',betId:'straight:1',chipId:'c1',amount:1},undefined),empty);
@@ -183,7 +183,7 @@ const firstStack = layoutBetChips(column, round).stacks[0];
 assert.ok(Math.abs(stackRayDistance({x:firstStack.x,y:1,z:firstStack.z},{x:0,y:-1,z:0},firstStack,0) - (1-CHIP_THICKNESS_M)) < 1e-10);
 assert.equal(stackRayDistance({x:firstStack.x+CHIP_DIAMETER_M,y:1,z:firstStack.z},{x:0,y:-1,z:0},firstStack,0), Infinity);
 assert.ok(Number.isFinite(stackRayDistance({x:firstStack.x-.05,y:CHIP_THICKNESS_M/2,z:firstStack.z},{x:1,y:0,z:0},firstStack,0)));
-// Mixed-hit benchmark (10k points, report average and p95 per call).
+// 複合ヒット判定の計測（点を1万個使い、呼び出しごとの平均値と95パーセンタイルを報告）。
 const samples=[];
 for(let i=0;i<10000;i++) { const p={x:350+(i*7919%2900),y:140+(i*3571%1120)}; const t=performance.now(); resolveBoardBet(p,i%2?null:'split:3-6'); samples.push(performance.now()-t); }
 samples.sort((a,b)=>a-b);

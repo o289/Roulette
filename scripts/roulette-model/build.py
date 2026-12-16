@@ -175,9 +175,9 @@ def turn_housing(fixed, materials):
 
 def turn_track(fixed, materials):
     profile = SIZE["track"]
-    # The running surface is the same measured/generated profile used by Rapier.
-    # Continue from its final point into the retaining wall; do not add the old
-    # backwards (.374, .139) segment, which created a visible/physical mismatch.
+    # ボール走行面にはRapierで使うものと同じ計測・生成断面を使う。
+    # 最終点から外側の受け壁へつなぐ。以前の逆向きの線分
+    # (.374, .139)は見た目と物理のずれを生むため追加しない。
     track = [*profile[2:], (profile[-1][0], SIZE["trackWallTop"]), (.378, SIZE["trackWallTop"]+.001),
              (.380, SIZE["trackWallTop"]-.003), (.380, .109), (.358, .104), (.335, .092)]
     turned("Concave running track and retaining wall", track, materials["track"], fixed,
@@ -224,7 +224,7 @@ def engrave(number, angle, radial, base, slope, materials, rotor):
     basis.translation = Vector(point(radial, angle, base)) + .00008*normal
     obj.matrix_basis = basis
     obj.data.materials.append(materials["ink"])
-    # Convert Bfont outlines before export so all browsers see the same glyphs.
+    # 書き出し前にBfontの輪郭を変換し、全ブラウザーで同じ字形を表示する。
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
@@ -285,7 +285,7 @@ def faceted_jewel(number, angle, radial, base, slope, material, rotor):
 
 
 def turn_turret(rotor, materials):
-    # Beaded flange, fluted tapered grip, neck and finial.
+    # 玉縁のフランジ、溝付きの先細りグリップ、首部、先端飾り。
     profile = [(.0005,.145), (.044,.145), (.050,.148), (.052,.152), (.052,.156),
                (.049,.160), (.046,.161), (.047,.165), (.044,.170), (.039,.172),
                (.040,.178), (.035,.180), (.028,.185), (.022,.194), (.018,.206),

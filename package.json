@@ -11,6 +11,8 @@
     "build": "vp build",
     "typecheck": "tsc --noEmit",
     "test:server": "node --experimental-strip-types --test tests/server/*.test.ts",
+    "test:scaffold": "node --experimental-strip-types --test tests/scripts/*.test.ts",
+    "scaffold:mode": "node --experimental-strip-types scripts/scaffold-mode.ts",
     "diagnose:physics": "node --experimental-strip-types scripts/physics-diagnostics.mjs",
     "diagnose:board": "node --experimental-strip-types scripts/board-diagnostics.ts",
     "diagnose:chips": "node --experimental-strip-types scripts/chip-diagnostics.mjs"

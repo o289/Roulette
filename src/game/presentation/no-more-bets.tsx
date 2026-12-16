@@ -9,7 +9,7 @@ export function unlockBetCloseAudio(context: AudioContext | null) {
     context ??= new AudioContext();
     if (context.state === 'suspended') void context.resume().catch(() => {});
   } catch {
-    // The presentation can run with audio unavailable.
+    // 音声が使えない環境でも演出を続行する。
   }
   return context;
 }
@@ -37,7 +37,7 @@ function playCue(context: AudioContext | null) {
     source.start();
     return source;
   } catch {
-    // Sound failure must not prevent the animation from finishing.
+    // 音声再生に失敗してもアニメーションを最後まで進める。
   }
 }
 
@@ -83,7 +83,7 @@ export function NoMoreBets({ context, onComplete }: { context: AudioContext | nu
     return () => {
       active = false;
       for (const animation of animations) animation.cancel();
-      try { cue?.stop(); } catch { /* already ended */ }
+      try { cue?.stop(); } catch { /* 再生終了済み */ }
     };
   }, [context, onComplete]);
 

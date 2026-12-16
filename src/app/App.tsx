@@ -42,7 +42,7 @@ function ProductionFlow({ invitedRoomId }: { invitedRoomId: string | null }) {
     setEntered(undefined);
   }, []);
 
-  // Keep the connection owner mounted while the room module loads.
+  // 部屋モジュールの読み込み中も接続の所有者をマウントしたままにする。
   if (entered) return <Suspense fallback={null}>
     <Room key={entered.roomId} entry={entered} onLeave={leave} />
   </Suspense>;

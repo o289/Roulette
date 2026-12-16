@@ -70,7 +70,7 @@ def turned(name, profile, material, parent, *, segments=144, closed=False,
 
 
 def bead(name, r, h, width, height, material, parent):
-    # The order produces an outward normal on the top of the trim.
+    # 面の順序を調整し、縁の上面法線を外向きにする。
     profile = [(r-width*cos(tau*i/10), h+height*sin(tau*i/10)) for i in range(10)]
     return turned(name, profile, material, parent, closed=True)
 

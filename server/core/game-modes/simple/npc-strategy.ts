@@ -1,7 +1,7 @@
 import { requiredStake } from '../../../../shared/public-room-state.ts';
 import { chooseNpcPlan, type NpcDecision } from '../deathmatch/npc-strategy.ts';
 
-export function chooseSimplePlan(input: NpcDecision, random: () => number, limit: number, hasTime: () => boolean) {
+export function chooseSimplePlan(input: NpcDecision, random: () => number, limit: number, hasTime: () => boolean, expectedPayoutRetention = 1) {
   const competition = input.match.competition!;
   const player = input.match.players[input.owner]!;
   const standing = competition.standings.find((entry) => entry.owner === input.owner);
@@ -12,7 +12,9 @@ export function chooseSimplePlan(input: NpcDecision, random: () => number, limit
   return chooseNpcPlan(input, random, limit, hasTime, {
     minimum: requiredStake(input.match, input.owner),
     survivalThreshold: 1,
-    shareAdjustment: standing?.rank === 1 ? -.22 * pressure : gap * (.2 + pressure * .35),
+    shareAdjustment: (standing?.rank === 1 ? -.22 * pressure : gap * (.2 + pressure * .35))
+      - (1 - expectedPayoutRetention) * .35,
+    growthWeight: expectedPayoutRetention,
     rankWeight: .7 + pressure * (input.personality === 'strategic' ? 3 : 1.8),
   });
 }

@@ -4,7 +4,7 @@ import { DEFAULT_GAME_SETTINGS, cyclePreset, readGameSettings, selectGameMode } 
 import { DEATHMATCH } from '../../shared/game-modes/deathmatch.ts';
 import { confirmRoomSettings } from '../../server/core/room/room-settings.ts';
 
-test('Death Match starts with the five specified defaults', () => {
+test('DEATH MATCHは指定された5つの初期値で始まる', () => {
   assert.deepEqual(DEFAULT_GAME_SETTINGS, {
     mode: 'deathmatch',
     values: {
@@ -18,7 +18,7 @@ test('Death Match starts with the five specified defaults', () => {
   assert.deepEqual(readGameSettings(DEFAULT_GAME_SETTINGS), DEFAULT_GAME_SETTINGS);
 });
 
-test('every preset wraps in both directions without mutating confirmed values', () => {
+test('各プリセットは確定値を変えずに両方向へ巡回する', () => {
   for (const [key, preset] of Object.entries(DEATHMATCH.presets)) {
     const initial = { ...DEFAULT_GAME_SETTINGS, values: { ...DEFAULT_GAME_SETTINGS.values, [key]: preset.options[0] } };
     const last = cyclePreset(initial, key, -1);
@@ -29,7 +29,7 @@ test('every preset wraps in both directions without mutating confirmed values', 
   assert.equal(DEFAULT_GAME_SETTINGS.values.initialFunds, 5_000);
 });
 
-test('switching a mode starts with its defaults and reselecting preserves edits', () => {
+test('モード切替時は初期値を使い、再選択時は編集内容を保つ', () => {
   const secondary = { ...DEATHMATCH, id: 'alternate' } as const;
   const edited = cyclePreset(DEFAULT_GAME_SETTINGS, 'initialFunds', 1);
   assert.equal(selectGameMode(edited, DEATHMATCH), edited);
@@ -39,7 +39,7 @@ test('switching a mode starts with its defaults and reselecting preserves edits'
   assert.deepEqual(selectGameMode(switched, DEATHMATCH), DEFAULT_GAME_SETTINGS);
 });
 
-test('rejects unknown modes and missing, extra, or unsupported preset values', () => {
+test('不明なモードや不足・余分・非対応のプリセット値を拒否する', () => {
   const { mode, values } = DEFAULT_GAME_SETTINGS;
   const { initialFunds, ...missing } = values;
   assert.equal(readGameSettings({ mode: 'alternate', values }), null);
@@ -50,7 +50,7 @@ test('rejects unknown modes and missing, extra, or unsupported preset values', (
   assert.equal(readGameSettings({ mode, values: Object.create(values) }), null);
 });
 
-test('only the host of a waiting room can replace the entire confirmed configuration', () => {
+test('待機室のホストだけが確定済み設定全体を置き換えられる', () => {
   const waiting = { phase: 'waiting', settings: DEFAULT_GAME_SETTINGS } as const;
   const playing = { ...waiting, phase: 'playing' } as const;
   const draft = cyclePreset(cyclePreset(waiting.settings, 'initialFunds', 1), 'increaseInterval', 1);

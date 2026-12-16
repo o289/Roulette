@@ -15,6 +15,7 @@ export function recordSettlement(previous: DeathmatchStatistics | undefined, bef
   for (const { players } of plan.winning) for (const { owner, amount } of players) {
     paid.set(owner, (paid.get(owner) ?? 0) + amount);
   }
+  for (const { owner, amount } of plan.directPayouts ?? []) paid.set(owner, amount);
   for (const [owner, player] of participants(after)) {
     if (before.players[owner]?.eliminated) continue;
     series[owner] = [...(series[owner] ?? []), { round: before.roundNumber, assets: player.assets }];

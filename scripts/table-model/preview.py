@@ -79,7 +79,7 @@ def board_text(text, x, z, size, name=None):
     curve.extrude = .00014
     obj = bpy.data.objects.new(name or f'Board text {text}', curve)
     bpy.context.collection.objects.link(obj)
-    # Local text +Y maps towards the dealer edge (-Z); face normal points upward.
+    # ローカル文字の+Yはディーラー側（-Z）を向き、面法線は上向き。
     obj.rotation_euler = (-math.pi / 2, 0, 0)
     obj.location = (x, .0023, z)
     curve.materials.append(GOLD_LIGHT)
@@ -90,10 +90,10 @@ def create_board():
     B = D['board']
     A = D['tableAnchors']['board']
     y = .0005
-    # The runtime board texture does not print a full perimeter; keep the preview
-    # to cell dividers and table-mounted tray furniture only.
+    # 実行時のボードテクスチャには全周の枠を描かないため、プレビューも
+    # マスの仕切りとテーブル固定トレイの家具だけにする。
 
-    # Number cells use the same row order, dimensions, and European red-number set as source.
+    # 数字マスはソースと同じ行順・寸法・ヨーロピアン式の赤番号を使う。
     red_numbers = {1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36}
     cells = [(B['zero'], '0', GREEN_CELL)]
     for col in range(12):
@@ -110,7 +110,7 @@ def create_board():
     for index,(r,label,fill) in enumerate(cells):
         x,z,w,h = rect_center(r)
         cube(f'Board cell {label}',(x,.00055,z),(w-.0015,.0001,h-.0015),fill)
-        # Hairline inset perimeter approximates the metallic cell stroke on the runtime texture.
+        # 極細の内側枠で実行時テクスチャの金属調マス線を再現する。
         inset=.0035; line=.0013
         for zz in (-h/2+inset,h/2-inset): cube(f'Cell outline {label}',(x,.00072,z+zz),(w-2*inset,line,line),GOLD)
         for xx in (-w/2+inset,w/2-inset): cube(f'Cell outline {label}',(x+xx,.00072,z),(line,line,h-2*inset),GOLD)
@@ -152,7 +152,7 @@ def import_gltf(path, name, offset=(0,0,0), convert_to_y_up=False):
 def create_chip_prototypes():
     imported=import_gltf(CHIP_GLB,'Casino chip source',convert_to_y_up=True)
     prototypes={}
-    # Object names in the source GLB carry the clay body and printed face geometry.
+    # 元GLBのオブジェクト名から粘土色の本体と印刷面の形状を取得する。
     body=next((o for o in imported if o.type=='MESH' and 'Chip_Clay' in o.name),None)
     face=next((o for o in imported if o.type=='MESH' and 'Chip_Face' in o.name),None)
     ornaments=next((o for o in imported if o.type=='MESH' and 'Ornaments' in o.name),None)
@@ -195,7 +195,7 @@ def duplicate_chip_stack(prototypes, owner, loc, count, prefix):
             bpy.context.collection.objects.link(obj)
             obj.name=f'{prefix} {owner} chip {i+1} • {src.name.rsplit(" ",1)[-1]}'
             obj.hide_render=False;obj.hide_viewport=False
-            # Actual chipPose offsets from chip-model.ts; GLB's original plane axes are XY.
+            # chip-model.tsの実際のchipPoseオフセットを使う。GLBの元の平面軸はXY。
             yaw=((i*17)%13-6)*.001
             pose_y=loc[1] + i*D['chipThickness'] + D['chipThickness']/2
             obj.location=(loc[0],pose_y,loc[2])
@@ -210,7 +210,7 @@ def place_chips(prototypes):
             owner=slot['owner']; count=3 if kind=='dealer' else 2
             duplicate_chip_stack(prototypes,owner,(slot['x'],D['traySurfaceY'],z),count,f'{kind.title()} tray slot {i+1}')
     B=D['board']; W=D['boardTextureSize']['width']; H=D['boardTextureSize']['height']; A=D['tableAnchors']['board']
-    # Chip stacks follow BOARD_BETS.anchor and CHIP_THICKNESS_M/chipPose outputs from source.
+    # コインの積み上げはソースのBOARD_BETS.anchor、CHIP_THICKNESS_M、chipPoseに従う。
     for stack in D['stacks']:
         x=A['x']-A['width']/2 + stack['anchor']['x'] / W * A['width']
         z=-A['depth']/2 + stack['anchor']['y'] / H * A['depth']
@@ -270,7 +270,7 @@ def main():
     BLACK = mat('Preview • black numbers', (.014, .021, .02), .04, .58)
     import_gltf(TABLE_GLB,'Integrated casino table',convert_to_y_up=True)
     wheel=import_gltf(WHEEL_GLB,'Roulette wheel',(D['tableAnchors']['wheel']['x'],.074,0),convert_to_y_up=True)
-    # Keep GLB world pose and rotor position frozen at its authored static position.
+    # GLBのワールド姿勢とローター位置を制作時の静止位置に固定する。
     create_board()
     prototypes=create_chip_prototypes()
     place_chips(prototypes)
@@ -282,7 +282,7 @@ def main():
     scene.render.resolution_percentage=100
     scene.render.engine='CYCLES';scene.cycles.samples=8;scene.cycles.use_denoising=True
     scene.view_settings.view_transform='AgX'
-    # Whole-table overhead review: the camera is aligned to the player's/ dealer's actual Z layout.
+    # テーブル全体の俯瞰確認。カメラをプレイヤー/ディーラーの実際のZ配置に合わせる。
     cam=camera_at('Offline preview camera • overhead',(0,4.1,.01),(0,0,0),50)
     cam.rotation_euler=(-math.pi/2,0,0)
     cam.data.type='ORTHO';cam.data.ortho_scale=3.22
@@ -290,11 +290,11 @@ def main():
         render(os.path.join(PREVIEW,'integrated-overhead-quick.png'),cam,1100,625)
         return
     render(os.path.join(PREVIEW,'integrated-overhead.png'),cam,1600,900)
-    # High three-quarter view keeps layout readable and shows the furniture silhouette.
+    # 高めの斜め視点で配置の読みやすさを保ち、家具の輪郭も映す。
     cam=camera_at('Offline preview camera • oblique',(0,2.55,3.35),(0,-.17,0),48)
     cam.data.type='ORTHO';cam.data.ortho_scale=4.0
     render(os.path.join(PREVIEW,'integrated-oblique.png'),cam,1600,1000)
-    # Review detail is still a static render; it is not a live app capture.
+    # 詳細確認用の静止レンダーであり、アプリの実画面キャプチャではない。
     cam=camera_at('Offline preview camera • board detail',(.42,1.7,.58),(.4,0,.02),58)
     cam.data.type='ORTHO';cam.data.ortho_scale=1.38
     render(os.path.join(PREVIEW,'board-chips-detail.png'),cam,1200,900)

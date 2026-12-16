@@ -36,8 +36,11 @@ export class RouletteRoom {
       }
       const phase = this.state.round.phase;
       this.bindRoom();
-      // A restored WASM simulation cannot resume mid-spin. Keep frozen wagers for a retry.
-      if (phase === 'spinning') this.room.failSpin(this.state.round.id);
+      // 復元したWASMシミュレーションは回転途中から再開できない。固定済みBETを残して再試行する。
+      if (phase === 'spinning') {
+        if (this.room.bluffSpin(this.state.round.id)) void this.runtime.resumeBluff(this.state.round.id);
+        else this.room.failSpin(this.state.round.id);
+      }
     });
   }
 
@@ -51,7 +54,7 @@ export class RouletteRoom {
         this.alarmAt = state.round.phase === 'open' ? match?.endsAt ?? null
           : state.round.phase === 'elimination' ? match?.elimination?.endsAt ?? null
           : state.round.phase === 'presentation' ? match?.competition?.presentation?.endsAt ?? null
-          : delay === undefined ? null : Date.now() + delay;
+          : this.room.bluffTransitionTime() ?? (delay === undefined ? null : Date.now() + delay);
         if (this.alarmAt === null) void this.context.storage.deleteAlarm();
         else void this.context.storage.setAlarm(this.alarmAt);
       }
@@ -104,6 +107,12 @@ export class RouletteRoom {
         await this.runtime.startSpin(id);
         break;
       case 'spinning':
+        if (this.room.bluffSpin(id)) {
+          this.runtime.dispose();
+          this.runtime = createWheelRuntime(this.room, console, workerScheduler);
+          await this.runtime.resumeBluff(id);
+          break;
+        }
         this.runtime.dispose();
         this.runtime = createWheelRuntime(this.room, console, workerScheduler);
         this.room.failSpin(id);
@@ -116,6 +125,12 @@ export class RouletteRoom {
         break;
       case 'presentation':
         this.room.expirePresentation(id);
+        break;
+      case 'bluffRole':
+      case 'bluffDiscussion':
+      case 'bluffVotes':
+      case 'bluffIdentity':
+        this.room.expireBluff(id, phase);
         break;
       case 'settling':
         this.room.expireSettlement(id);

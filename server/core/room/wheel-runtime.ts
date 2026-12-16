@@ -1,3 +1,4 @@
+import { BLUFF_FRAME_MS, prepareBluffSpin, type simulateBluffSpin } from '../game-modes/bluff/spin.ts';
 import type { RouletteVariant } from '../../../shared/roulette.ts';
 import type { CancelTimer, Scheduler } from '../ports/scheduler.ts';
 import { BET_CLOSE_MS, RESULT_REVEAL_MS } from '../../../shared/round-timing.ts';
@@ -16,6 +17,53 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
   let disposed = false;
   let generation = 0;
 
+  let prepared: { roundId: number; replay: NonNullable<Awaited<ReturnType<typeof simulateBluffSpin>>> } | undefined;
+  let preparing: number | undefined;
+
+  async function prepare(roundId: number) {
+    if (disposed || preparing === roundId) return;
+    const active = generation;
+    preparing = roundId;
+    try {
+      const replay = await prepareBluffSpin(room.rouletteVariant());
+      if (active !== generation) return;
+      prepared = { roundId, replay };
+      room.acceptBluffSpin(roundId, { seed: replay.seed, pocket: replay.pocket });
+    } catch (error) {
+      if (active === generation) {
+        logger.error(`[roulette] BLUFF preparation failed: ${error}`);
+        room.rejectBluffSpin(roundId);
+      }
+    } finally {
+      if (preparing === roundId) preparing = undefined;
+    }
+  }
+
+  function reveal(roundId: number) {
+    if (!room.advance('result')) return;
+    cancelTransition = scheduler.after(RESULT_REVEAL_MS, () => {
+      if (room.beginSettlement()) {
+        cancelTransition = scheduler.after(MAX_SETTLEMENT_WAIT_MS, () => room.expireSettlement(roundId));
+      }
+    });
+  }
+
+  async function replayBluff(roundId: number, checkpoint: NonNullable<ReturnType<typeof room.bluffSpin>>) {
+    const active = generation;
+    const replay = prepared?.roundId === roundId ? prepared.replay : await prepareBluffSpin(room.rouletteVariant(), checkpoint);
+    if (active !== generation) return;
+    const start = scheduler.now();
+    room.publishWheel(roundId, replay.frames[0]);
+    stopTick = scheduler.every(BLUFF_FRAME_MS, () => {
+      try {
+        const index = Math.min(replay.frames.length - 1, Math.floor((scheduler.now() - start) / BLUFF_FRAME_MS));
+        const frame = replay.frames[index];
+        room.publishWheel(roundId, frame);
+        if (frame.finished) { stopTick?.(); reveal(roundId); }
+      } catch (error) { stopTick?.(); fail(roundId, error); }
+    });
+  }
+
   const fail = (roundId: number, error: unknown) => {
     logger.error(`[roulette] Spin failed: ${error}`);
     room.failSpin(roundId);
@@ -24,6 +72,8 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
   async function spin(roundId: number) {
     const active = generation;
     try {
+      const checkpoint = room.bluffSpin(roundId);
+      if (checkpoint) { await replayBluff(roundId, checkpoint); return; }
       const variant = room.rouletteVariant();
       if (physicsVariant !== variant) {
         physics?.dispose();
@@ -52,13 +102,7 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
             fail(roundId, 'The ball did not settle.');
             return;
           }
-          if (room.advance('result')) {
-            cancelTransition = scheduler.after(RESULT_REVEAL_MS, () => {
-              if (room.beginSettlement()) {
-                cancelTransition = scheduler.after(MAX_SETTLEMENT_WAIT_MS, () => room.expireSettlement(roundId));
-              }
-            });
-          }
+          reveal(roundId);
         } catch (error) {
           stopTick?.();
           fail(roundId, error);
@@ -79,13 +123,16 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
   };
   const cancelRound = () => {
     generation++;
+    prepared = undefined;
+    preparing = undefined;
     stopTick?.();
     cancelTransition?.();
   };
-  const unbind = room.bindRoundDriver({ after: scheduler.after, playRound, cancelRound });
+  const unbind = room.bindRoundDriver({ after: scheduler.after, playRound, cancelRound, prepareBluff: prepare });
 
   return {
     startSpin,
+    resumeBluff: spin,
     playRound,
     dispose() {
       unbind();

@@ -25,8 +25,14 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
       return roundId !== null && Array.isArray(values) && values.length > 0 && values.every(isChipDenomination)
         ? { type: 'place', betId, values, roundId } : null;
     }
+    case 'selectBluffVote':
+      if (roundId === null || !('choice' in message)) return null;
+      return message.choice === null || (typeof message.choice === 'string' && Object.hasOwn(CHIP_OWNERS, message.choice))
+        ? { type: 'selectBluffVote', roundId, choice: message.choice as ChipOwner | null } : null;
+    case 'confirmBluffVote':
+    case 'closeBluffVote':
     case 'addNpc':
-      return roundId === null ? null : { type: 'addNpc', roundId };
+      return roundId === null ? null : { type: message.type, roundId };
     case 'removeNpc':
     case 'configureNpc': {
       if (roundId === null || !('owner' in message) || typeof message.owner !== 'string'

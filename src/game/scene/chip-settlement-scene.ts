@@ -9,7 +9,7 @@ import type { createChipVisualFactory, StackSpec } from './chip-scene.ts';
 import { ChipSettlementMotion, type CoinPoint } from './chip-settlement-motion.ts';
 import bounds from './dealer-tray-layout.json' with { type: 'json' };
 import {
-  DealerStock, DEALER_OWNERS, DEALER_STOCK_LIMITS, DEALER_VALUES, type SettlementPlan,
+  DealerStock, DEALER_OWNERS, DEALER_STOCK_LIMITS, DEALER_VALUES, type DirectPayout, type SettlementPlan,
   type LosingBet, type SettlementCoin, type WinningBet,
 } from '../state/roulette-settlement.ts';
 import { PLAYER_CHIP_EXIT_Z } from './selected-chip-layout.ts';
@@ -87,7 +87,7 @@ export class ChipSettlementScene {
     }
   }
 
-  async run(chips: readonly PlacedBetChip[], { winning, losing }: SettlementPlan, number: number, context: AudioContext | null, isolatedStock = false, signal?: AbortSignal) {
+  async run(chips: readonly PlacedBetChip[], { winning, losing, directPayouts }: SettlementPlan, number: number, context: AudioContext | null, isolatedStock = false, signal?: AbortSignal) {
     if (this.running || this.disposed || signal?.aborted) return false;
     this.signal = signal;
     const cancel = () => { this.motion.cancel(); this.hosts.resetDolly(); };
@@ -132,6 +132,11 @@ export class ChipSettlementScene {
       if (winning.length && !this.interrupted) {
         this.hosts.stage('return');
         await this.returnToPlayers(winning);
+      }
+      if (this.interrupted) return false;
+      if (directPayouts?.length) {
+        this.hosts.stage('return');
+        await this.payRecipients(directPayouts);
       }
       if (this.interrupted) return false;
       this.hosts.stage('tidy');
@@ -275,7 +280,7 @@ export class ChipSettlementScene {
       let parked: THREE.Group | undefined;
       try {
         if (upper.length) {
-          // Keep the board layout intact while the upper coins make room for this payout.
+          // 上段のコインを動かして精算用の場所を空ける間も、ボード配置を保つ。
           this.parkedIds = new Set(upper.map((coin) => coin.id));
           this.setBoard(this.live);
           await this.motion.fly({
@@ -324,7 +329,7 @@ export class ChipSettlementScene {
     this.updateStock();
     if (!stack) {
       if (!separate) throw new Error('Missing winning stack');
-      // An exceptionally crowded board can omit the payout pile while retaining every coin in the ledger.
+      // 極端に混み合ったボードでは、台帳のコインを保ったまま精算用の山だけ省略できる。
       this.setBoard([...this.live, ...wave]);
       return;
     }
@@ -337,6 +342,26 @@ export class ChipSettlementScene {
       lift: tier === 1000 ? GRAND_LIFT : BASIC_LIFT, clearance: this.stepClearance(), fromAngle: upright ? UPRIGHT : 0, tier,
     });
     if (!this.interrupted) this.setBoard([...this.live, ...wave]);
+  }
+
+  private async payRecipients(receipts: readonly DirectPayout[]) {
+    for (const { owner, values } of receipts) {
+      for (const denomination of DEALER_VALUES) {
+        if (this.interrupted) return;
+        const count = values.filter((value) => value === denomination).length;
+        if (!count) continue;
+        const slot = dealerSlot(owner, denomination);
+        this.stock.take(owner, denomination, count);
+        this.updateStock();
+        await this.motion.fly({
+          chips: Array.from({ length: count }, (_, index) =>
+            ({ id: `direct:${owner}:${denomination}:${index}`, owner, denomination, location: 'dealer' })),
+          from: { ...slot, y: slot.y + RADIUS },
+          to: { x: slot.x, y: TABLE_SIZE.feltY, z: PLAYER_CHIP_EXIT_Z },
+          duration: TIMING.return, lift: BASIC_LIFT, clearance: this.stepClearance(),
+        });
+      }
+    }
   }
 
   private async returnToPlayers(winning: readonly WinningBet[]) {

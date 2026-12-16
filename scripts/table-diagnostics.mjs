@@ -55,7 +55,7 @@ const meshBounds = (gltf, matrices, nodeFilter) => {
   return out;
 };
 
-// Layout checks use the same anchor source consumed by the table renderer.
+// テーブル描画が使うものと同じ基準点データでレイアウトを検査する。
 assert.deepEqual(TABLE_SIZE, { width: 2.82, depth: 1.48, height: 0.8, feltY: 0 });
 assert.deepEqual(TABLE_ANCHORS.wheel, { x: -0.85, z: 0, radius: 0.415 });
 assert.deepEqual(TABLE_ANCHORS.board, { x: 0.4, z: 0, width: 1.55, depth: 0.678 });
@@ -78,7 +78,7 @@ assert.equal(CHIP_THICKNESS_M, 0.0033);
 const stack = validateChipStack(Array.from({ length: 3 }, (_, i) => ({ id: `table-${i}`, owner: 'red', location: 'tray-slot' })));
 assert.equal(stack.height, 3 * CHIP_THICKNESS_M);
 
-// Project shared bet anchors through a Three.js camera and raycast the board surface.
+// Three.jsのカメラで共通BET基準点を投影し、ボード面へレイを飛ばす。
 const boardRoot = new THREE.Group(); boardRoot.position.set(TABLE_ANCHORS.board.x, .001, TABLE_ANCHORS.board.z);
 const boardPlane = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_METERS.width, BOARD_METERS.height), new THREE.MeshBasicMaterial());
 boardPlane.rotation.x = -Math.PI / 2; boardPlane.position.y = .0005; boardRoot.add(boardPlane);
@@ -128,7 +128,7 @@ assert.ok(wheel.json.nodes?.length, 'wheel GLB nodes');
 assert.ok(ball.json.nodes?.length, 'ball GLB nodes');
 assert.ok(chip.json.nodes?.length, 'chip GLB nodes');
 
-// Small deterministic sample at 30/60/144 Hz guards the wheel's calibrated result capture.
+// 決定論的な小規模計測を30/60/144Hzで行い、調整済みの結果取得を確認する。
 for (const fps of [30, 60, 144]) {
   const result = await runPhysicsDiagnostics(2, fps);
   assert.ok(result.valid, `wheel calibration at ${fps} fps: ${result.outcomes.filter((item) => item.result === null).length} missed results`);

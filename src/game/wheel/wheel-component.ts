@@ -13,7 +13,7 @@ export type SceneSnapshot = { state: '読み込み中' | '読込エラー' | '�
 type OnSnapshot = (snapshot: SceneSnapshot) => void;
 type RollingAudio = { source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode };
 
-/** Shared roulette model and simulation. Hosts position `root` and own the returned HDR texture. */
+/** 共有ルーレットモデルとシミュレーション。呼び出し側がrootを配置し、返されるHDRテクスチャを所有する。 */
 export class RouletteWheel {
   readonly root = new THREE.Group();
   private rotorVisual = new THREE.Group();
@@ -38,7 +38,7 @@ export class RouletteWheel {
     this.root.add(this.rotorVisual, this.ballVisual);
   }
 
-  /** Load the exact wheel assets and physics. The returned HDR texture is transferred to the host. */
+  /** ホイールアセットと物理状態を読み込む。返されたHDRテクスチャは呼び出し側へ引き渡す。 */
   async initialize(): Promise<THREE.DataTexture> {
     if (this.initialized) throw new Error('RouletteWheel.initialize() may only be called once.');
     this.initialized = true;
@@ -110,7 +110,7 @@ export class RouletteWheel {
   }
 
   private renderState(state: WheelPhysicsState) {
-    try { this.updateAudio(state); } catch { try { this.stopRollingAudio(); } catch { /* physics and visuals remain usable */ } }
+    try { this.updateAudio(state); } catch { try { this.stopRollingAudio(); } catch { /* 物理演算と表示はそのまま利用できる。 */ } }
     this.syncVisuals(state);
     const phase = state.finished ? 'finished' : state.spinning ? 'spinning' : state.elapsed >= 45 ? 'timeout' : 'idle';
     if (phase !== this.lastSnapshotPhase || state.elapsed - this.lastReport >= 0.15) this.publish(state);
@@ -142,7 +142,7 @@ export class RouletteWheel {
     this.publish(state);
   }
 
-  /** World position of the settled ball, used by result reveal camera hosts. */
+  /** 静止したボールのワールド座標。結果発表カメラから使用する。 */
   resultBallWorldPosition(target = new THREE.Vector3()) {
     this.root.updateMatrixWorld(true);
     return this.root.localToWorld(target.copy(this.ballVisual.position));
@@ -174,7 +174,7 @@ export class RouletteWheel {
       }
       void this.audioContext.resume().catch(() => {});
     } catch {
-      // Audio is optional; physics and controls continue if the browser blocks it.
+      // 音声は任意機能。ブラウザーに拒否されても物理演算と操作を続ける。
     }
   }
 
@@ -223,9 +223,9 @@ export class RouletteWheel {
       const now = context.currentTime;
       audio.gain.gain.cancelScheduledValues(now);
       audio.gain.gain.setTargetAtTime(0, now, 0.045);
-      try { audio.source.stop(now + 0.2); } catch { /* already stopped */ }
+      try { audio.source.stop(now + 0.2); } catch { /* 停止済み */ }
     } else {
-      try { audio.source.stop(); } catch { /* already stopped */ }
+      try { audio.source.stop(); } catch { /* 停止済み */ }
     }
   }
 
@@ -241,7 +241,7 @@ export class RouletteWheel {
       transient.connect(transientFilter); transientFilter.connect(transientGain); transientGain.connect(context.destination);
       transient.onended = () => { transient.disconnect(); transientFilter.disconnect(); transientGain.disconnect(); };
       transient.start(now); transient.stop(now + duration);
-    } catch { /* sound must not interrupt a spin */ }
+    } catch { /* 音声エラーで回転を中断しない。 */ }
   }
 
   private syncVisuals(state: ReturnType<WheelPhysics['state']>) {

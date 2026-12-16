@@ -4,6 +4,9 @@ import { SIMPLE } from './simple.ts';
 import { JEWEL_RACE } from './jewel-race.ts';
 import type { RouletteVariant } from '../roulette.ts';
 import { JEWELRY_VARIANT_RULES } from './roulette-rules.ts';
+// scaffold:mode-imports
+import { TARGET_RACE } from './target-race.ts';
+import { BLUFF } from './bluff.ts';
 
 type Preset = {
   label: string;
@@ -21,7 +24,11 @@ type GameModeDefinition = {
   presets: Readonly<Record<string, Preset>>;
 };
 
-export const GAME_MODES = [DEATHMATCH, SIMPLE, JEWEL_RACE, PRACTICE] as const satisfies readonly GameModeDefinition[];
+export const GAME_MODES = [DEATHMATCH, SIMPLE, JEWEL_RACE, PRACTICE,
+  BLUFF,
+  TARGET_RACE,
+  // scaffold:mode-entries
+] as const satisfies readonly GameModeDefinition[];
 
 type SettingsFor<Mode extends GameModeDefinition> = Mode extends GameModeDefinition ? {
   readonly mode: Mode['id'];
@@ -30,6 +37,10 @@ type SettingsFor<Mode extends GameModeDefinition> = Mode extends GameModeDefinit
     readonly [Key in keyof Mode['presets']]: Mode['presets'][Key]['options'][number];
   };
 } : never;
+
+export function availableTargetAssets(initialFunds: number) {
+  return TARGET_RACE.presets.targetAssets.options.filter((target) => target > initialFunds);
+}
 
 type RegisteredMode = (typeof GAME_MODES)[number];
 export type GameSettings = SettingsFor<RegisteredMode>;
@@ -43,9 +54,13 @@ export function selectGameMode<Mode extends GameModeDefinition>(
   mode: Mode,
 ): SettingsFor<Mode> {
   if (current?.mode === mode.id) return current as SettingsFor<Mode>;
-  const values = Object.fromEntries(
+  const defaults = Object.fromEntries(
     Object.entries(mode.presets).map(([key, preset]) => [key, preset.defaultValue]),
-  ) as SettingsFor<Mode>['values'];
+  );
+  if (mode.id === 'target-race' && defaults.targetAssets <= defaults.initialFunds) {
+    defaults.targetAssets = availableTargetAssets(defaults.initialFunds)[0] ?? defaults.targetAssets;
+  }
+  const values = defaults as SettingsFor<Mode>['values'];
   const variant = current?.variant && mode.rouletteVariants.includes(current.variant)
     ? current.variant
     : mode.rouletteVariants[0] === 'european' ? undefined : mode.rouletteVariants[0];
@@ -59,12 +74,16 @@ export function cyclePreset(settings: GameSettings, key: string, direction: -1 |
   if (!Object.hasOwn(presets, key)) return settings;
 
   const values: Readonly<Record<string, number>> = settings.values;
-  const { options } = presets[key];
-  const current = options.indexOf(values[key]);
+  const options = settings.mode === 'target-race' && key === 'targetAssets'
+    ? availableTargetAssets(settings.values.initialFunds) : presets[key].options;
+  const current = (options as readonly number[]).indexOf(values[key]);
   if (current === -1) return settings;
 
   const next = (current + direction + options.length) % options.length;
-  return { ...settings, values: { ...settings.values, [key]: options[next] } } as GameSettings;
+  const updated = { ...settings, values: { ...settings.values, [key]: options[next] } } as GameSettings;
+  if (updated.mode !== 'target-race' || updated.values.targetAssets > updated.values.initialFunds) return updated;
+  const nextTarget = availableTargetAssets(updated.values.initialFunds)[0];
+  return nextTarget === undefined ? updated : { ...updated, values: { ...updated.values, targetAssets: nextTarget } };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -84,6 +103,8 @@ export function readGameSettings(input: unknown): GameSettings | null {
     const selection = values[key];
     if (!Object.hasOwn(values, key) || typeof selection !== 'number' || !preset.options.includes(selection)) return null;
   }
+  if (mode.id === 'target-race' && !availableTargetAssets(values.initialFunds as number)
+    .some((target) => target === values.targetAssets)) return null;
   const { variant } = input;
   const allowedVariants: readonly RouletteVariant[] = mode.rouletteVariants;
   if (variant !== undefined && (variant !== 'european' && variant !== 'american' && variant !== 'jewelry'

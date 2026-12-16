@@ -14,7 +14,7 @@ for datablocks in (bpy.data.materials,bpy.data.curves,bpy.data.meshes,bpy.data.c
 scene=bpy.context.scene; scene.unit_settings.system='METRIC'; scene.render.engine='CYCLES'; scene.cycles.samples=8; scene.cycles.use_denoising=True
 scene.render.resolution_x=1100; scene.render.resolution_y=660; scene.render.resolution_percentage=100
 scene.view_settings.view_transform='AgX'; scene.view_settings.exposure=-1.15
-# procedurally generated seamless-looking grain maps
+# 手続き生成した継ぎ目の目立たない木目マップ。
 
 def texture(name,size,base,kind):
     im=bpy.data.images.new(name,width=size,height=size,alpha=True)
@@ -70,16 +70,16 @@ def ring(name,outer,inner,y,thick,material):
     faces += [(i,j,N+j,N+i),(2*N+i,3*N+i,3*N+j,2*N+j),(i,2*N+i,2*N+j,j),(N+i,N+j,3*N+j,3*N+i)]
   me=bpy.data.meshes.new(name); me.from_pydata(verts,[],faces); me.materials.append(material); me.update(); bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(me); bm.free(); uv_project_xz(me); ob=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(ob)
   bevel=ob.modifiers.new('Rounded upholstery','BEVEL'); bevel.width=.012; bevel.segments=4; ob.modifiers.new('Weighted normals','WEIGHTED_NORMAL'); return ob
-# Core agreed dimensions: 2.82 x 1.48, felt datum Y=0.
+# 基本寸法は2.82×1.48m、フェルト基準面はY=0。
 slab('Table_Shell_Walnut',SIZE['width']/2,SIZE['depth']/2,FELT_Y-.012,.145,.38,wood,.018)
 slab('Felt_Playing_Surface',SIZE['width']/2-.05,SIZE['depth']/2-.11,FELT_Y,.008,.30,felt,.004)
-# Round capsule armrest follows outer rim; inner open field leaves roulette and board clear.
+# 丸みのあるカプセル形の肘掛けを外周に沿わせ、内側を開けてホイールとボードを確保する。
 ring('Armrest_Leather_Rounded_Capsule',(1.385,.715),(1.315,.585),.045,.055,leather)
 ring('Armrest_Outer_Brass_Piping',(1.365,.697),(1.353,.685),.0465,.008,brass)
 ring('Armrest_Inner_Brass_Piping',(1.315,.612),(1.305,.602),.0465,.008,brass)
-# thin gold reveal under shell, visually subtle
+# シェル下に控えめな細い金色の見切りを付ける。
 slab('Lower_Brass_Reveal',1.397,.727,-.161,.009,.37,brass,.004)
-# Four understated tapered walnut legs / apron
+# 控えめなウォールナットの先細り脚と幕板を4組付ける。
 for z in (-.59,.59):
   slab('Side_Apron_'+str(z),1.16,.045,-.245,.19,.035,dark,.015).location.z=z
 for x in (-1.18,1.18):
@@ -87,8 +87,8 @@ for x in (-1.18,1.18):
 for x in (-1.13,1.13):
  for z in (-.55,.55):
   bpy.ops.mesh.primitive_cone_add(vertices=16,radius1=.045,radius2=.073,depth=.50,location=(x,-.55,z),rotation=(math.pi/2,0,0)); o=bpy.context.object;o.name='Tapered_Walnut_Leg';o.data.materials.append(wood);o.modifiers.new('Leg edge normals','WEIGHTED_NORMAL')
-# Inset tray: continuous dark shell, green bottom, six genuine separated pockets, satin brass rim/dividers.
-# Both usable contact surfaces are at Y=.016m as specified; chip stacks rest there.
+# 埋め込み式トレイ。暗色の一体シェル、緑の底面、独立した6枠、サテン真鍮の縁と仕切りで構成する。
+# 使用する2つの接地面は仕様どおりY=.016mに置き、コインをその面に積む。
 def box(name,loc,dims,material,bevel=.002):
  bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object;o.name=name;o.dimensions=dims; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);o.data.materials.append(material)
  if bevel:
@@ -96,19 +96,19 @@ def box(name,loc,dims,material,bevel=.002):
  return o
 for kind,anchor in [('Dealer',ANCHORS['dealerTray']),('Player',ANCHORS['playerTray'])]:
  cx=anchor['x']; z=anchor['z']; width=anchor['width']; depth=anchor['depth']; surface_y=LAYOUT['traySurfaceY']; slot_inset=LAYOUT['traySlotInset']
- # outer bezel runs on felt, narrow gold accent; pocket lining itself is accurately y=.016
+ # 外周の縁はフェルト面に置いて細い金色のアクセントを付ける。ポケット内張りは正確にY=.016mとする。
  box(kind+'_Tray_Walnut_Body',(cx,surface_y-.015,z),(width,.024,depth),dark,.018)
  box(kind+'_Tray_Inset_Felt',(cx,surface_y-.001,z),(width-.025,.002,depth-.025),well,.009)
- # perimeter rails and six partitions, all stop above contact plane
+ # 周囲のレールと6つの仕切りはすべて接地面より上で止める。
  for x in (cx-width/2+.007,cx+width/2-.007): box(kind+'_Tray_Brass_End_Rail',(x,.027,z),(.006,.012,depth-.016),brass,.002)
  for zz in (z-depth/2+.007,z+depth/2-.007): box(kind+'_Tray_Brass_Side_Rail',(cx,.027,zz),(width-.012,.012,.006),brass,.002)
  for i in range(1,6):
   x=cx-width/2+slot_inset+i*((width-slot_inset*2)/6); box(kind+'_Tray_Brass_Divider',(x,surface_y+.010,z),(.003,.010,depth-.022),brass,.001)
-# wheel and board anchors are physically placed as quiet placeholder datum discs for visible design fidelity
-# wheel sits at felt level; avoid raising the felt or creating a roulette cutout.
+# ホイールとボードの基準位置には、見た目の確認用に目立たない基準円盤を物理配置する。
+# ホイールはフェルト面に置き、フェルトを持ち上げたりルーレット用の穴を作ったりしない。
 def cylinder(name,x,z,r,depth,material):
  bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=r,depth=depth,location=(x,.004,z),rotation=(math.pi/2,0,0));o=bpy.context.object;o.name=name;o.data.materials.append(material);return o
-# Stable top-down / oblique render rig. Ground excluded from exported selection.
+# 安定した真上/斜め上のレンダー環境。床は書き出し対象から外す。
 world=bpy.data.worlds.new('Studio World') if not bpy.data.worlds else bpy.data.worlds[0];scene.world=world;world.use_nodes=True;world.node_tree.nodes['Background'].inputs['Color'].default_value=(.06,.06,.06,1);world.node_tree.nodes['Background'].inputs['Strength'].default_value=.3
 
 def aim(obj,pt,view_up=(0,1,0)):
@@ -120,15 +120,15 @@ def aim(obj,pt,view_up=(0,1,0)):
 bpy.ops.object.light_add(type='AREA',location=(-1.7,2.6,2.0)); key=bpy.context.object;key.data.energy=260;key.data.shape='DISK';key.data.size=2.5;aim(key,(0,0,0))
 bpy.ops.object.light_add(type='AREA',location=(1.7,1.6,-1.2)); fill=bpy.context.object;fill.data.energy=130;fill.data.size=2;aim(fill,(0,0,0))
 bpy.ops.object.camera_add(location=(-2.55,2.6,2.6));cam=bpy.context.object;cam.data.type='ORTHO';cam.data.ortho_scale=3.55;aim(cam,(0,-.02,0));scene.camera=cam
-# Render ground is kept out of GLB.
+# レンダー用の床はGLBに含めない。
 box('Render_Ground',(0,-.76,0),(200,.02,200),mat('Studio charcoal',(.018,.021,.02),0,.8),0)
-# The GLB origin is the center of the table; exported meshes use exact real-world meters.
+# GLB原点はテーブル中央。書き出すメッシュは実寸のメートル単位を使う。
 
 def render(name,loc,scale,target=(0,0,0),view_up=(0,1,0)):
  cam.location=loc;cam.data.ortho_scale=scale;aim(cam,target,view_up);scene.render.filepath=str(RENDERS/name);bpy.ops.render.render(write_still=True)
-# save blend with render setup and all objects
+# レンダー設定と全オブジェクトを含むblendを保存する。
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'table.blend'))
-# glTF asset only, no lights, cameras, render ground. Export shell, upholstery, feet, trays, details.
+# glTFにはライト、カメラ、レンダー用床を含めず、シェル・張地・脚・トレイ・装飾だけを書き出す。
 exclude={'Render_Ground'}
 bpy.ops.object.select_all(action='DESELECT')
 for o in scene.objects:

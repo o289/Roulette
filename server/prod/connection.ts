@@ -15,7 +15,7 @@ export function upgradeRoomConnection(connect: (send: SendRoomMessage) => RoomCo
       try {
         server.send(JSON.stringify(message));
         if (message.type === 'left' || message.type === 'roomClosed') server.close(1000);
-      } catch { /* The close event releases the seat. */ }
+      } catch { /* 切断イベントで席を解放する。 */ }
     }
   });
   server.addEventListener('message', (event) => {

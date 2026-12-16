@@ -1,0 +1,3 @@
+.ranked-goal-card { position: absolute; z-index: 5; top: 48px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 5px; padding: 7px 13px; pointer-events: none; border: 1px solid #caa46077; background: #100d08f3; color: #ead2a0; font: 11px system-ui,sans-serif; box-shadow: 0 4px 18px #0008; }
+.target-race-goal { min-width: 116px; padding-inline: 16px; }
+.target-race-goal output { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }

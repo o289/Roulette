@@ -3,6 +3,7 @@ import type { JewelRaceProgress } from '../../../../shared/game-modes/jewel-race
 import { jewelPocket } from '../../../../shared/roulette.ts';
 import { RESULT_REVEAL_MS } from '../../../../shared/round-timing.ts';
 import { drawGemImage } from '../../board/board-texture.ts';
+import '../../../styles/ranked-goal.css';
 import '../../../styles/jewel-race.css';
 
 const IMPACT_MS = 820;
@@ -23,7 +24,7 @@ export function JewelCounter({ progress, revealing = false }: { progress: JewelR
 
   const count = reveal && !lit ? Math.max(0, progress.count - 1) : progress.count;
   const remaining = progress.target - progress.count;
-  return <aside className={revealing ? 'jewel-counter is-revealing' : 'jewel-counter'} aria-label="宝石出現カウンター">
+  return <aside className={revealing ? 'ranked-goal-card jewel-counter is-revealing' : 'ranked-goal-card jewel-counter'} aria-label="宝石出現カウンター">
     <span>JEWEL COUNT</span>
     <div className="jewel-counter-icons" aria-hidden="true">
       {Array.from({ length: progress.target }, (_, index) => <i key={index}
@@ -79,7 +80,7 @@ export function JewelReveal({ progress, audio, onComplete }: {
     const age = Date.now() - reveal.startsAt;
     let stop: (() => void) | undefined;
     const impact = age <= IMPACT_MS + 300 ? window.setTimeout(() => {
-      try { stop = playJewelCue(audio, remaining); } catch { /* audio is optional */ }
+      try { stop = playJewelCue(audio, remaining); } catch { /* 音声は任意機能 */ }
     }, Math.max(0, IMPACT_MS - age)) : undefined;
     const finish = window.setTimeout(() => callback.current?.(), Math.max(0, RESULT_REVEAL_MS - age));
     const silence = () => { if (document.hidden) stop?.(); };

@@ -24,7 +24,12 @@ export function makeDenominations(amount: number): ChipDenomination[] {
   return coins;
 }
 
-export type SettlementPlan = { losing: readonly LosingBet[]; winning: readonly WinningBet[] };
+export type DirectPayout = { owner: ChipOwner; amount: number; values: readonly ChipDenomination[] };
+export type SettlementPlan = {
+  losing: readonly LosingBet[];
+  winning: readonly WinningBet[];
+  directPayouts?: readonly DirectPayout[];
+};
 
 export function planSettlement(items: readonly PlacedBetChip[], number: number, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT): SettlementPlan {
   if (!pocketOrder(variant).includes(number)) throw new RangeError('Invalid winning pocket');

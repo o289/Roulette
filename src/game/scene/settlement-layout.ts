@@ -30,7 +30,7 @@ export function locateStraightPayout(bet: RouletteBet, winning: readonly Winning
       if (fits(x, z)) return { betId: bet.id, at: { x, z } };
     }
   }
-  // In a crowded area, keep the marker and all wagers legible by choosing the closest free board space.
+  // 混雑時は最も近い空き場所を選び、マーカーと全BETを読みやすく保つ。
   let nearest: { x: number; z: number } | null = null;
   let distance = Infinity;
   for (let x = -BOARD_METERS.width / 2 + radius; x <= BOARD_METERS.width / 2 - radius; x += pitch / 2) {

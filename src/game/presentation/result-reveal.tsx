@@ -6,8 +6,8 @@ export const RESULT_REVEAL_TIMING = { totalMs: RESULT_REVEAL_MS, dimMs: 500, fra
 type Props = { number: number; demo?: boolean; onFadeStart?: () => void; onComplete?: () => void; onStop?: () => void };
 let audioContext: AudioContext | null = null;
 type Voice = { oscillator: OscillatorNode; gain: GainNode; filter: BiquadFilterNode; master: GainNode };
-export function unlockResultAudio() { try { audioContext ??= new window.AudioContext(); if (audioContext.state === 'suspended') void audioContext.resume(); } catch { /* optional */ } }
-function stopVoices(voices: Voice[]) { for (const voice of voices.splice(0)) { const now = voice.master.context.currentTime; voice.gain.gain.cancelScheduledValues(now); voice.gain.gain.setTargetAtTime(0, now, .012); try { voice.oscillator.stop(now + .06); } catch { /* already stopped */ } } }
+export function unlockResultAudio() { try { audioContext ??= new window.AudioContext(); if (audioContext.state === 'suspended') void audioContext.resume(); } catch { /* 音声は任意機能 */ } }
+function stopVoices(voices: Voice[]) { for (const voice of voices.splice(0)) { const now = voice.master.context.currentTime; voice.gain.gain.cancelScheduledValues(now); voice.gain.gain.setTargetAtTime(0, now, .012); try { voice.oscillator.stop(now + .06); } catch { /* 停止済み */ } } }
 
 function attributes(number: number) {
   const color = pocketColor(number);
@@ -33,7 +33,7 @@ function playCue(kind: 'frame' | 'impact' | 'tail', volume = 0.32) {
     const voice = { oscillator, gain, filter, master };
     oscillator.onended = () => { oscillator.disconnect(); filter.disconnect(); gain.disconnect(); master.disconnect(); };
     return voice;
-  } catch { /* Audio playback is optional; the reveal continues without it. */ }
+  } catch { /* 音声再生は任意機能。音がなくても演出を続ける。 */ }
   return null;
 }
 
