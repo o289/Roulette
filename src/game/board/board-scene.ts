@@ -8,7 +8,7 @@ import type { PlacedBetChip } from '../state/board-bets.ts';
 
 type OnBetChange = (bet: RouletteBet | null) => void;
 
-/** Standalone demo shell. Board drawing, raycasting and chip layout live in RouletteBoardComponent. */
+/** 単体デモ用の外枠。ボード描画、レイ判定、コイン配置はRouletteBoardComponentが担当する。 */
 export class RouletteBoardScene {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();

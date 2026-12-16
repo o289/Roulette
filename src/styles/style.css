@@ -159,7 +159,7 @@ button { font: inherit; }
   .chip-stack-summary { flex-wrap: wrap; }
 }
 @media (max-height: 720px) { .chips-title { top: 10%; }.chip-controls { bottom: 2%; }.chips-dev-panel { top: 82px; transform: scale(.9); transform-origin: top left; } }
-/* Isolated development benchmark; not included in the player-facing demos. */
+/* 独立した開発用計測。プレイヤー向けデモには含めない。 */
 .chip-benchmark { min-height: 100vh; padding: 28px; background: #080907; color: #eee4d2; font-family: system-ui, sans-serif; }
 .chip-benchmark header span { color: #c9974e; letter-spacing: .16em; font-size: 11px; }
 .chip-benchmark h1 { margin: 8px 0 2px; font-size: 30px; }

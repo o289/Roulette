@@ -13,7 +13,7 @@ function connect(room: ReturnType<typeof createRoom>, token?: string) {
   return { messages, send, disconnect: connection.disconnect };
 }
 
-test('host seat is reserved, waiting rooms reject play, and host can reconnect', () => {
+test('ホスト席を予約し、待機中のプレイを拒否し、ホストの再接続を認める', () => {
   const state = createWaitingRoomState('11111111-1111-4111-8111-111111111111');
   const room = createRoom(state);
   const guest = connect(room);
@@ -36,13 +36,13 @@ test('host seat is reserved, waiting rooms reject play, and host can reconnect',
   assert.equal(resumed.state.role, 'host');
 });
 
-test('full rooms reject further participants', () => {
+test('満員の部屋は追加参加者を拒否する', () => {
   const room = createRoom(createWaitingRoomState('11111111-1111-4111-8111-111111111111'));
   const connections = Array.from({ length: 10 }, () => connect(room));
   assert.ok(connections.some((entry) => entry.messages.at(-1)?.type === 'error' && (entry.messages.at(-1) as { code: string }).code === 'full'));
 });
 
-test('new rooms use six uppercase letters and digits and retry occupied IDs', () => {
+test('新しい部屋に英大文字と数字6文字のIDを使い、使用済みIDは再試行する', () => {
   const occupied = createWaitingRoomState(crypto.randomUUID());
   const attempts: string[] = [];
   const registry = createRoomRegistry(console, {

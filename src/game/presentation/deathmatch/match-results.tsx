@@ -41,7 +41,7 @@ export function MatchOutcome({ match, owner, statistics, audio, volume, onReturn
     let stopAudio: (() => void) | undefined;
     try {
       if (audio && !document.hidden) stopAudio = playMatchOutcome(audio, win, elapsed, volume);
-    } catch { /* The result display advances with or without audio. */ }
+    } catch { /* 音声の有無にかかわらず結果表示を進める。 */ }
     const timer = window.setTimeout(() => setShowComplete(true), Math.max(0, resultsAt - Date.now()));
     const muteWhenHidden = () => { if (document.hidden) stopAudio?.(); };
     document.addEventListener('visibilitychange', muteWhenHidden);

@@ -17,7 +17,7 @@ type WalletAction =
   | { type: 'settle'; bets: readonly PlacedBetChip[]; winning: readonly WinningBet[] };
 
 export const EMPTY_CHIP_COUNTS: ChipCounts = { 1: 0, 10: 0, 100: 0, 1000: 0 };
-// Opening stock for the local demo, matching the example BET panel.
+// ローカルデモの初期所持コイン。BETパネルの例と同じ構成。
 const OPENING_CHIP_COUNTS: ChipCounts = { 1: 50, 10: 35, 100: 120, 1000: 15 };
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
 
@@ -43,7 +43,7 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
     return { ...round, wallets };
   }
   if (action.type === 'settle') {
-    // A second completion callback or an obsolete round cannot pay out twice.
+    // 完了通知の重複や古いラウンドによる二重払いを防ぐ。
     if (round.bets !== action.bets) return round;
     const wallets = { ...round.wallets };
     for (const owner of owners) wallets[owner] = { held: wallets[owner].held, selected: [] };

@@ -135,7 +135,7 @@ export class DollyScene {
       voice.start(now);
       voice.stop(now + duration);
     } catch {
-      // Playback should continue on browsers without available audio.
+      // 音声を使えないブラウザーでも再生進行を続ける。
     }
   }
 }

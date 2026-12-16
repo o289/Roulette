@@ -127,14 +127,14 @@ import { getGameMode, selectGameMode } from '../../shared/game-modes/settings.ts
 import { ${upper} } from '../../shared/game-modes/${id}.ts';
 import { ${upper}_RULES } from '../../server/core/game-modes/${id}/rules.ts';
 
-test('${id} mode is registered with start, settlement, and NPC rules', () => {
+test('${id}が開始・精算・NPCルールに登録される', () => {
   assert.equal(getGameMode('${id}'), ${upper});
   assert.equal(typeof ${upper}_RULES.start, 'function');
   assert.equal(typeof ${upper}_RULES.settle, 'function');
   assert.equal(typeof ${upper}_RULES.chooseNpcPlan, 'function');
 });
 
-test('${id} starts and settles one configured ranked round', () => {
+test('${id}が設定どおり開始し、順位戦を1ラウンド精算する', () => {
   const settings = selectGameMode(undefined, ${upper});
   const started = ${upper}_RULES.start(settings, ['red', 'blue'], 1000);
   assert.equal(started.kind, 'match');

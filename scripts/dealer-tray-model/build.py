@@ -74,7 +74,7 @@ for side in (-1, 1):
     box("Tray outer trim", cx + side * (width / 2 - 0.003), cz, floor + 0.003, 0.005, depth, 0.008, brass, 0.001)
     box("Tray outer trim", cx, cz + side * (depth / 2 - 0.003), floor + 0.003, width, 0.005, 0.008, brass, 0.001)
 
-# Apply the eased edges and merge by material so only four meshes are drawn.
+# 面取りを適用して材質ごとに結合し、描画メッシュを4つに抑える。
 for mat in (wood, felt, brass, lettering):
     objects = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob.data.materials[0] == mat]
     bpy.ops.object.select_all(action="DESELECT")

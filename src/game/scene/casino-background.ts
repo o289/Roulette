@@ -8,7 +8,7 @@ export type CasinoEnvironmentAreas = {
   far: THREE.Group;
 };
 
-/** Loads only static background geometry; it has no game or physics dependencies. */
+/** 静的な背景形状だけを読み込み、ゲームや物理演算には依存しない。 */
 export async function loadCasinoEnvironment(): Promise<CasinoEnvironmentAreas> {
   const gltf = await new GLTFLoader().loadAsync('/casino/vip-casino.glb');
   const root = new THREE.Group(); root.name = 'VIP casino environment';

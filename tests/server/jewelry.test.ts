@@ -12,7 +12,7 @@ import { betGuide } from '../../src/game/presentation/bet-guide-data.ts';
 
 const variant: RouletteVariant = 'jewelry';
 
-test('Jewelry wheel is a unique 44-pocket American variant with six named gems', () => {
+test('ジュエリーホイールは6種類の宝石を含む固有の44ポケット式アメリカン方式である', () => {
   const order = pocketOrder(variant);
   assert.equal(order.length, 44);
   assert.equal(new Set(order).size, 44);
@@ -29,7 +29,7 @@ test('Jewelry wheel is a unique 44-pocket American variant with six named gems',
   assert.equal(JEWELRY_VARIANT_RULES.straightMultiplier, 53);
 });
 
-test('six independent jewel straight bets occupy the matching number columns', () => {
+test('6つの宝石ストレートBETを対応する数字列に個別配置する', () => {
   const order = JEWELRY_ORDER;
   const bets = boardBets(variant).filter(({ type, numbers }) => type === 'straight' && numbers.some((number) => number >= 38));
   assert.equal(bets.length, 6);
@@ -48,7 +48,7 @@ test('six independent jewel straight bets occupy the matching number columns', (
   }
 });
 
-test('each player can use only one Jewelry bet category until all their bets are undone', () => {
+test('各プレイヤーは全BETを取り消すまでジュエリーの1区分だけを使える', () => {
   const ordinary = addBetBatch([], { playerId: 'red', betId: 'straight:12', batchId: 'regular', denominations: [1] }, true, variant);
   assert.equal(ordinary.length, 1);
   assert.equal(addBetBatch(ordinary, { playerId: 'red', betId: 'straight:38', batchId: 'mixed', denominations: [1] }, true, variant), ordinary);
@@ -83,7 +83,7 @@ test('each player can use only one Jewelry bet category until all their bets are
   assert.equal(jewelryBetCategory('straight:12'), 'regular');
 });
 
-test('only the matching jewel pays 53x plus the separately returned stake', () => {
+test('一致する宝石だけが配当53倍を払い、元金は別に返還する', () => {
   for (const jewel of JEWEL_POCKETS) {
     const stake = [{ id: `chip-${jewel.id}`, owner: 'red' as const, betId: `straight:${jewel.id}`, amount: 1 as const }];
     const hit = planSettlement(stake, jewel.id, variant);
@@ -97,7 +97,7 @@ test('only the matching jewel pays 53x plus the separately returned stake', () =
   }
 });
 
-test('all-jewels bet wins on any of the six gemstones and pays 20 profit plus stake', () => {
+test('全宝石BETは6種類のいずれでも当たり、利益20倍と元金を支払う', () => {
   const bet = getBoardBet(ALL_JEWELS_BET_ID, variant);
   assert.ok(bet);
   assert.equal(bet.type, 'jewelPool');
@@ -129,7 +129,7 @@ test('all-jewels bet wins on any of the six gemstones and pays 20 profit plus st
   assert.match(guide.condition, /元金込み21倍/);
 });
 
-test('practice and deathmatch allow Jewelry without changing their legacy default settings', () => {
+test('練習モードとDEATH MATCHで既定設定を変えずにジュエリー方式を使える', () => {
   assert.ok(PRACTICE.rouletteVariants.includes(variant));
   assert.ok(DEATHMATCH.rouletteVariants.includes(variant));
   assert.equal(DEFAULT_GAME_SETTINGS.variant, undefined);

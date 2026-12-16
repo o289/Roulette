@@ -43,7 +43,7 @@ export function playMatchOutcome(context: AudioContext, win: boolean, elapsed: n
   }
 
   return () => {
-    for (const voice of voices) { try { voice.stop(); } catch { /* the voice ended */ } }
+    for (const voice of voices) { try { voice.stop(); } catch { /* 音声は再生を終えている */ } }
     master.disconnect();
   };
 }

@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-// Workers can instantiate a bundled Wasm module, but cannot compile Rapier's inline bytes at runtime.
+// Workersは同梱済みWasmを実行できるが、実行時にRapierのインラインバイト列をコンパイルできない。
 const entry = new URL(import.meta.resolve('@dimforge/rapier3d-compat'));
 const output = new URL('./.generated/', import.meta.url);
 const source = await readFile(entry, 'utf8');

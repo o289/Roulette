@@ -39,12 +39,12 @@ export async function loadRouletteModel(variant: RouletteVariant = DEFAULT_ROULE
 function setWheelShadows(object: THREE.Object3D) {
   if (!(object instanceof THREE.Mesh)) return;
   object.receiveShadow = true;
-  // The large structural pieces and ball provide the moving contact shadows.
+  // 大きな構造部品とボールが動く接触影を作る。
   object.castShadow = /crown|track|bowl|turret|cone|Ivorine|arm/i.test(object.name);
 }
 
 function batchDraws(root: THREE.Object3D) {
-  // Each batch stays under its original pivot and keeps its own material and shadows.
+  // 各バッチは元のピボット配下に置き、個別のマテリアルと影を保つ。
   root.updateWorldMatrix(true, true);
   const toRoot = root.matrixWorld.clone().invert();
   const batches = new Map<string, THREE.Mesh[]>();

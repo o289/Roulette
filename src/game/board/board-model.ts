@@ -100,7 +100,7 @@ function cellRect(row: number, column: number): Rect {
 }
 function center(rect: Rect): Point { return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }; }
 
-// One immutable definition set drives hit testing, the ledger, and chip placement.
+// 変更不可の定義一式でヒット判定、台帳、コイン配置を統一する。
 const region = (x: number, y: number, radius = BOARD_HIT_TOLERANCE): Rect => ({ x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 });
 const makeId = (type: BetKind, nums: readonly number[]) => `${type}:${[...nums].sort((a,b)=>a-b).join('-')}`;
 const definitions: RouletteBet[] = [];

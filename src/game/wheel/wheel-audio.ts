@@ -1,7 +1,7 @@
 import geometry from './wheel-geometry.json' with { type: 'json' };
 import { DEFAULT_ROULETTE_VARIANT, JEWELRY_WHEEL_SCALE, type RouletteVariant } from '../../../shared/roulette.ts';
 
-/** True on the position edge where the ball enters the lower pocket band. */
+/** ボールがポケット下部の帯に入る位置の境界でtrueを返す。 */
 export function enteredPocketRegion(previous: { localRadius: number; ball: { y: number } } | null,
   current: { localRadius: number; ball: { y: number } }, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
   const scale = variant === 'jewelry' ? JEWELRY_WHEEL_SCALE : 1;
@@ -11,18 +11,18 @@ export function enteredPocketRegion(previous: { localRadius: number; ball: { y: 
   return inside && (!previous || previous.localRadius > maxRadius || previous.ball.y > maxHeight);
 }
 
-/** Writes a quiet, irregular bed of dry ball contacts over a short wooden body. */
+/** 短い木の響きに、控えめで不規則なボールの接触音を重ねる。 */
 export function writeRollingSamples(samples: Float32Array, sampleRate: number, random = Math.random) {
   samples.fill(0);
   const seconds = samples.length / sampleRate;
   const ticks: { at: number; strength: number; width: number }[] = [];
-  // A sparse, jittered event train avoids the regular pulse of a synthetic loop.
+  // 疎らで間隔に揺らぎのあるイベント列にして、合成ループ特有の規則的な脈動を避ける。
   let at = 0.035;
   while (at < seconds - 0.04) {
     at += 0.095 + random() * 0.16;
     ticks.push({ at, strength: 0.35 + random() * 0.65, width: 0.0007 + random() * 0.0013 });
   }
-  // Build each contact tail once. The continuous colored bed keeps the wood present between ticks.
+  // 接触音の余韻は一度だけ作る。連続する色付きノイズで、各音の間も木の響きを保つ。
   for (const tick of ticks) {
     const start = Math.floor(tick.at * sampleRate);
     const end = Math.min(samples.length, start + Math.ceil(sampleRate * 0.04));
@@ -35,18 +35,18 @@ export function writeRollingSamples(samples: Float32Array, sampleRate: number, r
   }
   let coloredNoise = 0;
   for (let i = 0; i < samples.length; i++) {
-    // A softly colored noise floor evokes continuous ball-on-wood friction.
+    // 柔らかく色付けしたノイズで、ボールが木の上を転がる連続音を表現する。
     coloredNoise += ((random() * 2 - 1) * 0.13 - coloredNoise) * 0.28;
     const t = i / sampleRate;
     let value = samples[i] + coloredNoise;
-    // Small edge fades make the loop seam quiet without a conspicuous periodic swell.
+    // 短いフェードでループの継ぎ目を抑え、周期的な音量変化が目立たないようにする。
     const edge = Math.min(1, t / 0.025, (seconds - t) / 0.025);
     samples[i] = Math.max(-0.55, Math.min(0.55, value * Math.max(0, edge)));
   }
   return samples;
 }
 
-/** Tight hard-plastic impact with a short, dull wooden resonance underneath. */
+/** 硬いプラスチックの鋭い衝突音に、短く鈍い木の共鳴を重ねる。 */
 export function writeDropSamples(samples: Float32Array, sampleRate: number, random = Math.random) {
   const duration = samples.length / sampleRate;
   for (let i = 0; i < samples.length; i++) {

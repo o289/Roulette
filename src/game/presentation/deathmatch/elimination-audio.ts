@@ -54,7 +54,7 @@ export function playEliminationCue(context: AudioContext, elapsed: number, volum
 
   return () => {
     for (const source of sources) {
-      try { source.stop(); } catch { /* it has already ended */ }
+      try { source.stop(); } catch { /* 再生終了済み */ }
     }
     output.disconnect();
   };

@@ -18,14 +18,14 @@ export type BoardComponentOptions = {
   chipFactory?: ReturnType<typeof createChipVisualFactory>;
   onHover?: (bet: RouletteBet | null) => void;
   onSelect?: (bet: RouletteBet | null) => void;
-  /** Set false when the host (such as a tray drag controller) forwards pointer input. */
+  /** トレイドラッグ制御など呼び出し側がポインター入力を転送する場合はfalseにする。 */
   bindPointerHandlers?: boolean;
   diagnosticsEnabled?: boolean;
   printOnFelt?: boolean;
   variant?: RouletteVariant;
 };
 
-/** Independent roulette betting surface, raycaster, highlights and chip stacks. */
+/** 独立したルーレットBET面、レイ判定、ハイライト、コイン積み上げ。 */
 export class RouletteBoardComponent {
   readonly root: THREE.Group;
   readonly boardPlane: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial | THREE.MeshStandardMaterial>;

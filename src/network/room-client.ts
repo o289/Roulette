@@ -11,7 +11,7 @@ export function readActiveRoom(): string | null {
 }
 
 export function clearActiveRoom() {
-  try { sessionStorage.removeItem(ACTIVE_ROOM_KEY); } catch { /* private storage unavailable */ }
+  try { sessionStorage.removeItem(ACTIVE_ROOM_KEY); } catch { /* プライベートストレージは利用できない */ }
 }
 
 export async function createRoom(signal?: AbortSignal): Promise<CreatedRoom> {
@@ -22,7 +22,7 @@ export async function createRoom(signal?: AbortSignal): Promise<CreatedRoom> {
   const response = await fetch(url, { method: 'POST', signal });
   if (!response.ok) throw new Error(`Room creation failed: ${response.status}`);
   const created = await response.json() as CreatedRoom;
-  try { sessionStorage.setItem(`roulette-room:${created.roomId}`, created.token); } catch { /* private storage unavailable */ }
+  try { sessionStorage.setItem(`roulette-room:${created.roomId}`, created.token); } catch { /* プライベートストレージは利用できない */ }
   return created;
 }
 
@@ -32,7 +32,7 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
   url.protocol = url.protocol === 'https:' || url.protocol === 'wss:' ? 'wss:' : 'ws:';
   const key = `roulette-room:${roomId}`;
   let token: string | undefined = initialToken;
-  try { token ??= sessionStorage.getItem(key) ?? undefined; } catch { /* private storage unavailable */ }
+  try { token ??= sessionStorage.getItem(key) ?? undefined; } catch { /* プライベートストレージは利用できない */ }
   let socket: WebSocket;
   let retry: number | undefined;
   let timeout: number | undefined;
@@ -53,7 +53,7 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
       if (message.type === 'joined') {
         joined = true;
         token = message.token;
-        try { sessionStorage.setItem(key, token); } catch { /* private storage unavailable */ }
+        try { sessionStorage.setItem(key, token); } catch { /* プライベートストレージは利用できない */ }
       }
       if (message.type === 'joined' || message.type === 'error' || (message.type === 'state' && message.accepted)) {
         clearTimeout(timeout);
@@ -62,7 +62,7 @@ export function connectRoom(onMessage: (message: RoomMessage) => void, onDisconn
       if (message.type === 'left' || message.type === 'roomClosed') {
         clearTimeout(timeout);
         joined = false;
-        try { sessionStorage.removeItem(key); } catch { /* private storage unavailable */ }
+        try { sessionStorage.removeItem(key); } catch { /* プライベートストレージは利用できない */ }
         stopped = true;
         socket.close();
       }
@@ -124,7 +124,7 @@ export async function restoreRoom(roomId: string, signal: AbortSignal): Promise<
     try {
       return await enterRoom(roomId, signal);
     } catch (error) {
-      // The previous page's socket can still hold its seat briefly during reload.
+      // 再読み込み中は前のページのソケットが一時的に席を保持することがある。
       if (signal.aborted || attempt >= 2 || !(error instanceof RoomAdmissionError)
         || (error.code !== 'full' && error.code !== undefined)) throw error;
       await new Promise<void>((resolve) => window.setTimeout(resolve, 1000));
@@ -159,7 +159,7 @@ export function enterRoom(roomId: string, signal: AbortSignal, token?: string): 
     const connection = connectRoom((message) => {
       if (message.type === 'joined') {
         snapshot = message;
-        try { sessionStorage.setItem(ACTIVE_ROOM_KEY, roomId); } catch { /* private storage unavailable */ }
+        try { sessionStorage.setItem(ACTIVE_ROOM_KEY, roomId); } catch { /* プライベートストレージは利用できない */ }
         if (!admitted) {
           admitted = true;
           signal.removeEventListener('abort', cancel);

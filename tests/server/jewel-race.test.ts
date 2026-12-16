@@ -16,7 +16,7 @@ const settings = selectGameMode(undefined, JEWEL_RACE);
 const [ruby, sapphire] = JEWEL_POCKETS;
 const zeroBalance = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 0, 1000: 0 }));
 
-test('JEWEL RACE locks the wheel, accepts only the target presets and counts a jewel once per round', () => {
+test('JEWEL RACEはホイールを固定し、指定プリセットだけを受け付け、各ラウンドの宝石を一度だけ数える', () => {
   assert.equal(settings.variant, 'jewelry');
   assert.equal(readGameSettings({ ...settings, variant: 'american' }), null);
   assert.equal(readGameSettings({ ...settings, variant: undefined })?.variant, 'jewelry');
@@ -33,7 +33,7 @@ test('JEWEL RACE locks the wheel, accepts only the target presets and counts a j
   assert.equal(last.result, null);
 });
 
-test('final jewel and simultaneous elimination still rank the latest survivors ahead of any earlier elimination', () => {
+test('最後の宝石と同時脱落が起きても、直近の生存者を先に脱落した参加者より上位にする', () => {
   const { match } = startJewelRace({ ...settings.values, jewelTarget: 1 }, ['red', 'blue', 'green'], 0);
   const prior = { ...match, players: { ...match.players, red: { ...match.players.red!, assets: 0, eliminated: true, totalBet: 10000 },
     blue: { ...match.players.blue!, totalBet: 2400 }, green: { ...match.players.green!, totalBet: 3200 } } };
@@ -46,7 +46,7 @@ test('final jewel and simultaneous elimination still rank the latest survivors a
   assert.equal(draw.competition?.jewels?.count, 0);
 });
 
-test('JEWEL RACE uses each personality and can wager the whole remaining bankroll below the minimum', () => {
+test('JEWEL RACEは各性格を反映し、最低額未満でも残り資産を全額賭けられる', () => {
   const { match } = startJewelRace(settings.values, ['red', 'blue'], 0);
   const placed = recordJewel(recordJewel(match, 2, ruby.id, 1), 3, sapphire.id, 2);
   const before = { ...placed, players: { ...placed.players, blue: { ...placed.players.blue!, assets: 13 } } };
@@ -56,7 +56,7 @@ test('JEWEL RACE uses each personality and can wager the whole remaining bankrol
   }
 });
 
-test('both clients see the same count before payout and the final jewel is paid exactly once before rematch', () => {
+test('両クライアントに同じ回数を表示し、最終宝石の配当を一度だけ処理してから再戦する', () => {
   const token = crypto.randomUUID();
   const state = createWaitingRoomState(token);
   let time = 100;

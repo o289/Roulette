@@ -21,7 +21,7 @@ OUT_GLB = ROOT / 'public/casino/vip-casino.glb'
 for path in (OUT_BLEND.parent, OUT_TEX, OUT_GLB.parent):
     path.mkdir(parents=True, exist_ok=True)
 
-# Reset the embedded Blender scene; all game assets remain in their source files.
+# Blenderに埋め込まれたシーンだけを初期化し、ゲーム用アセットは各ソースに残す。
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 for collection in list(bpy.data.collections):
@@ -204,7 +204,7 @@ def torus(name, center, major, minor, mat, zone, axis='Y', major_segments=28, mi
     return create_mesh(name,verts,faces,mat,zone,smooth=True)
 
 def arch(name, x_center, z, radius, y_spring, rise, mat, zone):
-    # A half-round arch band in the vertical X/Y plane, facing the player.
+    # プレイヤー側を向く、垂直X/Y面上の半円アーチ帯。
     verts=[]; faces=[]; steps=24; thick=.12
     for rr in (radius,radius-thick):
         for i in range(steps+1):
@@ -240,7 +240,7 @@ def curtain(name, x0, x1, z, y0=-.79, y1=2.04, phase=0):
     return create_mesh(name,verts,faces,M['velvet'], 'ARCH | middle',smooth=True,uv_scale=.5)
 
 def frond(name, base, angle, length, mat, zone):
-    # Flat tapered palm frond, curved down in a shallow arc.
+    # 緩い弧を描いて垂れ下がる、平たい先細りのヤシ葉。
     x,y,z=base; verts=[]; faces=[]; steps=7
     dx=math.cos(angle); dz=math.sin(angle)
     for i in range(steps+1):
@@ -251,12 +251,12 @@ def frond(name, base, angle, length, mat, zone):
     for i in range(steps): faces.append((2*i,2*i+1,2*i+3,2*i+2))
     return create_mesh(name,verts,faces,mat,zone,smooth=True)
 
-# Floor: upper datum -0.80m matches the bottom of the existing 2.82 x 1.48m table.
+# 床面の基準高さは-0.80m。既存テーブル（2.82×1.48m）の底面に合わせる。
 FLOOR_Y=-.81
 box('VIP underfloor',(0,FLOOR_Y-.055,-.45),(10,.11,9.2),M['walnut_dark'],'VIP | near')
 box('VIP damask carpet',(0,FLOOR_Y+.006,.05),(8.2,.018,6.5),M['carpet'],'VIP | near')
 box('Far casino carpet',(0,FLOOR_Y-.005,-8.55),(15,.025,9.2),M['far_carpet'],'CASINO | far')
-# Perimeter wall panels in dark walnut with fine brass rails and carved panel framing.
+# 暗いウォールナットの周囲壁。細い真鍮レールと彫刻調の額縁を付ける。
 box('Rear walnut wall',(0,1.25,-13.0),(15,4.2,.22),M['walnut'],'CASINO | far')
 box('Left VIP wall',(-4.65,.72,-.55),(.22,3.1,8.7),M['walnut'],'VIP | near')
 box('Right VIP wall',(4.65,.72,-.55),(.22,3.1,8.7),M['walnut'],'VIP | near')
@@ -267,12 +267,12 @@ for x in (-6.0,-4.3,-2.6,-.9,.8,2.5,4.2,5.9):
 for x in (-4.35,4.35):
     for y in (.05,.8,1.65,2.45):
         box(f'Side wall brass moulding {x} {y}',(x,y,-.2),(.035,.035,8.0),M['brass'],'VIP | near')
-# Open ceiling perimeter crown keeps the chandelier visible from the low play camera.
+# 天井周囲の縁を開き、低いゲームカメラからシャンデリアが見えるようにする。
 for x in (-4.55,4.55):
     box(f'Ceiling perimeter beam {x}',(x,3.35,-.7),(.24,.18,8.0),M['walnut_dark'],'VIP | near')
     box(f'Ceiling brass line {x}',(x+(.14 if x<0 else -.14),3.27,-.7),(.028,.025,8),M['brass'],'VIP | near')
 
-# Middle boundary: marble piers, satin brass capitals, broad arch, deep red curtains.
+# 中央の仕切りに大理石柱、サテン真鍮の柱頭、幅広のアーチ、深紅のカーテンを配置。
 for x in (-2.85,2.85):
     box(f'Marble arch pier {x}',(x,.2,-1.85),(.34,2.0,.42),M['marble'],'ARCH | middle',.035)
     for y in (-.45,-.2,.7,1.18):
@@ -292,7 +292,7 @@ for x,side in ((-2.35,-1),(2.35,1)):
         xx=(x-1.0+n*.17) if side<0 else (x+.45-n*.17)
         sphere(f'Curtain pleat jewel {x} {n}',(xx,1.98,-1.67),.028,M['brass_light'],'ARCH | middle',8,4)
 
-# VIP sofas in side bays, below the table sightline; upholstered with walnut feet and brass rails.
+# VIPソファを左右の区画に置く。テーブルの視線より低くし、ウォールナットの脚と真鍮レールを付ける。
 def sofa(name,x,z):
     box(name+' base',(x,-.37,z),(1.65,.26,.69),M['walnut_dark'],'VIP | near',.09)
     box(name+' seat',(x,-.18,z+.02),(1.48,.22,.61),M['sofa'],'VIP | near',.1)
@@ -314,14 +314,14 @@ def side_table(name,x,z):
     sphere(name+' lamp shade',(x,.66,z),.21,M['lamp'],'VIP | near',12,6)
 for x in (-2.45,2.45): side_table(f'Brass salon table {x}',x,-.85)
 
-# Palm planters at the curtain line, with restrained low-poly fronds.
+# カーテン際にヤシ鉢を配置し、簡素なローポリの葉を付ける。
 for x in (-2.8,2.8):
     cylinder('Marble palm planter',(x,-.42,-2.0),.36,.68,M['marble'],'ARCH | middle',16,.28)
     torus('Planter brass rim',(x,-.09,-2.0),.3,.027,M['brass'],'ARCH | middle')
     cylinder('Palm trunk',(x,.56,-2.0),.07,1.28,M['walnut_dark'],'ARCH | middle',10,.035)
     for i in range(9): frond(f'Palm frond {x} {i}',(x,1.16,-2.0),i*math.tau/9,.85,M['green'],'ARCH | middle')
 
-# Hanging warm chandeliers: simple brass hoops and baked-looking emissive crystal drops.
+# 暖色の吊りシャンデリア。真鍮の輪と発光するクリスタルを組み合わせる。
 def chandelier(name,x,y,z,scale=1):
     torus(name+' main hoop',(x,y,z),.66*scale,.045*scale,M['brass_light'],'ARCH | middle',major_segments=32)
     torus(name+' lower hoop',(x,y-.24*scale,z),.48*scale,.034*scale,M['brass'],'ARCH | middle',major_segments=28)
@@ -337,7 +337,7 @@ chandelier('VIP crystal chandelier',0,1.7,-3.0,.9)
 chandelier('Casino far chandelier left',-4.1,2.8,-5.7,.72)
 chandelier('Casino far chandelier right',4.1,2.8,-9.0,.72)
 
-# Far floor: simplified gaming tables, chairs, and dim slot cabinets, intentionally low detail.
+# 奥の床には簡略化したゲームテーブル、椅子、暗いスロット筐体を置き、意図的に細部を抑える。
 def distant_table(name,x,z):
     cylinder(name+' wood pedestal',(x,-.12,z),.21,.98,M['walnut_dark'],'CASINO | far',12)
     cylinder(name+' wood apron',(x,.35,z),.98,.19,M['walnut'],'CASINO | far',24)
@@ -362,12 +362,12 @@ for i,x in enumerate(slot_positions):
     display=M['slot_purple'] if i%3==0 else M['slot_glow']
     slot_machine(f'Casino slot cabinet {i}',x,-11.35,display)
 
-# Distant wall pilasters and small repeating brass accents add scale without dense modeling.
+# 奥壁の付け柱と小さな真鍮装飾で、形状を増やさず空間のスケールを示す。
 for x in (-6,-3,0,3,6):
     box(f'Far floor column {x}',(x,.45,-12.4),(.23,2.45,.27),M['walnut_dark'],'CASINO | far',.025)
     for y in (-.5,.65,1.53): box(f'Far column brass band {x} {y}',(x,y,-12.4),(.33,.055,.36),M['brass'],'CASINO | far',.012)
 
-# Preview camera/light are Blender-only and excluded from the web GLB.
+# プレビュー用カメラとライトはBlender専用で、Web用GLBには含めない。
 world=bpy.data.worlds.new('VIP Casino world') if not bpy.data.worlds else bpy.data.worlds[0]
 scene.world=world; world.use_nodes=True
 world.node_tree.nodes['Background'].inputs['Color'].default_value=(.035,.024,.02,1)
@@ -380,7 +380,7 @@ def aim_y_up(obj,target):
 bpy.ops.object.light_add(type='AREA',location=(-2,4,3)); key=bpy.context.object; key.name='Preview warm key'; key.data.energy=950; key.data.shape='DISK'; key.data.size=6; aim_y_up(key,(0,.3,-2))
 bpy.ops.object.light_add(type='AREA',location=(1,3,-6)); fill=bpy.context.object; fill.name='Preview casino fill'; fill.data.energy=680; fill.data.color=(1,.66,.34); fill.data.size=5; aim_y_up(fill,(0,.7,-4))
 bpy.ops.object.camera_add(location=(0,1.85,4.45)); cam=bpy.context.object; cam.name='Preview low cinematic view'; cam.data.lens=35; aim_y_up(cam,(0,.4,-.6)); scene.camera=cam
-# Add actual roulette table only for the Blender reference render, never to the background GLB.
+# Blenderの参考レンダーにだけ実物テーブルを加え、背景GLBには含めない。
 table_path=ROOT/'public/table/casino-table.glb'
 try:
     before=set(scene.objects)
@@ -398,17 +398,17 @@ except Exception as error:
 
 scene.render.filepath=str(OUT_RENDER)
 bpy.ops.render.render(write_still=True)
-# Save a fully inspectable source .blend with lights, camera, reference table and all textures packed.
+# ライト、カメラ、参考テーブル、全テクスチャを含む、内容を確認できる.blendソースを保存する。
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT_BLEND))
 
-# Export only three static background collections. Existing table/wheel/board are runtime assets.
+# 静的な背景コレクション3つだけを書き出す。既存テーブル・ホイール・ボードは実行時アセットを使う。
 for collection in zones.values():
     meshes=[obj for obj in collection.objects if obj.type=='MESH']
     bpy.ops.object.select_all(action='DESELECT')
     for obj in meshes: obj.select_set(True)
     if meshes:
         bpy.context.view_layer.objects.active=meshes[0]
-        # Convert applies each object's bevel and normal modifiers before joining; the .blend retains source parts.
+        # 結合前に各オブジェクトのベベルと法線モディファイアを適用する。.blendには個別パーツを残す。
         bpy.ops.object.convert(target='MESH')
         bpy.ops.object.select_all(action='DESELECT')
         for obj in meshes: obj.select_set(True)

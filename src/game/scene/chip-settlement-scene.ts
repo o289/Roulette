@@ -275,7 +275,7 @@ export class ChipSettlementScene {
       let parked: THREE.Group | undefined;
       try {
         if (upper.length) {
-          // Keep the board layout intact while the upper coins make room for this payout.
+          // 上段のコインを動かして精算用の場所を空ける間も、ボード配置を保つ。
           this.parkedIds = new Set(upper.map((coin) => coin.id));
           this.setBoard(this.live);
           await this.motion.fly({
@@ -324,7 +324,7 @@ export class ChipSettlementScene {
     this.updateStock();
     if (!stack) {
       if (!separate) throw new Error('Missing winning stack');
-      // An exceptionally crowded board can omit the payout pile while retaining every coin in the ledger.
+      // 極端に混み合ったボードでは、台帳のコインを保ったまま精算用の山だけ省略できる。
       this.setBoard([...this.live, ...wave]);
       return;
     }

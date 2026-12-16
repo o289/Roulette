@@ -106,7 +106,7 @@ export class EntranceScene {
         hdr.dispose();
       }
     } catch {
-      // The modeled fixtures and direct lights also light the lobby without the reflection map.
+      // モデル化した器具と直接光源で、反射マップがない場合もロビーを照らす。
     }
     if (this.disposed) return;
     this.renderer.compile(this.scene, this.camera);

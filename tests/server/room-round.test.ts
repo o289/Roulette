@@ -41,7 +41,7 @@ function join(room: ReturnType<typeof createRoom>, token?: string, startRound?: 
   return { send, disconnect: connection.disconnect, token: joined.token, latest, snapshot, rejected };
 }
 
-test('server sends a shared settlement plan, waits for playback, and applies balances once', () => {
+test('サーバーが共通精算計画を送り、再生完了を待って残高を一度だけ更新する', () => {
   const room = createRoom();
   const starts: number[] = [];
   const startRound = (id: number) => starts.push(id);
@@ -114,7 +114,7 @@ test('server sends a shared settlement plan, waits for playback, and applies bal
   assert.equal(b.snapshot().bets.length, 1);
 });
 
-test('a timed-out spin can be retried without opening BET', () => {
+test('タイムアウトした回転をBET受付へ戻さず再試行できる', () => {
   const room = createRoom();
   const player = join(room, undefined, () => {});
   player.send({ type: 'start', roundId: 1 });
@@ -126,7 +126,7 @@ test('a timed-out spin can be retried without opening BET', () => {
   assert.equal(room.advance('spin')?.phase, 'spinning');
 });
 
-test('settlement timeout advances even without a playback acknowledgement', () => {
+test('再生完了通知がなくても精算タイムアウト後に進行する', () => {
   const room = createRoom();
   const player = join(room, undefined, () => {});
   player.send({ type: 'place', roundId: 1, betId: 'straight:0', values: [10] });
@@ -142,7 +142,7 @@ test('settlement timeout advances even without a playback acknowledgement', () =
   assert.equal(player.snapshot().held[100], 123);
 });
 
-test('a saved room restores the balance, wager and seat token', () => {
+test('保存した部屋から残高・BET・席トークンを復元する', () => {
   let saved: RoomState | undefined;
   const original = createRoom(createRoomState(), (state) => { saved = structuredClone(state); });
   const player = join(original);
@@ -155,7 +155,7 @@ test('a saved room restores the balance, wager and seat token', () => {
   assert.deepEqual(resumed.snapshot(), player.snapshot());
 });
 
-test('a round with no bets waits for the table result marker and preserves the wallet', () => {
+test('BETのないラウンドはテーブルの結果通知を待ち、所持コインを維持する', () => {
   const room = createRoom();
   const player = join(room, undefined, () => {});
   const opening = player.snapshot().held;
@@ -171,7 +171,7 @@ test('a round with no bets waits for the table result marker and preserves the w
   assert.deepEqual(player.snapshot().held, opening);
 });
 
-test('American tables synchronize 00, reject European-only wagers and pay the shared result', () => {
+test('アメリカン方式で00を同期し、ヨーロピアン専用BETを拒否して共通結果を精算する', () => {
   const hostToken = crypto.randomUUID();
   const room = createRoom(createWaitingRoomState(hostToken));
   room.bindRoundDriver({ after: () => () => {}, playRound: () => {} });
@@ -206,7 +206,7 @@ test('American tables synchronize 00, reject European-only wagers and pay the sh
   assert.deepEqual(plan.losing.map(({ bet }) => bet.id), ['straight:0']);
 });
 
-test('Courtesy pays the split multiplier for both zeros and loses on 1, 2, and 3', () => {
+test('コーテシーは両方のゼロに分割倍率を払い、1・2・3では負けとなる', () => {
   const betId = `courtesy:0-${DOUBLE_ZERO}`;
   const chips = [{ id: 'courtesy', owner: 'red', betId, amount: 100 }] as const;
   for (const pocket of [0, DOUBLE_ZERO]) {
@@ -224,7 +224,7 @@ test('Courtesy pays the split multiplier for both zeros and loses on 1, 2, and 3
   player.rejected();
 });
 
-test('server accepts additions to one jewel category and unlocks only after every bet is undone', () => {
+test('サーバーは同じ宝石区分への追加を受け付け、すべて取り消した後にのみ切替を許可する', () => {
   const hostToken = crypto.randomUUID();
   const room = createRoom(createWaitingRoomState(hostToken));
   room.bindRoundDriver({ after: () => () => {}, playRound: () => {} });

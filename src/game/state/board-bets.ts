@@ -6,7 +6,7 @@ import { canPlaceVariantBet } from '../../../shared/game-modes/roulette-rules.ts
 export type PlacedBetChip = Readonly<{ id: string; owner: ChipOwner; betId: string; amount: number; batchId?: string }>;
 export type AddBetChipInput = Readonly<{ playerId: ChipOwner; betId: string; chipId: string; amount: number }>;
 
-/** Add one chip to the local board ledger; rejected input returns the original array. */
+/** ローカルの盤面台帳にチップを1枚追加する。入力が拒否された場合は元の配列を返す。 */
 export function addBetChip(
   chips: readonly PlacedBetChip[],
   input: AddBetChipInput | null | undefined,

@@ -36,7 +36,7 @@ export class RouletteRoom {
       }
       const phase = this.state.round.phase;
       this.bindRoom();
-      // A restored WASM simulation cannot resume mid-spin. Keep frozen wagers for a retry.
+      // 復元したWASMシミュレーションは回転途中から再開できない。固定済みBETを残して再試行する。
       if (phase === 'spinning') this.room.failSpin(this.state.round.id);
     });
   }

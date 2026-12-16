@@ -5,7 +5,7 @@ from pathlib import Path
 import bpy
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-# Radii and heights in meters. The first ring sits on the felt or top coin.
+# 半径と高さの単位はメートル。最初の輪はフェルトまたは一番上のコインに接する。
 profile = [
     (.0152, 0), (.0166, .0008), (.0170, .0024), (.0170, .039),
     (.0166, .0405), (.0106, .0418), (.0075, .044), (.0070, .047),

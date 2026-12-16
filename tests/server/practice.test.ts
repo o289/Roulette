@@ -64,7 +64,7 @@ function game() {
   };
 }
 
-test('all four game modes enter through the shared server registration', () => {
+test('4つのゲームモードを共通のサーバー登録経由で開始する', () => {
   const modes = GAME_MODES.map((mode) => selectGameMode(undefined, mode));
   const started = modes.map((settings) => startGameMode(settings, ['red', 'blue'], 100));
   assert.deepEqual(started.map(({ kind }) => kind), ['match', 'match', 'match', 'practice']);
@@ -73,7 +73,7 @@ test('all four game modes enter through the shared server registration', () => {
   assert.deepEqual(started[3]?.kind === 'practice' && started[3].practice, { confirmed: [], roundNumber: 1 });
 });
 
-test('practice rules control confirmation, continuation, end and preserve the chosen wheel', () => {
+test('練習モードのルールで確定・続行・終了を管理し、選んだホイールを維持する', () => {
   const { practice } = startPractice();
   const first = confirmPracticeBet(practice, 'red');
   assert.ok(first);
@@ -88,7 +88,7 @@ test('practice rules control confirmation, continuation, end and preserve the ch
     { ...DEFAULT_GAME_SETTINGS, variant: 'jewelry' });
 });
 
-test('practice is untimed, accepts unlimited chips and repeats after common settlement', () => {
+test('練習モードは時間・コイン枚数の制限がなく、共通精算後に繰り返す', () => {
   const { host, connect, state, spins, elapse, showResult } = game();
   const settings = { mode: 'practice', values: {} } as const;
   host.send({ type: 'updateSettings', settings });
@@ -125,7 +125,7 @@ test('practice is untimed, accepts unlimited chips and repeats after common sett
   assert.equal(state.ledger.bets.length, 0);
 });
 
-test('only the host can end practice mid-spin and start a fresh Death Match in the same room', () => {
+test('ホストだけが回転中の練習を終了し、同じ部屋で新しいDEATH MATCHを始められる', () => {
   const { host, connect, state, room } = game();
   const guest = connect();
   host.send({ type: 'updateSettings', settings: { mode: 'practice', values: {} } });
@@ -150,7 +150,7 @@ test('only the host can end practice mid-spin and start a fresh Death Match in t
   assert.equal(host.last()?.type, 'error');
 });
 
-test('ending practice during payout discards the plan and ignores late acknowledgements', () => {
+test('配当中に練習を終了すると計画を破棄し、遅れて届く完了通知を無視する', () => {
   const { host, connect, state, room, showResult } = game();
   const guest = connect();
   host.send({ type: 'updateSettings', settings: { mode: 'practice', values: {} } });

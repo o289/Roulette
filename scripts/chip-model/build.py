@@ -19,13 +19,13 @@ def mat(name, color, metallic=0.0, rough=0.3):
  return m
 body=mat('Chip_Clay',(.40,.40,.40),.08,.29); face=mat('Chip_Face',(.57,.57,.57),.04,.34)
 ivory=mat('Ivory_Inlay',(.88,.81,.64),.02,.28); gold=mat('Champagne_Gold',(.72,.43,.13),.72,.25)
-# deterministic tangent-space normal/roughness PNGs, embedded by glTF exporter
+# glTF書き出し時に埋め込む、決定論的なタンジェント空間法線/粗さPNG。
 random.seed(4217); S=128
 normal=bpy.data.images.new('chip_normal_micro',width=S,height=S,alpha=False); roughimg=bpy.data.images.new('chip_roughness_micro',width=S,height=S,alpha=False)
 pix=[]; rp=[]
 for y in range(S):
  for x in range(S):
-  # very subtle stochastic XY slopes around a nearly flat tangent normal
+  # ほぼ平坦なタンジェント法線の周囲に、ごく弱い確率的なXY傾斜を加える。
   nx=random.uniform(-.055,.055); ny=random.uniform(-.055,.055); nz=math.sqrt(max(0,1-nx*nx-ny*ny))
   pix.extend((.5+nx*.5,.5+ny*.5,.5+nz*.5,1))
   q=random.uniform(.30,.40); rp.extend((q,q,q,1))
@@ -37,7 +37,7 @@ for material in (body,face):
  uv=nt.nodes.new('ShaderNodeTexCoord'); ni=nt.nodes.new('ShaderNodeTexImage'); ni.image=normal; ni.image.colorspace_settings.name='Non-Color'
  nt.links.new(uv.outputs['UV'],ni.inputs['Vector']); nm=nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value=.28; nt.links.new(ni.outputs['Color'],nm.inputs['Color']); nt.links.new(nm.outputs['Normal'],bs.inputs['Normal'])
  ri=nt.nodes.new('ShaderNodeTexImage'); ri.image=roughimg; ri.image.colorspace_settings.name='Non-Color'; nt.links.new(uv.outputs['UV'],ri.inputs['Vector']); nt.links.new(ri.outputs['Color'],bs.inputs['Roughness'])
-# 39 mm x 3.30 mm closed lathe; center faces at +/-1.51 mm, dished through shallow ramps
+# 直径39mm・厚さ3.30mmの閉じた回転体。面の中心は±1.51mmで、浅い傾斜面を介してくぼませる。
 N=96; profile=[(.00001,-.00151),(.0106,-.00151),(.0110,-.00148),(.01135,-.00138),(.01165,-.00165),(.01225,-.00165),(.01252,-.00165),(.01505,-.00165),(.01515,-.00161),(.01530,-.00165),(.01855,-.00165),(.01908,-.00127),(.0195,-.00096),(.0195,.00096),(.01908,.00127),(.01855,.00165),(.01530,.00165),(.01515,.00161),(.01505,.00165),(.01252,.00165),(.01225,.00165),(.01165,.00165),(.01135,.00138),(.0110,.00148),(.0106,.00151),(.00001,.00151)]
 verts=[]
 for rad,z in profile:
@@ -59,16 +59,16 @@ for m in (body,face,ivory,gold): mesh.materials.append(m)
 uvlayer=mesh.uv_layers.new(name='UVMap')
 for poly,mi in zip(mesh.polygons,mids):
  poly.material_index=mi; poly.use_smooth=True
- # cylindrical unwrapping along angle with ring progression, seam at j=0
+ # 角度方向に円筒展開し、輪ごとに進める。継ぎ目はj=0。
  for li in poly.loop_indices:
   vi=mesh.loops[li].vertex_index; ring=vi//N; j=vi%N
   u=j/N; v=ring/(len(profile)-1)
   uvlayer.data[li].uv=(u,v)
 obj=bpy.data.objects.new('Chip_Clay',mesh); bpy.context.collection.objects.link(obj)
-# face object is the actual recessed surfaces and bevels: separate disconnected polygons in own mesh material
-# Assign face regions from shell by material index below: Chip_Face is a true material, not metadata proxy.
-# Add an optional separately named face-material marker as hidden collectionless empty for Three.js lookup.
-# Ornament relief generated as curves/text then converted and combined into one mesh primitive.
+# 面オブジェクトは実際のくぼみ面と面取り。独立したポリゴンを専用メッシュ材質にする。
+# 下で材質番号により本体から面領域を分ける。Chip_Faceはメタデータ用の代替ではなく実材質。
+# Three.jsから参照できるよう、必要に応じて別名の面材質マーカーを非表示の空オブジェクトとして追加する。
+# 曲線と文字から装飾の浮き彫りを作り、変換して1つのメッシュプリミティブにまとめる。
 def text_obj(name,text,size,loc,rot=(0,0,0),extr=.000028):
  cu=bpy.data.curves.new(name,'FONT'); cu.body=text; cu.size=size; cu.extrude=extr; cu.bevel_depth=.000008; cu.bevel_resolution=1; cu.resolution_u=4; cu.align_x='CENTER'; cu.align_y='CENTER'
  ob=bpy.data.objects.new(name,cu); bpy.context.collection.objects.link(ob); ob.hide_render=False; ob.hide_viewport=False; ob.location=loc; ob.rotation_euler=rot; ob.data.materials.append(gold); return ob
@@ -91,20 +91,20 @@ for side in (1,-1):
    reliefs.append(line('Leaf_'+str(side)+'_'+str(sign)+'_'+str(i),[(x,y),(x+sign*.00113,y+.00046)],z,rot,.000075))
  reliefs.append(line('Knot_'+str(side),[(-.0013,-.00524),(0,-.00476),(.0013,-.00524),(0,-.00574),(-.0013,-.00524)],z,rot,.00007))
  for sgn in (-1,1): reliefs.append(line('Tail_'+str(side)+'_'+str(sgn),[(sgn*.0004,-.00516),(sgn*.00156,-.00592),(sgn*.0024,-.00556)],z,rot,.000055))
-# convert and join all gold decor into one mesh
+# 金色装飾を変換し、1つのメッシュに結合する。
 bpy.ops.object.select_all(action='DESELECT')
 for o in reliefs: o.select_set(True)
 bpy.context.view_layer.objects.active=reliefs[0]
 bpy.ops.object.convert(target='MESH')
 bpy.ops.object.join(); ornament=bpy.context.object; ornament.name='Chip_Ornaments_Gold'
-# face identification object holds actual inset boundary coordinates and is hidden, while the mesh surface uses Chip_Face material
+# 面識別用オブジェクトは実際のくぼみ境界座標を保持して非表示にし、メッシュ面にはChip_Face材質を使う。
 faceobj=bpy.data.objects.new('Chip_Face',None); bpy.context.collection.objects.link(faceobj); faceobj['role']='Actual recessed face material is assigned to Chip_Clay mesh material slot Chip_Face'
-# camera/light studio setup
+# 撮影用カメラとライトを設定する。
 scene=bpy.context.scene; scene.unit_settings.system='METRIC'; scene.render.engine='CYCLES'; scene.cycles.samples=12; scene.cycles.use_denoising=True; scene.render.resolution_x=1000; scene.render.resolution_y=600; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'; scene.render.film_transparent=False
 scene.view_settings.view_transform='AgX'; scene.view_settings.exposure=-1.7
 world=bpy.data.worlds.new('StudioWorld') if not bpy.data.worlds else bpy.data.worlds[0]; scene.world=world; world.use_nodes=True; world.node_tree.nodes['Background'].inputs['Color'].default_value=(.055,.055,.055,1); world.node_tree.nodes['Background'].inputs['Strength'].default_value=.12
-# add ground
+# 床を追加する。
 bpy.ops.mesh.primitive_plane_add(size=1,location=(0,0,0)); ground=bpy.context.object; ground.name='Render_Ground'; groundmat=mat('Studio_Backdrop',(.028,.032,.03),0,.75); ground.data.materials.append(groundmat)
 lights=[]
 for loc,power,size in [((.03,-.04,.06),.20,.045),((-.04,-.01,.025),.10,.035),((0,.04,.04),.15,.03)]:
@@ -132,16 +132,16 @@ def render(path,loc,target=(0,0,0),lens=55):
  scene.render.filepath=path; bpy.ops.render.render(write_still=True)
  for l,(p,power,size) in zip(lights,old): l.location=p; l.data.energy=power; l.data.size=size; l.rotation_euler=(Vector((0,0,0))-l.location).to_track_quat('-Z','Y').to_euler()
  scene.view_settings.exposure=old_exposure
-# output saves
-# Pack generated PNG maps so the review blend opens independently of external paths.
+# 出力を保存する。
+# 生成したPNGマップを梱包し、外部パスなしで確認用blendを開けるようにする。
 for image in bpy.data.images:
  if image.source=='FILE': image.pack()
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'/chips.blend')
-# export only chip shell and combined ornament; embed PNG images
+# コイン本体と結合済み装飾だけを書き出し、PNG画像を埋め込む。
 bpy.ops.object.select_all(action='DESELECT'); obj.select_set(True); ornament.select_set(True); bpy.context.view_layer.objects.active=obj
 bpy.ops.export_scene.gltf(filepath=str(ROOT/'public/chips/casino-chip.glb'),export_format='GLB',use_selection=True,export_apply=True)
 if ARGS.renders=='all':
- # Render-only red material variant for preview contrast; exported GLB and saved blend stay neutral.
+ # プレビューのコントラスト用に赤い材質版をレンダーだけに使い、書き出すGLBと保存blendは標準色を保つ。
  for slot,c in ((0,(.34,.022,.028)),(1,(.48,.034,.042))):
   rm=obj.data.materials[slot].copy(); obj.data.materials[slot]=rm; rm.diffuse_color=(*c,1); rm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(*c,1)
  ground.hide_render=True
@@ -152,7 +152,7 @@ if ARGS.renders=='all':
  render(str(RENDERS/'crest_closeup.png'),(.018,-.022,.047),(0,0,.001),lens=60)
  render(str(RENDERS/'edge_closeup.png'),(.033,-.048,.012),(0,0,0),lens=90)
  ground.hide_render=False
- # Reusable copies are explicitly visible while the original single chip is hidden.
+ # 再利用する複製を明示的に表示し、元の単独コインは非表示にする。
  obj.location.z+=.00165
  ornament.location.z+=.00165
  obj.hide_render=True; ornament.hide_render=True
@@ -162,7 +162,7 @@ if ARGS.renders=='all':
   for src in source:
    ob=src.copy(); ob.data=src.data.copy(); bpy.context.collection.objects.link(ob); ob.hide_render=False; ob.hide_viewport=False; ob.location=(loc[0],loc[1],loc[2]+src.location.z); ob.rotation_euler[2]=ang; copies.append(ob)
    if tint and ob==copies[0]:
-    # Clone the two neutral body/face materials so each chip can vary independently.
+    # 標準の本体・面材質を複製し、各コインを個別に変更できるようにする。
     for slot,scale in ((0,1.0),(1,1.18)):
      source_mat=ob.data.materials[slot]; cloned=source_mat.copy(); ob.data.materials[slot]=cloned
      c=tuple(min(1.0,v*scale) for v in tint); cloned.diffuse_color=(*c,1)

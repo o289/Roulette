@@ -79,7 +79,7 @@ export function JewelReveal({ progress, audio, onComplete }: {
     const age = Date.now() - reveal.startsAt;
     let stop: (() => void) | undefined;
     const impact = age <= IMPACT_MS + 300 ? window.setTimeout(() => {
-      try { stop = playJewelCue(audio, remaining); } catch { /* audio is optional */ }
+      try { stop = playJewelCue(audio, remaining); } catch { /* 音声は任意機能 */ }
     }, Math.max(0, IMPACT_MS - age)) : undefined;
     const finish = window.setTimeout(() => callback.current?.(), Math.max(0, RESULT_REVEAL_MS - age));
     const silence = () => { if (document.hidden) stop?.(); };

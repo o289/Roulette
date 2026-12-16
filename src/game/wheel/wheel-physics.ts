@@ -111,7 +111,7 @@ export class WheelPhysics {
   }
 
   launch(seed?: number) {
-    // Alternating launch directions keep every spin opposite to its predecessor.
+    // 発射方向を交互に切り替え、回転方向も前回と逆にする。
     this.launchIndex++;
     const direction = this.launchIndex % 2 ? 1 : -1;
     const random = seededRandom(seed ?? (Date.now() + this.launchIndex * 7919));
@@ -123,7 +123,7 @@ export class WheelPhysics {
     this.angle += random() * 0.4;
     const pose = trackLaunchPose(speed, angle, this.variant);
     this.ball.setTranslation({ x: pose.x, y: pose.y, z: pose.z }, true);
-    // Positive angle is clockwise from the top of the rotor (x=sin(a), z=-cos(a)).
+    // 正の角度はローター上端から時計回り（x=sin(a), z=-cos(a)）。
     this.ball.setLinvel({ x: Math.cos(angle) * direction * speed, y: 0, z: Math.sin(angle) * direction * speed }, true);
     const spin = speed * direction / this.geometry.ballRadius;
     this.ball.setAngvel({ x: pose.cosBank * Math.sin(angle) * spin, y: pose.sinBank * spin,
@@ -139,14 +139,14 @@ export class WheelPhysics {
   }
 
   advance(realDelta: number) {
-    // Do not discard time on slow frames. The fixed accumulator keeps Rapier independent of render FPS.
+    // 低速フレームでも経過時間を捨てない。固定刻みの蓄積処理でRapierを描画FPSから独立させる。
     this.fixedAccumulator += Math.max(realDelta, 0);
     while (this.fixedAccumulator >= FIXED_DT) {
       if (this.spinning) {
-        // Gently slows over the cycle; no winning pocket is selected or injected.
+        // 回転中はゆるやかに減速する。当選ポケットを選択・注入しない。
         this.rotorSpeed = this.rotorSign * Math.max(0.19, Math.abs(this.rotorSpeed) - FIXED_DT * 0.0018);
       }
-      // Keep the unwrapped angle so the rotor quaternion remains hemisphere-continuous at full turns.
+      // 角度を折り返さず保持し、ローターの四元数が一周ごとに不連続にならないようにする。
       this.angle += this.rotorSpeed * FIXED_DT;
       this.rotor.setNextKinematicRotation(yawQuat(-this.angle));
       this.world.step();
@@ -156,8 +156,8 @@ export class WheelPhysics {
         const pocketBand = this.variant === 'jewelry' && Math.hypot(ballPosition.x, ballPosition.z) >= this.geometry.pockets.innerRadius - .009
           && Math.hypot(ballPosition.x, ballPosition.z) <= this.geometry.numberRing.outerRadius + .002
           && ballPosition.y <= this.geometry.numberRing.outerHeight + .02;
-        // The deeper gold pocket tray catches the ball progressively; damping is applied
-        // only while it physically occupies that tray, leaving the launch unchanged.
+        // 深い金色のポケット受けでボールを段階的に受け止める。減衰は
+        // ボールが実際に受け部に入った間だけ適用し、発射時の挙動は変えない。
         this.ball.setLinearDamping(pocketBand ? 1.8 : 0.009);
         this.ball.setAngularDamping(pocketBand ? 1.2 : 0.01);
         this.elapsed += FIXED_DT;
@@ -183,7 +183,7 @@ export class WheelPhysics {
   }
 
   private resultAt(x: number, z: number) {
-    // Read the ball angle in rotor-local coordinates; only accept a number once it actually rests in the pocket band.
+    // ボール角度をローターのローカル座標で読み、ポケット帯で実際に静止した場合のみ数字を確定する。
     const radius = Math.hypot(x, z);
     if (radius < this.geometry.pockets.innerRadius - .009 || radius > this.geometry.numberRing.outerRadius + .002) return null;
     const local = Math.atan2(x, -z) - this.angle;

@@ -64,7 +64,7 @@ function setup() {
   return { host, connect, room, state, pending, advance, settle, time: () => time };
 }
 
-test('SIMPLE settings reuse the three supported wheels and start with ten rounds by default', () => {
+test('SIMPLE設定は対応する3種類のホイールを使い、既定の10ラウンドで始まる', () => {
   assert.equal(defaults.values.rounds, 10);
   for (const variant of ['european', 'american', 'jewelry'] as const) {
     assert.deepEqual(readGameSettings({ ...defaults, variant }), { ...defaults, variant });
@@ -72,7 +72,7 @@ test('SIMPLE settings reuse the three supported wheels and start with ten rounds
   assert.equal(readGameSettings({ ...defaults, values: { ...defaults.values, rounds: 4 } }), null);
 });
 
-test('SIMPLE updates rankings after settlement and grants a full countdown after FINAL ROUND', () => {
+test('SIMPLEは精算後に順位を更新し、最終ラウンド後に全時間のカウントダウンを与える', () => {
   const { host, connect, state, advance, settle, time } = setup();
   const guest = connect();
   host.send({ type: 'startGame' });
@@ -111,7 +111,7 @@ test('SIMPLE updates rankings after settlement and grants a full countdown after
   assert.equal(state.deathmatch?.players.blue?.totalBet, 900);
 });
 
-test('a short bankroll wagers only the missing amount and stays alive while its balance is positive', () => {
+test('資産が少ない場合は不足分だけ賭け、残高が正なら生存する', () => {
   const { host, connect, state } = setup();
   connect();
   host.send({ type: 'startGame' });
@@ -125,7 +125,7 @@ test('a short bankroll wagers only the missing amount and stays alive while its 
   assert.equal(npc?.best.wagers.reduce((sum, { amount }) => sum + amount, 0), 33);
 });
 
-test('rematch keeps configured NPCs, rejects old exits and resets participants and results', () => {
+test('再戦ではNPC設定を保ち、古い退出要求を拒否し、参加者と結果を初期化する', () => {
   const { host, state, connect, advance, settle } = setup();
   const guest = connect();
   host.send({ type: 'addNpc' });

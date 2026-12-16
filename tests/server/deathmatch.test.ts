@@ -68,7 +68,7 @@ function game() {
   };
 }
 
-test('derives every starting wallet and each stepped minimum from settings', () => {
+test('設定値から初期所持コインと段階ごとの最低BET額を算出する', () => {
   assert.deepEqual([2500, 5000, 10000, 20000].map(initialChips), [
     { 1: 30, 10: 27, 100: 12, 1000: 1 },
     { 1: 50, 10: 45, 100: 25, 1000: 2 },
@@ -81,7 +81,7 @@ test('derives every starting wallet and each stepped minimum from settings', () 
     [250, 250, 250, 1000]);
 });
 
-test('only the host launches with two to six players, and everyone receives the same settings', () => {
+test('ホストだけが2〜6人で開始でき、全員に同じ設定が届く', () => {
   const { host, connect, state } = game();
   host.send({ type: 'startGame' });
   assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
@@ -103,7 +103,7 @@ test('only the host launches with two to six players, and everyone receives the 
   assert.equal(chipValue(host.snapshot().held), 2500);
 });
 
-test('confirmation aggregates separate bets and freezes only the confirmed player until everyone confirms', () => {
+test('別々のBETを合算し、全員が確定するまで確定済みのプレイヤーだけを固定する', () => {
   const { host, connect, spins, state } = game();
   const guest = connect();
   host.send({ type: 'startGame' });
@@ -126,7 +126,7 @@ test('confirmation aggregates separate bets and freezes only the confirmed playe
   assert.equal(state.deathmatch?.players.blue?.totalBet, 1000);
 });
 
-test('deadline preserves manual wagers, funds the exact difference once and settles after playback', () => {
+test('締切時に手動BETを維持して不足分だけ一度補い、再生後に精算する', () => {
   const { host, connect, room, state, elapse, spins, showResult } = game();
   const guest = connect();
   host.send({ type: 'startGame' });
@@ -154,7 +154,7 @@ test('deadline preserves manual wagers, funds the exact difference once and sett
   assert.equal(state.deathmatch?.players.red?.confirmed, false);
 });
 
-test('change preserves held value and generates only what is required to fund the selected spot', () => {
+test('両替で価値を保ち、選んだBET先に必要な分だけ補う', () => {
   const { match } = startMatch(defaults, ['red', 'blue'], 0);
   let ledger = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 0, 1000: 1 }));
   const changed = exchangeChips(ledger, 'red', 1000, 100);
@@ -169,7 +169,7 @@ test('change preserves held value and generates only what is required to fund th
   assert.equal(ledger.bets.filter(({ owner }) => owner === 'red').reduce((sum, chip) => sum + chip.amount, 0), 250);
 });
 
-test('only final placed bets count: undo and exchanges preserve assets', () => {
+test('最後に置かれたBETだけを数え、取り消しや両替で資産を維持する', () => {
   const { match, ledger } = startMatch(defaults, ['red', 'blue'], 0);
   const placed = applyBetCommand(ledger, 'red', { type: 'place', betId: 'straight:0', values: [1000, 1000] });
   assert.equal(exchangeChips(placed, 'red', 1000, 100), placed);
@@ -179,7 +179,7 @@ test('only final placed bets count: undo and exchanges preserve assets', () => {
   assert.equal(closed.match.players.red?.totalBet, 250);
 });
 
-test('elimination allows equality, freezes prior spectators and ranks the last simultaneous eliminations', () => {
+test('同額での脱落を認め、先に脱落した観戦者を固定し、最後の同時脱落者を順位付けする', () => {
   const { match } = startMatch(defaults, ['red', 'blue', 'green'], 0);
   const ledger = createPlayerRound((owner) => ({ 1: 0, 10: 0, 100: owner === 'red' ? 5 : owner === 'blue' ? 4 : 0, 1000: 0 }));
   const soleSurvivor = finishRound(match, ledger, defaults, 0);
@@ -202,7 +202,7 @@ test('elimination allows equality, freezes prior spectators and ranks the last s
   assert.deepEqual(finishRound(match, zero, defaults, 0).result, { kind: 'draw', winners: ['red', 'blue', 'green'] });
 });
 
-test('spectators keep their seat without blocking later bets; results stop rounds and restart resets the match', () => {
+test('観戦者は席を保ち後続のBETを妨げない。結果画面でラウンドを止め、再戦で試合を初期化する', () => {
   const { host, connect, room, state, showResult, elapse } = game();
   const guest = connect();
   const spectator = connect();
@@ -254,7 +254,7 @@ test('spectators keep their seat without blocking later bets; results stop round
   assert.deepEqual(state.statistics?.series.green, [{ round: 0, assets: 5000 }]);
 });
 
-test('bulk exchange quotes any pair and excludes selected coins from available stock', () => {
+test('一括両替で任意の額面を指定でき、選択中のコインを利用可能数から除外する', () => {
   const held = { 1: 1250, 10: 45, 100: 25, 1000: 2 };
   assert.equal(exchangeStep(1, 1000), 1000);
   assert.equal(exchangeStep(1000, 1), 1);
@@ -275,7 +275,7 @@ test('bulk exchange quotes any pair and excludes selected coins from available s
   assert.equal(changed.wallets.blue, ledger.wallets.blue);
 });
 
-test('a bulk exchange is authoritative before the deadline and rejected at the deadline', () => {
+test('締切前の一括両替を受け付け、締切時の操作を拒否する', () => {
   const { host, connect, state, elapse } = game();
   connect();
   host.send({ type: 'startGame' });
@@ -292,7 +292,7 @@ test('a bulk exchange is authoritative before the deadline and rejected at the d
   assert.equal(state.ledger, frozen);
 });
 
-test('waiting rooms synchronize only confirmed host settings, have no starting chips, and lock settings at launch', () => {
+test('待機室はホストの確定設定だけを同期し、開始前のコインを持たず、開始時に設定を固定する', () => {
   const { host, connect, state } = game();
   assert.equal(chipValue(host.snapshot().held), 0);
   const guest = connect();
@@ -320,7 +320,7 @@ test('waiting rooms synchronize only confirmed host settings, have no starting c
   assert.deepEqual(host.snapshot().room?.settings, settings);
 });
 
-test('an all-out settlement publishes one showdown event with just the latest players', () => {
+test('全員脱落時に最後の参加者だけを含むショーダウンを一度配信する', () => {
   const { host, connect, room, state, showResult, elapse, spins } = game();
   const guest = connect();
   host.send({ type: 'startGame' });
@@ -349,7 +349,7 @@ test('an all-out settlement publishes one showdown event with just the latest pl
   assert.equal(state.deathmatch?.roundNumber, 1);
 });
 
-test('a guest explicitly leaves from waiting and frees the seat', () => {
+test('ゲストが待機中に退出すると席を解放する', () => {
   const { host, connect } = game();
   const guest = connect();
   guest.receive({ type: 'leave' });
@@ -358,7 +358,7 @@ test('a guest explicitly leaves from waiting and frees the seat', () => {
   assert.equal(connect().snapshot().owner, 'blue');
 });
 
-test('a guest leaving during betting stops taking part in the match', () => {
+test('BET中に退出したゲストを試合から外す', () => {
   const { host, connect, state } = game();
   const guest = connect();
   const other = connect();
@@ -376,7 +376,7 @@ test('a guest leaving during betting stops taking part in the match', () => {
   assert.deepEqual(host.snapshot().deathmatch?.result, { kind: 'win', winners: ['red'] });
 });
 
-test('explicit host departure closes the room in waiting and during a match', () => {
+test('ホストの明示的な退出で待機中・試合中の部屋を閉じる', () => {
   for (const start of [false, true]) {
     const { host, connect, elapse, spins } = game();
     const guest = connect();

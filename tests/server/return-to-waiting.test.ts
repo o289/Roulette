@@ -6,7 +6,7 @@ import { SIMPLE } from '../../shared/game-modes/simple.ts';
 import { selectGameMode } from '../../shared/game-modes/settings.ts';
 import type { RoomCommand, RoomMessage, RoomRequest } from '../../shared/protocol.ts';
 
-test('a finished room returns all current players to waiting without losing the room or roster', () => {
+test('終了した部屋で、部屋と参加者を保ったまま全員を待機状態へ戻す', () => {
   const hostToken = crypto.randomUUID();
   const state = createWaitingRoomState(hostToken);
   let now = 100;

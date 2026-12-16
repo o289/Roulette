@@ -137,7 +137,7 @@ export class RouletteScene {
   private animate = (timestamp: number) => {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.animate);
-    // Preserve all visible-tab elapsed time; WheelPhysics subdivides it into fixed 120 Hz steps.
+    // 表示中の経過時間をすべて保持する。WheelPhysicsが固定の120Hz刻みに分割する。
     const dt = Math.max((timestamp - this.previousFrameTime) / 1000, 0);
     this.previousFrameTime = timestamp;
     this.wheel.advance(dt);
@@ -174,7 +174,7 @@ export class RouletteScene {
       this.camera.lookAt(0, 0.055, 0);
     }
     this.camera.updateProjectionMatrix();
-    // Keep a Retina canvas sharp while bounding the cost of very large viewports.
+    // Retina画面では鮮明さを保ちつつ、大きな表示領域での処理負荷を抑える。
     const pixelRatio = Math.max(1, Math.min(devicePixelRatio, 2,
       Math.sqrt(DRAWING_PIXEL_BUDGET / (width * height))));
     if (pixelRatio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(pixelRatio);

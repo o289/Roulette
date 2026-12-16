@@ -34,7 +34,7 @@ async function exists(file: string) {
   try { await access(file); return true; } catch { return false; }
 }
 
-test('scaffold writes a registered, runnable three-file mode starter', async () => {
+test('モード雛形生成で登録済みの実行可能な3ファイルを作成する', async () => {
   const root = await fixture();
   try {
     const outputs = await scaffoldMode(root, 'time-attack');
@@ -51,15 +51,15 @@ test('scaffold writes a registered, runnable three-file mode starter', async () 
     assert.match(rules, /createRankedMatch/);
     assert.match(rules, /settleRankedRound/);
     assert.match(rules, /chooseNpcPlan: chooseSimplePlan/);
-    assert.match(testFile, /start, settlement, and NPC rules/);
-    assert.match(testFile, /starts and settles one configured ranked round/);
+    assert.match(testFile, /開始・精算・NPCルールに登録される/);
+    assert.match(testFile, /順位戦を1ラウンド精算する/);
     assert.equal(await exists(path.join(root, 'server/core/game-modes/time-attack')), true);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test('rejects bad IDs, duplicate IDs, and occupied outputs without modifying registrations', async () => {
+test('不正ID・重複ID・使用済み出力先を登録情報を変えずに拒否する', async () => {
   const root = await fixture();
   try {
     const original = await changedFiles(root);
@@ -75,7 +75,7 @@ test('rejects bad IDs, duplicate IDs, and occupied outputs without modifying reg
   }
 });
 
-test('rejects mismatched shared/server registration before any writes', async () => {
+test('共有側とサーバー側の登録不一致を一切書き込む前に拒否する', async () => {
   const root = await fixture();
   try {
     const registryPath = path.join(root, 'server/core/game-modes/registry.ts');
@@ -90,7 +90,7 @@ test('rejects mismatched shared/server registration before any writes', async ()
   }
 });
 
-test('rolls back all earlier file writes after a mid-transaction failure', async () => {
+test('途中失敗時に先行したファイル書き込みをすべて元に戻す', async () => {
   const root = await fixture();
   try {
     const before = await changedFiles(root);

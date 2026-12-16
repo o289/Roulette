@@ -22,7 +22,7 @@ export default function RankedDemo() {
   const audio = useRef<AudioContext | null>(null);
   useEffect(() => () => { void audio.current?.close().catch(() => {}); }, []);
   function change(next: View) {
-    try { audio.current ??= new AudioContext(); void audio.current.resume().catch(() => {}); } catch { /* optional audio */ }
+    try { audio.current ??= new AudioContext(); void audio.current.resume().catch(() => {}); } catch { /* 音声は任意機能 */ }
     setStarted(Date.now());
     setView(next);
   }

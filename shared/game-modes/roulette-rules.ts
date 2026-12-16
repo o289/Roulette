@@ -2,7 +2,7 @@ import { JEWEL_POCKETS, type RouletteVariant } from '../roulette.ts';
 
 export const ALL_JEWELS_BET_ID = 'all-jewels';
 
-/** Shared mode-level policy for the jewelry variant. All enabled modes reuse this rule set. */
+/** Jewelry方式のモード共通ルール。対応するすべてのモードで再利用する。 */
 export const JEWELRY_VARIANT_RULES = Object.freeze({
   straightMultiplier: 53,
   allJewelsProfitMultiplier: 20,

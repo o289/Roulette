@@ -10,7 +10,7 @@ export default function JewelDemo() {
   const audio = useRef<AudioContext | null>(null);
   useEffect(() => () => { void audio.current?.close().catch(() => {}); }, []);
   function play() {
-    try { audio.current ??= new AudioContext(); void audio.current.resume().catch(() => {}); } catch { /* audio is optional */ }
+    try { audio.current ??= new AudioContext(); void audio.current.resume().catch(() => {}); } catch { /* 音声は任意機能 */ }
     const time = Date.now();
     setProgress({ count: level, target: 3, reveal: { roundId: time, startsAt: time, pocket: pocket.id } });
   }

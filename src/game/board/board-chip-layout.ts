@@ -71,7 +71,7 @@ export function layoutBetChips(bet: RouletteBet, items: readonly PlacedBetChip[]
 
 type Vector = { x: number; y: number; z: number };
 
-/** Return the near intersection of a pick ray with the visible stack envelope. */
+/** 選択レイと表示中のコイン積み上げ範囲が交差する最近点を返す。 */
 export function stackRayDistance(origin: Vector, direction: Vector, stack: StackSpec, baseY: number) {
   const x = origin.x - stack.x;
   const z = origin.z - stack.z;
