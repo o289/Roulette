@@ -121,6 +121,8 @@ export function IntegratedTableDemo({
   const readyFloorTransition = useRef<number | undefined>(undefined);
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneFailure, setSceneFailure] = useState(false);
+  const [sceneRetry, setSceneRetry] = useState(0);
+  const sceneRetryCount = useRef(0);
   const returnToWaitingPending = useRef(false);
   const bets = online ? room?.bets ?? EMPTY_BETS : round.bets;
   const roomRoundId = room?.round.id;
@@ -139,6 +141,11 @@ export function IntegratedTableDemo({
   }, [roomRoundId]);
   useEffect(() => {
     const floor = room?.floor;
+    if (floor?.phase === 'transitioning' && readyFloorTransition.current !== floor.transitionId) {
+      sceneRetryCount.current = 0;
+      if (sceneFailure) setSceneRetry((retry) => retry + 1);
+      setSceneFailure(false);
+    }
     if (!online || !floor || floor.phase !== 'transitioning' || (!sceneReady && !sceneFailure)
       || readyFloorTransition.current === floor.transitionId) return;
     readyFloorTransition.current = floor.transitionId;
@@ -238,10 +245,6 @@ export function IntegratedTableDemo({
   const outcome = outcomePreview ?? (room && match?.result && roomPhase === 'finished'
     ? { match, modeName: room.room && getGameMode(room.room.settings.mode).name, owner: room.owner, statistics: room.statistics, audio: betCloseAudio.current,
       onReturnToWaiting: () => {
-        if (room.room?.settings.mode === 'bluff' || room.room?.settings.mode === 'target-race') {
-          if (!roomPending && !roomConnection.current?.leave(room.round.id)) setRoomStatus('再接続してから退出してください');
-          return;
-        }
         if (roomPending || returnToWaitingPending.current) return;
         returnToWaitingPending.current = true;
         if (!sendRoomCommand({ type: 'returnToWaiting' })) {
@@ -315,7 +318,16 @@ export function IntegratedTableDemo({
     void instance.ready.then(() => {
       if (!stale && scene.current === instance) setSceneReady(true);
     }).catch(() => {
-      if (!stale && scene.current === instance) setSceneFailure(true);
+      if (!stale && scene.current === instance) {
+        if (sceneRetryCount.current < 1) {
+          sceneRetryCount.current++;
+          setSceneRetry((retry) => retry + 1);
+        } else {
+          instance.dispose();
+          scene.current = null;
+          setSceneFailure(true);
+        }
+      }
     });
     if (lastWheelFrame.current) instance.wheel.receiveRoomFrame(lastWheelFrame.current, true);
     const resize = () => { if (showMetrics) setMetrics(instance.getMetrics()); }; window.addEventListener('resize', resize); const timer = showMetrics ? window.setInterval(resize, 500) : 0;
@@ -323,12 +335,14 @@ export function IntegratedTableDemo({
       stale = true;
       if (timer) clearInterval(timer);
       window.removeEventListener('resize', resize);
-      instance.dispose();
-      scene.current = null;
+      if (scene.current === instance) {
+        instance.dispose();
+        scene.current = null;
+      }
       void betCloseAudio.current?.close().catch(() => {});
       betCloseAudio.current = null;
     };
-  }, [awaitingRoom, variant, online, showMetrics, cancelBetPointer, chooseFocus]);
+  }, [awaitingRoom, variant, online, showMetrics, cancelBetPointer, chooseFocus, sceneRetry]);
   useEffect(() => {
     if (roomPhase === 'spinning') chooseFocus('wheel');
     else if (roomPhase === 'result') chooseFocus('result');
