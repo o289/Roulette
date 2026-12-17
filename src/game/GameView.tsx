@@ -56,6 +56,8 @@ const SETTLEMENT_STATUS: Record<SettlementStage, string> = {
 export type WaitingTableProps = {
   state: RoomSnapshot;
   pending: boolean;
+  sceneReady: boolean;
+  sceneFailure: boolean;
   start(): boolean;
   saveSettings(settings: GameSettings): Promise<boolean>;
   send(command: RoomCommand): boolean;
@@ -142,15 +144,12 @@ export function IntegratedTableDemo({
   useEffect(() => {
     const floor = room?.floor;
     if (floor?.phase === 'transitioning' && readyFloorTransition.current !== floor.transitionId) {
+      readyFloorTransition.current = undefined;
       sceneRetryCount.current = 0;
       if (sceneFailure) setSceneRetry((retry) => retry + 1);
       setSceneFailure(false);
     }
-    if (!online || !floor || floor.phase !== 'transitioning' || (!sceneReady && !sceneFailure)
-      || readyFloorTransition.current === floor.transitionId) return;
-    readyFloorTransition.current = floor.transitionId;
-    sendRoomCommand({ type: sceneReady ? 'gameReady' : 'gameFailed', transitionId: floor.transitionId });
-  }, [online, room?.floor, sceneReady, sceneFailure, sendRoomCommand]);
+  }, [room?.floor, sceneFailure]);
   const saveSettings = useCallback((settings: GameSettings) => {
     if (!sendRoomCommand({ type: 'updateSettings', settings })) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => { settingsRequest.current = resolve; });
@@ -700,7 +699,8 @@ export function IntegratedTableDemo({
         return true;
       }} />}
     {room && waiting && renderWaiting?.({
-      state: room, pending: roomPending, start: () => sendRoomCommand({ type: 'startGame' }), saveSettings, send: sendRoomCommand,
+      state: room, pending: roomPending, sceneReady, sceneFailure,
+      start: () => sendRoomCommand({ type: 'startGame' }), saveSettings, send: sendRoomCommand,
     })}
     {practice && <aside className="match-controls practice-controls" aria-label="プラクティスモード">
       <h2>PRACTICE MODE</h2>

@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { IntegratedTableDemo } from '../../game/GameView.tsx';
 
 const previews = [
+  { label: 'カジノフロア', View: lazy(() => import('../../features/lobby/casino-floor-view.tsx').then(({ CasinoFloorDemo }) => ({ default: CasinoFloorDemo }))) },
   { label: 'ホイール', View: lazy(() => import('../../game/presentation/roulette-app.tsx').then(({ RouletteApp }) => ({
     default: () => <RouletteApp profile />,
   }))) },
