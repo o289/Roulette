@@ -8,8 +8,17 @@ import type { SettlementPlan } from '../../../src/game/state/roulette-settlement
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
 import { publicBluff, type BluffRound } from '../game-modes/bluff/round.ts';
 import type { BetLedger } from './bets.ts';
+import type { CasinoGameId } from '../../../shared/casino-games.ts';
+
+export type CasinoFloorState = {
+  readonly phase: 'floor' | 'transitioning' | 'game';
+  readonly transitionId: number;
+  readonly targetGameId: CasinoGameId | null;
+  readonly ready: boolean;
+};
 
 export interface RoomState {
+  floor: CasinoFloorState;
   room?: PublicRoomSettings;
   bluff?: BluffRound;
   deathmatch?: DeathmatchState;
@@ -25,7 +34,10 @@ export interface RoomState {
 }
 
 export function createRoomState(): RoomState {
-  return { ledger: createPlayerRound(), sessions: {}, round: { id: 1, phase: 'open' }, wheel: null, settlement: null };
+  return {
+    floor: { phase: 'floor', transitionId: 0, targetGameId: null, ready: true },
+    ledger: createPlayerRound(), sessions: {}, round: { id: 1, phase: 'open' }, wheel: null, settlement: null,
+  };
 }
 
 export function createWaitingRoomState(hostToken: string): RoomState {
@@ -33,6 +45,19 @@ export function createWaitingRoomState(hostToken: string): RoomState {
     ...createRoomState(), ledger: createPlayerRound(() => EMPTY_CHIP_COUNTS),
     room: { phase: 'waiting', settings: DEFAULT_GAME_SETTINGS }, hostToken,
   };
+}
+
+export function resetGameToWaiting(state: RoomState, settings = state.room?.settings ?? DEFAULT_GAME_SETTINGS) {
+  state.floor = { phase: 'floor', transitionId: state.floor.transitionId + 1, targetGameId: null, ready: true };
+  state.bluff = undefined;
+  state.practice = undefined;
+  state.deathmatch = undefined;
+  state.statistics = undefined;
+  state.settlement = null;
+  state.wheel = null;
+  state.ledger = createPlayerRound(() => EMPTY_CHIP_COUNTS);
+  state.round = { id: state.round.id + 1, phase: 'open' };
+  state.room = { phase: 'waiting', settings };
 }
 
 export function roomSnapshot(state: RoomState, owner: ChipOwner, players: readonly ChipOwner[]): RoomSnapshot {

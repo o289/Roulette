@@ -23,9 +23,9 @@ import type { CancelTimer, Scheduler } from '../ports/scheduler.ts';
 import { broadcast } from '../websocket/broadcast.ts';
 import { parseRoomRequest } from '../websocket/handle-message.ts';
 import { applyBetCommand, canReleaseSeat, prepareSettlement, settleBets } from './bets.ts';
-import { createRoomState, roomSnapshot, type RoomState } from './room-state.ts';
+import { createRoomState, resetGameToWaiting, roomSnapshot, type RoomState } from './room-state.ts';
 import { confirmRoomSettings } from './room-settings.ts';
-import { createPlayerRound, EMPTY_CHIP_COUNTS } from '../../../src/game/state/player-chip-wallet.ts';
+import { createPlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
 import { advanceRound, type RoundAction } from './round.ts';
 
 type Seat = { owner: ChipOwner; token: string; send: SendRoomMessage | null };
@@ -140,12 +140,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
   function endPractice(seat: Seat) {
     driver?.cancelRound?.();
     awaitingPlayback.clear();
-    state.practice = undefined;
-    state.settlement = null;
-    state.wheel = null;
-    state.ledger = createPlayerRound(() => EMPTY_CHIP_COUNTS);
-    state.round = { id: state.round.id + 1, phase: 'open' };
-    state.room = { phase: 'waiting', settings: endPracticeSettings(state.room?.settings) };
+    resetGameToWaiting(state, endPracticeSettings(state.room?.settings));
     publishState(seat, 'endPractice');
   }
 
@@ -156,16 +151,8 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     cancelElimination?.();
     cancelPresentation?.();
     cancelBluff?.();
-    state.bluff = undefined;
     awaitingPlayback.clear();
-    state.practice = undefined;
-    state.deathmatch = undefined;
-    state.statistics = undefined;
-    state.settlement = null;
-    state.wheel = null;
-    state.ledger = createPlayerRound(() => EMPTY_CHIP_COUNTS);
-    state.round = { id: state.round.id + 1, phase: 'open' };
-    state.room = { phase: 'waiting', settings: state.room.settings };
+    resetGameToWaiting(state, state.room.settings);
     publishState(seat, 'returnToWaiting');
     return true;
   }
