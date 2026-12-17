@@ -12,24 +12,17 @@ const HALL: FloorLocation = { type: 'hall', waypoint: 0 };
 
 function navigationFor(location: FloorLocation): FloorNavigationAction[] {
   const actions: FloorNavigationAction[] = [];
-  const baseZ = location.type === 'hall' ? [7.5, 1.5, -4.5][location.waypoint] : [7.5, 1.5, -4.5][location.fromWaypoint];
   const add = (id: string, label: string, x: number, z: number, dx: number, dz: number) =>
     actions.push({ id, label, position: [x, z], direction: [dx, dz] });
   if (location.type === 'hall') {
     const waypoint = location.waypoint;
+    const baseZ = [7.5, 1.5, -4.5][waypoint];
     const left = CASINO_GAMES.find((game) => game.placement.side === 'left' && game.placement.order === waypoint)!;
     const right = CASINO_GAMES.find((game) => game.placement.side === 'right' && game.placement.order === waypoint)!;
     add(`game:${left.id}`, left.name, -1.55, baseZ - 4.4, -1, 0);
     add(`game:${right.id}`, right.name, 1.55, baseZ - 4.4, 1, 0);
     if (waypoint > 0) add(`hall:${waypoint - 1}`, '入口へ', -.65, baseZ - 5.7, 0, 1);
     if (waypoint < 2) add(`hall:${waypoint + 1}`, '奥へ', .65, baseZ - 5.7, 0, -1);
-  } else {
-    const game = CASINO_GAMES.find((item) => item.id === location.gameId)!;
-    const [centerX] = game.placement.center;
-    const [, , signZ] = game.placement.sign;
-    const x = game.placement.side === 'left' ? centerX + 1 : centerX - 1;
-    add(`hall:${location.fromWaypoint}`, '通路へ戻る', x, signZ - 2.2,
-      game.placement.side === 'left' ? 1 : -1, 0);
   }
   return actions;
 }
@@ -67,6 +60,7 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
   const [moving, setMoving] = useState(false);
   const [location, setLocation] = useState<FloorLocation>(HALL);
   const [signBounds, setSignBounds] = useState<FloorSignBounds>();
+  const signBoundsRef = useRef<FloorSignBounds | undefined>(undefined);
   const [dialog, setDialog] = useState<'room' | null>(null);
   const [zoomReady, setZoomReady] = useState(false);
   const previousFloorPhase = useRef(floor?.phase);
@@ -74,6 +68,21 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
   const pendingFloor = floor?.phase === 'transitioning';
   const hoveredGame = location.type === 'game' ? CASINO_GAMES.find((game) => game.id === location.gameId) : undefined;
   movingRef.current = moving; locationRef.current = location; floorPhaseRef.current = floor?.phase; returnFromRef.current = returnFrom;
+
+  const updateSignBounds = useCallback(() => {
+    const current = locationRef.current;
+    const next = current.type === 'game' ? sceneRef.current?.projectSign(current.gameId) : undefined;
+    setSignBoundsRefAndState(next);
+  }, []);
+
+  function setSignBoundsRefAndState(next: FloorSignBounds | undefined) {
+    const previous = signBoundsRef.current;
+    if (previous === next || (previous && next && Math.abs(previous.left - next.left) < .25
+      && Math.abs(previous.top - next.top) < .25 && Math.abs(previous.width - next.width) < .25
+      && Math.abs(previous.height - next.height) < .25)) return;
+    signBoundsRef.current = next;
+    setSignBounds(next);
+  }
 
   const focusLocation = useCallback(async (next: FloorLocation, fromInterior = false) => {
     const scene = sceneRef.current;
@@ -85,7 +94,7 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
       scene.setLocation(next);
       scene.setNavigationActions(navigationFor(next));
       setLocation(next);
-      setSignBounds(next.type === 'game' ? scene.projectSign(next.gameId) : undefined);
+      setSignBoundsRefAndState(next.type === 'game' ? scene.projectSign(next.gameId) : undefined);
     } finally { movingRef.current = false; setMoving(false); }
   }, []);
 
@@ -110,7 +119,8 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
     hostNode.replaceChildren();
     setLoaded(false); setLoadError(false); setSignBounds(undefined);
     let scene: CasinoFloorScene;
-    try { scene = new CasinoFloorScene(hostNode, (actionId) => actionHandlerRef.current(actionId), (value) => { movingRef.current = value; setMoving(value); }); }
+    try { scene = new CasinoFloorScene(hostNode, (actionId) => actionHandlerRef.current(actionId),
+      (value) => { movingRef.current = value; setMoving(value); }, updateSignBounds); }
     catch { setLoadError(true); return; }
     sceneRef.current = scene;
     void scene.load().then(async () => {
@@ -131,15 +141,15 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
       scene.setLocation(hall); scene.setNavigationActions(navigationFor(hall)); setLocation(hall);
       setLoaded(true);
     }).catch(() => { if (sceneRef.current === scene) setLoadError(true); });
-  }, []);
+  }, [updateSignBounds]);
 
   useEffect(() => { createScene(); return () => { sceneRef.current?.dispose(); sceneRef.current = null; }; }, [createScene]);
   useEffect(() => () => { void audioRef.current?.close(); audioRef.current = null; }, []);
 
   useEffect(() => {
     if (!loaded || moving || floor?.phase !== 'floor') return;
-    if (location.type === 'game') setSignBounds(sceneRef.current?.projectSign(location.gameId));
-    else setSignBounds(undefined);
+    if (location.type === 'game') setSignBoundsRefAndState(sceneRef.current?.projectSign(location.gameId));
+    else setSignBoundsRefAndState(undefined);
   }, [loaded, floor?.phase, location, moving]);
 
   useEffect(() => {
@@ -193,7 +203,7 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
 
   return <div className="casino-floor-view" data-floor-location={location.type === 'hall' ? `hall:${location.waypoint}` : `game:${location.gameId}`} onPointerDownCapture={unlockSound}>
     <div ref={hostElement} className="casino-floor-canvas" aria-label="カジノフロア3D視点" />
-    {hoveredGame && signBounds && <aside className="casino-floor-sign" style={{ left: signBounds.left, top: signBounds.top, width: signBounds.width, height: signBounds.height }}>
+    {hoveredGame && signBounds && location.type === 'game' && <aside className="casino-floor-sign" style={{ left: signBounds.left, top: signBounds.top, width: signBounds.width, height: signBounds.height }}>
       <p className="casino-floor-sign-kicker">CASINO TABLE</p><h1>{hoveredGame.name}</h1>
       <p>{hoveredGame.summary}</p><div className="casino-floor-sign-meta"><span>{hoveredGame.playerCount}</span><span>{hoveredGame.enterable ? 'PLAYABLE' : 'COMING SOON'}</span></div>
       <p className="casino-floor-sign-rules">{hoveredGame.basicRules}</p>
@@ -203,8 +213,10 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
         send({ type: 'enterGame', gameId: hoveredGame.id, transitionId });
       }}>ゲームに入る</button>}
       {!host && hoveredGame.enterable && <span className="casino-floor-sign-guest">ホストの入室を待っています</span>}
+      {floor?.phase === 'floor' && <button type="button" className="casino-floor-return" disabled={moving}
+        onClick={() => { unlockSound(); playStepSound(audioRef.current); void focusLocation({ type: 'hall', waypoint: location.fromWaypoint }); }}>通路に戻る</button>}
     </aside>}
-    {loaded && !moving && floor?.phase === 'floor' && <p className="casino-floor-hint">床の金色の矢印を選んでフロアを移動</p>}
+    {loaded && !moving && floor?.phase === 'floor' && location.type === 'hall' && <p className="casino-floor-hint">床の金色の矢印を選んでフロアを移動</p>}
     <nav className="casino-floor-toolbar" aria-label="ルーム操作">
       <button type="button" onClick={() => setDialog('room')}>ルーム情報</button><button type="button" onClick={onLeave}>退出</button>
     </nav>

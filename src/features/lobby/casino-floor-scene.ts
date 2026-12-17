@@ -20,8 +20,10 @@ function poseFor(view: FloorLocation): Pose {
     const waypoint = CASINO_FLOOR_WAYPOINTS[view.waypoint];
     return { position: new THREE.Vector3(...waypoint.position), lookAt: new THREE.Vector3(...waypoint.lookAt) };
   }
-  const viewData = casinoGame(view.gameId).placement.entryView;
-  return { position: new THREE.Vector3(...viewData.position), lookAt: new THREE.Vector3(...viewData.lookAt) };
+  const sign = casinoGame(view.gameId).placement.sign;
+  const center = new THREE.Vector3(...sign.center);
+  const normal = new THREE.Vector3(...sign.normal);
+  return { position: center.clone().addScaledVector(normal, 3.2), lookAt: center };
 }
 
 function disposeModel(root: THREE.Object3D) {
@@ -96,7 +98,7 @@ export class CasinoFloorScene {
   private height = 1;
 
   constructor(private readonly host: HTMLElement, private readonly onAction: (actionId: string) => void,
-    private readonly onMoveChange: (moving: boolean) => void) {
+    private readonly onMoveChange: (moving: boolean) => void, private readonly onViewportChange: () => void) {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = .82;
@@ -216,13 +218,16 @@ export class CasinoFloorScene {
 
   projectSign(gameId: CasinoGameId): FloorSignBounds | undefined {
     if (this.currentView.type !== 'game' || this.currentView.gameId !== gameId || this.moving || this.width <= 1 || this.height <= 1) return undefined;
-    const [x, y, z] = casinoGame(gameId).placement.sign;
-    const signWidth = 1.52; const signHeight = 1.04;
-    const horizontalAlongZ = true;
-    const corners = horizontalAlongZ
-      ? [[x, y + signHeight / 2, z - signWidth / 2], [x, y + signHeight / 2, z + signWidth / 2], [x, y - signHeight / 2, z - signWidth / 2], [x, y - signHeight / 2, z + signWidth / 2]]
-      : [];
-    const projected = corners.map((corner) => new THREE.Vector3(...corner as [number, number, number]).project(this.camera));
+    const { center, width, height } = casinoGame(gameId).placement.sign;
+    const [x, y, z] = center;
+    const halfWidth = width / 2; const halfHeight = height / 2;
+    const corners = [
+      new THREE.Vector3(x, y + halfHeight, z - halfWidth),
+      new THREE.Vector3(x, y + halfHeight, z + halfWidth),
+      new THREE.Vector3(x, y - halfHeight, z - halfWidth),
+      new THREE.Vector3(x, y - halfHeight, z + halfWidth),
+    ];
+    const projected = corners.map((corner) => corner.project(this.camera));
     if (projected.every((point) => point.z > 1)) return undefined;
     const xs = projected.map((point) => (point.x * .5 + .5) * this.width);
     const ys = projected.map((point) => (-point.y * .5 + .5) * this.height);
@@ -276,6 +281,7 @@ export class CasinoFloorScene {
     ));
     this.camera.updateProjectionMatrix();
     this.draw();
+    this.onViewportChange();
   }
 
   private raycastAction(event: PointerEvent) {

@@ -4,13 +4,14 @@
 .casino-floor-toolbar{position:absolute;z-index:5;top:18px;right:20px;display:flex;gap:10px}
 .casino-floor-toolbar button,.casino-modal button,.casino-floor-sign button,.casino-floor-loading button{min-height:42px;padding:9px 17px;border:1px solid #c9a45e;background:#17130fe8;color:#f3d993;font:inherit;font-weight:600;font-size:14px;line-height:1.2;letter-spacing:.06em;cursor:pointer;box-shadow:0 5px 18px #0007}
 .casino-floor-toolbar button:hover,.casino-modal button:hover,.casino-floor-sign button:hover{background:#3b2b17}
-.casino-floor-sign{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:clamp(4px,.7vw,9px);box-sizing:border-box;min-width:min(290px,42vw);min-height:160px;padding:clamp(13px,1.5vw,23px);border:1px solid #dbb866;background:linear-gradient(145deg,#13100deF,#090806ed);box-shadow:0 8px 32px #000b,inset 0 0 0 4px #b28a4933;transform:translate(-50%,-50%);color:#eee2c9;pointer-events:auto}
-.casino-floor-sign-kicker{margin:0;color:#caa75c;font-size:clamp(9px,.75vw,12px);letter-spacing:.25em}
-.casino-floor-sign h1{margin:0;color:#f4d58e;font:600 clamp(16px,1.6vw,25px)/1.1 Georgia,'Times New Roman',serif;letter-spacing:.11em}
-.casino-floor-sign>p:not(.casino-floor-sign-kicker){margin:0;font-size:clamp(11px,.9vw,14px);line-height:1.45}
-.casino-floor-sign-meta{display:flex;gap:10px;color:#d9bd81;font-size:clamp(9px,.75vw,12px);letter-spacing:.12em}
+.casino-floor-sign{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:clamp(3px,.45vw,8px);box-sizing:border-box;min-width:0;min-height:0;padding:clamp(8px,.7vw,14px);border:1px solid #dbb866;background:linear-gradient(145deg,#13100def,#090806ed);box-shadow:inset 0 0 0 2px #b28a4933;color:#eee2c9;pointer-events:auto;overflow:hidden}
+.casino-floor-sign-kicker{margin:0;color:#caa75c;font-size:clamp(8px,.65vw,12px);letter-spacing:.2em}
+.casino-floor-sign h1{margin:0;color:#f4d58e;font:600 clamp(11px,.9vw,17px)/1.1 Georgia,'Times New Roman',serif;letter-spacing:.08em}
+.casino-floor-sign>p:not(.casino-floor-sign-kicker){margin:0;font-size:clamp(9px,.68vw,13px);line-height:1.35}
+.casino-floor-sign-meta{display:flex;gap:8px;color:#d9bd81;font-size:clamp(8px,.58vw,11px);letter-spacing:.08em}
 .casino-floor-sign-rules{color:#c8bda8}
-.casino-floor-sign button{align-self:stretch;min-height:36px;margin-top:3px;background:#4a3419eF}
+.casino-floor-sign button{align-self:stretch;min-height:clamp(28px,2vw,38px);margin-top:2px;padding:4px 8px;background:#4a3419ef;font-size:clamp(9px,.7vw,13px)}
+.casino-floor-sign .casino-floor-return{background:#17130fdd;color:#e3d2ad}
 .casino-floor-sign-guest{color:#e3ca93;font-size:12px}
 .casino-floor-hint{position:absolute;z-index:2;bottom:24px;left:50%;transform:translateX(-50%);padding:9px 16px;border:1px solid #c8a45f77;background:#100d0bd9;color:#e6d5b2;font-size:13px;letter-spacing:.08em;pointer-events:none;white-space:nowrap}
 .casino-floor-alert{position:absolute;z-index:6;right:16px;top:68px;padding:9px 13px;border:1px solid #9b4242;background:#3c1218;color:#ffe6e6}
