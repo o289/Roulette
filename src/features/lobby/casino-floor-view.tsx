@@ -24,9 +24,12 @@ function navigationFor(location: FloorLocation): FloorNavigationAction[] {
     if (waypoint > 0) add(`hall:${waypoint - 1}`, '入口へ', -.65, baseZ - 5.7, 0, 1);
     if (waypoint < 2) add(`hall:${waypoint + 1}`, '奥へ', .65, baseZ - 5.7, 0, -1);
   } else {
-    add(`hall:${location.fromWaypoint}`, '通路へ戻る', 0, baseZ - 2.35, 0, 1);
-    if (location.fromWaypoint < 2) add(`hall:${location.fromWaypoint + 1}`, '奥へ進む', -.85, baseZ - 3.35, 0, -1);
-    if (location.fromWaypoint > 0) add(`hall:${location.fromWaypoint - 1}`, '入口へ進む', .85, baseZ - 3.35, 0, 1);
+    const game = CASINO_GAMES.find((item) => item.id === location.gameId)!;
+    const [centerX] = game.placement.center;
+    const [, , signZ] = game.placement.sign;
+    const x = game.placement.side === 'left' ? centerX + 1 : centerX - 1;
+    add(`hall:${location.fromWaypoint}`, '通路へ戻る', x, signZ - 2.2,
+      game.placement.side === 'left' ? 1 : -1, 0);
   }
   return actions;
 }
@@ -188,7 +191,7 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
     if (audioRef.current.state === 'suspended') void audioRef.current.resume();
   };
 
-  return <div className="casino-floor-view" onPointerDownCapture={unlockSound}>
+  return <div className="casino-floor-view" data-floor-location={location.type === 'hall' ? `hall:${location.waypoint}` : `game:${location.gameId}`} onPointerDownCapture={unlockSound}>
     <div ref={hostElement} className="casino-floor-canvas" aria-label="カジノフロア3D視点" />
     {hoveredGame && signBounds && <aside className="casino-floor-sign" style={{ left: signBounds.left, top: signBounds.top, width: signBounds.width, height: signBounds.height }}>
       <p className="casino-floor-sign-kicker">CASINO TABLE</p><h1>{hoveredGame.name}</h1>
