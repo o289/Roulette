@@ -119,6 +119,8 @@ export function IntegratedTableDemo({
   }, []);
   const roomConnection = useRef<ReturnType<typeof connectRoom> | null>(null);
   const readyFloorTransition = useRef<number | undefined>(undefined);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [sceneFailure, setSceneFailure] = useState(false);
   const returnToWaitingPending = useRef(false);
   const bets = online ? room?.bets ?? EMPTY_BETS : round.bets;
   const roomRoundId = room?.round.id;
@@ -137,10 +139,11 @@ export function IntegratedTableDemo({
   }, [roomRoundId]);
   useEffect(() => {
     const floor = room?.floor;
-    if (!online || !floor || floor.phase !== 'transitioning' || readyFloorTransition.current === floor.transitionId) return;
+    if (!online || !floor || floor.phase !== 'transitioning' || (!sceneReady && !sceneFailure)
+      || readyFloorTransition.current === floor.transitionId) return;
     readyFloorTransition.current = floor.transitionId;
-    sendRoomCommand({ type: 'gameReady', transitionId: floor.transitionId });
-  }, [online, room?.floor, sendRoomCommand]);
+    sendRoomCommand({ type: sceneReady ? 'gameReady' : 'gameFailed', transitionId: floor.transitionId });
+  }, [online, room?.floor, sceneReady, sceneFailure, sendRoomCommand]);
   const saveSettings = useCallback((settings: GameSettings) => {
     if (!sendRoomCommand({ type: 'updateSettings', settings })) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => { settingsRequest.current = resolve; });
@@ -304,11 +307,20 @@ export function IntegratedTableDemo({
   }, [exchangeOpen, exchangeAvailable, exchangeDeadline, closeExchange]);
   useEffect(() => {
     if (!host.current || awaitingRoom) return;
+    let stale = false;
+    setSceneReady(false);
+    setSceneFailure(false);
     const instance = new IntegratedTableScene(host.current, (snapshot) => { if (online) return; setStatus(snapshot.state); setResult(snapshot.result); if (snapshot.state === '結果' && snapshot.result !== null && lastResult.current !== snapshot.result) { lastResult.current = snapshot.result; revealActive.current = true; cancelBetPointer(); setReveal(snapshot.result); chooseFocus('result'); } if (snapshot.result === null) lastResult.current = null; }, setHover, online, variant);
     scene.current = instance;
+    void instance.ready.then(() => {
+      if (!stale && scene.current === instance) setSceneReady(true);
+    }).catch(() => {
+      if (!stale && scene.current === instance) setSceneFailure(true);
+    });
     if (lastWheelFrame.current) instance.wheel.receiveRoomFrame(lastWheelFrame.current, true);
     const resize = () => { if (showMetrics) setMetrics(instance.getMetrics()); }; window.addEventListener('resize', resize); const timer = showMetrics ? window.setInterval(resize, 500) : 0;
     return () => {
+      stale = true;
       if (timer) clearInterval(timer);
       window.removeEventListener('resize', resize);
       instance.dispose();

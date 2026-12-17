@@ -24,6 +24,7 @@ const WHEEL_TRANSITION_MS = 1000;
 
 export type TableFocus = 'table' | 'wheel' | 'board' | 'result' | 'background';
 export class IntegratedTableScene {
+  readonly ready: Promise<void>;
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(44, 1, .01, 30);
@@ -108,7 +109,8 @@ export class IntegratedTableScene {
       stage: (stage) => this.onSettlementStage?.(stage),
     }, this.scene, variant);
     this.scene.add(this.selectedChips.root, this.dolly.root);
-    void this.loadTable(); void this.loadWheelEnvironment(); this.resize();
+    this.ready = Promise.all([this.loadTable(), this.loadWheelEnvironment()]).then(() => undefined);
+    this.resize();
     void this.loadCasinoBackground();
     this.resizeObserver = new ResizeObserver(() => this.resize()); this.resizeObserver.observe(host);
     this.frame = requestAnimationFrame(this.animate);
@@ -296,21 +298,22 @@ export class IntegratedTableScene {
   dispose() { this.disposed = true; this.clearVictoryCoins(); document.removeEventListener('visibilitychange', this.handleVisibility); cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.npcBets.dispose(); this.settlement.dispose(); this.dolly.dispose(); this.selectedChips.dispose(); this.board.dispose(); this.wheel.root.removeFromParent(); this.wheel.dispose(); this.chipFactory.dispose(); disposeObjectTree(this.scene); this.boardInk?.dispose(); this.environmentTarget?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 
   private async loadWheelEnvironment() {
-    try { const texture = await this.wheel.initialize(); if (this.disposed) { texture.dispose(); return; } const pmrem = new PMREMGenerator(this.renderer); try { this.environmentTarget = pmrem.fromEquirectangular(texture); this.scene.environment = this.environmentTarget.texture; } finally { texture.dispose(); pmrem.dispose(); } }
-    catch (error) { if (!this.disposed) console.error('Integrated roulette wheel failed to load', error); }
+    const texture = await this.wheel.initialize();
+    if (this.disposed) { texture.dispose(); throw new Error('シーンが破棄されたため初期化を中止しました'); }
+    const pmrem = new PMREMGenerator(this.renderer);
+    try { this.environmentTarget = pmrem.fromEquirectangular(texture); this.scene.environment = this.environmentTarget.texture; }
+    finally { texture.dispose(); pmrem.dispose(); }
   }
   private async loadTable() {
-    try {
-      const model = await loadCasinoTable();
-      if (this.disposed) { disposeObjectTree(model); return; }
-      this.table = model;
-      this.scene.add(model);
-      this.boardInk = applyBoardPrint(model, this.variant);
-      const dealerTray = await loadDealerTray();
-      if (this.disposed) { disposeObjectTree(dealerTray); return; }
-      this.table.traverse((object) => { if (object.name.startsWith('Dealer_Tray')) object.visible = false; });
-      this.scene.add(dealerTray);
-    } catch (error) { if (!this.disposed) console.error('Integrated casino table or dealer tray failed to load', error); }
+    const model = await loadCasinoTable();
+    if (this.disposed) { disposeObjectTree(model); throw new Error('シーンが破棄されたため初期化を中止しました'); }
+    this.table = model;
+    this.scene.add(model);
+    this.boardInk = applyBoardPrint(model, this.variant);
+    const dealerTray = await loadDealerTray();
+    if (this.disposed) { disposeObjectTree(dealerTray); throw new Error('シーンが破棄されたため初期化を中止しました'); }
+    this.table.traverse((object) => { if (object.name.startsWith('Dealer_Tray')) object.visible = false; });
+    this.scene.add(dealerTray);
   }
   private async loadCasinoBackground() {
     try {
