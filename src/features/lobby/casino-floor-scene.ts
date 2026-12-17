@@ -47,7 +47,7 @@ export class CasinoFloorScene {
 
   private buildFloor() {
     this.addBox(this.scene, [0, -.12, 0], [FLOOR_WIDTH, .2, FLOOR_DEPTH], 0x17130f, false);
-    this.addBox(this.scene, [0, 0, 0], [2.45, .035, FLOOR_DEPTH - .35], 0xb7a98b, false);
+    this.addBox(this.scene, [0, 0, 0], [2.45, .035, FLOOR_DEPTH - .35], 0x30251c, false);
     for (const x of [-1.32, 1.32]) this.addBox(this.scene, [x, .025, 0], [.035, .025, FLOOR_DEPTH - .45], GOLD, false);
     for (const z of [-6.65, 6.65]) this.addBox(this.scene, [0, .02, z], [FLOOR_WIDTH - .35, .035, .035], GOLD, false);
     for (const x of [-8.55, 8.55]) this.addBox(this.scene, [x, .02, 0], [.035, .035, FLOOR_DEPTH - .35], GOLD, false);
