@@ -64,10 +64,12 @@ export type WaitingTableProps = {
 };
 
 export function IntegratedTableDemo({
-  backgroundDebug = false, online = false, entry, renderWaiting, onLeave, outcomePreview, debugPreviews,
+  backgroundDebug = false, online = false, entry, renderWaiting, onLeave, outcomePreview, debugPreviews, onSceneReady, onSceneFailure,
 }: {
   backgroundDebug?: boolean;
   debugPreviews?: ReactNode;
+  onSceneReady?: () => void;
+  onSceneFailure?: () => void;
   online?: boolean;
   entry?: EnteredRoom;
   onLeave?: () => void;
@@ -316,7 +318,7 @@ export function IntegratedTableDemo({
     const instance = new IntegratedTableScene(host.current, (snapshot) => { if (online) return; setStatus(snapshot.state); setResult(snapshot.result); if (snapshot.state === '結果' && snapshot.result !== null && lastResult.current !== snapshot.result) { lastResult.current = snapshot.result; revealActive.current = true; cancelBetPointer(); setReveal(snapshot.result); chooseFocus('result'); } if (snapshot.result === null) lastResult.current = null; }, setHover, online, variant);
     scene.current = instance;
     void instance.ready.then(() => {
-      if (!stale && scene.current === instance) setSceneReady(true);
+      if (!stale && scene.current === instance) { setSceneReady(true); onSceneReady?.(); }
     }).catch(() => {
       if (!stale && scene.current === instance) {
         if (sceneRetryCount.current < 1) {
@@ -326,6 +328,7 @@ export function IntegratedTableDemo({
           instance.dispose();
           scene.current = null;
           setSceneFailure(true);
+          onSceneFailure?.();
         }
       }
     });
@@ -342,7 +345,7 @@ export function IntegratedTableDemo({
       void betCloseAudio.current?.close().catch(() => {});
       betCloseAudio.current = null;
     };
-  }, [awaitingRoom, floorIdle, variant, online, showMetrics, cancelBetPointer, chooseFocus, sceneRetry]);
+  }, [awaitingRoom, floorIdle, variant, online, showMetrics, cancelBetPointer, chooseFocus, sceneRetry, onSceneReady, onSceneFailure]);
   useEffect(() => {
     if (roomPhase === 'spinning') chooseFocus('wheel');
     else if (roomPhase === 'result') chooseFocus('result');

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CASINO_GAMES, type CasinoGameId } from '../../../shared/casino-games.ts';
 import { DEFAULT_GAME_SETTINGS } from '../../../shared/game-modes/settings.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../game/state/chip-model.ts';
+import { IntegratedTableDemo } from '../../game/GameView.tsx';
 import type { RoomCommand, RoomSnapshot } from '../../../shared/protocol.ts';
 import type { FloorCardLayout } from './casino-floor-scene.ts';
 import { CasinoFloorScene } from './casino-floor-scene.ts';
@@ -20,6 +21,7 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
   const [zoomReady, setZoomReady] = useState(false);
   const sceneRef = useRef<CasinoFloorScene | null>(null);
   const floor = state.floor;
+  const previousFloorPhase = useRef(floor?.phase);
 
   useEffect(() => {
     const hostNode = hostElement.current;
@@ -31,6 +33,13 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
   }, []);
 
   useEffect(() => {
+    const previous = previousFloorPhase.current;
+    previousFloorPhase.current = floor?.phase;
+    if (floor?.phase === 'floor' && (previous === 'game' || floor.status === 'failed')) {
+      setZoomReady(false);
+      void sceneRef.current?.zoomTo(undefined, 550);
+      return;
+    }
     if (floor?.phase !== 'transitioning' || !floor.targetGameId) { setZoomReady(false); return; }
     let active = true;
     void sceneRef.current?.zoomTo(floor.targetGameId, 550).then(() => { if (active) setZoomReady(true); });
@@ -111,11 +120,68 @@ export function CasinoFloorView({ state, pending, sceneReady, sceneFailure, send
 }
 
 export function CasinoFloorDemo() {
+  const [hostRole, setHostRole] = useState(true);
+  const [floor, setFloor] = useState<NonNullable<RoomSnapshot['floor']>>({
+    phase: 'floor', transitionId: 0, targetGameId: null, status: 'idle', required: [], ready: [],
+  });
+  const [sceneReady, setSceneReady] = useState(false);
+  const [sceneFailure, setSceneFailure] = useState(false);
+  const [previewMounted, setPreviewMounted] = useState(false);
+  const [previewGeneration, setPreviewGeneration] = useState(0);
+  const [inviteStatus, setInviteStatus] = useState<'copied' | 'manual'>();
+  const lastGame = useRef<CasinoGameId | undefined>(undefined);
+  const returnTimer = useRef<number | undefined>(undefined);
+  if (floor.targetGameId) lastGame.current = floor.targetGameId;
+
+  const onSceneReady = useCallback(() => setSceneReady(true), []);
+  const onSceneFailure = useCallback(() => setSceneFailure(true), []);
+  const send = useCallback((command: RoomCommand) => {
+    if (command.type === 'enterGame' && hostRole && floor.phase === 'floor' && command.gameId === 'roulette') {
+      window.clearTimeout(returnTimer.current);
+      setSceneFailure(false);
+      setSceneReady(false);
+      setPreviewGeneration((generation) => generation + 1);
+      setPreviewMounted(true);
+      setFloor({ phase: 'transitioning', transitionId: command.transitionId, targetGameId: command.gameId,
+        status: 'loading', required: ['red', 'blue'], ready: [] });
+      return true;
+    }
+    if ((command.type === 'gameReady' || command.type === 'gameFailed')
+      && floor.phase === 'transitioning' && command.transitionId === floor.transitionId) {
+      setFloor({ ...floor, phase: command.type === 'gameReady' ? 'game' : 'floor',
+        status: command.type === 'gameReady' ? 'ready' : 'failed', ready: command.type === 'gameReady' ? ['red', 'blue'] : [] });
+      return true;
+    }
+    if (command.type === 'returnToFloor' && floor.phase === 'game') {
+      setFloor({ ...floor, phase: 'floor', status: 'idle', required: [], ready: [] });
+      returnTimer.current = window.setTimeout(() => { setPreviewMounted(false); setSceneReady(false); }, 600);
+      return true;
+    }
+    return false;
+  }, [floor, hostRole]);
+  useEffect(() => () => window.clearTimeout(returnTimer.current), []);
+
   const state = {
-    round: { id: 1, phase: 'open' }, wheel: null, settlement: null, bets: [], owner: 'red', held: {},
-    floor: { phase: 'floor', transitionId: 0, targetGameId: null, status: 'idle', required: [], ready: [] },
-    room: { phase: 'waiting', settings: DEFAULT_GAME_SETTINGS }, players: ['red', 'blue'], role: 'host',
+    round: { id: 1, phase: 'open' }, wheel: null, settlement: null, bets: [], owner: 'red', held: {}, floor,
+    room: { phase: 'waiting', settings: DEFAULT_GAME_SETTINGS }, players: ['red', 'blue'], role: hostRole ? 'host' : 'guest',
   } as unknown as RoomSnapshot;
-  return <CasinoFloorView state={state} pending={false} sceneReady={false} sceneFailure={false} send={() => false}
-    roomId="DEMO42" host onInvite={() => {}} onLeave={() => {}} leaveError={false} inviteUrl="https://example.invalid/?room=DEMO42" />;
+
+  return <main className="casino-floor-demo">
+    {previewMounted && <div className={`casino-floor-demo-table${floor.phase === 'game' ? ' is-visible' : ''}`}>
+      <IntegratedTableDemo key={previewGeneration} onSceneReady={onSceneReady} onSceneFailure={onSceneFailure} />
+    </div>}
+    <div className={`casino-floor-demo-map${floor.phase === 'game' ? ' is-hidden' : ''}`}>
+      <CasinoFloorView state={state} pending={false} sceneReady={sceneReady} sceneFailure={sceneFailure} send={send}
+        roomId="DEMO42" host={hostRole} onInvite={() => setInviteStatus('copied')} onLeave={() => {}}
+        leaveError={false} inviteStatus={inviteStatus} inviteUrl="https://example.invalid/?room=DEMO42" returnFrom={lastGame.current} />
+    </div>
+    {floor.phase !== 'game' && <div className="casino-floor-demo-role" aria-label="デモ操作">
+      <span>{hostRole ? 'ホスト' : 'ゲスト'}モード</span>
+      <button type="button" onClick={() => setHostRole((current) => !current)} disabled={floor.phase !== 'floor'}>
+        {hostRole ? 'ゲストとして表示' : 'ホストとして表示'}
+      </button>
+    </div>}
+    {floor.phase === 'game' && <button type="button" className="casino-floor-demo-return"
+      onClick={() => send({ type: 'returnToFloor', transitionId: floor.transitionId })}>ゲーム選択へ戻る</button>}
+  </main>;
 }

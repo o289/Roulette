@@ -23,3 +23,14 @@
 .casino-modal li i { width:12px; height:12px; border:1px solid #f1d18c99; border-radius:50%; }
 .casino-modal button { margin:6px 8px 0 0; }
 .casino-modal :focus-visible { outline:2px solid #ffe5a2; outline-offset:3px; }
+.casino-floor-demo { position:fixed; inset:0; overflow:hidden; background:#080907; }
+.casino-floor-demo-table,.casino-floor-demo-map { position:absolute; inset:0; }
+.casino-floor-demo-table { z-index:1; visibility:hidden; pointer-events:none; }
+.casino-floor-demo-table.is-visible { visibility:visible; pointer-events:auto; }
+.casino-floor-demo-map { z-index:3; transition:opacity .25s ease; }
+.casino-floor-demo-map.is-hidden { visibility:hidden; opacity:0; pointer-events:none; }
+.casino-floor-demo-role { position:absolute; z-index:8; top:16px; left:176px; display:flex; align-items:center; gap:10px; color:#f1d18c; }
+.casino-floor-demo-role button,.casino-floor-demo-return { padding:8px 14px; border:1px solid #c8a45f; background:#11100df0; color:#f1d18c; font:inherit; cursor:pointer; }
+.casino-floor-demo-role button:disabled { opacity:.55; cursor:default; }
+.casino-floor-demo-return { position:absolute; z-index:9; left:50%; top:16px; transform:translateX(-50%); }
+@media (prefers-reduced-motion: reduce) { .casino-floor-demo-map { transition:none; } }
