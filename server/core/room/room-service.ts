@@ -2,7 +2,7 @@ import { BLUFF_TIMING, type BluffVote } from '../../../shared/game-modes/bluff.t
 import { DEFAULT_ROULETTE_VARIANT, pocketOrder } from '../../../shared/roulette.ts';
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
 import { ELIMINATION_MS, FINAL_ROUND_MS, SHOWDOWN_MS, STANDINGS_MS } from '../../../shared/round-timing.ts';
-import { readGameSettings } from '../../../shared/game-modes/settings.ts';
+import { DEFAULT_GAME_SETTINGS, readGameSettings } from '../../../shared/game-modes/settings.ts';
 import { requiredStake, type DeathmatchState } from '../../../shared/public-room-state.ts';
 import type { RoomMessage, RoomRound } from '../../../shared/protocol.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
@@ -640,9 +640,12 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             return;
           }
           if (command.type === 'returnToFloor') {
+            const finished = state.room?.phase === 'finished' && state.round.phase === 'finished';
+            const idleWaiting = state.room?.phase === 'waiting' && state.round.phase === 'open' && state.ledger.bets.length === 0;
             if (!isHost || command.roundId !== state.round.id || command.transitionId !== state.floor.transitionId
-              || state.floor.phase !== 'game' || state.room?.phase !== 'waiting' || state.ledger.bets.length) return reject();
-            resetGameToWaiting(state, state.room.settings);
+              || state.floor.phase !== 'game' || (!finished && !idleWaiting)) return reject();
+            resetGameToWaiting(state, DEFAULT_GAME_SETTINGS);
+            state.npcs = undefined;
             cancelFloorTimeout?.();
             publishState(seat, command.type);
             return;

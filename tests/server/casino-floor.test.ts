@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRoom } from '../../server/core/room/room-service.ts';
 import { createWaitingRoomState } from '../../server/core/room/room-state.ts';
+import { DEFAULT_GAME_SETTINGS } from '../../shared/game-modes/settings.ts';
 import type { RoomMessage, RoomRequest } from '../../shared/protocol.ts';
 
 test('ホストが入室を開始し、各参加者の準備完了後にゲーム状態へ遷移する', () => {
   const hostToken = crypto.randomUUID();
   const state = createWaitingRoomState(hostToken);
+  state.npcs = { blue: { number: 1, preference: 'random' } };
   const room = createRoom(state);
   room.bindRoundDriver({ after: () => () => {}, playRound() {} });
   function connect(token?: string) {
@@ -35,4 +37,26 @@ test('ホストが入室を開始し、各参加者の準備完了後にゲー�
   host.send({ type: 'returnToFloor', transitionId: 1 });
   assert.equal(state.floor.phase, 'floor');
   assert.equal(state.floor.status, 'idle');
+  assert.deepEqual(state.room?.settings, DEFAULT_GAME_SETTINGS);
+  assert.equal(state.npcs, undefined);
+});
+
+test('結果画面からのフロア帰還は既定設定とNPC初期状態へ戻す', () => {
+  const hostToken = crypto.randomUUID();
+  const state = createWaitingRoomState(hostToken);
+  const room = createRoom(state);
+  function hostRequest(value: Record<string, unknown>) {
+    const connection = room.connect(() => {});
+    connection.receive(JSON.stringify({ type: 'join', token: hostToken }));
+    connection.receive(JSON.stringify({ ...value, roundId: state.round.id }));
+  }
+  state.room = { phase: 'finished', settings: { ...DEFAULT_GAME_SETTINGS, values: { ...DEFAULT_GAME_SETTINGS.values } } };
+  state.round = { id: state.round.id, phase: 'finished' };
+  state.floor = { ...state.floor, phase: 'game', targetGameId: 'roulette', status: 'ready' };
+  state.npcs = { blue: { number: 1, preference: 'aggressive' } };
+  hostRequest({ type: 'returnToFloor', transitionId: state.floor.transitionId });
+  assert.equal(state.room?.phase, 'waiting');
+  assert.deepEqual(state.room?.settings, DEFAULT_GAME_SETTINGS);
+  assert.equal(state.npcs, undefined);
+  assert.deepEqual(state.round, { id: 2, phase: 'open' });
 });

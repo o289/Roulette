@@ -156,6 +156,7 @@ export function IntegratedTableDemo({
     return new Promise<boolean>((resolve) => { settingsRequest.current = resolve; });
   }, [sendRoomCommand]);
   const waiting = room?.room?.phase === 'waiting' || awaitingRoom;
+  const floorIdle = online && room?.floor?.phase === 'floor';
   useEffect(() => {
     if (!online) return;
     if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
@@ -247,7 +248,7 @@ export function IntegratedTableDemo({
       onReturnToWaiting: () => {
         if (roomPending || returnToWaitingPending.current) return;
         returnToWaitingPending.current = true;
-        if (!sendRoomCommand({ type: 'returnToWaiting' })) {
+        if (!sendRoomCommand({ type: 'returnToFloor', transitionId: room.floor?.transitionId ?? 0 })) {
           returnToWaitingPending.current = false;
           setRoomStatus('再接続してから待機画面へ戻ってください');
         }
@@ -309,7 +310,7 @@ export function IntegratedTableDemo({
     return () => window.clearTimeout(timer);
   }, [exchangeOpen, exchangeAvailable, exchangeDeadline, closeExchange]);
   useEffect(() => {
-    if (!host.current || awaitingRoom) return;
+    if (!host.current || awaitingRoom || floorIdle) return;
     let stale = false;
     setSceneReady(false);
     setSceneFailure(false);
@@ -342,7 +343,7 @@ export function IntegratedTableDemo({
       void betCloseAudio.current?.close().catch(() => {});
       betCloseAudio.current = null;
     };
-  }, [awaitingRoom, variant, online, showMetrics, cancelBetPointer, chooseFocus, sceneRetry]);
+  }, [awaitingRoom, floorIdle, variant, online, showMetrics, cancelBetPointer, chooseFocus, sceneRetry]);
   useEffect(() => {
     if (roomPhase === 'spinning') chooseFocus('wheel');
     else if (roomPhase === 'result') chooseFocus('result');
