@@ -2,6 +2,7 @@ import type { RoomRequest } from '../../../shared/protocol.ts';
 import { readGameSettings } from '../../../shared/game-modes/settings.ts';
 import { isNpcPreference } from '../../../shared/game-modes/npc.ts';
 import { CHIP_OWNERS, type ChipOwner, isChipDenomination } from '../../../src/game/state/chip-model.ts';
+import { CASINO_GAMES, type CasinoGameId } from '../../../shared/casino-games.ts';
 
 export function parseRoomRequest(raw: string): RoomRequest | null {
   let message: unknown;
@@ -14,6 +15,18 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
     case 'leave': return 'roundId' in message
       ? roundId === null ? null : { type: 'leave', roundId } : { type: 'leave' };
     case 'endPractice': return { type: 'endPractice' };
+    case 'enterGame': {
+      if (roundId === null || !('gameId' in message) || typeof message.gameId !== 'string'
+        || !CASINO_GAMES.some((game) => game.id === message.gameId) || !('transitionId' in message)
+        || typeof message.transitionId !== 'number' || !Number.isSafeInteger(message.transitionId) || message.transitionId < 0) return null;
+      return { type: 'enterGame', roundId, gameId: message.gameId as CasinoGameId, transitionId: message.transitionId };
+    }
+    case 'gameReady':
+    case 'gameFailed':
+    case 'returnToFloor':
+      return roundId !== null && 'transitionId' in message && typeof message.transitionId === 'number'
+        && Number.isSafeInteger(message.transitionId) && message.transitionId >= 0
+        ? { type: message.type, roundId, transitionId: message.transitionId } : null;
     case 'join': {
       if (!('token' in message)) return { type: 'join' };
       return typeof message.token === 'string' && /^[a-f0-9-]{36}$/.test(message.token)

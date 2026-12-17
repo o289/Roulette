@@ -29,6 +29,11 @@ export class RouletteRoom {
         this.state = saved.state;
         this.alarmAt = saved.alarmAt;
       }
+      this.state.floor ??= { phase: 'floor', transitionId: 0, targetGameId: null, status: 'idle', required: [], ready: [] };
+      if (this.state.floor.phase === 'transitioning') {
+        this.state.floor = { ...this.state.floor, phase: 'floor', status: 'failed', transitionId: this.state.floor.transitionId + 1,
+          required: [], ready: [] };
+      }
       for (const owner of Object.keys(this.state.sessions) as ChipOwner[]) {
         if (!this.state.deathmatch && !this.state.practice && (this.state.room?.phase === 'waiting' || canReleaseSeat(this.state.ledger, owner))) {
           delete this.state.sessions[owner];

@@ -7,6 +7,7 @@ import type { WheelPhysicsState } from '../src/game/wheel/wheel-physics.ts';
 import type { PlacedBetChip } from '../src/game/state/board-bets.ts';
 import type { ChipDenomination, ChipOwner } from '../src/game/state/chip-model.ts';
 import type { ChipCounts } from '../src/game/state/player-chip-wallet.ts';
+import type { CasinoGameId } from './casino-games.ts';
 
 export const ROOM_ID = 'roulette';
 export const ROOMS_PATH = '/api/rooms';
@@ -19,6 +20,9 @@ export type CreatedRoom = { roomId: string; token: string };
 
 export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
+  | { type: 'enterGame'; gameId: CasinoGameId; transitionId: number }
+  | { type: 'gameReady' | 'gameFailed'; transitionId: number }
+  | { type: 'returnToFloor'; transitionId: number }
   | { type: 'undo' | 'start' | 'confirmBet' | 'startGame' | 'rematch' | 'returnToWaiting' }
   | { type: 'selectBluffVote'; choice: BluffVote }
   | { type: 'confirmBluffVote' | 'closeBluffVote' }
@@ -36,7 +40,17 @@ export type RoomRound =
   | { id: number; phase: 'result' | 'settling' | 'elimination' | 'presentation' | 'bluffDiscussion' | 'bluffVoting' | 'bluffVotes' | 'bluffIdentity'; number: number }
   | { id: number; phase: 'finished'; number?: number };
 
+export type CasinoFloorSnapshot = {
+  readonly phase: 'floor' | 'transitioning' | 'game';
+  readonly transitionId: number;
+  readonly targetGameId: CasinoGameId | null;
+  readonly status: 'idle' | 'loading' | 'ready' | 'failed';
+  readonly required: readonly ChipOwner[];
+  readonly ready: readonly ChipOwner[];
+};
+
 export type RoomSnapshot = {
+  floor?: CasinoFloorSnapshot;
   round: RoomRound;
   wheel: WheelPhysicsState | null;
   settlement: SettlementPlan | null;

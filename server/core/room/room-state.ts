@@ -1,21 +1,15 @@
 import type { DeathmatchState, DeathmatchStatistics, PublicRoomSettings } from '../../../shared/public-room-state.ts';
 import { DEFAULT_GAME_SETTINGS } from '../../../shared/game-modes/settings.ts';
 import type { NpcRoster } from '../../../shared/game-modes/npc.ts';
-import type { RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
+import type { CasinoFloorSnapshot, RoomRound, RoomSnapshot } from '../../../shared/protocol.ts';
 import type { ChipOwner } from '../../../src/game/state/chip-model.ts';
 import { createPlayerRound, EMPTY_CHIP_COUNTS } from '../../../src/game/state/player-chip-wallet.ts';
 import type { SettlementPlan } from '../../../src/game/state/roulette-settlement.ts';
 import type { WheelPhysicsState } from '../../../src/game/wheel/wheel-physics.ts';
 import { publicBluff, type BluffRound } from '../game-modes/bluff/round.ts';
 import type { BetLedger } from './bets.ts';
-import type { CasinoGameId } from '../../../shared/casino-games.ts';
 
-export type CasinoFloorState = {
-  readonly phase: 'floor' | 'transitioning' | 'game';
-  readonly transitionId: number;
-  readonly targetGameId: CasinoGameId | null;
-  readonly ready: boolean;
-};
+export type CasinoFloorState = CasinoFloorSnapshot;
 
 export interface RoomState {
   floor: CasinoFloorState;
@@ -35,7 +29,7 @@ export interface RoomState {
 
 export function createRoomState(): RoomState {
   return {
-    floor: { phase: 'floor', transitionId: 0, targetGameId: null, ready: true },
+    floor: { phase: 'floor', transitionId: 0, targetGameId: null, status: 'idle', required: [], ready: [] },
     ledger: createPlayerRound(), sessions: {}, round: { id: 1, phase: 'open' }, wheel: null, settlement: null,
   };
 }
@@ -48,7 +42,7 @@ export function createWaitingRoomState(hostToken: string): RoomState {
 }
 
 export function resetGameToWaiting(state: RoomState, settings = state.room?.settings ?? DEFAULT_GAME_SETTINGS) {
-  state.floor = { phase: 'floor', transitionId: state.floor.transitionId + 1, targetGameId: null, ready: true };
+  state.floor = { phase: 'floor', transitionId: state.floor.transitionId + 1, targetGameId: null, status: 'idle', required: [], ready: [] };
   state.bluff = undefined;
   state.practice = undefined;
   state.deathmatch = undefined;
@@ -63,6 +57,7 @@ export function resetGameToWaiting(state: RoomState, settings = state.room?.sett
 export function roomSnapshot(state: RoomState, owner: ChipOwner, players: readonly ChipOwner[]): RoomSnapshot {
   const { round, wheel, settlement, ledger } = state;
   return {
+    floor: state.floor,
     ...(round.phase === 'finished' && state.statistics && { statistics: state.statistics }),
     ...(state.bluff && { bluff: publicBluff(state.bluff, round.phase, owner, state.deathmatch?.players[owner]?.eliminated === false) }),
     round, wheel, settlement, bets: ledger.bets, owner, held: state.room?.phase === 'waiting' ? EMPTY_CHIP_COUNTS : ledger.wallets[owner].held,

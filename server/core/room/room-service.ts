@@ -24,6 +24,7 @@ import { broadcast } from '../websocket/broadcast.ts';
 import { parseRoomRequest } from '../websocket/handle-message.ts';
 import { applyBetCommand, canReleaseSeat, prepareSettlement, settleBets } from './bets.ts';
 import { createRoomState, resetGameToWaiting, roomSnapshot, type RoomState } from './room-state.ts';
+import { CASINO_GAMES } from '../../../shared/casino-games.ts';
 import { confirmRoomSettings } from './room-settings.ts';
 import { createPlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
 import { advanceRound, type RoundAction } from './round.ts';
@@ -51,6 +52,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
   let cancelElimination: CancelTimer | undefined;
   let cancelPresentation: CancelTimer | undefined;
   let cancelBluff: CancelTimer | undefined;
+  let cancelFloorTimeout: CancelTimer | undefined;
   const livePlayers = () => state.deathmatch ? participants(state.deathmatch).filter(([, player]) => !player.eliminated).map(([owner]) => owner) : [];
   const rouletteVariant = () => state.room?.settings.variant ?? DEFAULT_ROULETTE_VARIANT;
   const connectedOwners = () => [...seats.values()].filter((seat) => seat.send).map((seat) => seat.owner);
@@ -126,6 +128,13 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       type: 'state', state: snapshot(entry.owner), accepted: entry === sender ? accepted : undefined,
     }));
     director.sync();
+  }
+
+  function failFloorTransition(transitionId: number) {
+    if (state.floor.phase !== 'transitioning' || state.floor.transitionId !== transitionId) return;
+    cancelFloorTimeout?.();
+    state.floor = { ...state.floor, phase: 'floor', status: 'failed' };
+    publishState();
   }
 
   function closePracticeBetting(sender?: Seat) {
@@ -601,6 +610,43 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             return;
           }
           const isHost = seat.token === state.hostToken;
+          if (command.type === 'enterGame') {
+            const game = CASINO_GAMES.find((entry) => entry.id === command.gameId);
+            if (!isHost || !game?.enterable || !state.room || state.room.phase !== 'waiting'
+              || state.floor.phase !== 'floor' || state.round.phase !== 'open' || state.ledger.bets.length
+              || command.roundId !== state.round.id || command.transitionId !== state.floor.transitionId + 1) return reject();
+            const required = connectedOwners();
+            state.floor = { phase: 'transitioning', transitionId: command.transitionId, targetGameId: game.id,
+              status: 'loading', required, ready: [] };
+            cancelFloorTimeout?.();
+            cancelFloorTimeout = driver?.after(20_000, () => failFloorTransition(command.transitionId));
+            publishState(seat, command.type);
+            return;
+          }
+          if (command.type === 'gameReady' || command.type === 'gameFailed') {
+            const floor = state.floor;
+            if (command.roundId !== state.round.id || command.transitionId !== floor.transitionId
+              || floor.phase !== 'transitioning' || !floor.required.includes(seat.owner)) return reject();
+            if (command.type === 'gameFailed') {
+              cancelFloorTimeout?.();
+              state.floor = { ...floor, phase: 'floor', status: 'failed' };
+            } else {
+              const ready = floor.ready.includes(seat.owner) ? floor.ready : [...floor.ready, seat.owner];
+              if (ready.length === floor.required.length) cancelFloorTimeout?.();
+              state.floor = { ...floor, phase: ready.length === floor.required.length ? 'game' : 'transitioning',
+                status: ready.length === floor.required.length ? 'ready' : 'loading', ready };
+            }
+            publishState(seat, command.type);
+            return;
+          }
+          if (command.type === 'returnToFloor') {
+            if (!isHost || command.roundId !== state.round.id || command.transitionId !== state.floor.transitionId
+              || state.floor.phase !== 'game' || state.room?.phase !== 'waiting' || state.ledger.bets.length) return reject();
+            resetGameToWaiting(state, state.room.settings);
+            cancelFloorTimeout?.();
+            publishState(seat, command.type);
+            return;
+          }
           if (command.type === 'endPractice') {
             if (!canEndPractice(isHost, state.practice)) return reject();
             endPractice(seat);
@@ -745,6 +791,9 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           if (!seat || deleted) return;
           const { owner } = seat;
           seat.send = null;
+          if (state.floor.phase === 'transitioning' && state.floor.required.includes(owner)) {
+            failFloorTransition(state.floor.transitionId);
+          }
           if (awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) advance('next');
           if (!state.deathmatch && !state.practice && seat.token !== state.hostToken && (state.room?.phase === 'waiting' || canReleaseSeat(state.ledger, owner))) {
             seats.delete(owner);
