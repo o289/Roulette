@@ -118,6 +118,7 @@ export function IntegratedTableDemo({
     settingsRequest.current = null;
   }, []);
   const roomConnection = useRef<ReturnType<typeof connectRoom> | null>(null);
+  const readyFloorTransition = useRef<number | undefined>(undefined);
   const returnToWaitingPending = useRef(false);
   const bets = online ? room?.bets ?? EMPTY_BETS : round.bets;
   const roomRoundId = room?.round.id;
@@ -134,6 +135,12 @@ export function IntegratedTableDemo({
     setRoomPending(true);
     return true;
   }, [roomRoundId]);
+  useEffect(() => {
+    const floor = room?.floor;
+    if (!online || !floor || floor.phase !== 'transitioning' || readyFloorTransition.current === floor.transitionId) return;
+    readyFloorTransition.current = floor.transitionId;
+    sendRoomCommand({ type: 'gameReady', transitionId: floor.transitionId });
+  }, [online, room?.floor, sendRoomCommand]);
   const saveSettings = useCallback((settings: GameSettings) => {
     if (!sendRoomCommand({ type: 'updateSettings', settings })) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => { settingsRequest.current = resolve; });

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CASINO_GAMES, type CasinoGameId } from '../../../shared/casino-games.ts';
 import { isNpcPreference, npcLabel, npcPersonalityLabel, NPC_PERSONALITIES } from '../../../shared/game-modes/npc.ts';
 import { CHIP_OWNERS } from '../../game/state/chip-model.ts';
 import { playerLabel } from '../../game/presentation/deathmatch/elimination.tsx';
@@ -26,6 +27,24 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
   function waitingView({ state, pending, start, saveSettings, send }: WaitingTableProps) {
     if (!state.room || !state.role) return null;
     const host = state.role === 'host';
+    if (state.floor?.phase !== 'game') return <section className="casino-floor" aria-label="ゲーム選択ロビー">
+      <h1>CASINO FLOOR</h1>
+      <p>{state.floor?.status === 'failed' ? '入室に失敗しました。もう一度お試しください' : 'ゲームを選択してください'}</p>
+      <div className="casino-game-grid">
+        {CASINO_GAMES.map((game) => <article key={game.id} data-side={game.placement.side} data-order={game.placement.order}>
+          <h2>{game.name}</h2>
+          <span>{game.enterable ? 'PLAYABLE' : 'COMING SOON'}</span>
+          <button type="button" disabled={!host || !game.enterable || pending || state.floor?.phase === 'transitioning'}
+            onClick={() => send({ type: 'enterGame', gameId: game.id as CasinoGameId,
+              transitionId: (state.floor?.transitionId ?? 0) + 1 })}>詳細・入室</button>
+        </article>)}
+      </div>
+      <button type="button" onClick={copyInvite}>部屋に招待</button>
+      <button type="button" onClick={() => setLeaveError(!entry.connection.leave())}>退出</button>
+      {inviteStatus === 'copied' && <p role="status">招待URLをコピーしました</p>}
+      {inviteStatus === 'manual' && <input aria-label="招待URL" value={inviteUrl.href} readOnly onFocus={(event) => event.currentTarget.select()} />}
+      {leaveError && <span role="alert">再接続してから退出してください</span>}
+    </section>;
     const count = state.players?.length ?? 0;
     const settingsOpen = settingsOpenedAt === state.round.id;
     const manageNpc = host && state.room.settings.mode !== 'practice';
@@ -72,6 +91,7 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
             ゲーム開始
           </button>}
           <button type="button" onClick={copyInvite}>部屋に招待</button>
+          <button type="button" disabled={!host || pending || !state.floor} onClick={() => state.floor && send({ type: 'returnToFloor', transitionId: state.floor.transitionId })}>ゲーム選択へ戻る</button>
           <button type="button" onClick={() => setLeaveError(!entry.connection.leave())}>退出</button>
           {leaveError && <span role="alert">再接続してから退出してください</span>}
         </div>
