@@ -12,6 +12,7 @@ import { loadCardVisuals } from './card-visual.ts';
 import { loadNobleVisuals } from './noble-visual.ts';
 import { loadSplenderTableModel } from './table-materials.ts';
 import { buildGemTrays, buildTableMarket, type TableChipKind, type TableMarket, type TableMarketData } from './table-market.ts';
+import { loadSplenderRoom } from './splender-room.ts';
 import type { CardFace } from './card-artwork.ts';
 import type { NobleFace } from './noble-artwork.ts';
 import dealerTray from '../scene/dealer-tray-layout.json' with { type: 'json' };
@@ -27,7 +28,7 @@ export class SplenderTableScene {
   readonly renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   readonly ready: Promise<void>;
   readonly wheel: RouletteWheel;
-  private controls = new SplenderTableCamera();
+  private controls: SplenderTableCamera;
   private coins = createChipVisualFactory();
   private board: RouletteBoardComponent | undefined;
   private market: TableMarket | undefined;
@@ -47,8 +48,10 @@ export class SplenderTableScene {
   private pointer = new THREE.Vector2();
 
   constructor(private host: HTMLElement, data: TableMarketData, onWheelState: (value: SceneSnapshot) => void,
-    onBetHover: (value: RouletteBet | null) => void) {
+    onBetHover: (value: RouletteBet | null) => void, private room = false) {
+    this.controls = new SplenderTableCamera(room);
     this.scene.background = new THREE.Color('#1e1210');
+    this.scene.environmentIntensity = room ? .66 : 1;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = .97;
@@ -57,16 +60,19 @@ export class SplenderTableScene {
     this.coins.setRenderer(this.renderer);
     host.append(this.renderer.domElement);
     this.ready = this.load(data, onBetHover);
+    this.renderer.shadowMap.enabled = room;
+    this.renderer.shadowMap.autoUpdate = false;
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ color: '#1c1012', roughness: .93 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -.801;
-    this.scene.add(floor);
-    this.cleanups.push(() => disposeObjectTree(floor));
-    this.scene.add(new THREE.HemisphereLight('#f2e4c2', '#1b1314', 1.24));
-    this.light('#ffe0a8', 2.6, [-2.6, 3.5, 1.8]);
-    this.light('#aabbb7', .8, [2.5, 2.2, -2]);
-    this.light('#ffe9c6', 1.55, [1.48, 2.6, .1]);
+    if (!room) {
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ color: '#1c1012', roughness: .93 }));
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -.801;
+      this.scene.add(floor, new THREE.HemisphereLight('#f2e4c2', '#1b1314', 1.24));
+      this.cleanups.push(() => disposeObjectTree(floor));
+    }
+    this.light('#ffe0a8', room ? 1.15 : 2.6, [-2.6, 3.5, 1.8]);
+    this.light('#aabbb7', room ? .44 : .8, [2.5, 2.2, -2]);
+    this.light('#ffe9c6', room ? .88 : 1.55, [1.48, 2.6, .1]);
     const trayLight = new THREE.SpotLight('#ffd493', 3.8, 3, Math.PI / 4, .7, 1.4);
     trayLight.position.set(1.72, .85, -.63);
     trayLight.target.position.set(1.72, 0, -.50);
@@ -91,9 +97,9 @@ export class SplenderTableScene {
   private async load(data: TableMarketData, onBetHover: (bet: RouletteBet | null) => void) {
     // Allow the constructor to finish wiring the wheel before starting asset work.
     await Promise.resolve();
-    const [table, tray, gemVisuals, cards, nobles, hdr] = await Promise.allSettled([
+    const [table, tray, gemVisuals, cards, nobles, hdr, room] = await Promise.allSettled([
       loadSplenderTableModel(), loadDealerTray(), loadGemChipVisuals(),
-      loadCardVisuals(), loadNobleVisuals(), this.wheel.initialize(),
+      loadCardVisuals(), loadNobleVisuals(), this.wheel.initialize(), this.room ? loadSplenderRoom() : Promise.resolve(null),
     ]);
     const own = <T,>(result: PromiseSettledResult<T>, dispose: (value: T) => void) => {
       if (result.status === 'fulfilled') {
@@ -108,6 +114,7 @@ export class SplenderTableScene {
     const ownGems = own(gemVisuals, (value) => value.dispose());
     const ownCards = own(cards, (value) => value.dispose());
     const ownNobles = own(nobles, (value) => value.dispose());
+    const ownRoom = own(room, (value) => value?.dispose());
     if (hdr.status === 'fulfilled') {
       try {
         if (!this.disposed) {
@@ -123,6 +130,14 @@ export class SplenderTableScene {
     if (this.disposed) return;
     if (!ownTable || !ownTray || !ownGems || !ownCards || !ownNobles || hdr.status === 'rejected') {
       throw new Error('専用卓のアセットを読み込めませんでした');
+    }
+    if (this.room && !ownRoom) throw new Error('専用室のアセットを読み込めませんでした');
+    if (ownRoom) {
+      this.scene.add(ownRoom.root);
+      ownTable.model.traverse((object) => {
+        if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; }
+      });
+      this.renderer.shadowMap.needsUpdate = true;
     }
     ownTray.position.set(layout.dealerTray.x - TABLE_ANCHORS.dealerTray.x, 0, layout.dealerTray.z - TABLE_ANCHORS.dealerTray.z);
     const trays = buildGemTrays(ownGems);

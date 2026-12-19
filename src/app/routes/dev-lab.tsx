@@ -6,6 +6,7 @@ const previews = [
   { label: 'ホイール', View: lazy(() => import('../../game/presentation/roulette-app.tsx').then(({ RouletteApp }) => ({
     default: () => <RouletteApp profile />,
   }))) },
+  { label: 'SPLENDER ROULETTEの専用室', View: lazy(() => import('../../game/splender-roulette/splender-room-demo.tsx')) },
   { label: 'SPLENDER ROULETTEの専用卓', View: lazy(() => import('../../game/splender-roulette/table-demo.tsx')) },
   { label: 'SPLENDER ROULETTEの貴族タイル', View: lazy(() => import('../../game/splender-roulette/noble-demo.tsx')) },
   { label: 'SPLENDER ROULETTEのカード', View: lazy(() => import('../../game/splender-roulette/card-demo.tsx')) },

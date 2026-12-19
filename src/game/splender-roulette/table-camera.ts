@@ -52,7 +52,7 @@ const FRAMES: Record<Focus, CameraFrame> = {
 };
 
 export class SplenderTableCamera {
-  readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 35);
+  readonly camera: THREE.OrthographicCamera | THREE.PerspectiveCamera;
   private focus: Focus = 'table';
   private fromPosition = new THREE.Vector3();
   private fromRotation = new THREE.Quaternion();
@@ -65,9 +65,13 @@ export class SplenderTableCamera {
   private halfHeight = 1;
   private fromHeight = 1;
   private toHeight = 1;
+  private distance = 1;
+  private fromDistance = 1;
+  private toDistance = 1;
   private ballPosition: THREE.Vector3 | undefined;
 
-  constructor() {
+  constructor(private room = false) {
+    this.camera = room ? new THREE.PerspectiveCamera(45, 1, .01, 35) : new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 35);
     this.setFocus('table', 0, 0);
     this.update(0);
   }
@@ -78,10 +82,15 @@ export class SplenderTableCamera {
     this.fromPosition.copy(this.camera.position);
     this.fromRotation.copy(this.camera.quaternion);
     this.fromHeight = this.halfHeight;
-    const frame = FRAMES[focus];
+    this.fromDistance = this.distance;
+    const frame: CameraFrame = this.room && focus === 'table'
+      ? { center: [0, .90, -2.4], offset: [0, 1.78, 7.32], width: 11.9, height: 7.5 }
+      : FRAMES[focus];
     const center = new THREE.Vector3(...frame.center);
     if (focus === 'result' && resultPosition) center.copy(resultPosition);
-    this.toPosition.copy(center).add(new THREE.Vector3(...frame.offset));
+    const offset = new THREE.Vector3(...frame.offset);
+    this.toDistance = offset.length();
+    this.toPosition.copy(center).add(offset);
     this.target.position.copy(this.toPosition);
     this.target.up.set(...(frame.up ?? [0, 1, 0]));
     this.target.lookAt(center);
@@ -104,10 +113,16 @@ export class SplenderTableCamera {
     this.camera.position.lerpVectors(this.fromPosition, this.toPosition, smooth);
     this.camera.quaternion.slerpQuaternions(this.fromRotation, this.toRotation, smooth);
     this.halfHeight = THREE.MathUtils.lerp(this.fromHeight, this.toHeight, smooth);
-    this.camera.left = -this.halfHeight * this.aspect;
-    this.camera.right = this.halfHeight * this.aspect;
-    this.camera.top = this.halfHeight;
-    this.camera.bottom = -this.halfHeight;
+    this.distance = THREE.MathUtils.lerp(this.fromDistance, this.toDistance, smooth);
+    if (this.camera instanceof THREE.PerspectiveCamera) {
+      this.camera.aspect = this.aspect;
+      this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(this.halfHeight / this.distance));
+    } else {
+      this.camera.left = -this.halfHeight * this.aspect;
+      this.camera.right = this.halfHeight * this.aspect;
+      this.camera.top = this.halfHeight;
+      this.camera.bottom = -this.halfHeight;
+    }
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     return progress < 1;

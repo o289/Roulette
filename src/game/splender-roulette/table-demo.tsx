@@ -22,7 +22,7 @@ const CHIP_CHOICES: readonly TableChipKind[] = [...GEM_CHIP_ORDER, 'coin'];
 const PHASE_KEYS = Object.keys(DEMO_PHASES) as TablePreviewPhase[];
 type View = SplenderView | 'result';
 
-export default function SplenderTableDemo() {
+export default function SplenderTableDemo({ room = false }: { room?: boolean }) {
   const main = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const preview = useRef<SplenderTableScene | null>(null);
@@ -49,7 +49,7 @@ export default function SplenderTableDemo() {
     let alive = true;
     let scene: SplenderTableScene;
     try {
-      scene = new SplenderTableScene(host.current, sampleTableAssets(), (value) => setResult(value.result), setHover);
+      scene = new SplenderTableScene(host.current, sampleTableAssets(), (value) => setResult(value.result), setHover, room);
       preview.current = scene;
       void scene.ready.then(() => { if (alive) setReady('ready'); }).catch(() => { if (alive) setReady('error'); });
     } catch {
@@ -57,7 +57,7 @@ export default function SplenderTableDemo() {
       return;
     }
     return () => { alive = false; preview.current = null; scene.dispose(); };
-  }, []);
+  }, [room]);
 
   useEffect(() => { preview.current?.setPlacedChips(chips); }, [chips]);
   useEffect(() => {
@@ -153,7 +153,7 @@ export default function SplenderTableDemo() {
 
   return <main className="splender-table-demo" ref={main} onKeyDown={(event) => { if (event.key === 'Escape') cancelDrag(); }}>
     <div className="splender-table-stage" ref={host} onPointerDown={pick} aria-busy={ready === 'loading'} />
-    {ready !== 'ready' && <p className="splender-table-load" role="status">{ready === 'loading' ? '専用卓を読み込み中' : '専用卓を読み込めませんでした'}</p>}
+    {ready !== 'ready' && <p className="splender-table-load" role="status">{ready === 'loading' ? '専用卓を読み込み中' : room ? '専用室を読み込めませんでした' : '専用卓を読み込めませんでした'}</p>}
     <nav className="integrated-focus" aria-label="専用卓のカメラ視点">
       {canSwitchTableView(phase) && (Object.entries(SPLENDER_VIEWS) as [SplenderView,string][]).map(([key, label]) => <button
         key={key} type="button" className={view === key ? 'active' : undefined} aria-pressed={view === key} disabled={ready !== 'ready'}
