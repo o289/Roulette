@@ -610,6 +610,7 @@ export function IntegratedTableDemo({
   };
   const endPracticeButton = practice && room?.role === 'host' && <button type="button"
     onClick={() => roomConnection.current?.endPractice()}>練習を終了</button>;
+  const showCameraControls = debugPreviews !== undefined;
   const unlockGameAudio = () => {
     betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
     scene.current?.prepareSpinAudio();
@@ -625,7 +626,7 @@ export function IntegratedTableDemo({
     <div className="integrated-game-layer" style={bluffOverlay ? { visibility: 'hidden' } : undefined} inert={bluffOverlay || Boolean(outcome) || reveal !== null || showOnlineResult || (roomPhase === 'closed' || roomPhase === 'settling' || roomPhase === 'elimination' || roomPhase === 'presentation') || closing || settling}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startBetPointer} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />
     <div className="integrated-shade" />
-    {!outcome && <nav className="integrated-focus" aria-label="カメラ視点">{!waiting && ([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => selectFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>}
+    {!outcome && <nav className="integrated-focus" aria-label="表示操作">{showCameraControls && !waiting && ([['table','卓全体'],['wheel','ルーレット'],['board','ベット盤'],['result','結果']] as const).map(([key,label]) => <button key={key} className={focus === key ? 'active' : ''} onClick={() => selectFocus(key)}>{label}</button>)}<button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button></nav>}
     {!outcome && !hideBetControls && !waiting && !matchPlayer?.eliminated && roomPhase !== 'finished' && <section className="integrated-controls">
       {hover && <div className="integrated-bet"><b>{hover.label}</b><span>{hover.numbers.length} numbers · {hover.multiplier}:1</span></div>}
       <BetAmountControls owner={owner} held={held} unlimited={practicing} selection={selection} locked={!open || !betInputReady} dragging={dragging}

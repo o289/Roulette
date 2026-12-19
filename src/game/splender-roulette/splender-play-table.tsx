@@ -15,7 +15,6 @@ import {
   UPGRADE_COINS,
   type SplenderAsset,
   type SplenderCommand,
-  type SplenderPhase,
   type SplenderPublicState,
 } from "../../../shared/splender-roulette.ts";
 import { pocketLabel } from "../../../shared/roulette.ts";
@@ -23,12 +22,10 @@ import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
 import type { RouletteBet } from "../board/board-model.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import {
-  canSwitchTableView,
   DEMO_PHASES,
-  SPLENDER_VIEWS,
   type SplenderView,
-  type TablePreviewPhase,
 } from "./table-camera.ts";
+import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 import { SplenderTableScene, type TableHit } from "./table-scene.ts";
 import { NOBLE_PORTRAIT_LABELS } from "./noble-artwork.ts";
 import type { CardFace, CardGemKind, CardLevel } from "./card-artwork.ts";
@@ -38,25 +35,6 @@ export type Frame = { gameId: string; round: number; state: WheelPhysicsState };
 const assetLabel = (asset: SplenderAsset) =>
   asset === "coin" ? "コイン" : GEM_CHIP_KINDS[asset].label;
 const amountLabel = (amount: string) => BigInt(amount).toLocaleString("ja-JP");
-const previewPhases: Record<SplenderPhase, TablePreviewPhase> = {
-  waiting: "waiting",
-  betting: "betting",
-  locked: "payout",
-  spinning: "spinning",
-  result: "result",
-  payout: "payout",
-  choosing: "choosing",
-  choosingNoble: "choosing",
-  takingGems: "takingGems",
-  buying: "buying",
-  reserving: "reserving",
-  upgrading: "upgrading",
-  takingNoble: "takingNoble",
-  betweenRounds: "betweenRounds",
-  finished: "waiting",
-  invalid: "waiting",
-};
-
 export function SplenderPlayTable({
   state,
   frame,
@@ -102,7 +80,7 @@ export function SplenderPlayTable({
     {},
   );
   const [clock, setClock] = useState(Date.now);
-  const preview = previewPhases[state.phase];
+  const preview = LIVE_CAMERA_PHASES[state.phase];
   const me = state.players.find((player) => player.id === state.me)!;
   const ownBets = state.bets.filter((bet) => bet.owner === state.me);
   const accepting = !connecting && state.phase === "betting" && !me.ready;
@@ -242,10 +220,6 @@ export function SplenderPlayTable({
     // Amounts are shown in the ledger. A 3D marker represents one placement, including large wagers.
   }, [ready, betKey, state.bets, state.phase]);
 
-  function switchView(view: SplenderView) {
-    if (scene.current?.setManualView(view)) setView(view);
-  }
-
   function pick(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
     const selected = scene.current?.pick(event.clientX, event.clientY) ?? null;
@@ -362,19 +336,7 @@ export function SplenderPlayTable({
             : "専用室を表示できませんでした。"}
         </p>
       )}
-      <nav className="integrated-focus" aria-label="専用卓のカメラ視点">
-        {canSwitchTableView(preview) &&
-          Object.entries(SPLENDER_VIEWS).map(([view, label]) => (
-            <button
-              key={view}
-              type="button"
-              aria-pressed={currentView === view}
-              disabled={ready !== "ready"}
-              onClick={() => switchView(view as SplenderView)}
-            >
-              {label}
-            </button>
-          ))}
+      <nav className="integrated-focus" aria-label="表示操作">
         <button
           type="button"
           onClick={() =>
@@ -560,9 +522,6 @@ export function SplenderPlayTable({
         )}
         {ownAction && (
           <div className="splender-table-controls">
-            <button type="button" onClick={() => switchView("gems")}>
-              宝石トレー
-            </button>
             <label>
               宝石獲得{" "}
               <select
