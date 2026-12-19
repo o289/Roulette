@@ -5,6 +5,9 @@ import { WebSocketServer } from 'ws';
 import { ROOM_ID, ROOMS_PATH, isRoomId } from '../../shared/protocol.ts';
 import { attachRoomConnection } from './connection.ts';
 import { createRoomRegistry } from './room-registry.ts';
+import { generateRoomId, ROOM_ID_ATTEMPTS } from '../core/room/room-id.ts';
+import { SPLENDER_ROOMS_PATH, type SplenderReply } from '../../shared/splender-roulette.ts';
+import { createSplenderRoom, newSplenderRoom } from '../core/splender-roulette/room.ts';
 import { nodeScheduler } from './runtime.ts';
 
 export function rouletteRoom(): Plugin {
@@ -14,13 +17,27 @@ export function rouletteRoom(): Plugin {
       const { httpServer } = server;
       if (!httpServer) return;
       const registry = createRoomRegistry(server.config.logger);
+      const splenderRooms = new Map<string, ReturnType<typeof createSplenderRoom>>();
       const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
       server.middlewares.use((request, response, next) => {
-        if (request.url !== ROOMS_PATH || request.method !== 'POST') return next();
+        if (request.method !== 'POST' || (request.url !== ROOMS_PATH && request.url !== SPLENDER_ROOMS_PATH)) return next();
         const origin = request.headers.origin;
         if (!origin || ![`http://${request.headers.host}`, `https://${request.headers.host}`].includes(origin)) {
           response.writeHead(403).end('Origin not allowed');
+          return;
+        }
+        if (request.url === SPLENDER_ROOMS_PATH) {
+          for (let attempt = 0; attempt < ROOM_ID_ATTEMPTS; attempt++) {
+            const roomId = generateRoomId();
+            if (splenderRooms.has(roomId)) continue;
+            const token = crypto.randomUUID();
+            splenderRooms.set(roomId, createSplenderRoom(newSplenderRoom(token), nodeScheduler, () => {}));
+            response.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+              .end(JSON.stringify({ roomId, token }));
+            return;
+          }
+          response.writeHead(503).end('Room ID allocation failed');
           return;
         }
         const created = registry.create();
@@ -32,7 +49,8 @@ export function rouletteRoom(): Plugin {
       });
 
       const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
-        const match = /^\/api\/rooms\/([^/]+)\/ws$/.exec(request.url ?? '');
+        const splender = request.url?.startsWith(SPLENDER_ROOMS_PATH + '/');
+        const match = /^\/api\/(?:splender-roulette\/)?rooms\/([^/]+)\/ws$/.exec(request.url ?? '');
         if (!match || !isRoomId(match[1])) return;
         const id = match[1];
         const origin = request.headers.origin;
@@ -42,6 +60,17 @@ export function rouletteRoom(): Plugin {
           return;
         }
 
+        if (splender) {
+          const room = splenderRooms.get(id);
+          sockets.handleUpgrade(request, socket, head, (peer) => {
+            if (room) attachRoomConnection<SplenderReply>(peer, room.connect, nodeScheduler);
+            else {
+              peer.send(JSON.stringify({ type: 'error', code: 'not_found' }));
+              peer.close();
+            }
+          });
+          return;
+        }
         const active = id === ROOM_ID ? registry.getOrCreate(id) : registry.get(id);
         if (!active) {
           sockets.handleUpgrade(request, socket, head, (peer) => {
@@ -59,6 +88,7 @@ export function rouletteRoom(): Plugin {
       httpServer.once('close', () => {
         httpServer.off('upgrade', upgrade);
         registry.dispose();
+        for (const room of splenderRooms.values()) room.dispose();
         for (const peer of sockets.clients) peer.terminate();
         sockets.close();
       });

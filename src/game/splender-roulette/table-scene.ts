@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { WheelPhysicsState } from '../wheel/wheel-physics.ts';
 import { RouletteWheel, type SceneSnapshot } from '../wheel/wheel-component.ts';
 import { loadDealerTray, disposeObjectTree } from '../scene/table-assets.ts';
 import { TABLE_ANCHORS } from '../scene/table-model.ts';
@@ -8,18 +9,18 @@ import type { RouletteBet } from '../board/board-model.ts';
 import type { PlacedBetChip } from '../state/board-bets.ts';
 import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, CHIP_OWNERS, type ChipOwner, type ChipRecord } from '../state/chip-model.ts';
 import { createGemBoardVisuals, GEM_CHIP_KINDS, loadGemChipVisuals, type GemChipKind } from './gem-chip.ts';
-import { loadCardVisuals } from './card-visual.ts';
-import { loadNobleVisuals } from './noble-visual.ts';
+import { loadCardVisuals, type CardVisuals } from './card-visual.ts';
+import { loadNobleVisuals, type NobleVisuals } from './noble-visual.ts';
 import { loadSplenderTableModel } from './table-materials.ts';
 import { buildGemTrays, buildTableMarket, type TableChipKind, type TableMarket, type TableMarketData } from './table-market.ts';
 import { loadSplenderRoom } from './splender-room.ts';
-import type { CardFace } from './card-artwork.ts';
+import type { CardFace, CardLevel } from './card-artwork.ts';
 import type { NobleFace } from './noble-artwork.ts';
 import dealerTray from '../scene/dealer-tray-layout.json' with { type: 'json' };
 import { canSwitchTableView, DEMO_PHASES, SPLENDER_TABLE_LAYOUT, SplenderTableCamera, type SplenderView, type TablePreviewPhase } from './table-camera.ts';
 
 export type TablePlacedChip = PlacedBetChip & { kind: TableChipKind };
-export type TableHit = { card: CardFace } | { noble: NobleFace } | { gem: GemChipKind } | { bet: RouletteBet } | null;
+export type TableHit = { card: CardFace } | { noble: NobleFace } | { gem: GemChipKind } | { deck: CardLevel } | { bet: RouletteBet } | null;
 
 const layout = SPLENDER_TABLE_LAYOUT;
 
@@ -32,6 +33,10 @@ export class SplenderTableScene {
   private coins = createChipVisualFactory();
   private board: RouletteBoardComponent | undefined;
   private market: TableMarket | undefined;
+  private cardVisuals: CardVisuals | undefined;
+  private nobleVisuals: NobleVisuals | undefined;
+  private marketGeneration = 0;
+  private firstFrame = true;
   private trays: THREE.Group | undefined;
   private kinds = new Map<string, TableChipKind>();
   private dragKind: TableChipKind = 'emerald';
@@ -48,7 +53,7 @@ export class SplenderTableScene {
   private pointer = new THREE.Vector2();
 
   constructor(private host: HTMLElement, data: TableMarketData, onWheelState: (value: SceneSnapshot) => void,
-    onBetHover: (value: RouletteBet | null) => void, private room = false) {
+    onBetHover: (value: RouletteBet | null) => void, private room = false, private online = false) {
     this.controls = new SplenderTableCamera(room);
     this.scene.background = new THREE.Color('#1e1210');
     this.scene.environmentIntensity = room ? .66 : 1;
@@ -81,7 +86,7 @@ export class SplenderTableScene {
       this.latest = snapshot;
       this.spinning = snapshot.state === '回転中';
       onWheelState(snapshot);
-    }, false, 'jewelry');
+    }, online, 'jewelry');
     this.wheel.root.position.set(layout.wheel.x, layout.wheel.y, layout.wheel.z);
     this.scene.add(this.wheel.root);
     this.observer.observe(host);
@@ -145,11 +150,10 @@ export class SplenderTableScene {
     this.cleanups.push(trays.dispose);
     this.scene.add(ownTable.model, ownTray, this.trays, this.buildDealerStock());
     void this.coins.ready.then(() => this.draw());
-    const market = await buildTableMarket(ownCards, ownNobles, data);
-    if (this.disposed) { market.dispose(); return; }
-    this.market = market;
-    this.scene.add(market.root);
-    this.cleanups.push(() => market.dispose());
+    this.cardVisuals = ownCards;
+    this.nobleVisuals = ownNobles;
+    await this.updateMarket(data);
+    if (this.disposed) return;
     const kinds = (chip: ChipRecord) => this.kinds.get(chip.id) ?? this.dragKind;
     const gems = createGemBoardVisuals(ownGems, (chip) => {
       const kind = kinds(chip);
@@ -204,10 +208,37 @@ export class SplenderTableScene {
       }))));
   }
 
+  async updateMarket(data: TableMarketData) {
+    if (!this.cardVisuals || !this.nobleVisuals) return;
+    const version = ++this.marketGeneration;
+    const updated = await buildTableMarket(this.cardVisuals, this.nobleVisuals, data);
+    if (this.disposed || version !== this.marketGeneration) { updated.dispose(); return; }
+    this.market?.root.removeFromParent();
+    this.market?.dispose();
+    this.market = updated;
+    this.scene.add(updated.root);
+    this.draw();
+  }
+
+  receiveWheel(frame: WheelPhysicsState) {
+    if (!this.online) return;
+    this.wheel.receiveRoomFrame(frame, this.firstFrame || frame.finished);
+    this.firstFrame = false;
+    if (frame.finished && this.focus === 'result') this.moveTo('result');
+    this.draw();
+  }
+
+  resetOnlineWheel() {
+    if (!this.online) return;
+    this.firstFrame = true;
+    this.wheel.reset();
+    this.draw();
+  }
+
   setPhase(phase: TablePreviewPhase) {
     this.phase = phase;
     this.cancelBet();
-    if (phase === 'spinning' && !this.spinning) this.wheel.spin();
+    if (phase === 'spinning' && !this.spinning && !this.online) this.wheel.spin();
     this.moveTo(DEMO_PHASES[phase].focus);
   }
 
@@ -275,9 +306,10 @@ export class SplenderTableScene {
     const objects = [...(this.market?.pickables.children ?? []), ...(this.trays?.children ?? [])];
     let nearest: THREE.Object3D | null = this.ray.intersectObjects(objects, true).at(0)?.object ?? null;
     while (nearest) {
-      const { card, noble, gemKind } = nearest.userData;
+      const { card, noble, gemKind, deckLevel } = nearest.userData;
       if (card) return { card };
       if (noble) return { noble };
+      if (deckLevel === 1 || deckLevel === 2 || deckLevel === 3) return { deck: deckLevel };
       if (typeof gemKind === 'string' && Object.hasOwn(GEM_CHIP_KINDS, gemKind)) return { gem: gemKind as GemChipKind };
       nearest = nearest.parent;
     }
@@ -321,6 +353,7 @@ export class SplenderTableScene {
     this.board?.dispose();
     this.wheel.dispose();
     this.coins.dispose();
+    this.market?.dispose();
     this.cleanups.reverse().forEach((clean) => clean());
     this.renderer.dispose();
     this.renderer.domElement.remove();

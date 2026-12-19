@@ -1,11 +1,13 @@
 import type { WebSocketPair as WorkerSocketPair, Response as WorkerResponse } from '@cloudflare/workers-types';
-import type { RoomConnection, SendRoomMessage } from '../core/ports/connection.ts';
+import type { RoomConnection } from '../core/ports/connection.ts';
+import type { RoomMessage } from '../../shared/protocol.ts';
+import type { SplenderReply } from '../../shared/splender-roulette.ts';
 import { workerScheduler } from './runtime.ts';
 
 declare const Response: typeof WorkerResponse;
 declare const WebSocketPair: typeof WorkerSocketPair;
 
-export function upgradeRoomConnection(connect: (send: SendRoomMessage) => RoomConnection): WorkerResponse {
+export function upgradeRoomConnection<Message extends RoomMessage | SplenderReply>(connect: (send: (message: Message) => void) => RoomConnection): WorkerResponse {
   const { 0: client, 1: server } = new WebSocketPair();
   server.accept();
   const cancelJoin = workerScheduler.after(5_000, () => server.close(1008, 'Join timed out'));

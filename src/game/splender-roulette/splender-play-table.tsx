@@ -1,0 +1,308 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import {
+  SPLENDER_GEMS, SPLENDER_ASSETS, PURCHASE_COINS, RESERVE_COINS, TAKE_GEMS_COINS, UPGRADE_COINS,
+  type SplenderAsset, type SplenderCommand, type SplenderPhase, type SplenderPublicState,
+} from '../../../shared/splender-roulette.ts';
+import { pocketLabel } from '../../../shared/roulette.ts';
+import type { WheelPhysicsState } from '../wheel/wheel-physics.ts';
+import type { RouletteBet } from '../board/board-model.ts';
+import { GEM_CHIP_KINDS } from './gem-chip.ts';
+import { canSwitchTableView, DEMO_PHASES, SPLENDER_VIEWS, type SplenderView, type TablePreviewPhase } from './table-camera.ts';
+import { SplenderTableScene, type TableHit } from './table-scene.ts';
+import { NOBLE_PORTRAIT_LABELS } from './noble-artwork.ts';
+import type { CardFace, CardGemKind, CardLevel } from './card-artwork.ts';
+
+export type Frame = { gameId: string; round: number; state: WheelPhysicsState };
+const assetLabel = (asset: SplenderAsset) => asset === 'coin' ? 'コイン' : GEM_CHIP_KINDS[asset].label;
+const amountLabel = (amount: string) => BigInt(amount).toLocaleString('ja-JP');
+const previewPhases: Record<SplenderPhase, TablePreviewPhase> = {
+  waiting: 'waiting', betting: 'betting', locked: 'payout', spinning: 'spinning', result: 'result',
+  payout: 'payout', choosing: 'choosing', choosingNoble: 'choosing', takingGems: 'takingGems', buying: 'buying',
+  reserving: 'reserving', upgrading: 'upgrading', takingNoble: 'takingNoble', betweenRounds: 'betweenRounds',
+  finished: 'waiting', invalid: 'waiting',
+};
+
+export function SplenderPlayTable({ state, frame, incoming, send, connecting, feedback, phaseLabel }: {
+  state: SplenderPublicState; frame: RefObject<Frame | null>; incoming: RefObject<(frame: Frame) => void>;
+  send: (command: SplenderCommand) => boolean; connecting: boolean; feedback: string; phaseLabel: string;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLElement>(null);
+  const scene = useRef<SplenderTableScene | null>(null);
+  const drag = useRef<number | null>(null);
+  const firstFrame = useRef<number | null>(null);
+  const [ready, setReady] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [marketError, setMarketError] = useState(false);
+  const [asset, setAsset] = useState<SplenderAsset>('coin');
+  const [amount, setAmount] = useState('1');
+  const [selection, setSelection] = useState<TableHit>(null);
+  const [currentView, setView] = useState<SplenderView | 'result'>('table');
+  const [bet, setBet] = useState<RouletteBet | null>(null);
+  const [gems, setGems] = useState<CardGemKind[]>([]);
+  const [gemCount, setGemCount] = useState(3);
+  const [payment, setPayment] = useState<Partial<Record<CardGemKind, number>>>({});
+  const [clock, setClock] = useState(Date.now);
+  const preview = previewPhases[state.phase];
+  const me = state.players.find((player) => player.id === state.me)!;
+  const ownBets = state.bets.filter((bet) => bet.owner === state.me);
+  const accepting = !connecting && state.phase === 'betting' && !me.ready;
+  const ownAction = !connecting && state.phase === 'choosing' && state.active === state.me;
+  const ownNoble = !connecting && state.phase === 'choosingNoble' && state.active === state.me;
+  const marketKey = [...state.market.flat().map(({ id }) => id), ...state.nobles.map((tile) => tile?.id ?? '')].join('|');
+  const betKey = state.bets.map(({ id, amount }) => id + ':' + amount).join('|');
+  const initial = useRef({ cards: state.market, nobles: state.nobles });
+  const loadedMarket = useRef(marketKey);
+  const placedMarkers = useRef<string | null>(null);
+  const offset = useMemo(() => state.serverTime - Date.now(), [state.serverTime]);
+
+  useEffect(() => {
+    if (!host.current) return;
+    let alive = true;
+    let instance: SplenderTableScene;
+    try {
+      instance = new SplenderTableScene(host.current, initial.current, () => {}, setBet, true, true);
+      scene.current = instance;
+      void instance.ready.then(() => { if (alive) setReady('ready'); })
+        .catch(() => { if (alive) setReady('error'); });
+    } catch {
+      setReady('error');
+      return;
+    }
+    return () => { alive = false; scene.current = null; instance.dispose(); };
+  }, []);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setClock(Date.now()), 200);
+    return () => window.clearInterval(interval);
+  }, []);
+  useEffect(() => {
+    if (ready !== 'ready' || loadedMarket.current === marketKey) return;
+    loadedMarket.current = marketKey;
+    let alive = true;
+    void scene.current?.updateMarket({ cards: state.market, nobles: state.nobles }).catch(() => {
+      if (alive) setMarketError(true);
+    });
+    return () => { alive = false; };
+  }, [ready, marketKey, state.market, state.nobles]);
+
+  useEffect(() => {
+    const instance = scene.current;
+    if (!instance || ready !== 'ready') return;
+    drag.current = null;
+    setSelection(null);
+    setGems([]);
+    setPayment({});
+    instance.setPhase(preview);
+    instance.selectNoble(null);
+    if (state.phase === 'choosingNoble') { instance.setManualView('nobles'); setView('nobles'); }
+    else setView(DEMO_PHASES[preview].focus);
+    if (state.phase === 'betting' && firstFrame.current !== state.round) {
+      firstFrame.current = state.round;
+      instance.resetOnlineWheel();
+    }
+  }, [ready, state.phase, state.round, preview]);
+
+  useEffect(() => {
+    if (ready !== 'ready') return;
+    const update = (message: Frame) => {
+      if (message.gameId === state.gameId && message.round === state.round) scene.current?.receiveWheel(message.state);
+    };
+    incoming.current = update;
+    if (frame.current && (state.phase === 'spinning' || state.phase === 'result')) update(frame.current);
+    return () => { incoming.current = () => {}; };
+  }, [frame, incoming, ready, state.gameId, state.round, state.phase]);
+
+  useEffect(() => {
+    if (ready !== 'ready') return;
+    const shown = ['betting', 'locked', 'spinning', 'result', 'payout'].includes(state.phase);
+    const next = shown ? betKey : '';
+    if (next === placedMarkers.current) return;
+    placedMarkers.current = next;
+    const chips = shown ? state.bets.map(({ id, owner, betId, asset }) => ({ id, owner, betId, kind: asset, amount: 1 })) : [];
+    scene.current?.setPlacedChips(chips);
+    // Amounts are shown in the ledger. A 3D marker represents one placement, including large wagers.
+  }, [ready, betKey, state.bets, state.phase]);
+
+  function switchView(view: SplenderView) {
+    if (scene.current?.setManualView(view)) setView(view);
+  }
+
+  function pick(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    const selected = scene.current?.pick(event.clientX, event.clientY) ?? null;
+    setSelection(selected);
+    setPayment({});
+    if (selected && 'gem' in selected && selected.gem !== 'wild' && ownAction) toggleGem(selected.gem);
+    if (selected && 'noble' in selected) scene.current?.selectNoble(selected.noble.id);
+  }
+
+  function toggleGem(color: CardGemKind) {
+    setGems((before) => before.includes(color) ? before.filter((item) => item !== color)
+      : gemCount === 1 ? [color] : before.length < 3 ? [...before, color] : before);
+  }
+
+  function beginDrag(event: PointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0 || !event.isPrimary || !accepting || !validStake || !scene.current?.beginBet(betAsset)) return;
+    event.currentTarget.focus({ preventScroll: true });
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = event.pointerId;
+  }
+
+  function finishDrag(event: PointerEvent<HTMLButtonElement>) {
+    if (drag.current !== event.pointerId) return;
+    drag.current = null;
+    const target = scene.current?.placeBet(event.clientX, event.clientY, accepting);
+    if (target) send({ type: 'place', betId: target.id, asset: betAsset, amount });
+  }
+
+  function cancelDrag() {
+    drag.current = null;
+    scene.current?.cancelBet();
+  }
+
+  const committed = ownBets.reduce((sum, value) => sum + BigInt(value.amount), 0n);
+  const assetLock = ownBets[0]?.asset;
+  const betAsset = assetLock ?? asset;
+  const validStake = /^[1-9]\d*$/.test(amount) && BigInt(amount) <= BigInt(me.balance[betAsset]) - committed;
+  const onBetBoard = currentView === 'board' || currentView === 'table';
+  const card = selection && 'card' in selection ? selection.card : undefined;
+  const noble = selection && 'noble' in selection ? selection.noble : undefined;
+  const deck = selection && 'deck' in selection ? selection.deck : undefined;
+  const closed = state.phase === 'finished' || state.phase === 'invalid';
+  const number = state.deadline === null ? null : Math.max(0, Math.ceil((state.deadline - clock - offset) / 1000));
+
+  function selectCard(value: CardFace) { setSelection({ card: value }); setPayment({}); }
+
+  function reserve(level: CardLevel) { send({ type: 'action', action: { type: 'reserving', deck: level } }); }
+
+  return <main className="splender-table-demo splender-live" ref={main}
+    onKeyDown={(event) => { if (event.key === 'Escape') cancelDrag(); }}>
+    <div ref={host} className="splender-table-stage" aria-busy={ready === 'loading'} onPointerDown={pick} />
+    {ready !== 'ready' && <p className="splender-table-load" role="status">{ready === 'loading' ? '専用室を読み込み中' : '専用室を表示できませんでした。'}</p>}
+    <nav className="integrated-focus" aria-label="専用卓のカメラ視点">
+      {canSwitchTableView(preview) && Object.entries(SPLENDER_VIEWS).map(([view, label]) => <button key={view}
+        type="button" aria-pressed={currentView === view} disabled={ready !== 'ready'} onClick={() => switchView(view as SplenderView)}>{label}</button>)}
+      <button type="button" onClick={() => void (document.fullscreenElement
+        ? document.exitFullscreen() : main.current?.requestFullscreen())?.catch(() => {})}>全画面</button>
+    </nav>
+    <section className="splender-table-tools" aria-label="SPLENDER ROULETTEの操作">
+      <div className="splender-table-controls">
+        <span role="status">{state.round}ラウンド · {phaseLabel}{state.active ? ' · ' + (state.players.find(({ id }) => id === state.active)?.name ?? '') : ''}
+          {state.pocket !== null && ` · 出目 ${pocketLabel(state.pocket)}`}</span>
+        {number !== null && <span aria-label="残り時間">残り {number} 秒</span>}
+        <span>{me.points} / {state.settings.target} pt</span>
+        <button type="button" onClick={() => send({ type: 'leave' })}>退出</button>
+        {closed && state.host === state.me && <button type="button" onClick={() => send({ type: 'rematch' })}>再戦</button>}
+      </div>
+      <details className="splender-live-balances">
+        <summary>プレイヤーの公開情報と自分の資産</summary>
+        <ul>{state.players.map((player) => <li key={player.id}>
+          <strong>{player.name} · {player.points} pt{!player.connected && ' · 切断中'}</strong>
+          {' · '}{SPLENDER_ASSETS.map((kind) => `${assetLabel(kind)} ${amountLabel(player.balance[kind])}`).join('、')}
+          {' · '}累計BET換算 {amountLabel(player.totalBet)} · 割引 {player.discountStage + 1}個／枚
+          {' · 所有カード '}{SPLENDER_GEMS.map((kind) =>
+            `${assetLabel(kind)} ${player.owned.filter(({ discount }) => discount === kind).length}枚`).join('、')}
+          {player.owned.length > 0 && <details><summary>所有カードの詳細</summary><ul>
+            {player.owned.map((owned) => <li key={owned.id}>Lv{owned.level} · {owned.points}pt · 割引 {assetLabel(owned.discount)}
+              {' · '}{owned.coinCost.toLocaleString('ja-JP')}コイン
+              {SPLENDER_GEMS.filter((color) => owned.gemCost[color]).map((color) =>
+                ` · ${assetLabel(color)} ${owned.gemCost[color]}個`).join('')}
+            </li>)}
+          </ul></details>}
+          {player.reserved.map((reservation) => 'card' in reservation
+            ? ` · 予約 Lv${reservation.card.level} ${reservation.card.points}pt ${assetLabel(reservation.card.discount)} ${SPLENDER_GEMS.filter((color) => reservation.card.gemCost[color]).map((color) => assetLabel(color) + ' ' + reservation.card.gemCost[color]).join('、')}`
+            : ` · 非公開予約 Lv${reservation.level}`).join('')}
+        </li>)}</ul>
+        <p>自分の救済判定 {state.mine.rescueStreak}ラウンド
+          {state.mine.rescues.map(({ round, coins }) => ` · ラウンド${round}で ${coins.toLocaleString('ja-JP')}コイン`)}</p>
+      </details>
+      {accepting && <div className="splender-table-controls">
+        <label>BET資産 <select value={betAsset} onChange={(event) => setAsset(event.target.value as SplenderAsset)} disabled={!!assetLock}>
+          {SPLENDER_ASSETS.map((kind) => <option key={kind} value={kind}>{assetLabel(kind)} {amountLabel(me.balance[kind])}</option>)}</select></label>
+        <label>数量 <input type="text" inputMode="numeric" pattern="[1-9][0-9]*" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+        <button type="button" disabled={!validStake || !onBetBoard} onPointerDown={beginDrag}
+          onPointerMove={(event) => { if (drag.current === event.pointerId) scene.current?.previewBet(event.clientX, event.clientY); }}
+          onPointerUp={finishDrag} onPointerCancel={cancelDrag} onLostPointerCapture={cancelDrag}>チップをドラッグ</button>
+        <button type="button" disabled={!anyTarget() || !validStake} onClick={() => {
+          const target = selection && 'bet' in selection ? selection.bet : bet;
+          if (target) send({ type: 'place', betId: target.id, asset: betAsset, amount });
+        }}>選択した位置に配置</button>
+        <button type="button" disabled={!ownBets.length} onClick={() => send({ type: 'undo' })}>取り消す</button>
+        <button type="button" onClick={() => send({ type: 'confirm' })}>{ownBets.length ? 'BET確定' : 'NO BETを確定'}</button>
+        <span>{assetLabel(assetLock ?? asset)} {committed.toLocaleString('ja-JP')}</span>
+      </div>}
+      {ownAction && <div className="splender-table-controls">
+        <button type="button" onClick={() => switchView('gems')}>宝石トレー</button>
+        <label>宝石獲得 <select value={gemCount} onChange={(event) => { setGemCount(Number(event.target.value)); setGems([]); }}>
+          <option value={3}>異なる3色を各5個</option><option value={1}>同じ色を10個</option>
+        </select></label>
+        {SPLENDER_GEMS.map((kind) => <button key={kind} type="button" aria-pressed={gems.includes(kind)}
+          onClick={() => toggleGem(kind)}>{assetLabel(kind)}</button>)}
+        <button type="button" disabled={gems.length !== gemCount || BigInt(me.balance.coin) < BigInt(TAKE_GEMS_COINS)}
+          onClick={() => send({ type: 'action', action: { type: 'takingGems', colors: gems } })}>250コインで獲得</button>
+        {[1, 2, 3].map((level) => <button type="button" key={level}
+          disabled={me.reserved.length >= 3 || BigInt(me.balance.coin) < BigInt(RESERVE_COINS[level as CardLevel])}
+          onClick={() => reserve(level as CardLevel)}>Lv{level}の山札を予約</button>)}
+        <button type="button" disabled={UPGRADE_COINS[me.discountStage] === undefined ||
+            BigInt(me.balance.coin) < BigInt(UPGRADE_COINS[me.discountStage])}
+          onClick={() => send({ type: 'action', action: { type: 'upgrading' } })}>割引強化
+          {UPGRADE_COINS[me.discountStage] ? ` ${UPGRADE_COINS[me.discountStage].toLocaleString('ja-JP')}コイン` : ''}
+        </button>
+        {me.reserved.map((entry) => 'card' in entry && <button key={entry.card.id} type="button"
+          onClick={() => selectCard(entry.card)}>予約 Lv{entry.card.level} · {entry.card.points}pt</button>)}
+      </div>}
+      {card && <CardDetails card={card} state={state} ownAction={ownAction} payment={payment} setPayment={setPayment} send={send} />}
+      {deck && <p>Lv{deck}の山札 · 予約費 {RESERVE_COINS[deck].toLocaleString('ja-JP')}コイン</p>}
+      {noble && <p>{NOBLE_PORTRAIT_LABELS[noble.portrait]} · 勝利点 {noble.points} ·
+        {noble.requirements.map(({ kind, cards }) => ` ${assetLabel(kind)} ${cards}枚`).join('、')}
+        {ownNoble && state.mine.nobleChoices.includes(noble.id) && <button type="button"
+          onClick={() => send({ type: 'noble', nobleId: noble.id })}>この貴族を獲得</button>}
+      </p>}
+      {ownNoble && <div className="splender-table-controls">{state.nobles.map((tile) => tile && state.mine.nobleChoices.includes(tile.id) &&
+        <button key={tile.id} type="button" onClick={() => send({ type: 'noble', nobleId: tile.id })}>{NOBLE_PORTRAIT_LABELS[tile.portrait]}を獲得</button>)}</div>}
+      {state.settlements.length > 0 && <details open><summary>今回のBETと配当</summary><ul>
+        {state.settlements.map((item) => <li key={item.owner}>{state.players.find(({ id }) => id === item.owner)?.name} · {assetLabel(item.asset)} · BET {amountLabel(item.stake)} · 配当 {amountLabel(item.payout)}</li>)}
+      </ul></details>}
+      {state.ranks && <ol aria-label="試合結果">{state.ranks.map(({ id, rank }) =>
+        <li key={id} value={rank}>{state.players.find((player) => player.id === id)?.name}</li>)}</ol>}
+      {state.phase === 'invalid' && <p>プレイヤーが退出したため、対戦は無効になりました。</p>}
+      {(connecting || feedback || marketError) && <p role="status">{connecting ? '再接続しています。' : feedback || 'カード市場を更新できませんでした。'}</p>}
+    </section>
+  </main>;
+
+  function anyTarget() { return onBetBoard && (bet !== null || !!selection && 'bet' in selection); }
+}
+
+function CardDetails({ card, state, ownAction, payment, setPayment, send }: {
+  card: CardFace; state: SplenderPublicState; ownAction: boolean; payment: Partial<Record<CardGemKind, number>>;
+  setPayment: (value: Partial<Record<CardGemKind, number>>) => void; send: (command: SplenderCommand) => boolean;
+}) {
+  const me = state.players.find((player) => player.id === state.me)!;
+  const reserved = me.reserved.some((entry) => 'card' in entry && entry.card.id === card.id);
+  const live = reserved || state.market.flat().some(({ id }) => id === card.id);
+  const coin = reserved ? 0 : PURCHASE_COINS[card.level];
+  const needs = SPLENDER_GEMS.map((kind) => ({ kind, base: card.gemCost[kind] ?? 0,
+    discounted: Math.max(0, (card.gemCost[kind] ?? 0) -
+      me.owned.filter((owned) => owned.discount === kind).length * (me.discountStage + 1)) }));
+  const regular = needs.map(({ kind, discounted }) => ({
+    kind, count: payment[kind] ?? Math.min(discounted, Number(me.balance[kind])),
+  }));
+  const wild = needs.reduce((total, { discounted }, index) => total + discounted - regular[index].count, 0);
+  const valid = Number.isSafeInteger(wild) && wild >= 0 && BigInt(wild) <= BigInt(me.balance.wild) &&
+    regular.every(({ kind, count }, index) => Number.isSafeInteger(count) && count >= 0 && count <= needs[index].discounted && BigInt(count) <= BigInt(me.balance[kind]));
+  return <div className="splender-table-controls">
+    <span>Lv{card.level} · {card.points}pt · 割引 {assetLabel(card.discount)} · {coin.toLocaleString('ja-JP')}コイン</span>
+    {needs.filter(({ base }) => base > 0).map(({ kind, base, discounted }) =>
+      <label key={kind}>{assetLabel(kind)} {base} → {discounted}
+        {ownAction && discounted > 0 && <input type="number" min={0} max={Math.min(discounted, Number(me.balance[kind]))}
+          aria-label={assetLabel(kind) + 'で支払う個数'} value={payment[kind] ?? Math.min(discounted, Number(me.balance[kind]))}
+          onChange={(event) => setPayment({ ...payment, [kind]: Number(event.target.value) })} />}
+      </label>)}
+    {ownAction && <><span>万能宝石 {wild}個</span>
+      <button type="button" disabled={!live || !valid || BigInt(me.balance.coin) < BigInt(coin)}
+        onClick={() => send({ type: 'action', action: { type: 'buying', cardId: card.id, regularGems: payment } })}>購入</button>
+      {!reserved && <button type="button" disabled={!live || me.reserved.length >= 3 || BigInt(me.balance.coin) < BigInt(RESERVE_COINS[card.level])}
+        onClick={() => send({ type: 'action', action: { type: 'reserving', cardId: card.id } })}>予約 {RESERVE_COINS[card.level].toLocaleString('ja-JP')}コイン</button>}
+    </>}
+  </div>;
+}

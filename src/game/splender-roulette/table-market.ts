@@ -28,7 +28,10 @@ export function sampleTableAssets() {
   return { cards, nobles };
 }
 
-export type TableMarketData = ReturnType<typeof sampleTableAssets>;
+export type TableMarketData = {
+  cards: readonly (readonly CardFace[])[];
+  nobles: readonly (NobleFace | null)[];
+};
 
 function frameGeometry(width: number, depth: number) {
   const bounds = new THREE.Shape();
@@ -93,7 +96,7 @@ export async function buildTableMarket(cardVisuals: CardVisuals, nobleVisuals: N
       ...market.rows.flatMap((row, index) => Array.from({ length: row.count }, async (_, i) => {
         const x = market.deckX + (i + 1) * market.cardPitch;
         slot(cardOutline, x, row.z);
-        const card = data.cards[index][i];
+        const card = data.cards[index]?.[i];
         if (!card) return;
         const item = await cardVisuals.face(card);
         item.object.position.set(x, .00175, row.z);
@@ -125,7 +128,7 @@ export async function buildTableMarket(cardVisuals: CardVisuals, nobleVisuals: N
       deck.object.scale.setScalar(market.cardScale);
       deck.object.userData.deckLevel = level;
       models.push(deck);
-      root.add(deck.object);
+      pickables.add(deck.object);
     }
   } catch (error) {
     models.forEach((item) => item.dispose());

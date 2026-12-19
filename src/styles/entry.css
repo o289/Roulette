@@ -136,3 +136,5 @@
 
 @keyframes entry-placard-appear { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .casino-entry-placard { animation: none; } }
+
+.casino-entry-splender { position: absolute; z-index: 2; inset: auto auto 5vh 50%; transform: translateX(-50%); padding: .6rem 1rem; color: #eed6a2; background: #23170e; border: 1px solid #9c7746; }

@@ -139,6 +139,7 @@ export function EntryView({ onEnter, invitedRoomId }: {
           <span>{english}</span><small>{label}</small>
         </button>
       ))}
+      {phase === 'reception' && placardsReady && !join && <a className="casino-entry-splender" href="?game=splender">SPLENDER ROULETTE</a>}
       {phase === 'reception' && !join && message && <p className="casino-entry-status" role="alert">{message}</p>}
       {join && <JoinRoomForm initialRoomId={readRoomId(invitedRoomId ?? '')} busy={busy} message={message} onSubmit={submitJoin}
         onClose={() => { setJoin(false); setMessage(''); }} />}

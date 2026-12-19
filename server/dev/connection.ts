@@ -1,12 +1,14 @@
 import WebSocket from 'ws';
-import type { SendRoomMessage, RoomConnection } from '../core/ports/connection.ts';
+import type { RoomConnection } from '../core/ports/connection.ts';
+import type { RoomMessage } from '../../shared/protocol.ts';
+import type { SplenderReply } from '../../shared/splender-roulette.ts';
 import type { Scheduler } from '../core/ports/scheduler.ts';
 
 const JOIN_TIMEOUT_MS = 5_000;
 const HEARTBEAT_MS = 15_000;
 const MAX_WHEEL_BACKLOG = 16_384;
 
-export function attachRoomConnection(peer: WebSocket, connect: (send: SendRoomMessage) => RoomConnection,
+export function attachRoomConnection<Message extends RoomMessage | SplenderReply>(peer: WebSocket, connect: (send: (message: Message) => void) => RoomConnection,
   scheduler: Scheduler) {
   const cancelJoin = scheduler.after(JOIN_TIMEOUT_MS, () => peer.terminate());
   let alive = true;
