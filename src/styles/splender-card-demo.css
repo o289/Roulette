@@ -84,3 +84,26 @@
   line-height: 1.35;
   font-size: .85rem;
 }
+
+.splender-noble-select,
+.splender-noble-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 1500px;
+  margin: .8rem auto 0;
+  gap: .5rem;
+}
+
+.splender-noble-select {
+  justify-content: center;
+}
+
+.splender-noble-details {
+  justify-content: space-between;
+  color: #dfceb3;
+}
+
+.splender-noble-details p {
+  margin: .5rem 0;
+}

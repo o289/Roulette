@@ -52,17 +52,17 @@ export function loadCardImage(url: string) {
   return decoded;
 }
 
-function makeCardCanvas() {
+export function makeCardCanvas(size: { width: number; height: number } = CARD_ART_SIZE) {
   const canvas = document.createElement('canvas');
-  canvas.width = CARD_ART_SIZE.width;
-  canvas.height = CARD_ART_SIZE.height;
+  canvas.width = size.width;
+  canvas.height = size.height;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Card canvas unavailable');
   return { canvas, context };
 }
 
-function drawCover(context: CanvasRenderingContext2D, image: HTMLImageElement) {
-  const { width, height } = CARD_ART_SIZE;
+export function drawCover(context: CanvasRenderingContext2D, image: HTMLImageElement) {
+  const { width, height } = context.canvas;
   const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
   const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
   context.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
@@ -86,6 +86,19 @@ function drawCost(context: CanvasRenderingContext2D, x: number, y: number, amoun
   context.textAlign = 'center';
   context.fillText(text, x, y, 59);
   context.drawImage(icon, x + 31, y - 34, 68, 68);
+}
+
+export function drawVictoryPoints(context: CanvasRenderingContext2D, points: number, x: number, y: number) {
+  if (points <= 0) return;
+  context.textBaseline = 'middle';
+  context.font = 'italic 700 84px Georgia, serif';
+  context.textAlign = 'left';
+  context.lineJoin = 'round';
+  context.strokeStyle = '#311913';
+  context.lineWidth = 5;
+  context.strokeText(String(points), x, y);
+  context.fillStyle = '#fff5dc';
+  context.fillText(String(points), x, y);
 }
 
 export async function drawCardFront(card: CardFace) {
@@ -122,16 +135,7 @@ export async function drawCardFront(card: CardFace) {
   context.stroke();
 
   context.textBaseline = 'middle';
-  if (card.points > 0) {
-    context.font = 'italic 700 84px Georgia, serif';
-    context.textAlign = 'left';
-    context.lineJoin = 'round';
-    context.strokeStyle = '#311913';
-    context.lineWidth = 5;
-    context.strokeText(String(card.points), 29, 67);
-    context.fillStyle = '#fff5dc';
-    context.fillText(String(card.points), 29, 67);
-  }
+  drawVictoryPoints(context, card.points, 29, 67);
   context.drawImage(discount, 376, 2, 119, 119);
 
   const lastGemRow = height - 104;

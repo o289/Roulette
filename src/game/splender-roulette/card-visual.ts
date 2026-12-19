@@ -6,7 +6,7 @@ export const CARD_WIDTH = .063;
 export const CARD_LENGTH = .088;
 export const CARD_THICKNESS = .00059;
 
-function cardTexture(image: HTMLImageElement | HTMLCanvasElement) {
+export function cardTexture(image: HTMLImageElement | HTMLCanvasElement) {
   const texture = new THREE.Texture(image);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.flipY = false;

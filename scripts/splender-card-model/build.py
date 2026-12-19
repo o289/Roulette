@@ -35,27 +35,24 @@ def model(name, vertices, faces, materials):
     return result
 
 
-def make_card():
+def make_plate(name, size, surfaces, destination):
+    width, length, thickness, corner = size
     corners = [
-        (WIDTH / 2 - CORNER, LENGTH / 2 - CORNER),
-        (-WIDTH / 2 + CORNER, LENGTH / 2 - CORNER),
-        (-WIDTH / 2 + CORNER, -LENGTH / 2 + CORNER),
-        (WIDTH / 2 - CORNER, -LENGTH / 2 + CORNER),
+        (width / 2 - corner, length / 2 - corner),
+        (-width / 2 + corner, length / 2 - corner),
+        (-width / 2 + corner, -length / 2 + corner),
+        (width / 2 - corner, -length / 2 + corner),
     ]
     points = []
     for index, (x, y) in enumerate(corners):
         for step in range(9):
             angle = (index + step / 8) * pi / 2
-            points.append((x + CORNER * cos(angle), y + CORNER * sin(angle)))
+            points.append((x + corner * cos(angle), y + corner * sin(angle)))
     n = len(points)
-    vertices = [(x, y, z) for z in (0, THICKNESS) for x, y in points]
+    vertices = [(x, y, z) for z in (0, thickness) for x, y in points]
     faces = [tuple(range(n, 2 * n)), tuple(reversed(range(n)))]
     faces.extend((j, (j + 1) % n, (j + 1) % n + n, j + n) for j in range(n))
-    card = model("PlayingCard", vertices, faces, [
-        material("CardFront", (.55, .42, .25), .61),
-        material("CardBack", (.05, .10, .07), .57),
-        material("CardEdge", (.68, .36, .08), .34, .65),
-    ])
+    card = model(name, vertices, faces, surfaces)
     card.data.polygons[1].material_index = 1
     for polygon in card.data.polygons[2:]:
         polygon.material_index = 2
@@ -63,11 +60,26 @@ def make_card():
     for polygon in card.data.polygons:
         for loop in polygon.loop_indices:
             x, y, _z = card.data.vertices[card.data.loops[loop].vertex_index].co
-            uv.data[loop].uv = (x / WIDTH + .5, (-y if polygon.index == 1 else y) / LENGTH + .5)
-    destination = ROOT / "cards/card.glb"
+            uv.data[loop].uv = (x / width + .5, (-y if polygon.index == 1 else y) / length + .5)
     destination.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(destination), export_format="GLB")
     bpy.data.objects.remove(card, do_unlink=True)
+
+
+def make_card():
+    make_plate("PlayingCard", (WIDTH, LENGTH, THICKNESS, CORNER), [
+        material("CardFront", (.55, .42, .25), .61),
+        material("CardBack", (.05, .10, .07), .57),
+        material("CardEdge", (.68, .36, .08), .34, .65),
+    ], ROOT / "cards/card.glb")
+
+
+def make_noble():
+    make_plate("NobleTile", (.055, .055, .0024, .004), [
+        material("NobleFront", (.58, .45, .29), .64),
+        material("NobleBack", (.018, .033, .068), .48),
+        material("NobleEdge", (.68, .38, .094), .31, .82),
+    ], ROOT / "nobles/tile.glb")
 
 
 def diamond_outline(angle):
@@ -161,6 +173,9 @@ def render_icons():
         bpy.data.objects.remove(jewel, do_unlink=True)
 
 
-make_card()
-if "--icons" in sys.argv:
-    render_icons()
+if "--noble" in sys.argv:
+    make_noble()
+else:
+    make_card()
+    if "--icons" in sys.argv:
+        render_icons()
