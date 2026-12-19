@@ -10,12 +10,15 @@ import { boardTexturePointFromLocal } from './board-world.ts';
 import type { PlacedBetChip } from '../state/board-bets.ts';
 import { layoutBetChips, stackRayDistance, type BetStackLayout, type StraightPayoutLayout } from './board-chip-layout.ts';
 
+type BoardChipVisuals = Pick<ReturnType<typeof createChipVisualFactory>,
+  'createStack' | 'replaceStack' | 'createLayout' | 'replaceLayout' | 'dispose'>;
+
 export type BoardComponentOptions = {
   camera: THREE.Camera;
   setPickRay?: (raycaster: THREE.Raycaster, point: THREE.Vector2) => void;
   canvas: HTMLCanvasElement;
   root?: THREE.Group;
-  chipFactory?: ReturnType<typeof createChipVisualFactory>;
+  chipFactory?: BoardChipVisuals;
   onHover?: (bet: RouletteBet | null) => void;
   onSelect?: (bet: RouletteBet | null) => void;
   /** トレイドラッグ制御など呼び出し側がポインター入力を転送する場合はfalseにする。 */
@@ -64,7 +67,7 @@ export class RouletteBoardComponent {
   private diagnosticsEnabled: boolean;
   private onHover: (bet: RouletteBet | null) => void;
   private onSelect: (bet: RouletteBet | null) => void;
-  private chipFactory: ReturnType<typeof createChipVisualFactory>;
+  private chipFactory: BoardChipVisuals;
   private ownsChipFactory: boolean;
   private previewChip: THREE.Group;
   private committedChips: THREE.Group;

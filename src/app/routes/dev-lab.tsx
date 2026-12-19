@@ -6,6 +6,7 @@ const previews = [
   { label: 'ホイール', View: lazy(() => import('../../game/presentation/roulette-app.tsx').then(({ RouletteApp }) => ({
     default: () => <RouletteApp profile />,
   }))) },
+  { label: 'SPLENDER ROULETTEの宝石チップ', View: lazy(() => import('../../game/splender-roulette/gem-demo.tsx')) },
   { label: 'BETボード', View: lazy(() => import('../../game/board/board-app.tsx').then(({ BoardDemo }) => ({ default: BoardDemo }))) },
   { label: 'コイン', View: lazy(() => import('../../game/presentation/chip-app.tsx').then(({ ChipDemo }) => ({ default: ChipDemo }))) },
   { label: 'テーブル', View: lazy(() => import('../../game/presentation/table-app.tsx').then(({ TableDemo }) => ({ default: TableDemo }))) },
