@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { VictoryCoins } from './victory-coins.ts';
 import { PMREMGenerator } from 'three';
 import { TABLE_ANCHORS } from './table-model.ts';
+import { tableCameraEase } from './table-camera-ease.ts';
 import type { ChipDenomination, ChipOwner } from '../state/chip-model.ts';
 import { createChipVisualFactory } from './chip-scene.ts';
 import { RouletteWheel, type SceneSnapshot } from '../wheel/wheel-component.ts';
@@ -166,7 +167,7 @@ export class IntegratedTableScene {
   private updateCamera(now: number) {
     if (this.focusBlend >= 1) return;
     this.focusBlend = THREE.MathUtils.clamp((now - this.focusStarted) / this.focusDuration, 0, 1);
-    const t = this.focusBlend * this.focusBlend * (3 - 2 * this.focusBlend);
+    const t = tableCameraEase(this.focusBlend);
     this.camera.position.lerpVectors(this.fromPosition, this.targetPosition, t);
     this.camera.up.lerpVectors(this.fromUp, this.targetUp, t).normalize();
     this.currentLook.lerpVectors(this.fromLook, this.targetLook, t);

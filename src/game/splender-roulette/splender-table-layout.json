@@ -1,0 +1,26 @@
+{
+  "outline": { "leftAnchor": -1.735, "right": 2.53, "halfDepth": 0.82, "rightCorner": 0.16, "height": 0.8, "marketStart": 0.83 },
+  "wheel": { "x": -1.67, "z": 0.10, "y": 0.074 },
+  "board": { "x": 0, "z": 0.18 },
+  "dealerTray": { "x": 0, "z": -0.51 },
+  "market": {
+    "deckX": 1.025,
+    "cardPitch": 0.176,
+    "cardScale": 2.05,
+    "rows": [
+      { "level": 1, "count": 6, "z": 0.535 },
+      { "level": 2, "count": 5, "z": 0.313 },
+      { "level": 3, "count": 4, "z": 0.091 }
+    ],
+    "nobles": { "firstX": 1.025, "pitch": 0.212, "z": -0.155, "count": 7, "scale": 2.06 }
+  },
+  "gems": {
+    "firstX": 1.079,
+    "pitch": 0.22,
+    "z": -0.51,
+    "width": 0.205,
+    "depth": 0.23,
+    "baseY": 0.008,
+    "wildX": 2.326
+  }
+}

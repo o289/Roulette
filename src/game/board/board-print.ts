@@ -14,15 +14,18 @@ export function applyBoardPrint(table: THREE.Group, variant?: RouletteVariant) {
     throw new Error('Casino table is missing its felt surface material');
   }
 
+  return applyFeltBoardPrint(felt.material, TABLE_ANCHORS.board, FELT_LUMINANCE, variant);
+}
+
+export function applyFeltBoardPrint(material: THREE.MeshStandardMaterial, center: { x: number; z: number }, feltLuminance: number, variant?: RouletteVariant) {
   const ink = new THREE.CanvasTexture(createBoardTextureCanvas({ printed: true, variant }));
   ink.colorSpace = THREE.SRGBColorSpace;
   ink.anisotropy = 8;
-  const material = felt.material;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.boardInk = { value: ink };
-    shader.uniforms.boardCenter = { value: new THREE.Vector2(TABLE_ANCHORS.board.x, TABLE_ANCHORS.board.z) };
+    shader.uniforms.boardCenter = { value: new THREE.Vector2(center.x, center.z) };
     shader.uniforms.boardSize = { value: new THREE.Vector2(BOARD_METERS.width, BOARD_METERS.height) };
-    shader.uniforms.feltLuminance = { value: FELT_LUMINANCE };
+    shader.uniforms.feltLuminance = { value: feltLuminance };
 
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vBoardWorld;')
@@ -48,5 +51,6 @@ export function applyBoardPrint(table: THREE.Group, variant?: RouletteVariant) {
         }
       `);
   };
+  material.needsUpdate = true;
   return ink;
 }

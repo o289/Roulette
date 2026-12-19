@@ -1,0 +1,313 @@
+import * as THREE from 'three';
+import { RouletteWheel, type SceneSnapshot } from '../wheel/wheel-component.ts';
+import { loadDealerTray, disposeObjectTree } from '../scene/table-assets.ts';
+import { TABLE_ANCHORS } from '../scene/table-model.ts';
+import { createChipVisualFactory, type StackSpec } from '../scene/chip-scene.ts';
+import { RouletteBoardComponent } from '../board/board-component.ts';
+import type { RouletteBet } from '../board/board-model.ts';
+import type { PlacedBetChip } from '../state/board-bets.ts';
+import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, CHIP_OWNERS, type ChipOwner, type ChipRecord } from '../state/chip-model.ts';
+import { createGemBoardVisuals, GEM_CHIP_KINDS, loadGemChipVisuals, type GemChipKind } from './gem-chip.ts';
+import { loadCardVisuals } from './card-visual.ts';
+import { loadNobleVisuals } from './noble-visual.ts';
+import { loadSplenderTableModel } from './table-materials.ts';
+import { buildGemTrays, buildTableMarket, type TableChipKind, type TableMarket, type TableMarketData } from './table-market.ts';
+import type { CardFace } from './card-artwork.ts';
+import type { NobleFace } from './noble-artwork.ts';
+import dealerTray from '../scene/dealer-tray-layout.json' with { type: 'json' };
+import { canSwitchTableView, DEMO_PHASES, SPLENDER_TABLE_LAYOUT, SplenderTableCamera, type SplenderView, type TablePreviewPhase } from './table-camera.ts';
+
+export type TablePlacedChip = PlacedBetChip & { kind: TableChipKind };
+export type TableHit = { card: CardFace } | { noble: NobleFace } | { gem: GemChipKind } | { bet: RouletteBet } | null;
+
+const layout = SPLENDER_TABLE_LAYOUT;
+
+export class SplenderTableScene {
+  readonly scene = new THREE.Scene();
+  readonly renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  readonly ready: Promise<void>;
+  readonly wheel: RouletteWheel;
+  private controls = new SplenderTableCamera();
+  private coins = createChipVisualFactory();
+  private board: RouletteBoardComponent | undefined;
+  private market: TableMarket | undefined;
+  private trays: THREE.Group | undefined;
+  private kinds = new Map<string, TableChipKind>();
+  private dragKind: TableChipKind = 'emerald';
+  private phase: TablePreviewPhase = 'waiting';
+  private focus: SplenderView | 'result' = 'table';
+  private latest: SceneSnapshot | null = null;
+  private spinning = false;
+  private frame = 0;
+  private lastFrame = performance.now();
+  private disposed = false;
+  private cleanups: (() => void)[] = [];
+  private observer = new ResizeObserver(() => this.resize());
+  private ray = new THREE.Raycaster();
+  private pointer = new THREE.Vector2();
+
+  constructor(private host: HTMLElement, data: TableMarketData, onWheelState: (value: SceneSnapshot) => void,
+    onBetHover: (value: RouletteBet | null) => void) {
+    this.scene.background = new THREE.Color('#1e1210');
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = .97;
+    this.renderer.transmissionResolutionScale = .5;
+    this.renderer.domElement.setAttribute('aria-label', 'SPLENDER ROULETTE専用卓');
+    this.coins.setRenderer(this.renderer);
+    host.append(this.renderer.domElement);
+    this.ready = this.load(data, onBetHover);
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ color: '#1c1012', roughness: .93 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -.801;
+    this.scene.add(floor);
+    this.cleanups.push(() => disposeObjectTree(floor));
+    this.scene.add(new THREE.HemisphereLight('#f2e4c2', '#1b1314', 1.24));
+    this.light('#ffe0a8', 2.6, [-2.6, 3.5, 1.8]);
+    this.light('#aabbb7', .8, [2.5, 2.2, -2]);
+    this.light('#ffe9c6', 1.55, [1.48, 2.6, .1]);
+    const trayLight = new THREE.SpotLight('#ffd493', 3.8, 3, Math.PI / 4, .7, 1.4);
+    trayLight.position.set(1.72, .85, -.63);
+    trayLight.target.position.set(1.72, 0, -.50);
+    this.scene.add(trayLight, trayLight.target);
+    this.wheel = new RouletteWheel((snapshot) => {
+      this.latest = snapshot;
+      this.spinning = snapshot.state === '回転中';
+      onWheelState(snapshot);
+    }, false, 'jewelry');
+    this.wheel.root.position.set(layout.wheel.x, layout.wheel.y, layout.wheel.z);
+    this.scene.add(this.wheel.root);
+    this.observer.observe(host);
+    this.resize();
+  }
+
+  private light(color: string, intensity: number, from: [number, number, number]) {
+    const lamp = new THREE.DirectionalLight(color, intensity);
+    lamp.position.set(...from);
+    this.scene.add(lamp);
+  }
+
+  private async load(data: TableMarketData, onBetHover: (bet: RouletteBet | null) => void) {
+    // Allow the constructor to finish wiring the wheel before starting asset work.
+    await Promise.resolve();
+    const [table, tray, gemVisuals, cards, nobles, hdr] = await Promise.allSettled([
+      loadSplenderTableModel(), loadDealerTray(), loadGemChipVisuals(),
+      loadCardVisuals(), loadNobleVisuals(), this.wheel.initialize(),
+    ]);
+    const own = <T,>(result: PromiseSettledResult<T>, dispose: (value: T) => void) => {
+      if (result.status === 'fulfilled') {
+        if (this.disposed) dispose(result.value);
+        else this.cleanups.push(() => dispose(result.value));
+        return result.value;
+      }
+      return null;
+    };
+    const ownTable = own(table, (value) => value.dispose());
+    const ownTray = own(tray, disposeObjectTree);
+    const ownGems = own(gemVisuals, (value) => value.dispose());
+    const ownCards = own(cards, (value) => value.dispose());
+    const ownNobles = own(nobles, (value) => value.dispose());
+    if (hdr.status === 'fulfilled') {
+      try {
+        if (!this.disposed) {
+          const pmrem = new THREE.PMREMGenerator(this.renderer);
+          try {
+            const env = pmrem.fromEquirectangular(hdr.value);
+            this.cleanups.push(() => env.dispose());
+            this.scene.environment = env.texture;
+          } finally { pmrem.dispose(); }
+        }
+      } finally { hdr.value.dispose(); }
+    }
+    if (this.disposed) return;
+    if (!ownTable || !ownTray || !ownGems || !ownCards || !ownNobles || hdr.status === 'rejected') {
+      throw new Error('専用卓のアセットを読み込めませんでした');
+    }
+    ownTray.position.set(layout.dealerTray.x - TABLE_ANCHORS.dealerTray.x, 0, layout.dealerTray.z - TABLE_ANCHORS.dealerTray.z);
+    const trays = buildGemTrays(ownGems);
+    this.trays = trays.group;
+    this.cleanups.push(trays.dispose);
+    this.scene.add(ownTable.model, ownTray, this.trays, this.buildDealerStock());
+    void this.coins.ready.then(() => this.draw());
+    const market = await buildTableMarket(ownCards, ownNobles, data);
+    if (this.disposed) { market.dispose(); return; }
+    this.market = market;
+    this.scene.add(market.root);
+    this.cleanups.push(() => market.dispose());
+    const kinds = (chip: ChipRecord) => this.kinds.get(chip.id) ?? this.dragKind;
+    const gems = createGemBoardVisuals(ownGems, (chip) => {
+      const kind = kinds(chip);
+      return kind === 'coin' ? 'wild' : kind;
+    });
+    const replaceLayout = (group: THREE.Group, stacks: readonly StackSpec[]) => {
+      const coinStacks: StackSpec[] = [], gemStacks: StackSpec[] = [];
+      for (const stack of stacks) {
+        stack.chips.forEach((chip, index) => {
+          const part = { ...stack, chips: [chip], baseY: (stack.baseY ?? 0) + index * CHIP_THICKNESS_M };
+          (kinds(chip) === 'coin' ? coinStacks : gemStacks).push(part);
+        });
+      }
+      if (!group.children.length) group.add(new THREE.Group(), new THREE.Group());
+      this.coins.replaceLayout(group.children[0] as THREE.Group, coinStacks);
+      gems.replaceLayout(group.children[1] as THREE.Group, gemStacks);
+    };
+    const createLayout = (stacks: readonly StackSpec[]) => {
+      const group = new THREE.Group();
+      replaceLayout(group, stacks);
+      return group;
+    };
+    this.board = new RouletteBoardComponent({
+      variant: 'jewelry', camera: this.controls.camera, canvas: this.renderer.domElement,
+      bindPointerHandlers: false, printOnFelt: true, onHover: onBetHover,
+      chipFactory: {
+        createLayout, replaceLayout,
+        createStack: (chips, x, z) => createLayout([{ chips, x, z }]),
+        replaceStack: (group, chips, x, z) => replaceLayout(group, [{ chips, x, z }]),
+        dispose: () => {},
+      },
+    });
+    this.board.root.position.set(layout.board.x, 0, layout.board.z);
+    this.scene.add(this.board.root);
+    this.draw();
+  }
+
+  private buildDealerStock() {
+    const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
+    const usable = dealerTray.width - dealerTray.labelWidth - dealerTray.border * 2;
+    const left = layout.dealerTray.x - dealerTray.width / 2 + dealerTray.labelWidth + dealerTray.border;
+    const stockColumns = dealerTray.columns;
+    const pitch = usable / stockColumns;
+    return this.coins.createLayout(owners.flatMap((owner, col) =>
+      [-.038, .038].map((offset, row) => ({
+        x: left + pitch * (col + .5),
+        z: layout.dealerTray.z + offset,
+        uprightY: dealerTray.floorY + CHIP_DIAMETER_M / 2,
+        chips: Array.from({ length: 7 + (col + row) % 3 }, (_, i) => ({
+          id: `dealer-${col}-${row}-${i}`, owner, location: 'dealer-preview',
+        })),
+      }))));
+  }
+
+  setPhase(phase: TablePreviewPhase) {
+    this.phase = phase;
+    this.cancelBet();
+    if (phase === 'spinning' && !this.spinning) this.wheel.spin();
+    this.moveTo(DEMO_PHASES[phase].focus);
+  }
+
+  setManualView(view: SplenderView) {
+    if (!canSwitchTableView(this.phase)) return false;
+    this.moveTo(view);
+    return true;
+  }
+
+  private moveTo(focus: SplenderView | 'result') {
+    this.focus = focus;
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450;
+    const position = focus === 'result' && this.latest?.result != null
+      ? this.wheel.resultBallWorldPosition(new THREE.Vector3()) : undefined;
+    this.controls.setFocus(focus, performance.now(), duration, position);
+    this.draw();
+  }
+
+  setPlacedChips(chips: readonly TablePlacedChip[]) {
+    this.kinds = new Map(chips.map(({ id, kind }) => [id, kind]));
+    this.board?.setCommittedBets(chips);
+    this.draw();
+  }
+
+  private canBet() {
+    return this.phase === 'betting' && (this.focus === 'board' || this.focus === 'table');
+  }
+
+  beginBet(kind: TableChipKind) {
+    if (!this.board || !this.canBet()) return false;
+    this.dragKind = kind;
+    this.board.beginDrag('red', [1]);
+    return true;
+  }
+
+  previewBet(x: number, y: number) {
+    if (!this.canBet()) return null;
+    const bet = this.board?.previewAt(x, y);
+    this.draw();
+    return bet;
+  }
+
+  placeBet(x: number, y: number, accepting: boolean) {
+    const bet = this.board?.dropAt(x, y, accepting && this.canBet());
+    this.draw();
+    return bet;
+  }
+
+  cancelBet() {
+    this.board?.cancelDrag();
+    this.draw();
+  }
+
+  selectNoble(id: string | null) {
+    this.market?.highlightNoble(id);
+    this.draw();
+  }
+
+  pick(clientX: number, clientY: number): TableHit {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    this.pointer.set((clientX - rect.left) * 2 / rect.width - 1, 1 - (clientY - rect.top) * 2 / rect.height);
+    this.scene.updateMatrixWorld(true);
+    this.ray.setFromCamera(this.pointer, this.controls.camera);
+    const objects = [...(this.market?.pickables.children ?? []), ...(this.trays?.children ?? [])];
+    let nearest: THREE.Object3D | null = this.ray.intersectObjects(objects, true).at(0)?.object ?? null;
+    while (nearest) {
+      const { card, noble, gemKind } = nearest.userData;
+      if (card) return { card };
+      if (noble) return { noble };
+      if (typeof gemKind === 'string' && Object.hasOwn(GEM_CHIP_KINDS, gemKind)) return { gem: gemKind as GemChipKind };
+      nearest = nearest.parent;
+    }
+    const bet = this.canBet() && this.board ? this.board.hitAt(clientX, clientY) : null;
+    if (bet) {
+      this.board?.tapAt(clientX, clientY, bet.id);
+      this.draw();
+      return { bet };
+    }
+    return null;
+  }
+
+  getMetrics() {
+    const { calls, triangles } = this.renderer.info.render;
+    return { calls, triangles };
+  }
+
+  private resize() {
+    const width = Math.max(1, this.host.clientWidth), height = Math.max(1, this.host.clientHeight);
+    this.controls.resize(width / height, performance.now());
+    this.renderer.setSize(width, height, false);
+    this.draw();
+  }
+
+  private draw() {
+    if (this.disposed || this.frame) return;
+    this.frame = requestAnimationFrame((now) => {
+      this.frame = 0;
+      const animated = this.controls.update(now);
+      if (this.spinning) this.wheel.advance(Math.min(.080, Math.max(0, (now - this.lastFrame) / 1000)));
+      this.lastFrame = now;
+      this.renderer.render(this.scene, this.controls.camera);
+      if (animated || this.spinning) this.draw();
+    });
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.observer.disconnect();
+    cancelAnimationFrame(this.frame);
+    this.board?.dispose();
+    this.wheel.dispose();
+    this.coins.dispose();
+    this.cleanups.reverse().forEach((clean) => clean());
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+}
