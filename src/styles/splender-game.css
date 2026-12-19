@@ -1,21 +1,4 @@
-.splender-lobby {
-  width: min(100% - 2rem, 42rem);
-  margin: 3rem auto;
-  color: #f2e1c4;
-  background: #211610;
-  border: 1px solid #977644;
-  border-radius: .5rem;
-  padding: 2rem;
-}
-.splender-lobby form, .splender-lobby fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .6rem 1rem;
-  margin: 1rem 0;
-}
-.splender-lobby a { color: #f2e1c4; }
-.splender-lobby button, .splender-lobby input, .splender-lobby select, .splender-live input {
+.splender-live input {
   font: inherit;
   color: inherit;
   border: 1px solid #886b42;
@@ -23,9 +6,13 @@
   background: #34271b;
   padding: .35rem .55rem;
 }
-.splender-lobby button:disabled { opacity: .6; }
 .splender-live input { width: 6rem; }
 .splender-live .splender-table-tools { max-height: 38dvh; overflow: auto; }
 .splender-live-balances { margin: .45rem 0; }
 .splender-live-balances ul { padding-left: 1.3rem; }
 .splender-live-balances li { margin: .35rem 0; }
+.splender-room-actions { position: absolute; z-index: 8; top: 15px; left: 15px; display: flex; gap: .5rem; }
+.splender-room-actions button { min-height: 2.3rem; padding: .35rem .65rem; border: 1px solid #b48d4e; background: #170e0add; color: #f2e1c4; font: inherit; cursor: pointer; }
+.splender-connecting { position: relative; display: grid; place-items: center; width: 100%; min-height: 100dvh; color: #f2e1c4; background: #170e0a; }
+.splender-room-mount { position: absolute; z-index: 4; inset: 0; }
+.splender-room-mount:not(.is-visible) { visibility: hidden; pointer-events: none; }

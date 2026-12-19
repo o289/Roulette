@@ -5,7 +5,6 @@ import { clearActiveRoom, readActiveRoom, restoreRoom, RoomAdmissionError, type 
 const IntegratedTableDemo = lazy(() => import('../game/GameView.tsx').then((module) => ({ default: module.IntegratedTableDemo })));
 const Room = lazy(() => import('./routes/room.tsx').then((module) => ({ default: module.Room })));
 const Lobby = lazy(() => import('./routes/lobby.tsx').then((module) => ({ default: module.Lobby })));
-const SplenderGame = lazy(() => import('../game/splender-roulette/splender-game.tsx'));
 const DevLab = import.meta.env.DEV ? lazy(() => import('./routes/dev-lab.tsx')) : null;
 
 export function App() {
@@ -13,8 +12,7 @@ export function App() {
   const roomId = query.get('room');
 
   return <Suspense fallback={null}>
-    {query.get('game') === 'splender' ? <SplenderGame invitedRoom={query.get('splenderRoom')} />
-      : import.meta.env.PROD || query.get('demo') === 'prod' ? <ProductionFlow invitedRoomId={roomId} />
+    {import.meta.env.PROD || query.get('demo') === 'prod' ? <ProductionFlow invitedRoomId={roomId} />
       : roomId === ROOM_ID ? <IntegratedTableDemo online />
       : roomId ? <ProductionFlow invitedRoomId={roomId} />
       : DevLab && <DevLab />}

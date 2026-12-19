@@ -157,7 +157,9 @@ export function IntegratedTableDemo({
     return new Promise<boolean>((resolve) => { settingsRequest.current = resolve; });
   }, [sendRoomCommand]);
   const waiting = room?.room?.phase === 'waiting' || awaitingRoom;
-  const floorIdle = online && room?.floor?.phase === 'floor';
+  const splenderRoomActive = online && room?.floor?.targetGameId === 'splender-roulette'
+    && (room.floor.phase === 'transitioning' || room.floor.phase === 'game');
+  const floorIdle = online && (room?.floor?.phase === 'floor' || splenderRoomActive);
   useEffect(() => {
     if (!online) return;
     if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
@@ -613,6 +615,12 @@ export function IntegratedTableDemo({
     scene.current?.prepareSpinAudio();
     unlockResultAudio();
   };
+  const splenderRoomView = splenderRoomActive && room && waiting ? renderWaiting?.({
+    state: room, pending: roomPending, sceneReady, sceneFailure,
+    start: () => sendRoomCommand({ type: 'startGame' }), saveSettings, send: sendRoomCommand,
+  }) : null;
+  if (splenderRoomActive) return <main className="integrated-demo">{splenderRoomView}</main>;
+
   return <main className="integrated-demo" onPointerDown={room?.room ? unlockGameAudio : undefined}>
     <div className="integrated-game-layer" style={bluffOverlay ? { visibility: 'hidden' } : undefined} inert={bluffOverlay || Boolean(outcome) || reveal !== null || showOnlineResult || (roomPhase === 'closed' || roomPhase === 'settling' || roomPhase === 'elimination' || roomPhase === 'presentation') || closing || settling}>
     <div className="integrated-scene" ref={host} aria-label="ルーレットテーブル統合3Dシーン" onPointerDown={startBetPointer} onPointerMove={hoverChipStack} onPointerLeave={() => setChipHover(null)} />

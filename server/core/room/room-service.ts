@@ -28,14 +28,17 @@ import { CASINO_GAMES } from '../../../shared/casino-games.ts';
 import { confirmRoomSettings } from './room-settings.ts';
 import { createPlayerRound } from '../../../src/game/state/player-chip-wallet.ts';
 import { advanceRound, type RoundAction } from './round.ts';
+import { defaultSplenderSettings, type SplenderRoomSeed } from '../../../shared/splender-roulette.ts';
 
 type Seat = { owner: ChipOwner; token: string; send: SendRoomMessage | null };
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
 type RoundDriver = { after: Scheduler['after']; playRound(roundId: number): void; cancelRound?(): void; prepareBluff?(roundId: number): void };
 
 export function createRoom(state: RoomState = createRoomState(), save?: (state: RoomState) => void,
-  { now = Date.now, random = Math.random, npcRandom = Math.random, onDelete }:
-    { now?: () => number; random?: () => number; npcRandom?: () => number; onDelete?: () => void } = {}) {
+  { now = Date.now, random = Math.random, npcRandom = Math.random, onDelete, onEnterSplender, onReturnFromSplender, canReturnFromSplender }:
+    { now?: () => number; random?: () => number; npcRandom?: () => number; onDelete?: () => void;
+      onEnterSplender?: (seed: SplenderRoomSeed) => void | Promise<void>; onReturnFromSplender?: () => void | Promise<void>;
+      canReturnFromSplender?: () => boolean | Promise<boolean> } = {}) {
   let deleted = false;
   const seats = new Map<ChipOwner, Seat>();
   for (const owner of owners) {
@@ -53,6 +56,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
   let cancelPresentation: CancelTimer | undefined;
   let cancelBluff: CancelTimer | undefined;
   let cancelFloorTimeout: CancelTimer | undefined;
+  let floorReturnPending = false;
   const livePlayers = () => state.deathmatch ? participants(state.deathmatch).filter(([, player]) => !player.eliminated).map(([owner]) => owner) : [];
   const rouletteVariant = () => state.room?.settings.variant ?? DEFAULT_ROULETTE_VARIANT;
   const connectedOwners = () => [...seats.values()].filter((seat) => seat.send).map((seat) => seat.owner);
@@ -135,6 +139,20 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
     cancelFloorTimeout?.();
     state.floor = { ...state.floor, phase: 'floor', status: 'failed' };
     publishState();
+  }
+
+  function splenderSeed(): SplenderRoomSeed | undefined {
+    const host = owners.find((owner) => state.sessions[owner] === state.hostToken);
+    if (!host) return undefined;
+    const members = owners.flatMap((owner) => {
+      const seat = seats.get(owner);
+      if (!seat?.send || !seat.token) return [];
+      return [{ id: owner, token: seat.token, name: owner === host ? 'ホスト' : `プレイヤー ${owners.indexOf(owner) + 1}` }];
+    });
+    if (!members.some((member) => member.id === host)) return undefined;
+    const settings = defaultSplenderSettings();
+    settings.npcPreferences = owners.flatMap((owner) => state.npcs?.[owner]?.preference ? [state.npcs[owner]!.preference] : []);
+    return { host, members, settings };
   }
 
   function closePracticeBetting(sender?: Seat) {
@@ -579,7 +597,8 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           if (command.type === 'join') {
             if (seat) return;
             const existing = [...seats.values()].find((entry) => entry.token === command.token);
-            const free = !state.deathmatch && !state.practice && !existing && freeOwner();
+            const splenderAdmissionClosed = state.floor.targetGameId === 'splender-roulette' && state.floor.phase !== 'floor';
+            const free = !state.deathmatch && !state.practice && !existing && !splenderAdmissionClosed && freeOwner();
             const resumed = existing && !existing.send ? existing : undefined;
             seat = resumed ?? (free ? { owner: free, token: crypto.randomUUID(), send } : undefined);
             if (!seat) {
@@ -615,12 +634,23 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             if (!isHost || !game?.enterable || !state.room || state.room.phase !== 'waiting'
               || state.floor.phase !== 'floor' || state.round.phase !== 'open' || state.ledger.bets.length
               || command.roundId !== state.round.id || command.transitionId !== state.floor.transitionId + 1) return reject();
+            const seed = game.id === 'splender-roulette' ? splenderSeed() : undefined;
+            if (game.id === 'splender-roulette' && (!seed || !onEnterSplender)) return reject();
             const required = connectedOwners();
             state.floor = { phase: 'transitioning', transitionId: command.transitionId, targetGameId: game.id,
               status: 'loading', required, ready: [] };
             cancelFloorTimeout?.();
             cancelFloorTimeout = driver?.after(20_000, () => failFloorTransition(command.transitionId));
-            publishState(seat, command.type);
+            if (seed && onEnterSplender) {
+              void Promise.resolve(onEnterSplender(seed)).then(() => {
+                if (deleted || state.floor.phase !== 'transitioning' || state.floor.transitionId !== command.transitionId) {
+                  return onReturnFromSplender?.();
+                }
+                if (state.floor.phase === 'transitioning' && state.floor.transitionId === command.transitionId) {
+                  publishState(seat, command.type);
+                }
+              }).catch(() => { if (!deleted) failFloorTransition(command.transitionId); });
+            } else publishState(seat, command.type);
             return;
           }
           if (command.type === 'gameReady' || command.type === 'gameFailed') {
@@ -643,11 +673,23 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             const finished = state.room?.phase === 'finished' && state.round.phase === 'finished';
             const idleWaiting = state.room?.phase === 'waiting' && state.round.phase === 'open' && state.ledger.bets.length === 0;
             if (!isHost || command.roundId !== state.round.id || command.transitionId !== state.floor.transitionId
-              || state.floor.phase !== 'game' || (!finished && !idleWaiting)) return reject();
-            resetGameToWaiting(state, DEFAULT_GAME_SETTINGS);
-            state.npcs = undefined;
-            cancelFloorTimeout?.();
-            publishState(seat, command.type);
+              || state.floor.phase !== 'game' || (!finished && !idleWaiting) || floorReturnPending) return reject();
+            const completeReturn = () => {
+              if (state.floor.phase !== 'game' || state.floor.transitionId !== command.transitionId) return;
+              floorReturnPending = false;
+              resetGameToWaiting(state, DEFAULT_GAME_SETTINGS);
+              state.npcs = undefined;
+              cancelFloorTimeout?.();
+              publishState(seat, command.type);
+            };
+            if (state.floor.targetGameId === 'splender-roulette') {
+              if (!canReturnFromSplender || !onReturnFromSplender) return reject();
+              floorReturnPending = true;
+              void Promise.resolve(canReturnFromSplender()).then((allowed) => {
+                if (!allowed) { floorReturnPending = false; reject(); return; }
+                return Promise.resolve(onReturnFromSplender()).then(completeReturn);
+              }).catch(() => { floorReturnPending = false; reject(); });
+            } else completeReturn();
             return;
           }
           if (command.type === 'endPractice') {

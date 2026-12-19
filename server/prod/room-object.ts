@@ -1,4 +1,4 @@
-import type { DurableObjectState, Request, Response as WorkerResponse } from '@cloudflare/workers-types';
+import type { DurableObjectNamespace, DurableObjectState, Request, Response as WorkerResponse } from '@cloudflare/workers-types';
 import { createRoom } from '../core/room/room-service.ts';
 import { createRoomState, createWaitingRoomState, type RoomState } from '../core/room/room-state.ts';
 import { canReleaseSeat } from '../core/room/bets.ts';
@@ -7,8 +7,11 @@ import { createWheelRuntime } from '../core/room/wheel-runtime.ts';
 import { upgradeRoomConnection } from './connection.ts';
 import { ROOM_ID } from '../../shared/protocol.ts';
 import { roundAlarmDelay, workerScheduler } from './runtime.ts';
+import type { SplenderRoomSeed } from '../../shared/splender-roulette.ts';
 
 declare const Response: typeof WorkerResponse;
+
+interface Env { SPLENDER_ROOMS: DurableObjectNamespace; }
 
 const STATE_KEY = 'room';
 type Checkpoint = { state: RoomState; alarmAt: number | null };
@@ -21,7 +24,7 @@ export class RouletteRoom {
   private room!: GameRoom;
   private runtime!: ReturnType<typeof createWheelRuntime>;
 
-  constructor(private readonly context: DurableObjectState) {
+  constructor(private readonly context: DurableObjectState, private readonly env: Env) {
     void context.blockConcurrencyWhile(async () => {
       const saved = await context.storage.get<Checkpoint>(STATE_KEY);
       if (saved) {
@@ -51,6 +54,7 @@ export class RouletteRoom {
 
   private bindRoom() {
     let checkpoint = this.state.round;
+    const roomId = this.context.id.name;
     this.room = createRoom(this.state, (state) => {
       if (checkpoint !== state.round) {
         checkpoint = state.round;
@@ -64,10 +68,28 @@ export class RouletteRoom {
         else void this.context.storage.setAlarm(this.alarmAt);
       }
       void this.context.storage.put(STATE_KEY, { state, alarmAt: this.alarmAt } satisfies Checkpoint);
-    }, { onDelete: () => {
+    }, { onEnterSplender: async (seed: SplenderRoomSeed) => {
+      if (!roomId) throw new Error('Common room identifier is unavailable');
+      const stub = this.env.SPLENDER_ROOMS.getByName(roomId);
+      const response = await stub.fetch('https://splender.internal/initialize', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(seed),
+      });
+      if (!response.ok) throw new Error('Splender room initialization failed');
+    }, onReturnFromSplender: async () => {
+      if (!roomId) return;
+      await this.env.SPLENDER_ROOMS.getByName(roomId).fetch('https://splender.internal/reset', { method: 'POST' });
+    }, canReturnFromSplender: async () => {
+      if (!roomId) return false;
+      const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch('https://splender.internal/status');
+      if (!response.ok) return false;
+      const value = await response.json() as { phase?: string };
+      return value.phase === 'waiting' || value.phase === 'finished' || value.phase === 'invalid';
+    }, onDelete: () => {
       this.initialized = false;
       this.alarmAt = null;
       this.runtime.dispose();
+      if (roomId) void this.env.SPLENDER_ROOMS.getByName(roomId)
+        .fetch('https://splender.internal/reset', { method: 'POST' }).catch(() => {});
       void this.context.blockConcurrencyWhile(async () => {
         await this.context.storage.deleteAlarm();
         await this.context.storage.deleteAll();

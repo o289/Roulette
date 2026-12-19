@@ -5,9 +5,8 @@ import { WebSocketServer } from 'ws';
 import { ROOM_ID, ROOMS_PATH, isRoomId } from '../../shared/protocol.ts';
 import { attachRoomConnection } from './connection.ts';
 import { createRoomRegistry } from './room-registry.ts';
-import { generateRoomId, ROOM_ID_ATTEMPTS } from '../core/room/room-id.ts';
-import { SPLENDER_ROOMS_PATH, type SplenderReply } from '../../shared/splender-roulette.ts';
-import { createSplenderRoom, newSplenderRoom } from '../core/splender-roulette/room.ts';
+import type { SplenderReply } from '../../shared/splender-roulette.ts';
+import { createSplenderRoom, newSplenderRoomFromSeed } from '../core/splender-roulette/room.ts';
 import { nodeScheduler } from './runtime.ts';
 
 export function rouletteRoom(): Plugin {
@@ -16,28 +15,33 @@ export function rouletteRoom(): Plugin {
     configureServer(server) {
       const { httpServer } = server;
       if (!httpServer) return;
-      const registry = createRoomRegistry(server.config.logger);
       const splenderRooms = new Map<string, ReturnType<typeof createSplenderRoom>>();
+      const registry = createRoomRegistry(server.config.logger, undefined, {
+        enterSplender(roomId, seed) {
+          splenderRooms.get(roomId)?.dispose();
+          splenderRooms.set(roomId, createSplenderRoom(newSplenderRoomFromSeed(seed), nodeScheduler, () => {}, Math.random,
+            undefined, undefined, true));
+        },
+        returnFromSplender(roomId) {
+          splenderRooms.get(roomId)?.dispose();
+          splenderRooms.delete(roomId);
+        },
+        canReturnFromSplender(roomId) {
+          const phase = splenderRooms.get(roomId)?.getPhase();
+          return phase === 'waiting' || phase === 'finished' || phase === 'invalid';
+        },
+        deleteSplender(roomId) {
+          splenderRooms.get(roomId)?.dispose();
+          splenderRooms.delete(roomId);
+        },
+      });
       const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
       server.middlewares.use((request, response, next) => {
-        if (request.method !== 'POST' || (request.url !== ROOMS_PATH && request.url !== SPLENDER_ROOMS_PATH)) return next();
+        if (request.method !== 'POST' || request.url !== ROOMS_PATH) return next();
         const origin = request.headers.origin;
         if (!origin || ![`http://${request.headers.host}`, `https://${request.headers.host}`].includes(origin)) {
           response.writeHead(403).end('Origin not allowed');
-          return;
-        }
-        if (request.url === SPLENDER_ROOMS_PATH) {
-          for (let attempt = 0; attempt < ROOM_ID_ATTEMPTS; attempt++) {
-            const roomId = generateRoomId();
-            if (splenderRooms.has(roomId)) continue;
-            const token = crypto.randomUUID();
-            splenderRooms.set(roomId, createSplenderRoom(newSplenderRoom(token), nodeScheduler, () => {}));
-            response.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-              .end(JSON.stringify({ roomId, token }));
-            return;
-          }
-          response.writeHead(503).end('Room ID allocation failed');
           return;
         }
         const created = registry.create();
@@ -49,8 +53,8 @@ export function rouletteRoom(): Plugin {
       });
 
       const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
-        const splender = request.url?.startsWith(SPLENDER_ROOMS_PATH + '/');
-        const match = /^\/api\/(?:splender-roulette\/)?rooms\/([^/]+)\/ws$/.exec(request.url ?? '');
+        const splender = request.url?.match(/^\/api\/rooms\/([^/]+)\/splender\/ws$/);
+        const match = /^\/api\/rooms\/([^/]+)\/(?:ws|splender\/ws)$/.exec(request.url ?? '');
         if (!match || !isRoomId(match[1])) return;
         const id = match[1];
         const origin = request.headers.origin;

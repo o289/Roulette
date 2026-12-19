@@ -3,6 +3,7 @@ import {
   type SplenderAction, type SplenderCommand, type SplenderMessage, type SplenderPublicState, type SplenderReply,
   type SplenderSeat, type SplenderSettings,
 } from '../../../shared/splender-roulette.ts';
+import type { SplenderRoomSeed } from '../../../shared/splender-roulette.ts';
 import { isNpcPreference, npcLabel, NPC_PERSONALITIES, type NpcPersonality } from '../../../shared/game-modes/npc.ts';
 import { CHIP_OWNERS, type ChipOwner } from '../../../src/game/state/chip-model.ts';
 import type { Scheduler } from '../ports/scheduler.ts';
@@ -21,6 +22,10 @@ type Send = (value: SplenderReply) => void;
 export function newSplenderRoom(hostToken: string): SplenderRoomCheckpoint {
   return { host: 'red', members: [{ id: 'red', token: hostToken, name: 'ホスト' }],
     settings: defaultSplenderSettings(), match: null, revision: 0 };
+}
+
+export function newSplenderRoomFromSeed(seed: SplenderRoomSeed): SplenderRoomCheckpoint {
+  return { host: seed.host, members: structuredClone(seed.members), settings: structuredClone(seed.settings), match: null, revision: 0 };
 }
 
 function asRecord(input: unknown): Record<string, unknown> | null {
@@ -82,7 +87,8 @@ function readMessage(raw: string): SplenderMessage | null {
 export function createSplenderRoom(checkpoint: SplenderRoomCheckpoint, scheduler: Scheduler,
   save: (data: SplenderRoomCheckpoint, wake: number | null) => void, random = Math.random,
   prepare = () => prepareBluffSpin('jewelry'),
-  restore = (saved: { seed: number; pocket: number }) => prepareBluffSpin('jewelry', saved)) {
+  restore = (saved: { seed: number; pocket: number }) => prepareBluffSpin('jewelry', saved),
+  commonRoomOnly = false) {
   const clients = new Map<ChipOwner, Send>();
   let cancel: (() => void) | undefined;
   let cancelFrames: (() => void) | undefined;
@@ -195,6 +201,10 @@ export function createSplenderRoom(checkpoint: SplenderRoomCheckpoint, scheduler
         if (!request) { send({ type: 'error', code: 'rejected' }); return; }
         if (request.type === 'join' && !id) {
           let member = checkpoint.members.find((seat) => request.token !== null && seat.token === request.token);
+          if (commonRoomOnly && !member) {
+            send({ type: 'error', code: 'rejected' });
+            return;
+          }
           if (!member && (checkpoint.match ||
               checkpoint.members.length + checkpoint.settings.npcPreferences.length >= owners.length)) {
             send({ type: 'error', code: checkpoint.match ? 'full' : 'rejected' });
@@ -205,7 +215,7 @@ export function createSplenderRoom(checkpoint: SplenderRoomCheckpoint, scheduler
             member = { id: next, token: crypto.randomUUID(), name: `プレイヤー ${owners.indexOf(next) + 1}` };
             checkpoint.members.push(member);
           }
-          if (!checkpoint.match) member.name = request.name.trim().slice(0, 32) || member.name;
+          if (!checkpoint.match && !commonRoomOnly) member.name = request.name.trim().slice(0, 32) || member.name;
           checkpoint.host ??= member.id;
           id = member.id;
           clients.set(id, send);
@@ -252,7 +262,6 @@ export function createSplenderRoom(checkpoint: SplenderRoomCheckpoint, scheduler
       disconnect() {
         if (!id || clients.get(id) !== send) return;
         clients.delete(id);
-        if (!checkpoint.match && id !== checkpoint.host) checkpoint.members = checkpoint.members.filter((member) => member.id !== id);
         const player = checkpoint.match?.players.find((seat) => seat.id === id);
         if (player) player.connected = false;
         publish();
@@ -262,5 +271,6 @@ export function createSplenderRoom(checkpoint: SplenderRoomCheckpoint, scheduler
 
   if (checkpoint.match) for (const player of checkpoint.match.players) if (!player.npc) player.connected = false;
   progress();
-  return { connect, resume: progress, dispose() { disposed = true; cancel?.(); cancelFrames?.(); clients.clear(); } };
+  return { connect, resume: progress, getPhase: () => checkpoint.match?.phase ?? 'waiting',
+    dispose() { disposed = true; cancel?.(); cancelFrames?.(); clients.clear(); } };
 }

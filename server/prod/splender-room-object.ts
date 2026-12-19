@@ -1,6 +1,6 @@
 import type { DurableObjectState, Request, Response as WorkerResponse } from '@cloudflare/workers-types';
-import { createSplenderRoom, newSplenderRoom, type SplenderRoomCheckpoint } from '../core/splender-roulette/room.ts';
-import type { SplenderReply } from '../../shared/splender-roulette.ts';
+import { createSplenderRoom, newSplenderRoomFromSeed, type SplenderRoomCheckpoint } from '../core/splender-roulette/room.ts';
+import type { SplenderReply, SplenderRoomSeed } from '../../shared/splender-roulette.ts';
 import { upgradeRoomConnection } from './connection.ts';
 import { workerScheduler } from './runtime.ts';
 
@@ -22,18 +22,36 @@ export class SplenderRouletteRoom {
       void this.context.storage.put(KEY, data);
       if (wake === null) void this.context.storage.deleteAlarm();
       else void this.context.storage.setAlarm(wake);
-    });
+    }, Math.random, undefined, undefined, true);
   }
 
   async fetch(request: Request): Promise<WorkerResponse> {
-    if (new URL(request.url).pathname === '/create' && request.method === 'POST') {
-      const token = await request.text();
+    const path = new URL(request.url).pathname;
+    if (path === '/initialize' && request.method === 'POST') {
+      let seed: SplenderRoomSeed;
+      try { seed = await request.json() as SplenderRoomSeed; } catch { return new Response('Invalid seed', { status: 400 }); }
+      if (!seed || !Array.isArray(seed.members) || !seed.members.some((member) => member?.id === seed.host && typeof member.token === 'string')) {
+        return new Response('Invalid seed', { status: 400 });
+      }
       return this.context.blockConcurrencyWhile(async () => {
-        if (this.room) return new Response('Already created', { status: 409 });
-        const checkpoint = newSplenderRoom(token);
+        this.room?.dispose();
+        const checkpoint = newSplenderRoomFromSeed(seed);
         await this.context.storage.put(KEY, checkpoint);
         this.bind(checkpoint);
         return new Response(null, { status: 201 });
+      });
+    }
+    if (path === '/reset' && request.method === 'POST') {
+      return this.context.blockConcurrencyWhile(async () => {
+        this.room?.dispose(); this.room = undefined;
+        await this.context.storage.deleteAlarm();
+        await this.context.storage.delete(KEY);
+        return new Response(null, { status: 204 });
+      });
+    }
+    if (path === '/status' && request.method === 'GET') {
+      return new Response(JSON.stringify({ phase: this.room?.getPhase() ?? null }), {
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       });
     }
 

@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { CasinoGameId } from '../../../shared/casino-games.ts';
+import type { RoomSnapshot, RoomCommand } from '../../../shared/protocol.ts';
 import { isNpcPreference, npcLabel, npcPersonalityLabel, NPC_PERSONALITIES } from '../../../shared/game-modes/npc.ts';
 import { CHIP_OWNERS } from '../../game/state/chip-model.ts';
 import { playerLabel } from '../../game/presentation/deathmatch/elimination.tsx';
@@ -7,6 +8,8 @@ import { IntegratedTableDemo, type WaitingTableProps } from '../../game/GameView
 import { GameSettingsDialog } from '../../game/presentation/game-settings.tsx';
 import type { EnteredRoom } from '../../network/room-client.ts';
 import { CasinoFloorView } from '../../features/lobby/casino-floor-view.tsx';
+import { SplenderRoomGame } from '../../game/splender-roulette/splender-live.tsx';
+import { readRoomToken } from '../../network/room-client.ts';
 import '../../styles/room.css';
 
 export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }) {
@@ -30,6 +33,11 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
     if (!state.room || !state.role) return null;
     const host = state.role === 'host';
     if (state.floor?.targetGameId) lastGame.current = state.floor.targetGameId;
+    if (state.floor?.targetGameId === 'splender-roulette'
+      && (state.floor.phase === 'transitioning' || state.floor.phase === 'game')) return <SplenderRoomExperience
+        key={state.floor.transitionId} state={state} pending={pending} send={send} roomId={entry.roomId} host={host}
+        token={readRoomToken(entry.roomId)} returnFrom={lastGame.current} onInvite={() => void copyInvite()}
+        onLeave={() => { if (!entry.connection.leave(state.round.id)) setLeaveError(true); }} />;
     if (state.floor?.phase !== 'game') return <CasinoFloorView state={state} pending={pending}
       sceneReady={sceneReady} sceneFailure={sceneFailure} send={send} roomId={entry.roomId}
       host={host} onInvite={() => void copyInvite()} onLeave={() => setLeaveError(!entry.connection.leave())}
@@ -97,4 +105,27 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
   }
 
   return <IntegratedTableDemo online entry={entry} renderWaiting={waitingView} onLeave={onLeave} />;
+}
+
+function SplenderRoomExperience({ state, pending, send, roomId, host, token, returnFrom, onInvite, onLeave }: {
+  state: RoomSnapshot; pending: boolean; send(command: RoomCommand): boolean;
+  roomId: string; host: boolean; token?: string; returnFrom?: CasinoGameId; onInvite(): void; onLeave(): void;
+}) {
+  const [sceneStatus, setSceneStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const onSceneStatus = useCallback((status: 'ready' | 'error') => setSceneStatus(status), []);
+  const transitionId = state.floor?.transitionId ?? 0;
+  const target = state.floor?.targetGameId;
+  const onReturn = () => { if (state.floor) send({ type: 'returnToFloor', transitionId: state.floor.transitionId }); };
+
+  return <>
+    {state.floor?.phase !== 'game' && <CasinoFloorView state={state} pending={pending}
+      sceneReady={sceneStatus === 'ready'} sceneFailure={sceneStatus === 'error'} send={send}
+      roomId={roomId} host={host} onInvite={onInvite} onLeave={onLeave} leaveError={false}
+      inviteUrl={new URL(`/?room=${encodeURIComponent(roomId)}`, window.location.origin).href} returnFrom={returnFrom} />}
+    <div className={`splender-room-mount${state.floor?.phase === 'game' ? ' is-visible' : ''}`}
+      data-splender-transition={transitionId} data-splender-game={target ?? ''}>
+      <SplenderRoomGame key={roomId} roomId={roomId} owner={state.owner} host={host} token={token}
+        onInvite={onInvite} onLeave={onLeave} onReturn={onReturn} onSceneStatus={onSceneStatus} />
+    </div>
+  </>;
 }

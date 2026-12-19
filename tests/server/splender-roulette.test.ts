@@ -7,7 +7,7 @@ import { applyAction, discountedCost, eligibleNobles } from '../../server/core/s
 import { canAddBet, emptyBalance, evaluateBets, returnMultiplier, type Bet } from '../../server/core/splender-roulette/betting.ts';
 import { dealNobles, drawSplenderCard } from '../../server/core/splender-roulette/market.ts';
 import { splenderNpc } from '../../server/core/splender-roulette/npc.ts';
-import { createSplenderRoom, newSplenderRoom } from '../../server/core/splender-roulette/room.ts';
+import { createSplenderRoom, newSplenderRoom, newSplenderRoomFromSeed } from '../../server/core/splender-roulette/room.ts';
 import { getBoardBet, boardBets } from '../../src/game/board/board-model.ts';
 import { defaultSplenderSettings, SPLENDER_GEMS, type SplenderReply, type SplenderSeat } from '../../shared/splender-roulette.ts';
 import type { CardFace, CardLevel } from '../../src/game/splender-roulette/card-artwork.ts';
@@ -242,6 +242,31 @@ test('別の接続で席を復元し、自主退出で無効試合になり、�
   assert.equal(rematch.players.find((player) => player.npc)?.npc, firstGame.players.find((player) => player.npc)?.npc);
   assert(rematch.bets.every((value) => value.owner !== 'red'));
   assert.equal(rematch.players[0].balance.coin, '10000');
+  room.dispose();
+});
+
+test('共通ルーム統合では共通席tokenだけを認め、切断後も同じ席で再接続できる', () => {
+  const fakeClock = { now: Date.now, after: () => () => {}, every: () => () => {} };
+  const checkpoint = newSplenderRoomFromSeed({ host: 'red', members: [
+    { id: 'red', token: 'common-host', name: 'ホスト' }, { id: 'blue', token: 'common-guest', name: 'プレイヤー 2' },
+  ], settings: defaultSplenderSettings() });
+  const room = createSplenderRoom(checkpoint, fakeClock, () => {}, random, undefined, undefined, true);
+  const outsider: SplenderReply[] = [];
+  room.connect((reply) => outsider.push(reply)).receive(JSON.stringify({ type: 'join', name: '外部', token: null }));
+  assert.deepEqual(outsider, [{ type: 'error', code: 'rejected' }]);
+  assert.equal(checkpoint.members.length, 2);
+  const guest: SplenderReply[] = [];
+  const first = room.connect((reply) => guest.push(reply));
+  const join = () => JSON.stringify({ type: 'join', name: '偽名', token: 'common-guest' });
+  first.receive(join());
+  const initial = guest.find((reply) => reply.type === 'state')?.state;
+  assert.equal(initial?.me, 'blue');
+  assert.equal(initial?.players.find((player) => player.id === 'blue')?.name, 'プレイヤー 2');
+  first.disconnect();
+  const resumed: SplenderReply[] = [];
+  room.connect((reply) => resumed.push(reply)).receive(join());
+  assert.equal(resumed.find((reply) => reply.type === 'state')?.state.me, 'blue');
+  assert.equal(checkpoint.members.length, 2);
   room.dispose();
 });
 

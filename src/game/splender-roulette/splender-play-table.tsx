@@ -22,9 +22,12 @@ const previewPhases: Record<SplenderPhase, TablePreviewPhase> = {
   finished: 'waiting', invalid: 'waiting',
 };
 
-export function SplenderPlayTable({ state, frame, incoming, send, connecting, feedback, phaseLabel }: {
+export function SplenderPlayTable({ state, frame, incoming, send, connecting, feedback, phaseLabel,
+  onInvite, onLeave, onReturn, returnAllowed, onSceneStatus }: {
   state: SplenderPublicState; frame: RefObject<Frame | null>; incoming: RefObject<(frame: Frame) => void>;
   send: (command: SplenderCommand) => boolean; connecting: boolean; feedback: string; phaseLabel: string;
+  onInvite?: () => void; onLeave?: () => void; onReturn?: () => void; returnAllowed?: boolean;
+  onSceneStatus?: (status: 'ready' | 'error') => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -62,14 +65,14 @@ export function SplenderPlayTable({ state, frame, incoming, send, connecting, fe
     try {
       instance = new SplenderTableScene(host.current, initial.current, () => {}, setBet, true, true);
       scene.current = instance;
-      void instance.ready.then(() => { if (alive) setReady('ready'); })
-        .catch(() => { if (alive) setReady('error'); });
+      void instance.ready.then(() => { if (alive) { setReady('ready'); onSceneStatus?.('ready'); } })
+        .catch(() => { if (alive) { setReady('error'); onSceneStatus?.('error'); } });
     } catch {
       setReady('error');
       return;
     }
     return () => { alive = false; scene.current = null; instance.dispose(); };
-  }, []);
+  }, [onSceneStatus]);
 
   useEffect(() => {
     const interval = window.setInterval(() => setClock(Date.now()), 200);
@@ -177,6 +180,11 @@ export function SplenderPlayTable({ state, frame, incoming, send, connecting, fe
 
   return <main className="splender-table-demo splender-live" ref={main}
     onKeyDown={(event) => { if (event.key === 'Escape') cancelDrag(); }}>
+    <nav className="splender-room-actions" aria-label="共通ルーム操作">
+      {returnAllowed && <button type="button" onClick={onReturn}>ゲーム選択へ戻る</button>}
+      <button type="button" onClick={onInvite}>部屋に招待</button>
+      <button type="button" onClick={onLeave}>退出</button>
+    </nav>
     <div ref={host} className="splender-table-stage" aria-busy={ready === 'loading'} onPointerDown={pick} />
     {ready !== 'ready' && <p className="splender-table-load" role="status">{ready === 'loading' ? '専用室を読み込み中' : '専用室を表示できませんでした。'}</p>}
     <nav className="integrated-focus" aria-label="専用卓のカメラ視点">
@@ -191,7 +199,6 @@ export function SplenderPlayTable({ state, frame, incoming, send, connecting, fe
           {state.pocket !== null && ` · 出目 ${pocketLabel(state.pocket)}`}</span>
         {number !== null && <span aria-label="残り時間">残り {number} 秒</span>}
         <span>{me.points} / {state.settings.target} pt</span>
-        <button type="button" onClick={() => send({ type: 'leave' })}>退出</button>
         {closed && state.host === state.me && <button type="button" onClick={() => send({ type: 'rematch' })}>再戦</button>}
       </div>
       <details className="splender-live-balances">

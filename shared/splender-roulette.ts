@@ -4,7 +4,6 @@ import type { CardFace, CardGemKind, CardLevel } from '../src/game/splender-roul
 import type { NobleFace } from '../src/game/splender-roulette/noble-artwork.ts';
 import type { ChipOwner } from '../src/game/state/chip-model.ts';
 
-export const SPLENDER_ROOMS_PATH = '/api/splender-roulette/rooms';
 export const SPLENDER_GEMS = ['ruby', 'sapphire', 'emerald', 'diamond', 'onyx'] as const satisfies readonly CardGemKind[];
 export const SPLENDER_ASSETS = ['coin', ...SPLENDER_GEMS, 'wild'] as const;
 export type SplenderAsset = typeof SPLENDER_ASSETS[number];
@@ -40,6 +39,11 @@ export type SplenderAction =
   | { type: 'upgrading' };
 
 export type SplenderSeat = { id: ChipOwner; name: string; npc?: NpcPersonality; connected: boolean };
+export type SplenderRoomSeed = {
+  host: ChipOwner;
+  members: Array<{ id: ChipOwner; token: string; name: string }>;
+  settings: SplenderSettings;
+};
 export type ReservedCard = { card: CardFace; hidden: boolean };
 export type SplenderPublicPlayer = SplenderSeat & {
   balance: SplenderBalance; owned: CardFace[]; reserved: Array<ReservedCard | { level: CardLevel; hidden: true }>;

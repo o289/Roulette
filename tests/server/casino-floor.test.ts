@@ -41,6 +41,61 @@ test('ホストが入室を開始し、各参加者の準備完了後にゲー�
   assert.equal(state.npcs, undefined);
 });
 
+test('SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す', async () => {
+  const hostToken = crypto.randomUUID();
+  const state = createWaitingRoomState(hostToken);
+  let seed: import('../../shared/splender-roulette.ts').SplenderRoomSeed | undefined;
+  let reset = false;
+  const room = createRoom(state, undefined, {
+    onEnterSplender(value) { seed = value; },
+    canReturnFromSplender() { return true; },
+    onReturnFromSplender() { reset = true; },
+  });
+  room.bindRoundDriver({ after: () => () => {}, playRound() {} });
+  function connect(token?: string) {
+    const messages: RoomMessage[] = [];
+    const connection = room.connect((message) => messages.push(message));
+    const send = (value: Record<string, unknown>) => connection.receive(JSON.stringify({ ...value, roundId: state.round.id }));
+    send({ type: 'join', token });
+    return { messages, send };
+  }
+  const host = connect(hostToken);
+  const guest = connect();
+  host.send({ type: 'enterGame', gameId: 'splender-roulette', transitionId: 1 });
+  await Promise.resolve();
+  assert.equal(state.floor.phase, 'transitioning');
+  assert.equal(seed?.host, 'red');
+  assert.deepEqual(seed?.members.map(({ id }) => id), ['red', 'blue']);
+  assert.equal(seed?.members.find(({ id }) => id === 'red')?.token, hostToken);
+  assert.equal(seed?.members.find(({ id }) => id === 'blue')?.token, state.sessions.blue);
+  host.send({ type: 'gameReady', transitionId: 1 });
+  guest.send({ type: 'gameReady', transitionId: 1 });
+  assert.equal(state.floor.phase, 'game');
+  host.send({ type: 'returnToFloor', transitionId: 1 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(reset, true);
+  assert.equal(state.floor.phase, 'floor');
+  assert.equal(state.floor.targetGameId, null);
+});
+
+test('入室準備中に共通ルームが閉じた場合は専用室を破棄する', async () => {
+  const hostToken = crypto.randomUUID();
+  const state = createWaitingRoomState(hostToken);
+  let finishInitialization!: () => void;
+  let cleaned = false;
+  const room = createRoom(state, undefined, {
+    onEnterSplender: () => new Promise<void>((resolve) => { finishInitialization = resolve; }),
+    onReturnFromSplender: () => { cleaned = true; },
+  });
+  const connection = room.connect(() => {});
+  connection.receive(JSON.stringify({ type: 'join', token: hostToken }));
+  connection.receive(JSON.stringify({ type: 'enterGame', gameId: 'splender-roulette', transitionId: 1, roundId: state.round.id }));
+  connection.receive(JSON.stringify({ type: 'leave', roundId: state.round.id }));
+  finishInitialization();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(cleaned, true);
+});
+
 test('結果画面からのフロア帰還は既定設定とNPC初期状態へ戻す', () => {
   const hostToken = crypto.randomUUID();
   const state = createWaitingRoomState(hostToken);

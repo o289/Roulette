@@ -14,6 +14,10 @@ export function clearActiveRoom() {
   try { sessionStorage.removeItem(ACTIVE_ROOM_KEY); } catch { /* プライベートストレージは利用できない */ }
 }
 
+export function readRoomToken(roomId: string): string | undefined {
+  try { return sessionStorage.getItem(`roulette-room:${roomId}`) ?? undefined; } catch { return undefined; }
+}
+
 export async function createRoom(signal?: AbortSignal): Promise<CreatedRoom> {
   const endpoint = import.meta.env.PROD ? import.meta.env.VITE_ROOM_WS_URL : location.href;
   const url = new URL(ROOMS_PATH, endpoint);
