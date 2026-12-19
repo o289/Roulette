@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { disposeObjectTree } from '../scene/table-assets.ts';
 import { SPLENDER_TABLE_LAYOUT } from './table-camera.ts';
+import { updateInstancedVisibility } from './room-visibility.ts';
 
 const ASSET_ROOT = '/splender-roulette';
 const FLOOR = -SPLENDER_TABLE_LAYOUT.outline.height;
@@ -57,6 +58,8 @@ export async function loadSplenderRoom() {
   const fixtureLights: LightPosition[] = [];
   const artPlanes: { art: Art; position: Placement }[] = [];
   const groups: THREE.InstancedMesh[] = [];
+  const matricesByBatch = new Map<THREE.InstancedMesh, THREE.Matrix4[]>();
+  const visibleByBatch = new Map<THREE.InstancedMesh, boolean[]>();
 
   function place(part: Part, x: number, y: number, z: number, turn = 0, wide = 1) {
     const position = { x, y: y + FLOOR, z, turn, wide };
@@ -155,12 +158,16 @@ export async function loadSplenderRoom() {
       }
       const batch = new THREE.InstancedMesh(object.geometry, object.material, instances.length);
       batch.name = part + ' ' + object.name;
+      batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      const matrices: THREE.Matrix4[] = [];
       instances.forEach(({ x, y, z, turn, wide }, index) => {
         resize.position.set(x, y, z);
         resize.rotation.y = turn;
         resize.scale.set(wide, 1, 1);
         resize.updateMatrix();
-        batch.setMatrixAt(index, resize.matrix.clone().multiply(object.matrixWorld));
+        const matrix = resize.matrix.clone().multiply(object.matrixWorld);
+        batch.setMatrixAt(index, matrix);
+        matrices.push(matrix);
       });
       batch.instanceMatrix.needsUpdate = true;
       batch.computeBoundingSphere();
@@ -168,6 +175,8 @@ export async function loadSplenderRoom() {
       batch.receiveShadow = part !== 'chandelier' && part !== 'sconce';
       root.add(batch);
       groups.push(batch);
+      matricesByBatch.set(batch, matrices);
+      visibleByBatch.set(batch, matrices.map(() => true));
     });
   }
   const paintingGeometry = new THREE.PlaneGeometry(.845, 1.13);
@@ -201,7 +210,25 @@ export async function loadSplenderRoom() {
   lamp.shadow.normalBias = .018;
   root.add(lamp, lamp.target);
 
-  return { root, dispose: () => {
+  const frustum = new THREE.Frustum();
+  const projection = new THREE.Matrix4();
+  const bounds = new THREE.Sphere();
+  let culling = false;
+  function setCamera(camera: THREE.Camera, shouldCull: boolean) {
+    if (!shouldCull && !culling) return false;
+    camera.updateMatrixWorld(true);
+    root.updateMatrixWorld(true);
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    let changed = culling !== shouldCull;
+    culling = shouldCull;
+    for (const batch of groups) {
+      const matrices = matricesByBatch.get(batch)!;
+      if (updateInstancedVisibility(batch, matrices, visibleByBatch.get(batch)!, frustum, root.matrixWorld, shouldCull, bounds)) changed = true;
+    }
+    return changed;
+  }
+
+  return { root, setCamera, dispose: () => {
     lamp.shadow.dispose();
     groups.forEach((mesh) => mesh.dispose());
     paintingGeometry.dispose();

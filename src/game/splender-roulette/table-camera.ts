@@ -97,7 +97,10 @@ export class SplenderTableCamera {
     this.toRotation.copy(this.target.quaternion);
     this.toHeight = Math.max(frame.width / this.aspect, frame.height) / 2;
     this.start = now;
-    this.duration = duration;
+    const changed = this.fromPosition.distanceToSquared(this.toPosition) > 1e-8
+      || this.fromRotation.angleTo(this.toRotation) > 1e-5
+      || Math.abs(this.fromHeight - this.toHeight) > 1e-5;
+    this.duration = changed ? duration : 0;
   }
 
   resize(aspect: number, now: number) {

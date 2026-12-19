@@ -18,6 +18,7 @@ import type { CardFace, CardLevel } from './card-artwork.ts';
 import type { NobleFace } from './noble-artwork.ts';
 import dealerTray from '../scene/dealer-tray-layout.json' with { type: 'json' };
 import { canSwitchTableView, DEMO_PHASES, SPLENDER_TABLE_LAYOUT, SplenderTableCamera, type SplenderView, type TablePreviewPhase } from './table-camera.ts';
+import { splenderPixelRatio } from './room-visibility.ts';
 
 export type TablePlacedChip = PlacedBetChip & { kind: TableChipKind };
 export type TableHit = { card: CardFace } | { noble: NobleFace } | { gem: GemChipKind } | { deck: CardLevel } | { bet: RouletteBet } | null;
@@ -38,12 +39,14 @@ export class SplenderTableScene {
   private marketGeneration = 0;
   private firstFrame = true;
   private trays: THREE.Group | undefined;
+  private roomObjects: Awaited<ReturnType<typeof loadSplenderRoom>> | undefined;
   private kinds = new Map<string, TableChipKind>();
   private dragKind: TableChipKind = 'emerald';
   private phase: TablePreviewPhase = 'waiting';
   private focus: SplenderView | 'result' = 'table';
   private latest: SceneSnapshot | null = null;
   private spinning = false;
+  private cameraWasMoving = false;
   private frame = 0;
   private lastFrame = performance.now();
   private disposed = false;
@@ -57,7 +60,7 @@ export class SplenderTableScene {
     this.controls = new SplenderTableCamera(room);
     this.scene.background = new THREE.Color('#1e1210');
     this.scene.environmentIntensity = room ? .66 : 1;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.setPixelRatio(false);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = .97;
     this.renderer.transmissionResolutionScale = .5;
@@ -138,7 +141,9 @@ export class SplenderTableScene {
     }
     if (this.room && !ownRoom) throw new Error('専用室のアセットを読み込めませんでした');
     if (ownRoom) {
+      this.roomObjects = ownRoom;
       this.scene.add(ownRoom.root);
+      this.updateRoomCulling();
       ownTable.model.traverse((object) => {
         if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; }
       });
@@ -253,7 +258,12 @@ export class SplenderTableScene {
     const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450;
     const position = focus === 'result' && this.latest?.result != null
       ? this.wheel.resultBallWorldPosition(new THREE.Vector3()) : undefined;
-    this.controls.setFocus(focus, performance.now(), duration, position);
+    const now = performance.now();
+    this.controls.setFocus(focus, now, duration, position);
+    const moving = this.controls.update(now);
+    this.cameraWasMoving = moving;
+    this.setPixelRatio(focus === 'table' && moving);
+    this.updateRoomCulling();
     this.draw();
   }
 
@@ -329,9 +339,24 @@ export class SplenderTableScene {
 
   private resize() {
     const width = Math.max(1, this.host.clientWidth), height = Math.max(1, this.host.clientHeight);
-    this.controls.resize(width / height, performance.now());
+    const now = performance.now();
+    this.controls.resize(width / height, now);
+    const moving = this.controls.update(now);
+    this.cameraWasMoving = moving;
+    this.setPixelRatio(this.focus === 'table' && moving);
     this.renderer.setSize(width, height, false);
+    this.updateRoomCulling();
     this.draw();
+  }
+
+  private setPixelRatio(movingToTable: boolean) {
+    const ratio = splenderPixelRatio(window.devicePixelRatio || 1, movingToTable);
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
+  }
+
+  private updateRoomCulling() {
+    if (!this.room || !this.roomObjects) return;
+    this.roomObjects.setCamera(this.controls.camera, this.focus !== 'table');
   }
 
   private draw() {
@@ -339,6 +364,9 @@ export class SplenderTableScene {
     this.frame = requestAnimationFrame((now) => {
       this.frame = 0;
       const animated = this.controls.update(now);
+      if (animated || this.cameraWasMoving) this.updateRoomCulling();
+      this.cameraWasMoving = animated;
+      if (!animated && this.focus === 'table') this.setPixelRatio(false);
       if (this.spinning) this.wheel.advance(Math.min(.080, Math.max(0, (now - this.lastFrame) / 1000)));
       this.lastFrame = now;
       this.renderer.render(this.scene, this.controls.camera);
