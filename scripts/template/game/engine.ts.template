@@ -1,6 +1,9 @@
-import type { SplenderRoomSeed } from '../../../shared/splender-roulette.ts';
+import type { ChipOwner } from '../../../../src/game/state/chip-model.ts';
 
-/** 共通ルームの開始hookから確定seedを受け取り、専用試合を開始する。 */
-export function start{{Pascal}}(seed: SplenderRoomSeed): SplenderRoomSeed {
-  return seed;
+export type {{Pascal}}StartSeed = { roomId: string; host: ChipOwner; participants: readonly ChipOwner[] };
+export type {{Pascal}}State = { phase: 'waiting'; participants: readonly ChipOwner[] };
+
+/** 共通roomが確定した席だけを受け取り、ゲーム固有状態を初期化する。 */
+export function create{{Pascal}}Game(seed: {{Pascal}}StartSeed): {{Pascal}}State {
+  return { phase: 'waiting', participants: [...seed.participants] };
 }

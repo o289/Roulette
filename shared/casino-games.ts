@@ -123,3 +123,8 @@ export const CASINO_GAMES = [
 export function casinoGame(id: CasinoGameId): CasinoGameDefinition {
   return CASINO_GAMES.find((game) => game.id === id)!;
 }
+
+export type CasinoGameDraft = { readonly id: string; readonly name: string; readonly enterable: false };
+export const CASINO_GAME_DRAFTS: readonly CasinoGameDraft[] = [
+  // scaffold:game-drafts
+];
