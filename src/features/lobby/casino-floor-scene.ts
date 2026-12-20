@@ -2,13 +2,13 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {
   CASINO_FLOOR_WAYPOINTS,
-  casinoGame,
-  type CasinoGameId,
+  casinoFloorGame,
+  type CasinoFloorGameId,
 } from "../../../shared/casino-games.ts";
 
 export type FloorLocation =
   | { readonly type: "hall"; readonly waypoint: 0 | 1 | 2 }
-  | { readonly type: "game"; readonly gameId: CasinoGameId; readonly fromWaypoint: 0 | 1 | 2 };
+  | { readonly type: "game"; readonly gameId: CasinoFloorGameId; readonly fromWaypoint: 0 | 1 | 2 };
 export type FloorNavigationAction = {
   readonly id: string;
   readonly label: string;
@@ -42,7 +42,7 @@ function poseFor(view: FloorLocation): Pose {
       lookAt: new THREE.Vector3(...waypoint.lookAt),
     };
   }
-  const sign = casinoGame(view.gameId).placement.sign;
+  const sign = casinoFloorGame(view.gameId).placement.sign;
   const center = new THREE.Vector3(...sign.center);
   const normal = new THREE.Vector3(...sign.normal);
   return { position: center.clone().addScaledVector(normal, 3.2), lookAt: center };
@@ -312,7 +312,7 @@ export class CasinoFloorScene {
     this.setLocked(false);
   }
 
-  projectSign(gameId: CasinoGameId): FloorSignBounds | undefined {
+  projectSign(gameId: CasinoFloorGameId): FloorSignBounds | undefined {
     if (
       this.currentView.type !== "game" ||
       this.currentView.gameId !== gameId ||
@@ -321,7 +321,7 @@ export class CasinoFloorScene {
       this.height <= 1
     )
       return undefined;
-    const { center, width, height } = casinoGame(gameId).placement.sign;
+    const { center, width, height } = casinoFloorGame(gameId).placement.sign;
     const [x, y, z] = center;
     const halfWidth = width / 2;
     const halfHeight = height / 2;

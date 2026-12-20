@@ -1,9 +1,40 @@
-import type { CasinoGameId } from '../../../shared/casino-games.ts';
-import type { RoomCommand, RoomSnapshot } from '../../../shared/protocol.ts';
+import type { CasinoGameRoomProps } from "../casino-game-room.ts";
 
-/** 共通roomの同じ席を維持し、開始済みsnapshotの後だけ専用表示を接続する雛形。 */
-export function {{camel}}Room({ gameId, state, start }: { gameId: CasinoGameId; state: RoomSnapshot; start(command: RoomCommand): boolean }) {
-  if (state.floor?.targetGameId !== gameId) return null;
-  if (state.floor.phase !== 'game' || state.room?.phase !== 'playing') return <section aria-label="ゲーム開始待機">{state.role === 'host' && <button type="button" onClick={() => start({ type: 'startSelectedGame', gameId })}>ゲーム開始</button>}</section>;
-  return <main data-game={gameId}>試合画面の接続点</main>;
+export function {{Pascal}}Room({
+  host,
+  pending,
+  send,
+  state,
+  onInvite,
+  onLeave,
+}: CasinoGameRoomProps) {
+  const floor = state.floor;
+  return (
+    <aside className="room-waiting" aria-label="{{name}}の開始待機">
+      <h2>{{name}}</h2>
+      <p role="status">{host ? "参加者を確認してゲームを開始してください" : "ホストのゲーム開始を待っています"}</p>
+      <div className="room-waiting-actions">
+        {host && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => send({ type: "startSelectedGame", gameId: "{{id}}" })}
+          >
+            ゲーム開始
+          </button>
+        )}
+        <button type="button" onClick={onInvite}>部屋に招待</button>
+        {host && floor && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => send({ type: "returnToFloor", transitionId: floor.transitionId })}
+          >
+            ゲーム選択へ戻る
+          </button>
+        )}
+        <button type="button" onClick={() => onLeave()}>退出</button>
+      </div>
+    </aside>
+  );
 }

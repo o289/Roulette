@@ -4,6 +4,7 @@ import type { RoomSnapshot } from "../../shared/protocol.ts";
 import type { CasinoGameRoomProps } from "../game/casino-game-room.ts";
 import { RouletteRoom } from "../game/roulette-room.tsx";
 import { SplenderRoom } from "../game/splender-roulette/splender-room.tsx";
+// scaffold:game-screen-imports
 
 type CasinoGameScreen = {
   Screen: ComponentType<CasinoGameRoomProps>;

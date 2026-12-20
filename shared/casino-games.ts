@@ -1,13 +1,5 @@
-export type CasinoGameId =
-  | "roulette"
-  | "splender-roulette"
-  | "craps"
-  | "blackjack"
-  | "baccarat"
-  | "poker";
-
-export type CasinoGameDefinition = {
-  readonly id: CasinoGameId;
+type CasinoFloorGameDefinition = {
+  readonly id: string;
   readonly name: string;
   readonly enterable: boolean;
   readonly summary: string;
@@ -32,7 +24,7 @@ export const CASINO_FLOOR_WAYPOINTS = [
   { index: 2, name: "地点3", position: [0, 1.62, -4.5], lookAt: [0, 0.48, -10.5] },
 ] as const;
 
-export const CASINO_GAMES = [
+export const CASINO_FLOOR_GAMES = [
   {
     id: "roulette",
     name: "ROULETTE",
@@ -118,13 +110,25 @@ export const CASINO_GAMES = [
       sign: { center: [4.03, 1.62, -5.05], normal: [-1, 0, 0], width: 1.04, height: 1.52 },
     },
   },
-] as const satisfies readonly CasinoGameDefinition[];
+] as const satisfies readonly CasinoFloorGameDefinition[];
 
-export function casinoGame(id: CasinoGameId): CasinoGameDefinition {
-  return CASINO_GAMES.find((game) => game.id === id)!;
+export type CasinoFloorGameId = (typeof CASINO_FLOOR_GAMES)[number]["id"];
+
+export function casinoFloorGame(id: CasinoFloorGameId): CasinoFloorGameDefinition {
+  return CASINO_FLOOR_GAMES.find((game) => game.id === id)!;
 }
 
-export type CasinoGameDraft = { readonly id: string; readonly name: string; readonly enterable: false };
-export const CASINO_GAME_DRAFTS: readonly CasinoGameDraft[] = [
+type CasinoGameDraft = {
+  readonly id: string;
+  readonly name: string;
+  readonly enterable: false;
+  readonly status: "COMING SOON";
+};
+
+export const CASINO_GAME_DRAFTS = [
   // scaffold:game-drafts
-];
+] as const satisfies readonly CasinoGameDraft[];
+
+export const CASINO_GAMES = [...CASINO_FLOOR_GAMES, ...CASINO_GAME_DRAFTS] as const;
+export type CasinoGameDefinition = (typeof CASINO_GAMES)[number];
+export type CasinoGameId = CasinoGameDefinition["id"];

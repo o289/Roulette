@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CASINO_GAMES, type CasinoGameId } from "../../../shared/casino-games.ts";
+import { CASINO_FLOOR_GAMES, type CasinoGameId } from "../../../shared/casino-games.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../game/state/chip-model.ts";
 import { IntegratedTableDemo } from "../../game/GameView.tsx";
@@ -21,10 +21,10 @@ function navigationFor(location: FloorLocation): FloorNavigationAction[] {
   if (location.type === "hall") {
     const waypoint = location.waypoint;
     const baseZ = [7.5, 1.5, -4.5][waypoint];
-    const left = CASINO_GAMES.find(
+    const left = CASINO_FLOOR_GAMES.find(
       (game) => game.placement.side === "left" && game.placement.order === waypoint,
     )!;
-    const right = CASINO_GAMES.find(
+    const right = CASINO_FLOOR_GAMES.find(
       (game) => game.placement.side === "right" && game.placement.order === waypoint,
     )!;
     add(`game:${left.id}`, left.name, -1.55, baseZ - 4.4, -1, 0);
@@ -103,11 +103,13 @@ export function CasinoFloorView({
   const [zoomReady, setZoomReady] = useState(false);
   const previousFloorPhase = useRef(floor?.phase);
   const currentGame = floor?.targetGameId
-    ? CASINO_GAMES.find((game) => game.id === floor.targetGameId)
+    ? CASINO_FLOOR_GAMES.find((game) => game.id === floor.targetGameId)
     : undefined;
   const pendingFloor = floor?.phase === "transitioning";
   const hoveredGame =
-    location.type === "game" ? CASINO_GAMES.find((game) => game.id === location.gameId) : undefined;
+    location.type === "game"
+      ? CASINO_FLOOR_GAMES.find((game) => game.id === location.gameId)
+      : undefined;
   movingRef.current = moving;
   locationRef.current = location;
   floorPhaseRef.current = floor?.phase;
@@ -159,13 +161,12 @@ export function CasinoFloorView({
       if (movingRef.current || floorPhaseRef.current !== "floor") return;
       const activeLocation = locationRef.current;
       if (id.startsWith("game:")) {
-        const gameId = id.slice(5) as CasinoGameId;
-        const game = CASINO_GAMES.find((item) => item.id === gameId);
+        const game = CASINO_FLOOR_GAMES.find((item) => item.id === id.slice(5));
         if (game) {
           playStepSound(audioRef.current);
           void focusLocation({
             type: "game",
-            gameId,
+            gameId: game.id,
             fromWaypoint:
               activeLocation.type === "hall"
                 ? activeLocation.waypoint
@@ -212,23 +213,21 @@ export function CasinoFloorView({
       .load()
       .then(async () => {
         if (sceneRef.current !== scene) return;
-        const initialReturnFrom = returnFromRef.current;
+        const initialReturnFrom = CASINO_FLOOR_GAMES.find(
+          (game) => game.id === returnFromRef.current,
+        );
         const start: FloorLocation = initialReturnFrom
           ? {
               type: "game",
-              gameId: initialReturnFrom,
-              fromWaypoint:
-                CASINO_GAMES.find((game) => game.id === initialReturnFrom)?.placement.order ??
-                (0 as 0 | 1 | 2),
+              gameId: initialReturnFrom.id,
+              fromWaypoint: initialReturnFrom.placement.order,
             }
           : HALL;
         scene.setLocation(start);
         scene.setNavigationActions([]);
         if (initialReturnFrom) await scene.moveTo(start, 1, true);
-        const homeWaypoint = initialReturnFrom
-          ? (CASINO_GAMES.find((game) => game.id === initialReturnFrom)?.placement.order ?? 0)
-          : 0;
-        const hall: FloorLocation = { type: "hall", waypoint: homeWaypoint as 0 | 1 | 2 };
+        const homeWaypoint = initialReturnFrom?.placement.order ?? 0;
+        const hall: FloorLocation = { type: "hall", waypoint: homeWaypoint };
         await scene.moveTo(hall, initialReturnFrom ? 700 : 1);
         if (sceneRef.current !== scene) return;
         scene.setLocation(hall);
@@ -271,12 +270,7 @@ export function CasinoFloorView({
       setZoomReady(false);
       const home: FloorLocation = {
         type: "hall",
-        waypoint: returnFrom
-          ? ((CASINO_GAMES.find((game) => game.id === returnFrom)?.placement.order ?? 0) as
-              | 0
-              | 1
-              | 2)
-          : 0,
+        waypoint: CASINO_FLOOR_GAMES.find((game) => game.id === returnFrom)?.placement.order ?? 0,
       };
       void focusLocation(home);
       return;
@@ -285,13 +279,13 @@ export function CasinoFloorView({
       setZoomReady(false);
       return;
     }
+    const game = CASINO_FLOOR_GAMES.find((entry) => entry.id === floor.targetGameId);
+    if (!game) return;
     let active = true;
     const destination: FloorLocation = {
       type: "game",
-      gameId: floor.targetGameId,
-      fromWaypoint:
-        CASINO_GAMES.find((game) => game.id === floor.targetGameId)?.placement.order ??
-        (0 as 0 | 1 | 2),
+      gameId: game.id,
+      fromWaypoint: game.placement.order,
     };
     void focusLocation(destination).then(() => {
       if (active) setZoomReady(true);
