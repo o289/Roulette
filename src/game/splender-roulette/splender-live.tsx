@@ -4,6 +4,7 @@ import type { SplenderCommand, SplenderPhase, SplenderPublicState, SplenderReply
 import type { RoomCommand, RoomSnapshot } from '../../../shared/protocol.ts';
 import { connectSplenderSession } from '../../network/splender-client.ts';
 import { SplenderPlayTable, type Frame } from './splender-play-table.tsx';
+import { SplenderTableDisplay, EMPTY_SPLENDER_TABLE_MARKET } from './splender-table-display.tsx';
 import '../../styles/splender-game.css';
 
 const PHASE_LABELS: Record<SplenderPhase, string> = {
@@ -39,6 +40,7 @@ export function SplenderRoomGame({ roomId, owner, host, token, onInvite, onLeave
     && state!.settings.npcPreferences.every((preference, index) => preference === desiredNpcPreferences[index]);
 
   useEffect(() => {
+    if (commonRoom.floor?.phase !== 'game' || commonRoom.floor.targetGameId !== 'splender-roulette') return;
     setState(null);
     setConnecting(true);
     if (!token) { setFeedback('共通ルームの参加情報を確認できません。再接続してください。'); setConnecting(false); return; }
@@ -55,7 +57,7 @@ export function SplenderRoomGame({ roomId, owner, host, token, onInvite, onLeave
     }, () => { attemptedNpcSync.current = null; setConnecting(true); setFeedback('再接続しています。'); });
     connection.current = live;
     return () => { connection.current = null; live.close(); };
-  }, [roomId, owner, token]);
+  }, [roomId, owner, token, commonRoom.floor?.phase, commonRoom.floor?.targetGameId]);
 
   const send = useCallback((command: SplenderCommand) => {
     if (!state || !connection.current?.send(command, state)) {
@@ -93,7 +95,8 @@ export function SplenderRoomGame({ roomId, owner, host, token, onInvite, onLeave
   }, [onSceneStatus]);
 
   if (!state) return <main className="splender-live splender-connecting" role="status">
-    <p>{connecting ? 'SPLENDER ROULETTEを準備しています。' : feedback}</p>
+    <SplenderTableDisplay initial={EMPTY_SPLENDER_TABLE_MARKET} onStatus={reportSceneStatus} />
+    <p>{commonRoom.floor?.phase === 'game' ? (connecting ? 'SPLENDER ROULETTEを準備しています。' : feedback) : '共通ルームで開始を待っています。'}</p>
     <nav className="splender-room-actions" aria-label="共通ルーム操作">
       <button type="button" onClick={onInvite}>部屋に招待</button><button type="button" onClick={onLeave}>退出</button>
       {host && <button type="button" onClick={onReturn}>ゲーム選択へ戻る</button>}

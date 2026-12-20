@@ -68,14 +68,7 @@ export class RouletteRoom {
         else void this.context.storage.setAlarm(this.alarmAt);
       }
       void this.context.storage.put(STATE_KEY, { state, alarmAt: this.alarmAt } satisfies Checkpoint);
-    }, { onEnterSplender: async (seed: SplenderRoomSeed) => {
-      if (!roomId) throw new Error('Common room identifier is unavailable');
-      const stub = this.env.SPLENDER_ROOMS.getByName(roomId);
-      const response = await stub.fetch('https://splender.internal/initialize', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(seed),
-      });
-      if (!response.ok) throw new Error('Splender room initialization failed');
-    }, onStartSplender: async (seed: SplenderRoomSeed) => {
+    }, { onStartSplender: async (seed: SplenderRoomSeed) => {
       if (!roomId) throw new Error('Common room identifier is unavailable');
       const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch('https://splender.internal/start', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(seed),

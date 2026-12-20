@@ -35,10 +35,10 @@ const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
 type RoundDriver = { after: Scheduler['after']; playRound(roundId: number): void; cancelRound?(): void; prepareBluff?(roundId: number): void };
 
 export function createRoom(state: RoomState = createRoomState(), save?: (state: RoomState) => void,
-  { now = Date.now, random = Math.random, npcRandom = Math.random, onDelete, onEnterSplender, onStartSplender, onReturnFromSplender, canReturnFromSplender }:
+  { now = Date.now, random = Math.random, npcRandom = Math.random, onDelete, onStartSplender, onReturnFromSplender, canReturnFromSplender }:
     { now?: () => number; random?: () => number; npcRandom?: () => number; onDelete?: () => void;
-      onEnterSplender?: (seed: SplenderRoomSeed) => void | Promise<void>; onReturnFromSplender?: () => void | Promise<void>;
       onStartSplender?: (seed: SplenderRoomSeed) => void | Promise<void>;
+      onReturnFromSplender?: () => void | Promise<void>;
       canReturnFromSplender?: () => boolean | Promise<boolean> } = {}) {
   let deleted = false;
   let splenderStartPending = false;
@@ -641,8 +641,10 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             splenderStartPending = true;
             void Promise.resolve(onStartSplender(seed)).then(() => {
               splenderStartPending = false;
-              if (!deleted && state.floor.phase === 'game' && state.floor.targetGameId === command.gameId)
-                publishState(seat, command.type);
+              if (deleted || state.floor.phase !== 'game' || state.floor.targetGameId !== command.gameId) {
+                return onReturnFromSplender?.();
+              }
+              publishState(seat, command.type);
             }).catch(() => { splenderStartPending = false; reject(); });
             return;
           }
@@ -651,23 +653,13 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             if (!isHost || !game?.enterable || !state.room || state.room.phase !== 'waiting'
               || state.floor.phase !== 'floor' || state.round.phase !== 'open' || state.ledger.bets.length
               || command.roundId !== state.round.id || command.transitionId !== state.floor.transitionId + 1) return reject();
-            const seed = game.id === 'splender-roulette' ? splenderSeed() : undefined;
-            if (game.id === 'splender-roulette' && (!seed || !onEnterSplender)) return reject();
+            if (game.id === 'splender-roulette' && !onStartSplender) return reject();
             const required = connectedOwners();
             state.floor = { phase: 'transitioning', transitionId: command.transitionId, targetGameId: game.id,
               status: 'loading', required, ready: [] };
             cancelFloorTimeout?.();
             cancelFloorTimeout = driver?.after(20_000, () => failFloorTransition(command.transitionId));
-            if (seed && onEnterSplender) {
-              void Promise.resolve(onEnterSplender(seed)).then(() => {
-                if (deleted || state.floor.phase !== 'transitioning' || state.floor.transitionId !== command.transitionId) {
-                  return onReturnFromSplender?.();
-                }
-                if (state.floor.phase === 'transitioning' && state.floor.transitionId === command.transitionId) {
-                  publishState(seat, command.type);
-                }
-              }).catch(() => { if (!deleted) failFloorTransition(command.transitionId); });
-            } else publishState(seat, command.type);
+            publishState(seat, command.type);
             return;
           }
           if (command.type === 'gameReady' || command.type === 'gameFailed') {

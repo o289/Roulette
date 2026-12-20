@@ -17,11 +17,6 @@ export function rouletteRoom(): Plugin {
       if (!httpServer) return;
       const splenderRooms = new Map<string, ReturnType<typeof createSplenderRoom>>();
       const registry = createRoomRegistry(server.config.logger, undefined, {
-        enterSplender(roomId, seed) {
-          splenderRooms.get(roomId)?.dispose();
-          splenderRooms.set(roomId, createSplenderRoom(newSplenderRoomFromSeed(seed), nodeScheduler, () => {}, Math.random,
-            undefined, undefined, true));
-        },
         startSplender(roomId, seed) {
           let room = splenderRooms.get(roomId);
           if (!room) {
