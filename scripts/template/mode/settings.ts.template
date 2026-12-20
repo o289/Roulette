@@ -1,0 +1,2 @@
+import type { GameModeDefinition } from './settings.ts';
+export const {{UPPER}}: GameModeDefinition = { id: '{{id}}', name: '{{Title}}', description: 'TODO' };

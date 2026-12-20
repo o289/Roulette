@@ -1,0 +1,5 @@
+import type { RoomSnapshot } from '../../../shared/protocol.ts';
+export function create{{Pascal}}Game(snapshot: RoomSnapshot) {
+  // TODO: start engine only after the shared room snapshot enters the selected game.
+  return { snapshot };
+}

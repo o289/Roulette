@@ -1,0 +1,2 @@
+import type { ServerGameModeRules } from '../registry.ts';
+export const {{Pascal}}Rules: ServerGameModeRules = { id: '{{id}}' };

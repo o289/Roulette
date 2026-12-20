@@ -1,0 +1,7 @@
+import type { CasinoGameId } from '../../../shared/casino-games.ts';
+import type { RoomCommand, RoomSnapshot } from '../../../shared/protocol.ts';
+export function {{Pascal}}Room({ gameId, state, start }: { gameId: CasinoGameId; state: RoomSnapshot; start(command: RoomCommand): boolean }) {
+  if (state.floor?.targetGameId !== gameId) return null;
+  if (state.floor.phase !== 'game') return <section aria-label="ゲーム開始待機"><button onClick={() => start({ type: 'startSelectedGame', gameId })}>開始</button></section>;
+  return <main data-game={gameId}>{{Title}} game display connection point</main>;
+}
