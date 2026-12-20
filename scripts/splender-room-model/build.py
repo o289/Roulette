@@ -1,350 +1,336 @@
-"""Export modular Splender Roulette room furniture and architecture with bpy 5.3.0."""
-from math import cos, pi, sin
+"""Build the Splender lounge and bake static lighting into vertex colors with bpy 5.3."""
+from collections import defaultdict
+from math import cos, exp, pi, radians, sin, tau
 from pathlib import Path
+from random import Random
 
 import bpy
+from mathutils import Vector
 
-OUT = Path(__file__).resolve().parents[2] / "public/splender-roulette/room"
-OUT.mkdir(parents=True, exist_ok=True)
+OUT = Path(__file__).resolve().parents[2] / "public/splender-roulette/room/lounge.glb"
+HALF_WIDTH, BACK, FRONT, HEIGHT = 4.45, -4.8, 6.05, 3.72
+DOWNLIGHTS = [(-3.24, -3.75), (0, -3.68), (3.24, -3.75),
+              (-2.52, 0.1), (0, 0.25), (2.52, 0.1), (-3.15, 3.66), (3.15, 3.66)]
+CHAIRS = [(-2.95, -.94, 23), (2.94, -1.10, -25), (-2.84, 1.13, 152), (2.84, 1.11, -150)]
+RANDOM = Random(9165)
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
-
-def material(name, color, roughness=.5, metal=0):
-    result = bpy.data.materials.new(name)
-    result.use_nodes = True
-    shader = result.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Base Color"].default_value = (*color, 1)
-    shader.inputs["Roughness"].default_value = roughness
-    shader.inputs["Metallic"].default_value = metal
-    return result
-
-
-walnut = material("RoomWalnut", (.22, .075, .035), .35)
-molding = material("RoomMolding", (.058, .019, .009), .32)
-panel = material("RoomPanel", (.018, .067, .059), .65)
-gold = material("RoomGold", (.52, .27, .075), .31, .76)
-bronze = material("RoomBronze", (.13, .075, .024), .47, .68)
-stone = material("RoomStone", (.19, .115, .067), .69)
-glass = material("RoomWindowGlass", (.12, .23, .25), .20, .17)
-glass_lamp = material("RoomLampGlass", (1, .60, .22), .24)
-glass_lamp.node_tree.nodes.get("Principled BSDF").inputs["Emission Color"].default_value = (1, .54, .16, 1)
-glass_lamp.node_tree.nodes.get("Principled BSDF").inputs["Emission Strength"].default_value = 1.4
-ornament = material("RoomOrnament", (.20, .11, .05), .58)
-rug = material("RoomCarpet", (.038, .092, .078), .91)
-leaf = material("RoomLeaf", (.032, .126, .051), .54)
-leaf_shade = material("RoomLeafShade", (.01, .058, .027), .63)
+# The emission output is exported as KHR_materials_unlit. Three renders the baked colors
+# as authored and the room adds no lighting work to the many materials on the table.
+surface = bpy.data.materials.new("Lounge baked radiance")
+surface.use_nodes = True
+nodes = surface.node_tree.nodes
+nodes.clear()
+output = nodes.new("ShaderNodeOutputMaterial")
+emission = nodes.new("ShaderNodeBackground")
+colors = nodes.new("ShaderNodeVertexColor")
+colors.layer_name = "Radiance"
+surface.node_tree.links.new(colors.outputs["Color"], emission.inputs["Color"])
+surface.node_tree.links.new(emission.outputs[0], output.inputs["Surface"])
+objects = defaultdict(list)
 
 
-def point(xyz):
-    x, y, z = xyz
-    return x, -z, y
+def blender(point):
+    x, y, z = point
+    return (x, -z, y)
 
 
-def finish(obj, mat):
-    obj.data.materials.append(mat)
-    return obj
+def room(point):
+    return (point.x, point.z, -point.y)
 
 
-def box(pos, size, mat, bevel=0):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=point(pos))
+def linear(value):
+    value /= 255
+    return value / 12.92 if value <= .04045 else ((value + .055) / 1.055) ** 2.4
+
+
+def radiance(point, normal, pigment, finish):
+    """Evaluate soft lamp pools, plaster bounce, and broad contact shadows offline."""
+    x, y, z = point
+    nx, ny, nz = normal
+    if finish == "lamp":
+        return (*[linear(value) for value in pigment], 1)
+
+    upper = max(0, ny)
+    down = max(0, -ny)
+    warm = 0.0
+    for lx, lz in DOWNLIGHTS:
+        depth = max(.02, HEIGHT - y)
+        distance2 = (lx - x) ** 2 + (lz - z) ** 2
+        normal_amount = max(0, nx * (lx - x) + ny * depth + nz * (lz - z))
+        angular_distance = distance2 / (depth * depth + .10)
+        warm += 1.24 * exp(-angular_distance * 1.32) * normal_amount / (
+            (distance2 + depth * depth) ** 1.18 + .28
+        )
+    # The recessed wall lights create wider, overlapping scallops on the plaster.
+    if finish == "plaster" and down < .4:
+        if abs(nx) > .7:
+            cross = min(abs(z - position) for position in (-3.35, .12, 3.65))
+        else:
+            cross = min(abs(x - position) for position in (-3.15, 0, 3.15))
+        warm += .48 * exp(-((y - 2.42) / .97) ** 2 - (cross / (1.18 - y * .17)) ** 2)
+    warm += .17 * exp(-((x - 1.64) ** 2 + (y - 1.36) ** 2 + (z + 4.34) ** 2) / 1.5)
+    ambient = .64 + .23 * upper - .14 * down + .13 * min(1, y / 2.25)
+    corner = min(HALF_WIDTH - abs(x), z - BACK, FRONT - z)
+    occlusion = 1 - .18 * exp(-max(0, corner) / .41)
+    if y < .06:
+        table = exp(-(abs(x) / 2.44) ** 6 - (abs(z) / .93) ** 4)
+        furniture = max(exp(-((x - cx) ** 2 + (z - cz) ** 2) / .31)
+                        for cx, cz, _ in CHAIRS)
+        bench = exp(-(abs(x + .96) / 2.37) ** 8 - ((z + 4.46) / .49) ** 4)
+        occlusion *= 1 - .42 * table - .23 * max(furniture, bench)
+    noise = sin(x * 37 + cos(z * 25)) * sin(y * 79 - z * 13)
+    if finish == "wood":
+        streak = sin(61 * x + 2.1 * sin(5.3 * z)) * cos(z * 1.9)
+        occlusion *= 1 + .065 * streak + .028 * noise
+    elif finish in ("plaster", "fabric"):
+        occlusion *= 1 + noise * .023
+    warmth = (1.15, .88, .64)
+    return (*[
+        min(1, linear(value) * occlusion * (ambient + warm * tint))
+        for value, tint in zip(pigment, warmth)
+    ], 1)
+
+
+def prepare(obj, section, pigment, finish, variation=None):
+    obj.data.materials.clear()
+    obj.data.materials.append(surface)
+    mesh = obj.data
+    attribute = mesh.color_attributes.new(name="Radiance", type="BYTE_COLOR", domain="CORNER")
+    mesh.color_attributes.active_color = attribute
+    matrix = obj.matrix_world.copy()
+    transform = matrix.to_3x3().inverted().transposed()
+    for index, loop in enumerate(mesh.loops):
+        point = room(matrix @ mesh.vertices[loop.vertex_index].co)
+        normal = room((transform @ mesh.corner_normals[index].vector).normalized())
+        material = variation(point, pigment) if variation else pigment
+        attribute.data[index].color = radiance(point, normal, material, finish)
+    objects[section].append(obj)
+
+
+def mesh(section, vertices, faces, pigment, finish="matte", *, smooth=False, variation=None):
+    data = bpy.data.meshes.new(section)
+    data.from_pydata([blender(vertex) for vertex in vertices], [], faces)
+    data.update()
+    obj = bpy.data.objects.new(section, data)
+    bpy.context.collection.objects.link(obj)
+    if smooth:
+        for polygon in data.polygons:
+            polygon.use_smooth = True
+    prepare(obj, section, pigment, finish, variation)
+
+
+def quad(section, origin, width, height, columns, rows, pigment, finish="matte", variation=None):
+    origin, width, height = map(Vector, (origin, width, height))
+    vertices = [origin + width * (i / columns) + height * (j / rows)
+                for j in range(rows + 1) for i in range(columns + 1)]
+    stride = columns + 1
+    faces = [(k, k + 1, k + stride + 1, k + stride)
+             for j in range(rows) for i in range(columns) for k in (j * stride + i,)]
+    mesh(section, vertices, faces, pigment, finish, variation=variation)
+
+
+def box(section, position, size, pigment, finish="matte", radius=0, turn=0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=blender(position))
     obj = bpy.context.object
     x, y, z = size
     obj.dimensions = (x, z, y)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    if bevel:
-        edge = obj.modifiers.new("Rounded edges", "BEVEL")
-        edge.width = bevel
-        edge.segments = 2
-        bpy.ops.object.modifier_apply(modifier=edge.name)
-    return finish(obj, mat)
+    if radius:
+        profile = obj.modifiers.new("Soft upholstery and timber edges", "BEVEL")
+        profile.width = radius
+        profile.segments = 2
+        bpy.ops.object.modifier_apply(modifier=profile.name)
+    obj.rotation_euler.z = radians(turn)
+    bpy.context.view_layer.update()
+    prepare(obj, section, pigment, finish)
 
 
-def cone(pos, depth, bottom, top, mat, sides=20):
-    bpy.ops.mesh.primitive_cone_add(vertices=sides, radius1=bottom, radius2=top, depth=depth, location=point(pos))
-    obj = finish(bpy.context.object, mat)
+def disk(section, position, depth, radius, pigment, finish="matte", top=None, tilt=0):
+    bpy.ops.mesh.primitive_cone_add(
+        vertices=24, radius1=radius, radius2=radius if top is None else top,
+        depth=depth, location=blender(position), rotation=(radians(tilt), 0, 0),
+    )
+    obj = bpy.context.object
     for polygon in obj.data.polygons:
         polygon.use_smooth = len(polygon.vertices) == 4
-    return obj
+    prepare(obj, section, pigment, finish)
 
 
-def orb(pos, radius, mat):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=radius, location=point(pos))
-    obj = finish(bpy.context.object, mat)
-    for polygon in obj.data.polygons:
-        polygon.use_smooth = True
-    return obj
+def architecture():
+    plaster, trim, rail = (167, 143, 117), (44, 30, 23), (65, 43, 31)
+    span, depth = 2 * HALF_WIDTH, FRONT - BACK
+    # Each surface stays separate for Three's mesh-level frustum culling in the close-ups.
+    for name, origin, across, length, angle in (
+        ("Back plaster", (-HALF_WIDTH, 0, BACK), (span, 0, 0), span, 0),
+        ("Front plaster", (HALF_WIDTH, 0, FRONT), (-span, 0, 0), span, 180),
+        ("Left plaster", (-HALF_WIDTH, 0, FRONT), (0, 0, -depth), depth, 90),
+        ("Right plaster", (HALF_WIDTH, 0, BACK), (0, 0, depth), depth, -90),
+    ):
+        quad(name, origin, across, (0, HEIGHT, 0), round(length / .16), 22, plaster, "plaster")
+        # Low, flat oak wainscot with restrained horizontal cap and thin inset panel reveals.
+        p, axis = Vector(origin), Vector(across).normalized()
+        inward = axis.cross(Vector((0, 1, 0)))
+        panel_origin = p + .012 * inward
+        quad("Oak wainscot", panel_origin, across, (0, .91, 0), round(length / .13), 8,
+             trim, "wood")
+        for level, thickness, protrusion, pigment in ((.075, .15, .036, trim),
+                                                        (.91, .095, .053, rail),
+                                                        (HEIGHT - .06, .10, .036, rail)):
+            center = p + axis * (length / 2) + inward * protrusion + Vector((0, level, 0))
+            box("Oak rails", center, (length, thickness, .072), pigment, "wood", .014, angle)
+        for i in range(1, round(length / .88)):
+            center = p + axis * (length * i / round(length / .88)) + inward * .015
+            quad("Panel joints", center - axis * .007 + Vector((0, .13, 0)), axis * .014,
+                 (0, .72, 0), 1, 1, (30, 21, 17), "wood")
+    quad("Ceiling", (-HALF_WIDTH, HEIGHT, BACK), (span, 0, 0), (0, 0, depth),
+         40, 46, (133, 112, 93), "plaster")
+
+    # Offset narrow full-length parquet rows and shade the planks before export.
+    quad("Floor base", (-HALF_WIDTH, -.004, FRONT), (span, 0, 0), (0, 0, -depth),
+         1, 1, (33, 24, 22), "wood")
+    count = 38
+    for row in range(count):
+        x = -HALF_WIDTH + row * (span / count)
+        z = BACK
+        while z < FRONT - .006:
+            length = min(FRONT - z, RANDOM.uniform(1.38, 3.45))
+            value = RANDOM.randint(-4, 6)
+            base = (56 + value, 40 + value, 35 + value)
+            quad("Dark parquet", (x + .002, 0, z + length - .002), (span / count - .004, 0, 0),
+                 (0, 0, -max(.005, length - .004)), 2, max(3, round(length / .15)), base, "wood")
+            z += length
 
 
-def tube(vertices, radius, mat, closed=False):
-    data = bpy.data.curves.new("Profile", "CURVE")
-    data.dimensions = "3D"
-    data.bevel_depth = radius
-    data.bevel_resolution = 1
-    spline = data.splines.new("POLY")
-    spline.points.add(len(vertices) - 1)
-    for item, vertex in zip(spline.points, vertices):
-        item.co = (*point(vertex), 1)
-    spline.use_cyclic_u = closed
-    obj = bpy.data.objects.new("Trim", data)
-    bpy.context.collection.objects.link(obj)
-    finish(obj, mat)
-    return obj
+def curtain():
+    columns, rows = 112, 22
+    def fold(u, v):
+        rhythm = u * 13 + .058 * sin(v * 4 + u * 4) + .077 * sin(tau * u * 3)
+        return tau * rhythm
+
+    vertices = []
+    for row in range(rows + 1):
+        v = row / rows
+        for column in range(columns + 1):
+            u = column / columns
+            x = 1.83 + u * 2.57
+            pleat = fold(u, v)
+            z = BACK + .21 + (.069 + .026 * (1 - v)) * sin(pleat) + .021 * sin(2 * pleat)
+            y = .055 + 3.49 * v + .028 * (1 - v) ** 5 * cos(pleat)
+            vertices.append((x, y, z))
+    step = columns + 1
+    faces = [(k, k + 1, k + step + 1, k + step)
+             for row in range(rows) for column in range(columns) for k in (row * step + column,)]
+
+    def velvet(point, pigment):
+        x, y, _ = point
+        pleat = fold((x - 1.83) / 2.57, y / 3.49)
+        lobe = .78 + .25 * max(0, sin(pleat + .45)) + .13 * sin(pleat + .97)
+        return tuple(value * lobe for value in pigment)
+
+    box("Curtain pelmet", (3.12, 3.59, BACK + .177), (2.66, .15, .32),
+        (51, 27, 29), "wood", .022)
+    mesh("Pleated oxblood velvet", vertices, faces, (108, 30, 42), "fabric",
+         smooth=True, variation=velvet)
 
 
-def frame(x, y, z, width, height, border, depth, mat):
-    for side in (-1, 1):
-        box((x + side * (width - border) / 2, y, z), (border, height, depth), mat)
-        box((x, y + side * (height - border) / 2, z), (width - border * 2, border, depth), mat)
+def seating():
+    leather, edge, legs = (56, 40, 32), (43, 30, 26), (46, 33, 27)
+    box("Leather banquette", (-.97, .23, -4.33), (4.44, .37, .79), edge, radius=.08)
+    box("Leather banquette", (-.97, .07, -4.33), (4.30, .14, .70), legs, "wood", .02)
+    for index in range(5):
+        x = -.97 + (index - 2) * .853
+        box("Banquette upholstery", (x, .43, -4.27), (.84, .16, .77), leather, "fabric", .079)
+        box("Banquette upholstery", (x, .76, -4.59), (.84, .65, .26),
+            (60, 43, 34), "fabric", .091)
+    for x in (-3.21, 1.27):
+        box("Leather banquette", (x, .48, -4.35), (.16, .49, .75), edge, radius=.065)
 
+    for index, (x, z, heading) in enumerate(CHAIRS):
+        angle = radians(heading)
+        section = f"Leather chair {index + 1}"
 
-def arch(x, y, z, width, height, mat, thickness=.025):
-    radius = width / 2
-    points = [(x - radius, y, z)] + [
-        (x + radius * cos(pi - i * pi / 16), y + height - radius + radius * sin(pi - i * pi / 16), z)
-        for i in range(17)
-    ] + [(x + radius, y, z)]
-    tube(points, thickness, mat)
+        def part(dx, y, dz):
+            return (x + dx * cos(angle) + dz * sin(angle), y,
+                    z - dx * sin(angle) + dz * cos(angle))
 
-
-def bay():
-    box((0, 3.55, -.12), (2.70, 7.12, .24), panel)
-    for y, height, depth, mat in [
-        (.10, .20, .15, molding), (.30, .10, .12, walnut), (.83, .15, .18, walnut),
-        (2.91, .14, .18, walnut), (3.32, .28, .26, molding), (3.52, .13, .30, walnut),
-        (6.69, .20, .26, molding), (6.86, .11, .32, walnut),
-    ]:
-        box((0, y, depth / 2), (2.70, height, depth), mat)
-    for y in (.21, .42, .92, 2.99, 3.20, 3.57, 6.80, 6.92):
-        box((0, y, .142), (2.70, .019, .031), bronze)
-    for x in (-1.15, 1.15):
-        box((x, 3.63, .037), (.16, 6.26, .10), walnut)
-        box((x, 3.63, .092), (.022, 6.18, .018), gold)
-    for x in (-.61, .61):
-        frame(x, .55, .073, 1.03, .39, .085, .14, walnut)
-        frame(x, .55, .15, .90, .29, .016, .024, bronze)
-    frame(0, 1.92, .065, 2.12, 1.77, .12, .14, walnut)
-    frame(0, 1.92, .147, 1.97, 1.62, .023, .026, gold)
-    bpy.ops.mesh.primitive_plane_add(size=2, location=point((0, 2.908, .185)), rotation=(pi / 2, 0, 0))
-    relief = bpy.context.object
-    relief.scale = (1.31, .054, 1)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    finish(relief, ornament)
-    arch(0, 3.92, .095, 1.97, 2.47, walnut, .061)
-    arch(0, 3.95, .153, 1.86, 2.34, bronze, .019)
-    box((0, 3.90, .12), (2.06, .17, .26), walnut, .021)
-
-
-def column():
-    for y, width, depth, mat in [
-        (.12, .68, .24, stone), (.28, .61, .12, molding), (.39, .49, .09, walnut),
-        (2.84, .47, .14, walnut), (2.98, .61, .13, molding), (3.11, .70, .14, walnut),
-    ]:
-        box((0, y, 0), (width, depth, width * .79), mat, .018)
-    cone((0, 1.62, 0), 2.38, .193, .151, walnut, 24)
-    for y, size in [(.46, .20), (.51, .187), (2.57, .156), (2.71, .178), (2.79, .19)]:
-        cone((0, y, 0), .028, size, size, gold)
-    for i in range(9):
-        angle = (i + 1) * pi / 10
-        tube([(.193 * cos(angle), .52, .193 * sin(angle)),
-              (.157 * cos(angle), 2.58, .157 * sin(angle))], .007, molding)
-        tube([(.183 * cos(angle), 2.66, .183 * sin(angle)),
-              (.252 * cos(angle), 2.87, .252 * sin(angle))], .022, gold)
-    for x in (-.245, .245):
-        orb((x, 2.91, .195), .057, gold)
+        for dx in (-.20, .20):
+            for dz in (-.17, .20):
+                box(section, part(dx, .20, dz), (.055, .40, .056), legs, "wood", .009, heading)
+        box(section, part(0, .405, 0), (.53, .09, .52), edge, "wood", .035, heading)
+        box(section, part(0, .46, -.014), (.52, .125, .50), (130, 44, 51), "fabric", .06, heading)
+        box(section, part(0, .65, .24), (.49, .38, .13), (114, 36, 48), "fabric", .061, heading)
 
 
 def gallery():
-    box((0, -.075, .48), (2.7, .17, 1.16), walnut)
-    box((0, -.17, 1.04), (2.7, .17, .16), molding)
-    box((0, -.095, 1.139), (2.7, .035, .045), gold)
-    for y in (.11, .85):
-        box((0, y, .99), (2.70, .056, .088), bronze, .012)
-    for x in (-1.31, 1.31):
-        box((x, .50, .99), (.08, .95, .093), gold, .012)
-        orb((x, .99, .99), .052, gold)
-    for i in range(9):
-        x = (i - 4) * .287
-        for flip in (-1, 1):
-            tube([(x + flip * (.09 * sin(k * pi / 7)), .17 + .62 * k / 7, .99)
-                  for k in range(8)], .016, gold)
-        tube([(x + .10 * cos(j * pi / 8), .47 + .13 * sin(j * pi / 8), .99)
-              for j in range(16)], .010, bronze, True)
-        orb((x, .47, 1.012), .030, gold)
+    # Independent geometric artwork made for the room. The pale mats keep the images restrained.
+    def piece(section, center, width, height, angle, variant):
+        rotation = radians(angle)
+        u = Vector((cos(rotation), 0, -sin(rotation)))
+        v = Vector((0, 1, 0))
+        n = u.cross(v)
+        c = Vector(center)
+        box(section, c, (width, height, .065), (42, 31, 27), "wood", .021, angle)
+        origin = c - u * (width / 2 - .047) - v * (height / 2 - .047) + n * .036
+        w, h = width - .094, height - .094
+        quad(section, origin, u * w, v * h, 12, 10, (213, 195, 167), "fabric")
+        w, h = w - .22, h - .22
+        origin = origin + u * .11 + v * .11 + n * .001
+        quad(section, origin, u * w, v * h, 12, 10, (183, 163, 139), "fabric")
+        shapes = (
+            ((40, 33, 31), ((.06,.08),(.64,.12),(.72,.49),(.51,.80),(.29,.87),(.19,.57),(.04,.54))),
+            ((133, 44, 46), ((.55,.01),(.95,.05),(.96,.68),(.81,.76),(.77,.43),(.53,.39))),
+            ((222, 205, 182), ((.12,.18),(.62,.28),(.61,.36),(.20,.32))),
+            ((104, 58, 51), ((.27,.95),(.70,.80),(.79,.94),(.38,.99))),
+        )
+        for layer, (pigment, shape) in enumerate(shapes):
+            points = [origin + u * (w * (1-x if variant else x)) + v * (h * y) +
+                      n * (.002 + layer * .0003) for x, y in shape]
+            face = tuple(range(len(points)))
+            mesh(section, points, [face[::-1] if variant else face], pigment, "fabric")
+
+    piece("Back abstract painting", (-1.39, 2.00, BACK + .047), 1.43, 1.12, 0, False)
+    piece("Left abstract painting", (-HALF_WIDTH + .047, 1.93, -2.71), 1.04, 1.26, 90, True)
 
 
-def window():
-    box((0, 1.09, -.027), (1.48, 2.14, .055), glass)
-    arch(0, 0, .037, 1.63, 2.44, walnut, .064)
-    arch(0, 0, .096, 1.52, 2.35, gold, .014)
-    box((0, -.02, .07), (1.77, .12, .22), walnut, .018)
-    for x in (-.48, 0, .48):
-        box((x, 1.10, .034), (.035, 2.24, .055), bronze)
-    for y in (.68, 1.34, 1.98):
-        box((0, y, .034), (1.48, .039, .065), bronze)
-    tube([(.775 * cos(i * pi / 12), 1.62 + .775 * sin(i * pi / 12), .046)
-          for i in range(13)], .025, walnut)
+def fixtures():
+    for x, z in DOWNLIGHTS:
+        disk("Recessed downlights", (x, HEIGHT - .014, z), .032, .087, (70, 51, 36))
+        disk("Recessed downlights", (x, HEIGHT - .034, z), .009, .066, (255, 226, 174), "lamp")
+    x, z = 1.65, -4.27
+    disk("Reading lamp", (x, .026, z), .05, .18, (62, 47, 35))
+    disk("Reading lamp", (x, .82, z), 1.56, .016, (99, 72, 44))
+    disk("Reading lamp", (x, 1.64, z), .27, .227, (169, 119, 68), "fabric", top=.125)
+    disk("Reading lamp", (x, 1.509, z), .008, .211, (245, 189, 116), "lamp")
 
 
-def door():
-    frame(0, 1.33, .14, 2.08, 2.66, .14, .22, walnut)
-    frame(0, 1.33, .26, 1.91, 2.51, .021, .037, gold)
-    for side in (-1, 1):
-        x = side * .435
-        box((x, 1.32, .155), (.852, 2.48, .18), molding)
-        for y, h in ((.55, .77), (1.67, 1.32)):
-            box((x, y, .271), (.63, h, .072), walnut, .027)
-            frame(x, y, .309, .52, h - .13, .018, .023, bronze)
-        orb((side * .111, 1.16, .308), .043, gold)
-    tube([(-1.11, 2.69, .29), (0, 3.12, .29), (1.11, 2.69, .29)], .067, walnut)
-    tube([(-1.09, 2.70, .35), (0, 3.10, .35), (1.09, 2.70, .35)], .018, gold)
-    orb((0, 2.84, .34), .103, bronze)
-
-
-def ceiling():
-    box((0, .08, 0), (10.8, .16, 2.70), molding)
-    for x in (-4.08, -2.04, 0, 2.04, 4.08):
-        box((x, -.015, 0), (1.85, .13, 2.0), walnut, .035)
-        for side in (-1, 1):
-            box((x + side * .79, -.101, 0), (.026, .026, 1.84), gold)
-            box((x, -.101, side * .91), (1.61, .026, .026), gold)
-    box((0, -.18, 1.24), (10.81, .28, .26), walnut, .034)
-    box((0, -.33, 1.24), (10.81, .034, .17), bronze)
-
-
-def chandelier():
-    drop = 1.05
-    cone((0, -.10, 0), .20, .24, .17, bronze)
-    cone((0, -.60 - drop / 2, 0), 1.10 + drop, .031, .026, gold)
-    cone((0, -1.19 - drop, 0), .30, .13, .060, gold)
-    orb((0, -1.34 - drop, 0), .184, bronze)
-    cone((0, -1.66 - drop, 0), .235, .045, .17, gold)
-    orb((0, -1.82 - drop, 0), .103, glass_lamp)
-    for tier, count, spread in ((0, 8, .89), (1, 5, .56)):
-        for index in range(count):
-            t = index * 2 * pi / count + tier * .23
-            axis_x, axis_z = cos(t), sin(t)
-            tube([(axis_x * (.11 + (spread - .11) * j / 12),
-                   -1.38 - drop + tier * .35 - .19 * sin(j * pi / 12) + .25 * (j / 12) ** 4,
-                   axis_z * (.11 + (spread - .11) * j / 12)) for j in range(13)], .025, gold)
-            x, y, z = axis_x * spread, -1.14 - drop + tier * .35, axis_z * spread
-            cone((x, y, z), .09, .055, .095, bronze, 14)
-            cone((x, y + .123, z), .21, .052, .074, glass_lamp, 12)
-            cone((x, y + .241, z), .029, .073, .073, gold, 14)
-            tube([(x, y, z), (x, y - .15, z)], .010, gold)
-            orb((x, y - .173, z), .040, glass_lamp)
-
-
-def sconce():
-    box((0, 0, .04), (.16, .47, .055), bronze, .024)
-    for side in (-1, 1):
-        tube([(0, -.13, .09), (side * .065, -.23, .15), (side * .142, -.26, .24),
-              (side * .182, -.19, .31), (side * .186, -.05, .34)], .020, gold)
-        cone((side * .186, 0, .34), .077, .051, .081, gold, 12)
-        cone((side * .186, .112, .34), .171, .047, .069, glass_lamp, 12)
-        cone((side * .186, .203, .34), .022, .069, .069, bronze, 12)
-
-
-def portrait_frame():
-    frame(0, 0, .035, .99, 1.28, .077, .07, walnut)
-    frame(0, 0, .080, .96, 1.25, .039, .05, gold)
-    frame(0, 0, .109, .875, 1.165, .014, .012, bronze)
-    for x in (-.455, .455):
-        for y in (-.59, .59):
-            orb((x, y, .106), .039, gold)
-
-
-def leaf_mesh(start, t, spread, height, mat):
-    axis = (cos(t), sin(t))
-    side = (-sin(t), cos(t))
-    vertices = []
-    for index in range(10):
-        ratio = index / 9
-        mid = (start[0] + axis[0] * spread * ratio,
-               start[1] + height * sin(ratio * pi * .83),
-               start[2] + axis[1] * spread * ratio)
-        width = .075 * sin(pi * ratio)
-        for direction in (-1, 0, 1):
-            vertices.append(point((mid[0] + side[0] * width * direction,
-                                    mid[1] - abs(direction) * width * .43,
-                                    mid[2] + side[1] * width * direction)))
-    faces = [(j * 3 + i, j * 3 + i + 1, j * 3 + i + 4, j * 3 + i + 3) for j in range(9) for i in range(2)]
-    mesh = bpy.data.meshes.new("Leaf")
-    mesh.from_pydata(vertices, [], faces)
-    obj = bpy.data.objects.new("Palm leaf", mesh)
-    bpy.context.collection.objects.link(obj)
-    finish(obj, mat)
-
-
-def plant():
-    cone((0, .27, 0), .54, .28, .38, stone, 28)
-    cone((0, .51, 0), .082, .378, .40, bronze, 28)
-    cone((0, .553, 0), .018, .344, .344, molding, 24)
-    for stalk in (-1, 0, 1):
-        x, y = stalk * .12, 1.39 + .10 * (stalk + 1)
-        tube([(stalk * .036, .54, 0), (x * .6, 1.07, -.05), (x, y, 0)], .035, walnut)
-        for i in range(10):
-            leaf_mesh((x, y - .035 * (i % 3), 0), i * .65 + stalk * .43,
-                      .46 + .075 * (i % 4), .19 + .07 * (i % 3), leaf if i % 2 else leaf_shade)
-
-
-def cabinet():
-    box((0, .54, 0), (1.21, .75, .48), walnut, .033)
-    box((0, .95, 0), (1.34, .082, .60), stone, .021)
-    frame(0, .54, .25, 1.10, .65, .033, .029, gold)
-    for x in (-.52, .52):
-        for z in (-.19, .19):
-            cone((x, .14, z), .28, .043, .062, bronze)
-    for x in (-.32, .32):
-        orb((x, .56, .28), .031, gold)
-    for idx, (x, radius) in enumerate(((-.35, .13), (.30, .095))):
-        cone((x, 1.11, 0), .24, radius * .63, radius, bronze)
-        cone((x, 1.26, 0), .12, radius, radius * .48, gold)
-        if idx == 0:
-            orb((x, 1.37, 0), .064, stone)
-
-
-
-def floor():
-    for y, width, depth, mat in ((0, 10.8, 14.58, stone), (.004, 9.45, 13.88, rug)):
-        bpy.ops.mesh.primitive_plane_add(size=2, location=point((0, y, 0)))
-        obj = bpy.context.object
-        obj.dimensions = (width, depth, 0)
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-        finish(obj, mat)
-    for x in (-4.78, 4.78):
-        box((x, .009, 0), (.042, .011, 13.92), bronze)
-    for z in (-6.97, 6.97):
-        box((0, .009, z), (9.58, .011, .042), bronze)
-
-
-def export(name, build):
-    build()
-    for obj in list(bpy.context.scene.objects):
-        if obj.type != "CURVE":
-            continue
+def export():
+    total = 0
+    for name, group in objects.items():
         bpy.ops.object.select_all(action="DESELECT")
-        obj.select_set(True)
-        bpy.context.view_layer.objects.active = obj
-        bpy.ops.object.convert(target="MESH")
-    meshes = {}
-    for obj in bpy.context.scene.objects:
-        meshes.setdefault(obj.data.materials[0].name, []).append(obj)
-    for name_in_model, items in meshes.items():
-        bpy.ops.object.select_all(action="DESELECT")
-        for item in items:
-            item.select_set(True)
-        bpy.context.view_layer.objects.active = items[0]
-        if len(items) > 1:
+        for obj in group:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = group[0]
+        if len(group) > 1:
             bpy.ops.object.join()
-        bpy.context.object.name = name_in_model
-    bpy.ops.export_scene.gltf(filepath=str(OUT / (name + ".glb")), export_format="GLB")
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
+        obj = bpy.context.object
+        obj.name = name
+        data = obj.data
+        data.calc_loop_triangles()
+        total += len(data.loop_triangles)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.export_scene.gltf(
+        filepath=str(OUT), export_format="GLB", export_vertex_color="ACTIVE",
+        export_normals=False, export_texcoords=False,
+    )
+    print(f"{OUT}: {total} triangles, {len(objects)} batches")
 
 
-for name, build in [
-    ("wall-bay", bay), ("column", column), ("balcony", gallery), ("window", window),
-    ("door", door), ("ceiling", ceiling), ("chandelier", chandelier), ("sconce", sconce),
-    ("frame", portrait_frame), ("plant", plant), ("cabinet", cabinet), ("floor", floor),
-]:
-    export(name, build)
+if __name__ == "__main__":
+    architecture()
+    curtain()
+    seating()
+    gallery()
+    fixtures()
+    export()

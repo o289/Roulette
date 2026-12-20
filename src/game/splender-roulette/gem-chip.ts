@@ -111,8 +111,17 @@ export async function loadGemChipVisuals() {
     return model;
   }
 
+  let refractive = true;
   return {
     createChip,
+    setRefractive(value: boolean) {
+      if (refractive === value) return;
+      refractive = value;
+      for (const [kind, { stone }] of variants) {
+        stone.transmission = value ? GEM_CHIP_KINDS[kind].transmission : 0;
+        stone.metalness = value ? 0 : 0.24;
+      }
+    },
     dispose() {
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());

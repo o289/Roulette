@@ -19,6 +19,7 @@ import {
   GEM_CHIP_KINDS,
   loadGemChipVisuals,
   type GemChipKind,
+  type GemChipVisuals,
 } from "./gem-chip.ts";
 import { loadCardVisuals, type CardVisuals } from "./card-visual.ts";
 import { loadNobleVisuals, type NobleVisuals } from "./noble-visual.ts";
@@ -72,14 +73,13 @@ export class SplenderTableScene {
   private marketGeneration = 0;
   private firstFrame = true;
   private trays: THREE.Group | undefined;
-  private roomObjects: Awaited<ReturnType<typeof loadSplenderRoom>> | undefined;
+  private gemVisuals: GemChipVisuals | undefined;
   private kinds = new Map<string, TableChipKind>();
   private dragKind: TableChipKind = "emerald";
   private phase: TablePreviewPhase = "waiting";
   private focus: SplenderView | "result" = "table";
   private latest: SceneSnapshot | null = null;
   private spinning = false;
-  private cameraWasMoving = false;
   private frame = 0;
   private lastFrame = performance.now();
   private disposed = false;
@@ -120,7 +120,7 @@ export class SplenderTableScene {
       this.scene.add(floor, new THREE.HemisphereLight("#f2e4c2", "#1b1314", 1.24));
       this.cleanups.push(() => disposeObjectTree(floor));
     }
-    this.light("#ffe0a8", room ? 1.15 : 2.6, [-2.6, 3.5, 1.8]);
+    if (!room) this.light("#ffe0a8", 2.6, [-2.6, 3.5, 1.8]);
     this.light("#aabbb7", room ? 0.44 : 0.8, [2.5, 2.2, -2]);
     this.light("#ffe9c6", room ? 0.88 : 1.55, [1.48, 2.6, 0.1]);
     const trayLight = new THREE.SpotLight("#ffd493", 3.8, 3, Math.PI / 4, 0.7, 1.4);
@@ -196,9 +196,7 @@ export class SplenderTableScene {
     }
     if (this.room && !ownRoom) throw new Error("専用室のアセットを読み込めませんでした");
     if (ownRoom) {
-      this.roomObjects = ownRoom;
       this.scene.add(ownRoom.root);
-      this.updateRoomCulling();
       ownTable.model.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.castShadow = true;
@@ -212,6 +210,10 @@ export class SplenderTableScene {
       0,
       layout.dealerTray.z - TABLE_ANCHORS.dealerTray.z,
     );
+    if (this.room) {
+      this.gemVisuals = ownGems;
+      this.gemVisuals.setRefractive(this.focus !== "table");
+    }
     const trays = buildGemTrays(ownGems);
     this.trays = trays.group;
     this.cleanups.push(trays.dispose);
@@ -344,9 +346,8 @@ export class SplenderTableScene {
     const now = performance.now();
     this.controls.setFocus(focus, now, duration, position);
     const moving = this.controls.update(now);
-    this.cameraWasMoving = moving;
     this.setPixelRatio(focus === "table" && moving);
-    this.updateRoomCulling();
+    this.gemVisuals?.setRefractive(focus !== "table" || moving);
     this.draw();
   }
 
@@ -431,10 +432,8 @@ export class SplenderTableScene {
     const now = performance.now();
     this.controls.resize(width / height, now);
     const moving = this.controls.update(now);
-    this.cameraWasMoving = moving;
     this.setPixelRatio(this.focus === "table" && moving);
     this.renderer.setSize(width, height, false);
-    this.updateRoomCulling();
     this.draw();
   }
 
@@ -443,19 +442,15 @@ export class SplenderTableScene {
     if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
   }
 
-  private updateRoomCulling() {
-    if (!this.room || !this.roomObjects) return;
-    this.roomObjects.setCamera(this.controls.camera, this.focus !== "table");
-  }
-
   private draw() {
     if (this.disposed || this.frame) return;
     this.frame = requestAnimationFrame((now) => {
       this.frame = 0;
       const animated = this.controls.update(now);
-      if (animated || this.cameraWasMoving) this.updateRoomCulling();
-      this.cameraWasMoving = animated;
-      if (!animated && this.focus === "table") this.setPixelRatio(false);
+      if (!animated && this.focus === "table") {
+        this.setPixelRatio(false);
+        this.gemVisuals?.setRefractive(false);
+      }
       if (this.spinning)
         this.wheel.advance(Math.min(0.08, Math.max(0, (now - this.lastFrame) / 1000)));
       this.lastFrame = now;

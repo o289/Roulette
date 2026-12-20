@@ -126,7 +126,7 @@ export class SplenderTableCamera {
     this.fromDistance = this.distance;
     const frame: CameraFrame =
       this.room && focus === "table"
-        ? { center: [0, 0.9, -2.4], offset: [0, 1.78, 7.32], width: 11.9, height: 7.5 }
+        ? { center: [0, 0.48, -1.95], offset: [0, 1.76, 6.68], width: 10.9, height: 6.55 }
         : FRAMES[focus];
     const center = new THREE.Vector3(...frame.center);
     if (focus === "result" && resultPosition) center.copy(resultPosition);
