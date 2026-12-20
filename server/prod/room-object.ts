@@ -75,6 +75,12 @@ export class RouletteRoom {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(seed),
       });
       if (!response.ok) throw new Error('Splender room initialization failed');
+    }, onStartSplender: async (seed: SplenderRoomSeed) => {
+      if (!roomId) throw new Error('Common room identifier is unavailable');
+      const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch('https://splender.internal/start', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(seed),
+      });
+      if (!response.ok) throw new Error('Splender match start failed');
     }, onReturnFromSplender: async () => {
       if (!roomId) return;
       await this.env.SPLENDER_ROOMS.getByName(roomId).fetch('https://splender.internal/reset', { method: 'POST' });

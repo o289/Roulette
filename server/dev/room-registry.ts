@@ -28,7 +28,7 @@ type ActiveRoom = {
 };
 
 export function createRoomRegistry(logger: Parameters<typeof createWheelRuntime>[1], store = createMemoryRoomStore(),
-  hooks: { enterSplender?(roomId: string, seed: SplenderRoomSeed): void | Promise<void>; returnFromSplender?(roomId: string): void | Promise<void>;
+  hooks: { enterSplender?(roomId: string, seed: SplenderRoomSeed): void | Promise<void>; startSplender?(roomId: string, seed: SplenderRoomSeed): void | Promise<void>; returnFromSplender?(roomId: string): void | Promise<void>;
     canReturnFromSplender?(roomId: string): boolean | Promise<boolean>; deleteSplender?(roomId: string): void } = {}) {
   const activeRooms = new Map<string, ActiveRoom>();
   return {
@@ -40,6 +40,7 @@ export function createRoomRegistry(logger: Parameters<typeof createWheelRuntime>
         const state = createWaitingRoomState(token);
         if (store.getOrCreate(roomId, () => state) !== state) continue;
         const room = createRoom(state, undefined, { onEnterSplender: (seed) => hooks.enterSplender?.(roomId, seed),
+          onStartSplender: (seed) => hooks.startSplender?.(roomId, seed),
           onReturnFromSplender: () => hooks.returnFromSplender?.(roomId), canReturnFromSplender: () => hooks.canReturnFromSplender?.(roomId) ?? false, onDelete() {
           hooks.deleteSplender?.(roomId);
           activeRooms.get(roomId)?.runtime.dispose();
@@ -58,6 +59,7 @@ export function createRoomRegistry(logger: Parameters<typeof createWheelRuntime>
 
       const room = createRoom(store.getOrCreate(id, createRoomState), undefined, {
         onEnterSplender: (seed) => hooks.enterSplender?.(id, seed),
+        onStartSplender: (seed) => hooks.startSplender?.(id, seed),
         onReturnFromSplender: () => hooks.returnFromSplender?.(id),
         canReturnFromSplender: () => hooks.canReturnFromSplender?.(id) ?? false,
         onDelete: () => hooks.deleteSplender?.(id),

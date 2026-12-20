@@ -22,6 +22,15 @@ export function rouletteRoom(): Plugin {
           splenderRooms.set(roomId, createSplenderRoom(newSplenderRoomFromSeed(seed), nodeScheduler, () => {}, Math.random,
             undefined, undefined, true));
         },
+        startSplender(roomId, seed) {
+          let room = splenderRooms.get(roomId);
+          if (!room) {
+            room = createSplenderRoom(newSplenderRoomFromSeed(seed), nodeScheduler, () => {}, Math.random,
+              undefined, undefined, true);
+            splenderRooms.set(roomId, room);
+          }
+          if (!room.startFromCommon()) throw new Error('SPLENDERの開始に失敗しました');
+        },
         returnFromSplender(roomId) {
           splenderRooms.get(roomId)?.dispose();
           splenderRooms.delete(roomId);

@@ -21,6 +21,7 @@ export type CreatedRoom = { roomId: string; token: string };
 export type RoomCommand =
   | { type: 'place'; betId: string; values: readonly ChipDenomination[] }
   | { type: 'enterGame'; gameId: CasinoGameId; transitionId: number }
+  | { type: 'startSelectedGame'; gameId: CasinoGameId }
   | { type: 'gameReady' | 'gameFailed'; transitionId: number }
   | { type: 'returnToFloor'; transitionId: number }
   | { type: 'undo' | 'start' | 'confirmBet' | 'startGame' | 'rematch' | 'returnToWaiting' }

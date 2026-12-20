@@ -35,11 +35,13 @@ const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
 type RoundDriver = { after: Scheduler['after']; playRound(roundId: number): void; cancelRound?(): void; prepareBluff?(roundId: number): void };
 
 export function createRoom(state: RoomState = createRoomState(), save?: (state: RoomState) => void,
-  { now = Date.now, random = Math.random, npcRandom = Math.random, onDelete, onEnterSplender, onReturnFromSplender, canReturnFromSplender }:
+  { now = Date.now, random = Math.random, npcRandom = Math.random, onDelete, onEnterSplender, onStartSplender, onReturnFromSplender, canReturnFromSplender }:
     { now?: () => number; random?: () => number; npcRandom?: () => number; onDelete?: () => void;
       onEnterSplender?: (seed: SplenderRoomSeed) => void | Promise<void>; onReturnFromSplender?: () => void | Promise<void>;
+      onStartSplender?: (seed: SplenderRoomSeed) => void | Promise<void>;
       canReturnFromSplender?: () => boolean | Promise<boolean> } = {}) {
   let deleted = false;
+  let splenderStartPending = false;
   const seats = new Map<ChipOwner, Seat>();
   for (const owner of owners) {
     const token = state.sessions[owner];
@@ -629,6 +631,21 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             return;
           }
           const isHost = seat.token === state.hostToken;
+          if (command.type === 'startSelectedGame') {
+            if (!isHost || command.gameId !== 'splender-roulette' || command.roundId !== state.round.id
+              || state.floor.phase !== 'game' || state.floor.targetGameId !== command.gameId
+              || state.room?.phase !== 'waiting' || connectedOwners().length < 2 || splenderStartPending
+              || !onStartSplender) return reject();
+            const seed = splenderSeed();
+            if (!seed || seed.members.length < 2) return reject();
+            splenderStartPending = true;
+            void Promise.resolve(onStartSplender(seed)).then(() => {
+              splenderStartPending = false;
+              if (!deleted && state.floor.phase === 'game' && state.floor.targetGameId === command.gameId)
+                publishState(seat, command.type);
+            }).catch(() => { splenderStartPending = false; reject(); });
+            return;
+          }
           if (command.type === 'enterGame') {
             const game = CASINO_GAMES.find((entry) => entry.id === command.gameId);
             if (!isHost || !game?.enterable || !state.room || state.room.phase !== 'waiting'

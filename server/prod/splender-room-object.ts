@@ -49,6 +49,10 @@ export class SplenderRouletteRoom {
         return new Response(null, { status: 204 });
       });
     }
+    if (path === '/start' && request.method === 'POST') {
+      const started = await this.context.blockConcurrencyWhile(async () => this.room?.startFromCommon() ?? false);
+      return new Response(null, { status: started ? 204 : 409 });
+    }
     if (path === '/status' && request.method === 'GET') {
       return new Response(JSON.stringify({ phase: this.room?.getPhase() ?? null }), {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },

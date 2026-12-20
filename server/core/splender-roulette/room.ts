@@ -271,6 +271,16 @@ export function createSplenderRoom(checkpoint: SplenderRoomCheckpoint, scheduler
 
   if (checkpoint.match) for (const player of checkpoint.match.players) if (!player.npc) player.connected = false;
   progress();
-  return { connect, resume: progress, getPhase: () => checkpoint.match?.phase ?? 'waiting',
+  function startFromCommon() {
+    if (checkpoint.match) return false;
+    const lineup = seats().map((seat) => ({ ...seat, connected: seat.npc ? true : true }));
+    if (lineup.length < 2) return false;
+    checkpoint.match = createMatch(crypto.randomUUID(), checkpoint.settings, lineup, now(), random, splenderNpc);
+    publish();
+    progress();
+    return true;
+  }
+
+  return { connect, startFromCommon, resume: progress, getPhase: () => checkpoint.match?.phase ?? 'waiting',
     dispose() { disposed = true; cancel?.(); cancelFrames?.(); clients.clear(); } };
 }

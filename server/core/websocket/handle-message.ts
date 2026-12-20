@@ -21,6 +21,9 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
         || typeof message.transitionId !== 'number' || !Number.isSafeInteger(message.transitionId) || message.transitionId < 0) return null;
       return { type: 'enterGame', roundId, gameId: message.gameId as CasinoGameId, transitionId: message.transitionId };
     }
+    case 'startSelectedGame':
+      return roundId !== null && 'gameId' in message && message.gameId === 'splender-roulette'
+        ? { type: 'startSelectedGame', gameId: 'splender-roulette', roundId } : null;
     case 'gameReady':
     case 'gameFailed':
     case 'returnToFloor':
