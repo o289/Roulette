@@ -42,6 +42,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
       canReturnFromSplender?: () => boolean | Promise<boolean> } = {}) {
   let deleted = false;
   let splenderStartPending = false;
+  let splenderStarted = false;
   const seats = new Map<ChipOwner, Seat>();
   for (const owner of owners) {
     const token = state.sessions[owner];
@@ -599,7 +600,8 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
           if (command.type === 'join') {
             if (seat) return;
             const existing = [...seats.values()].find((entry) => entry.token === command.token);
-            const splenderAdmissionClosed = state.floor.targetGameId === 'splender-roulette' && state.floor.phase !== 'floor';
+            const splenderAdmissionClosed = state.floor.targetGameId === 'splender-roulette'
+              && (state.floor.phase === 'transitioning' || splenderStartPending || splenderStarted);
             const free = !state.deathmatch && !state.practice && !existing && !splenderAdmissionClosed && freeOwner();
             const resumed = existing && !existing.send ? existing : undefined;
             seat = resumed ?? (free ? { owner: free, token: crypto.randomUUID(), send } : undefined);
@@ -641,6 +643,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             splenderStartPending = true;
             void Promise.resolve(onStartSplender(seed)).then(() => {
               splenderStartPending = false;
+              splenderStarted = true;
               if (deleted || state.floor.phase !== 'game' || state.floor.targetGameId !== command.gameId) {
                 return onReturnFromSplender?.();
               }
@@ -686,6 +689,7 @@ export function createRoom(state: RoomState = createRoomState(), save?: (state: 
             const completeReturn = () => {
               if (state.floor.phase !== 'game' || state.floor.transitionId !== command.transitionId) return;
               floorReturnPending = false;
+              if (state.floor.targetGameId === 'splender-roulette') splenderStarted = false;
               resetGameToWaiting(state, DEFAULT_GAME_SETTINGS);
               state.npcs = undefined;
               cancelFloorTimeout?.();

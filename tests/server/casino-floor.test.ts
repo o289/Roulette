@@ -60,12 +60,13 @@ test('SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す', a
     return { messages, send };
   }
   const host = connect(hostToken);
-  const guest = connect();
   host.send({ type: 'enterGame', gameId: 'splender-roulette', transitionId: 1 });
   await Promise.resolve();
   assert.equal(state.floor.phase, 'transitioning');
   assert.equal(seed, null);
   host.send({ type: 'gameReady', transitionId: 1 });
+  const guest = connect();
+  assert.equal(state.floor.phase, 'game');
   guest.send({ type: 'gameReady', transitionId: 1 });
   assert.equal(state.floor.phase, 'game');
   host.send({ type: 'startSelectedGame', gameId: 'splender-roulette' });
