@@ -117,6 +117,9 @@ export function roomSnapshot(
         playerCount: Object.keys(state.sessions).length,
       },
       role: state.sessions[owner] === state.hostToken ? "host" : "participant",
+      host: (Object.keys(state.sessions) as ChipOwner[]).find(
+        (member) => state.sessions[member] === state.hostToken,
+      ),
     }),
   };
 }

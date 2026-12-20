@@ -1,5 +1,5 @@
 import { SIMPLE } from "./game-modes/simple.ts";
-import type { NpcPersonality, NpcPreference } from "./game-modes/npc.ts";
+import { isNpcPreference, type NpcPersonality, type NpcPreference } from "./game-modes/npc.ts";
 import type {
   CardFace,
   CardGemKind,
@@ -38,6 +38,22 @@ export const defaultSplenderSettings = (): SplenderSettings => ({
   betSeconds: SIMPLE.presets.betDurationSeconds.defaultValue,
   npcPreferences: [],
 });
+export function isSplenderSettings(value: unknown): value is SplenderSettings {
+  if (!value || typeof value !== "object") return false;
+  const settings = value as Partial<SplenderSettings>;
+  const isPreset = (list: readonly number[], preset: unknown) =>
+    typeof preset === "number" && list.includes(preset);
+  return (
+    isPreset(SPLENDER_PRESETS.initialCoins, settings.initialCoins) &&
+    isPreset(SPLENDER_PRESETS.target, settings.target) &&
+    isPreset(SPLENDER_PRESETS.actions, settings.actionSeconds) &&
+    isPreset(SPLENDER_PRESETS.bets, settings.betSeconds) &&
+    Array.isArray(settings.npcPreferences) &&
+    settings.npcPreferences.length <= 5 &&
+    settings.npcPreferences.every(isNpcPreference)
+  );
+}
+
 export const PURCHASE_COINS = { 1: 500, 2: 1500, 3: 4500 } as const;
 export const RESERVE_COINS = { 1: 750, 2: 2250, 3: 6750 } as const;
 export const UPGRADE_COINS = [7500, 15000, 22500, 30000] as const;

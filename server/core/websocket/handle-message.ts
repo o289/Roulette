@@ -52,9 +52,20 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
       };
     }
     case "startSelectedGame":
-      return roundId !== null && "gameId" in message && message.gameId === "splender-roulette"
-        ? { type: "startSelectedGame", gameId: "splender-roulette", roundId }
+    case "updateSelectedGameSettings": {
+      if (
+        roundId === null ||
+        !("gameId" in message) ||
+        typeof message.gameId !== "string" ||
+        !CASINO_GAMES.some((game) => game.id === message.gameId)
+      )
+        return null;
+      const gameId = message.gameId as CasinoGameId;
+      if (message.type === "startSelectedGame") return { type: message.type, gameId, roundId };
+      return "settings" in message
+        ? { type: message.type, gameId, roundId, settings: message.settings }
         : null;
+    }
     case "gameReady":
     case "gameFailed":
     case "returnToFloor":

@@ -8,7 +8,11 @@ import {
   newSplenderRoomFromSeed,
   type SplenderRoomCheckpoint,
 } from "../core/splender-roulette/room.ts";
-import type { SplenderReply, SplenderRoomSeed } from "../../shared/splender-roulette.ts";
+import {
+  isSplenderSettings,
+  type SplenderReply,
+  type SplenderRoomSeed,
+} from "../../shared/splender-roulette.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 import { workerScheduler } from "./runtime.ts";
 
@@ -43,7 +47,7 @@ export class SplenderRouletteRoom {
 
   async fetch(request: Request): Promise<WorkerResponse> {
     const path = new URL(request.url).pathname;
-    if (path === "/initialize" && request.method === "POST") {
+    if (path === "/start" && request.method === "POST") {
       let seed: SplenderRoomSeed;
       try {
         seed = (await request.json()) as SplenderRoomSeed;
@@ -53,6 +57,8 @@ export class SplenderRouletteRoom {
       if (
         !seed ||
         !Array.isArray(seed.members) ||
+        seed.members.length < 2 ||
+        !isSplenderSettings(seed.settings) ||
         !seed.members.some((member) => member?.id === seed.host && typeof member.token === "string")
       ) {
         return new Response("Invalid seed", { status: 400 });
@@ -60,9 +66,16 @@ export class SplenderRouletteRoom {
       return this.context.blockConcurrencyWhile(async () => {
         this.room?.dispose();
         const checkpoint = newSplenderRoomFromSeed(seed);
-        await this.context.storage.put(KEY, checkpoint);
         this.bind(checkpoint);
-        return new Response(null, { status: 201 });
+        if (!this.room?.startFromCommon()) {
+          this.room?.dispose();
+          this.room = undefined;
+          await this.context.storage.deleteAlarm();
+          await this.context.storage.delete(KEY);
+          return new Response(null, { status: 409 });
+        }
+        await this.context.storage.put(KEY, checkpoint);
+        return new Response(null, { status: 204 });
       });
     }
     if (path === "/reset" && request.method === "POST") {
@@ -73,12 +86,6 @@ export class SplenderRouletteRoom {
         await this.context.storage.delete(KEY);
         return new Response(null, { status: 204 });
       });
-    }
-    if (path === "/start" && request.method === "POST") {
-      const started = await this.context.blockConcurrencyWhile(
-        async () => this.room?.startFromCommon() ?? false,
-      );
-      return new Response(null, { status: started ? 204 : 409 });
     }
     if (path === "/status" && request.method === "GET") {
       return new Response(JSON.stringify({ phase: this.room?.getPhase() ?? null }), {

@@ -48,14 +48,16 @@ test("SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す", a
   let seed: import("../../shared/splender-roulette.ts").SplenderRoomSeed | null = null;
   let reset = false;
   const room = createRoom(state, undefined, {
-    onStartSplender(value) {
-      seed = value;
-    },
-    canReturnFromSplender() {
-      return true;
-    },
-    onReturnFromSplender() {
-      reset = true;
+    casinoGames: {
+      splender: {
+        start(value) {
+          seed = value;
+        },
+        canReturn: () => true,
+        reset() {
+          reset = true;
+        },
+      },
     },
   });
   room.bindRoundDriver({ after: () => () => {}, playRound() {} });
@@ -77,10 +79,27 @@ test("SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す", a
   assert.equal(state.floor.phase, "game");
   guest.send({ type: "gameReady", transitionId: 1 });
   assert.equal(state.floor.phase, "game");
+  guest.send({ type: "startSelectedGame", gameId: "splender-roulette" });
+  assert.equal(guest.messages.at(-1)?.type, "error");
+  host.send({ type: "startSelectedGame", gameId: "roulette" });
+  assert.equal(host.messages.at(-1)?.type, "error");
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "splender-roulette",
+    settings: {
+      initialCoins: 50000,
+      target: 20,
+      actionSeconds: 30,
+      betSeconds: 60,
+      npcPreferences: [],
+    },
+  });
   host.send({ type: "startSelectedGame", gameId: "splender-roulette" });
-  await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(state.floor.started, true);
   const startedSeed = seed as import("../../shared/splender-roulette.ts").SplenderRoomSeed | null;
   assert.equal(startedSeed?.host, "red");
+  assert.equal(startedSeed?.settings.initialCoins, 50000);
   assert.deepEqual(
     startedSeed?.members.map(({ id }) => id),
     ["red", "blue"],
@@ -98,12 +117,17 @@ test("試合開始準備中に共通ルームが閉じた場合は開始を取�
   let finishInitialization!: () => void;
   let cleaned = false;
   const room = createRoom(state, undefined, {
-    onStartSplender: () =>
-      new Promise<void>((resolve) => {
-        finishInitialization = resolve;
-      }),
-    onReturnFromSplender: () => {
-      cleaned = true;
+    casinoGames: {
+      splender: {
+        start: () =>
+          new Promise<void>((resolve) => {
+            finishInitialization = resolve;
+          }),
+        canReturn: () => true,
+        reset() {
+          cleaned = true;
+        },
+      },
     },
   });
   const connection = room.connect(() => {});
@@ -129,6 +153,7 @@ test("試合開始準備中に共通ルームが閉じた場合は開始を取�
       roundId: state.round.id,
     }),
   );
+  await Promise.resolve();
   connection.receive(JSON.stringify({ type: "leave", roundId: state.round.id }));
   finishInitialization();
   await new Promise((resolve) => setImmediate(resolve));

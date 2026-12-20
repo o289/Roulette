@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChipOwner } from "../state/chip-model.ts";
-import type {
-  SplenderCommand,
-  SplenderPhase,
-  SplenderPublicState,
-  SplenderReply,
-  SplenderSettings,
+import {
+  defaultSplenderSettings,
+  isSplenderSettings,
+  type SplenderCommand,
+  type SplenderPhase,
+  type SplenderPublicState,
+  type SplenderReply,
+  type SplenderSettings,
 } from "../../../shared/splender-roulette.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
 import { connectSplenderSession } from "../../network/splender-client.ts";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
+import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import { SplenderTableDisplay, EMPTY_SPLENDER_TABLE_MARKET } from "./splender-table-display.tsx";
 import "../../styles/splender-game.css";
 
@@ -43,6 +46,7 @@ export function SplenderRoomGame({
   onSceneStatus,
   commonRoom,
   commonPending,
+  commonFeedback,
   sendCommon,
   inviteStatus,
   inviteUrl,
@@ -58,6 +62,7 @@ export function SplenderRoomGame({
   onSceneStatus?: (status: "ready" | "error") => void;
   commonRoom: RoomSnapshot;
   commonPending: boolean;
+  commonFeedback: string;
   sendCommon(command: RoomCommand): boolean;
   inviteStatus?: "copied" | "manual";
   inviteUrl: string;
@@ -80,6 +85,15 @@ export function SplenderRoomGame({
       }),
     [commonRoom.players, commonRoom.npcs],
   );
+  const selected = commonRoom.floor;
+  const matchStarted = selected?.started === true;
+  const waitingSettings = useMemo(
+    () => ({
+      ...(isSplenderSettings(selected?.settings) ? selected.settings : defaultSplenderSettings()),
+      npcPreferences: desiredNpcPreferences,
+    }),
+    [selected?.settings, desiredNpcPreferences],
+  );
   const npcSignature = desiredNpcPreferences.join("|");
   const npcSettingsSynced =
     Boolean(state) &&
@@ -89,8 +103,7 @@ export function SplenderRoomGame({
     );
 
   useEffect(() => {
-    if (commonRoom.floor?.phase !== "game" || commonRoom.floor.targetGameId !== "splender-roulette")
-      return;
+    if (selected?.phase !== "game" || !matchStarted) return;
     setState(null);
     setConnecting(true);
     if (!token) {
@@ -132,7 +145,7 @@ export function SplenderRoomGame({
       connection.current = null;
       live.close();
     };
-  }, [roomId, owner, token, commonRoom.floor?.phase, commonRoom.floor?.targetGameId]);
+  }, [roomId, owner, token, selected?.phase, matchStarted]);
 
   const send = useCallback(
     (command: SplenderCommand) => {
@@ -218,26 +231,61 @@ export function SplenderRoomGame({
     return (
       <main className="splender-live splender-connecting" role="status">
         <SplenderTableDisplay initial={EMPTY_SPLENDER_TABLE_MARKET} onStatus={reportSceneStatus} />
-        <p>
-          {commonRoom.floor?.phase === "game"
-            ? connecting
-              ? "SPLENDER ROULETTEを準備しています。"
-              : feedback
-            : "共通ルームで開始を待っています。"}
-        </p>
-        <nav className="splender-room-actions" aria-label="共通ルーム操作">
-          <button type="button" onClick={onInvite}>
-            部屋に招待
-          </button>
-          <button type="button" onClick={onLeave}>
-            退出
-          </button>
-          {host && (
-            <button type="button" onClick={onReturn}>
-              ゲーム選択へ戻る
-            </button>
-          )}
-        </nav>
+        {selected?.phase === "game" && !matchStarted ? (
+          <SplenderWaitingPanel
+            room={commonRoom}
+            game={{
+              host: commonRoom.host ?? null,
+              me: owner,
+              phase: "waiting",
+              settings: waitingSettings,
+            }}
+            sceneReady={sceneStatus === "ready"}
+            commonPending={commonPending}
+            npcSettingsSynced
+            starting={false}
+            feedback={commonFeedback}
+            onStart={() => sendCommon({ type: "startSelectedGame", gameId: "splender-roulette" })}
+            onSettings={(settings) =>
+              sendCommon({
+                type: "updateSelectedGameSettings",
+                gameId: "splender-roulette",
+                settings,
+              })
+            }
+            sendCommon={sendCommon}
+            onInvite={onInvite}
+            onLeave={onLeave}
+            onReturn={onReturn}
+            returnAllowed={host && !commonPending}
+            inviteStatus={inviteStatus}
+            inviteUrl={inviteUrl}
+            leaveError={leaveError}
+          />
+        ) : (
+          <>
+            <p>
+              {commonRoom.floor?.phase === "game"
+                ? connecting
+                  ? "SPLENDER ROULETTEを準備しています。"
+                  : feedback
+                : "共通ルームで開始を待っています。"}
+            </p>
+            <nav className="splender-room-actions" aria-label="共通ルーム操作">
+              <button type="button" onClick={onInvite}>
+                部屋に招待
+              </button>
+              <button type="button" onClick={onLeave}>
+                退出
+              </button>
+              {host && (
+                <button type="button" onClick={onReturn}>
+                  ゲーム選択へ戻る
+                </button>
+              )}
+            </nav>
+          </>
+        )}
       </main>
     );
 

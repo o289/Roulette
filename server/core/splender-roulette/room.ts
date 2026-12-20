@@ -2,7 +2,7 @@ import {
   defaultSplenderSettings,
   SPLENDER_ASSETS,
   SPLENDER_GEMS,
-  SPLENDER_PRESETS,
+  isSplenderSettings,
   type SplenderAction,
   type SplenderCommand,
   type SplenderMessage,
@@ -13,7 +13,6 @@ import {
 } from "../../../shared/splender-roulette.ts";
 import type { SplenderRoomSeed } from "../../../shared/splender-roulette.ts";
 import {
-  isNpcPreference,
   npcLabel,
   NPC_PERSONALITIES,
   type NpcPersonality,
@@ -69,22 +68,6 @@ function asRecord(input: unknown): Record<string, unknown> | null {
     ? (input as Record<string, unknown>)
     : null;
 }
-function validSettings(value: unknown): value is SplenderSettings {
-  const s = asRecord(value);
-  const isPreset = (list: readonly number[], target: unknown) =>
-    typeof target === "number" && list.includes(target);
-  return (
-    !!s &&
-    isPreset(SPLENDER_PRESETS.initialCoins, s.initialCoins) &&
-    isPreset(SPLENDER_PRESETS.target, s.target) &&
-    isPreset(SPLENDER_PRESETS.actions, s.actionSeconds) &&
-    isPreset(SPLENDER_PRESETS.bets, s.betSeconds) &&
-    Array.isArray(s.npcPreferences) &&
-    s.npcPreferences.length <= 5 &&
-    s.npcPreferences.every(isNpcPreference)
-  );
-}
-
 function readAction(value: unknown): value is SplenderAction {
   const a = asRecord(value);
   if (!a) return false;
@@ -128,7 +111,7 @@ function validCommand(value: unknown): value is SplenderCommand {
     case "leave":
       return true;
     case "settings":
-      return validSettings(c.settings);
+      return isSplenderSettings(c.settings);
     case "place":
       return (
         typeof c.betId === "string" &&

@@ -16,7 +16,6 @@ import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 import { ROOM_ID } from "../../shared/protocol.ts";
 import { roundAlarmDelay, workerScheduler } from "./runtime.ts";
-import type { SplenderRoomSeed } from "../../shared/splender-roulette.ts";
 
 declare const Response: typeof WorkerResponse;
 
@@ -68,6 +67,7 @@ export class RouletteRoom {
         if (
           !this.state.deathmatch &&
           !this.state.practice &&
+          !this.state.floor.started &&
           (this.state.room?.phase === "waiting" || canReleaseSeat(this.state.ledger, owner))
         ) {
           delete this.state.sessions[owner];
@@ -112,34 +112,40 @@ export class RouletteRoom {
         } satisfies Checkpoint);
       },
       {
-        onStartSplender: async (seed: SplenderRoomSeed) => {
-          if (!roomId) throw new Error("Common room identifier is unavailable");
-          const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch(
-            "https://splender.internal/start",
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(seed),
+        casinoGames: {
+          splender: {
+            start: async (seed) => {
+              if (!roomId) throw new Error("Common room identifier is unavailable");
+              const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch(
+                "https://splender.internal/start",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(seed),
+                },
+              );
+              if (!response.ok) throw new Error("Splender match start failed");
             },
-          );
-          if (!response.ok) throw new Error("Splender match start failed");
-        },
-        onReturnFromSplender: async () => {
-          if (!roomId) return;
-          await this.env.SPLENDER_ROOMS.getByName(roomId).fetch("https://splender.internal/reset", {
-            method: "POST",
-          });
-        },
-        canReturnFromSplender: async () => {
-          if (!roomId) return false;
-          const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch(
-            "https://splender.internal/status",
-          );
-          if (!response.ok) return false;
-          const value = (await response.json()) as { phase?: string };
-          return (
-            value.phase === "waiting" || value.phase === "finished" || value.phase === "invalid"
-          );
+            reset: async () => {
+              if (!roomId) return;
+              const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch(
+                "https://splender.internal/reset",
+                { method: "POST" },
+              );
+              if (!response.ok) throw new Error("Splender match reset failed");
+            },
+            canReturn: async () => {
+              if (!roomId) return false;
+              const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch(
+                "https://splender.internal/status",
+              );
+              if (!response.ok) return false;
+              const value = (await response.json()) as { phase?: string };
+              return (
+                value.phase === "waiting" || value.phase === "finished" || value.phase === "invalid"
+              );
+            },
+          },
         },
         onDelete: () => {
           this.initialized = false;

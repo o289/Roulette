@@ -6,6 +6,7 @@ import { SplenderRoomGame } from "./splender-live.tsx";
 export function SplenderRoom({
   state,
   pending,
+  feedback,
   send,
   roomId,
   host,
@@ -46,6 +47,7 @@ export function SplenderRoom({
           onSceneStatus={onSceneStatus}
           commonRoom={state}
           commonPending={pending}
+          commonFeedback={feedback}
           sendCommon={send}
           inviteStatus={inviteStatus}
           inviteUrl={inviteUrl}

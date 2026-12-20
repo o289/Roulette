@@ -30,6 +30,7 @@ export type RoomCommand =
   | { type: "place"; betId: string; values: readonly ChipDenomination[] }
   | { type: "enterGame"; gameId: CasinoGameId; transitionId: number }
   | { type: "startSelectedGame"; gameId: CasinoGameId }
+  | { type: "updateSelectedGameSettings"; gameId: CasinoGameId; settings: unknown }
   | { type: "gameReady" | "gameFailed"; transitionId: number }
   | { type: "returnToFloor"; transitionId: number }
   | { type: "undo" | "start" | "confirmBet" | "startGame" | "rematch" | "returnToWaiting" }
@@ -72,6 +73,8 @@ export type CasinoFloorSnapshot = {
   readonly status: "idle" | "loading" | "ready" | "failed";
   readonly required: readonly ChipOwner[];
   readonly ready: readonly ChipOwner[];
+  readonly started?: boolean;
+  readonly settings?: unknown;
 };
 
 export type RoomSnapshot = {
@@ -83,6 +86,7 @@ export type RoomSnapshot = {
   owner: ChipOwner;
   held: ChipCounts;
   role?: RoomRole;
+  host?: ChipOwner;
   room?: PublicRoomSettings;
   players?: readonly ChipOwner[];
   npcs?: NpcRoster;

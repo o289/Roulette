@@ -42,7 +42,7 @@ export function SplenderWaitingPanel({
   leaveError,
 }: {
   room: RoomSnapshot;
-  game: SplenderPublicState;
+  game: Pick<SplenderPublicState, "host" | "me" | "phase" | "settings">;
   sceneReady: boolean;
   commonPending: boolean;
   npcSettingsSynced: boolean;
@@ -61,6 +61,7 @@ export function SplenderWaitingPanel({
 }) {
   const players = room.players ?? [];
   const host = room.role === "host" && game.host === game.me;
+  const humanCount = players.filter((owner) => !room.npcs?.[owner]).length;
   const canManageNpc = host && room.room?.settings.mode !== "practice";
   const canStart =
     host &&
@@ -69,7 +70,7 @@ export function SplenderWaitingPanel({
     !commonPending &&
     !starting &&
     npcSettingsSynced &&
-    players.length >= 2;
+    humanCount >= 2;
   const npcPreferences = game.settings.npcPreferences;
   const [draft, setDraft] = useState(game.settings);
   const [saving, setSaving] = useState(false);
@@ -102,8 +103,8 @@ export function SplenderWaitingPanel({
         {starting
           ? "ゲームを開始しています…"
           : host
-            ? players.length < 2
-              ? "開始には2席以上が必要です（NPCを含む）"
+            ? humanCount < 2
+              ? "開始にはプレイヤーが2人以上必要です"
               : "ゲームを開始できます"
             : "ホストのゲーム開始を待っています"}
       </p>

@@ -8,7 +8,7 @@ import {
 import type { RoomStore } from "../core/ports/room-store.ts";
 import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
 import { nodeScheduler } from "./runtime.ts";
-import type { SplenderRoomSeed } from "../../shared/splender-roulette.ts";
+import type { CasinoGameBindings } from "../core/casino-games/registry.ts";
 
 function createMemoryRoomStore(): RoomStore {
   const states = new Map<string, RoomState>();
@@ -35,10 +35,8 @@ export function createRoomRegistry(
   logger: Parameters<typeof createWheelRuntime>[1],
   store = createMemoryRoomStore(),
   hooks: {
-    startSplender?(roomId: string, seed: SplenderRoomSeed): void | Promise<void>;
-    returnFromSplender?(roomId: string): void | Promise<void>;
-    canReturnFromSplender?(roomId: string): boolean | Promise<boolean>;
-    deleteSplender?(roomId: string): void;
+    games?(roomId: string): CasinoGameBindings;
+    onDelete?(roomId: string): void;
   } = {},
 ) {
   const activeRooms = new Map<string, ActiveRoom>();
@@ -51,11 +49,9 @@ export function createRoomRegistry(
         const state = createWaitingRoomState(token);
         if (store.getOrCreate(roomId, () => state) !== state) continue;
         const room = createRoom(state, undefined, {
-          onStartSplender: (seed) => hooks.startSplender?.(roomId, seed),
-          onReturnFromSplender: () => hooks.returnFromSplender?.(roomId),
-          canReturnFromSplender: () => hooks.canReturnFromSplender?.(roomId) ?? false,
+          casinoGames: hooks.games?.(roomId),
           onDelete() {
-            hooks.deleteSplender?.(roomId);
+            hooks.onDelete?.(roomId);
             activeRooms.get(roomId)?.runtime.dispose();
             activeRooms.delete(roomId);
             store.delete(roomId);
@@ -74,10 +70,8 @@ export function createRoomRegistry(
       if (existing) return existing;
 
       const room = createRoom(store.getOrCreate(id, createRoomState), undefined, {
-        onStartSplender: (seed) => hooks.startSplender?.(id, seed),
-        onReturnFromSplender: () => hooks.returnFromSplender?.(id),
-        canReturnFromSplender: () => hooks.canReturnFromSplender?.(id) ?? false,
-        onDelete: () => hooks.deleteSplender?.(id),
+        casinoGames: hooks.games?.(id),
+        onDelete: () => hooks.onDelete?.(id),
       });
       const active = { room, runtime: createWheelRuntime(room, logger, nodeScheduler) };
       activeRooms.set(id, active);

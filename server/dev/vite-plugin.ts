@@ -16,35 +16,37 @@ export function rouletteRoom(): Plugin {
       const { httpServer } = server;
       if (!httpServer) return;
       const splenderRooms = new Map<string, ReturnType<typeof createSplenderRoom>>();
+      const resetSplenderRoom = (roomId: string) => {
+        splenderRooms.get(roomId)?.dispose();
+        splenderRooms.delete(roomId);
+      };
       const registry = createRoomRegistry(server.config.logger, undefined, {
-        startSplender(roomId, seed) {
-          let room = splenderRooms.get(roomId);
-          if (!room) {
-            room = createSplenderRoom(
-              newSplenderRoomFromSeed(seed),
-              nodeScheduler,
-              () => {},
-              Math.random,
-              undefined,
-              undefined,
-              true,
-            );
-            splenderRooms.set(roomId, room);
-          }
-          if (!room.startFromCommon()) throw new Error("SPLENDERの開始に失敗しました");
-        },
-        returnFromSplender(roomId) {
-          splenderRooms.get(roomId)?.dispose();
-          splenderRooms.delete(roomId);
-        },
-        canReturnFromSplender(roomId) {
-          const phase = splenderRooms.get(roomId)?.getPhase();
-          return phase === "waiting" || phase === "finished" || phase === "invalid";
-        },
-        deleteSplender(roomId) {
-          splenderRooms.get(roomId)?.dispose();
-          splenderRooms.delete(roomId);
-        },
+        games: (roomId) => ({
+          splender: {
+            start(seed) {
+              const room = createSplenderRoom(
+                newSplenderRoomFromSeed(seed),
+                nodeScheduler,
+                () => {},
+                Math.random,
+                undefined,
+                undefined,
+                true,
+              );
+              if (!room.startFromCommon()) {
+                room.dispose();
+                throw new Error("SPLENDERの開始に失敗しました");
+              }
+              splenderRooms.set(roomId, room);
+            },
+            reset: () => resetSplenderRoom(roomId),
+            canReturn() {
+              const phase = splenderRooms.get(roomId)?.getPhase();
+              return phase === "waiting" || phase === "finished" || phase === "invalid";
+            },
+          },
+        }),
+        onDelete: resetSplenderRoom,
       });
       const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 

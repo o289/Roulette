@@ -102,6 +102,7 @@ const SETTLEMENT_STATUS: Record<SettlementStage, string> = {
 export type WaitingTableProps = {
   state: RoomSnapshot;
   pending: boolean;
+  feedback: string;
   sceneReady: boolean;
   sceneFailure: boolean;
   start(): boolean;
@@ -960,6 +961,7 @@ export function IntegratedTableDemo({
       ? renderWaiting?.({
           state: room,
           pending: roomPending,
+          feedback: roomStatus,
           sceneReady,
           sceneFailure,
           start: () => sendRoomCommand({ type: "startGame" }),
