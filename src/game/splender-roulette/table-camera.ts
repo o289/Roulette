@@ -61,11 +61,11 @@ const FRAMES: Record<Focus, CameraFrame> = {
     height: wheelDiameter * 1.1,
   },
   board: {
-    center: [board.x, 0, board.z - 0.23],
+    center: [board.x, 0, board.z + 0.06],
     offset: [0, 2.25, 0],
     up: top,
     width: 1.69,
-    height: 1.26,
+    height: 1.55,
   },
   market: {
     center: [(outline.marketStart + outline.right) / 2 - 0.05, 0.0, 0.01],
