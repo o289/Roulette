@@ -22,12 +22,16 @@
     "nobles": { "firstX": 1.025, "pitch": 0.212, "z": -0.155, "count": 7, "scale": 2.06 }
   },
   "gems": {
-    "firstX": 1.079,
-    "pitch": 0.22,
+    "firstX": 1.37,
+    "pitch": 0.0746,
     "z": -0.51,
-    "width": 0.205,
+    "width": 0.0706,
     "depth": 0.23,
     "baseY": 0.008,
-    "wildX": 2.326
+    "wildX": 1.8,
+    "chipScale": 1.76,
+    "frontInset": 0.0075,
+    "partitionHeight": 0.044,
+    "visibleChips": 6
   }
 }

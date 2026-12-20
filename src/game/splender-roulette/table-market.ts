@@ -2,12 +2,13 @@ import * as THREE from "three";
 import { CARD_LEVELS, type CardFace, type CardGemKind } from "./card-artwork.ts";
 import { CARD_LENGTH, CARD_WIDTH, type CardVisuals } from "./card-visual.ts";
 import { GEM_CHIP_ORDER, type GemChipKind, type GemChipVisuals } from "./gem-chip.ts";
-import { CHIP_THICKNESS_M } from "../state/chip-model.ts";
+import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from "../state/chip-model.ts";
 import { NOBLE_PORTRAITS, NOBLE_TILE_WIDTH, type NobleFace } from "./noble-artwork.ts";
 import type { NobleVisuals } from "./noble-visual.ts";
 import { SPLENDER_TABLE_LAYOUT } from "./table-camera.ts";
 
 const { market, gems } = SPLENDER_TABLE_LAYOUT;
+const upright = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
 
 export function sampleTableAssets() {
   const kinds: readonly CardGemKind[] = ["emerald", "onyx", "sapphire", "ruby", "diamond"];
@@ -71,22 +72,25 @@ export function buildGemTrays(visuals: GemChipVisuals) {
     const x = kind === "wild" ? gems.wildX : gems.firstX + colorIndex * gems.pitch;
     const template = visuals.createChip(kind);
     template.updateMatrixWorld(true);
-    const positions = [
-      [-0.046, -0.047],
-      [0.045, -0.045],
-      [0, 0.044],
-    ].flatMap(([dx, dz]) =>
-      [0, 1].map(
-        (layer) =>
-          new THREE.Vector3(x + dx, gems.baseY + 1.76 * CHIP_THICKNESS_M * layer, gems.z + dz),
-      ),
+    // 宝石チップは溝の中で縦に立て、円盤の面をプレイヤー側（+z）へ向けて手前の壁から奥へ並べる。
+    const scale = gems.chipScale;
+    const pitch = scale * CHIP_THICKNESS_M;
+    const frontZ = gems.z + gems.depth / 2 - gems.frontInset;
+    const positions = Array.from(
+      { length: gems.visibleChips },
+      (_, i) =>
+        new THREE.Vector3(x, gems.baseY + (scale * CHIP_DIAMETER_M) / 2, frontZ - (i + 1) * pitch),
     );
     template.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return;
       const batch = new THREE.InstancedMesh(node.geometry, node.material, positions.length);
       batch.userData.gemKind = kind;
       positions.forEach((position, i) => {
-        const matrix = new THREE.Matrix4().makeScale(1.76, 1.76, 1.76).setPosition(position);
+        const matrix = new THREE.Matrix4().compose(
+          position,
+          upright,
+          new THREE.Vector3(scale, scale, scale),
+        );
         batch.setMatrixAt(i, matrix.multiply(node.matrixWorld));
       });
       batch.computeBoundingSphere();

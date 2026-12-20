@@ -163,7 +163,8 @@ for x, count, name in [(g["firstX"],5,"Standard"),(g["wildX"],1,"Wild")]:
         box(name+" Tray Rim",center,y+edge*g["depth"]/2,.022,width+.016,.013,.037,gold,.004)
         box(name+" Tray Rim",center+edge*width/2,y,.022,.013,g["depth"],.037,gold,.004)
     for i in range(1,count):
-        box("Gem Bay Partition",x+(i-.5)*g["pitch"],y,.019,.011,g["depth"],.030,gold,.003)
+        # 仕切りは縦置きコインの中心より高く立て、仕切りの間隔はコイン1枚分の幅にする。
+        box("Gem Bay Partition",x+(i-.5)*g["pitch"],y,g["baseY"]/2+g["partitionHeight"]/2,g["pitch"]-g["width"],g["depth"],g["partitionHeight"],gold,.0008)
 
 # Keep the exported table as one mesh with a small set of material draw calls.
 bpy.ops.object.select_all(action="SELECT")
