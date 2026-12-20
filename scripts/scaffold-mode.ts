@@ -93,8 +93,8 @@ function serverIds(registrySource: string) {
   }
   const table = registrySource.match(/export const SERVER_GAME_MODES:[\s\S]*?= \{([\s\S]*?)\n\};/);
   if (!table) throw new Error("SERVER_GAME_MODES registration table is missing.");
-  return [...table[1]!.matchAll(/^\s*(?:'([^']+)'|([A-Za-z_$][\w$]*))\s*:/gm)].map(
-    ([, quoted, identifier]) => quoted ?? identifier!,
+  return [...table[1]!.matchAll(/^\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))\s*:/gm)].map(
+    ([, singleQuoted, doubleQuoted, identifier]) => singleQuoted ?? doubleQuoted ?? identifier!,
   );
 }
 
