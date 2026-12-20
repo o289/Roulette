@@ -10,10 +10,21 @@ from mathutils import Vector
 root = Path(__file__).resolve().parents[2]
 d = json.loads((root / "src/game/scene/dealer-tray-layout.json").read_text())
 cx, cz, width, depth = (d[k] for k in ("centerX", "centerZ", "width", "depth"))
-floor, labels, border = (d[k] for k in ("floorY", "labelWidth", "border"))
-column_width = (width - 2 * border - labels) / d["columns"]
-row_depth = (depth - 2 * border) / d["rows"]
-left = cx - width / 2 + border + labels
+floor, border, label_depth = (d[k] for k in ("floorY", "border", "labelDepth"))
+groups, per_group = d["groups"], d["channelsPerGroup"]
+channel_w, divider_w = d["channelWidth"], d["dividerWidth"]
+pitch = channel_w + divider_w
+group_w = (width - 2 * d["groupInset"]) / groups
+left = cx - width / 2 + d["groupInset"]
+# 溝は奥行き方向に長い。手前の壁から奥のラベル帯までがコインを並べる長さ。
+front = cz + depth / 2 - border
+back = cz - depth / 2 + border + label_depth
+channel_len = front - back
+VALUES = ("1,000", "100", "10", "1")
+assert per_group == len(VALUES)
+
+def channel_x(group, channel):
+    return left + (group + 0.5) * group_w + (channel - (per_group - 1) / 2) * pitch
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -46,30 +57,30 @@ def box(name, x, z, y, sx, sz, sy, mat, bevel=0):
     return obj
 
 box("Walnut tray base", cx, cz, 0.005, width, depth, 0.014, wood, 0.003)
-box("Denomination strip", left - labels / 2, cz, floor, labels - 0.005, depth - 2*border, 0.005, wood, 0.002)
-for row, value in enumerate(("1,000", "100", "10", "1")):
-    z = cz - depth / 2 + border + (row + 0.5) * row_depth
-    bpy.ops.object.text_add(location=(left - labels / 2, -z, floor + 0.0027))
-    text = bpy.context.object
-    text.name = "Denomination " + value
-    text.data.body = value
-    text.data.size = 0.015
-    text.data.align_x = "CENTER"
-    text.data.align_y = "CENTER"
-    text.data.resolution_u = 3
-    text.data.materials.append(lettering)
-    bpy.ops.object.convert(target="MESH")
-    for col in range(d["columns"]):
-        x = left + (col + 0.5) * column_width
-        box(f"Slot {col + 1}-{value}", x, z, floor - 0.001,
-            column_width - 0.0035, row_depth - 0.0035, 0.002, felt, 0.0008)
-for col in range(d["columns"] + 1):
-    x = left + col * column_width
-    box("Color divider", x, cz, floor + 0.002, 0.0024, depth - border, 0.005, brass, 0.0005)
-for row in range(d["rows"] + 1):
-    z = cz - depth / 2 + border + row * row_depth
-    box("Denomination divider", left + d["columns"] * column_width / 2, z, floor + 0.002,
-        d["columns"] * column_width, 0.0024, 0.005, brass, 0.0005)
+# 奥側の額面ラベル帯。各溝の真後ろに、その溝の額面を印字する。
+label_z = cz - depth / 2 + border + label_depth / 2
+box("Denomination strip", cx, label_z, floor, width - 2 * border, label_depth - 0.004, 0.005, wood, 0.002)
+for group in range(groups):
+    for channel, value in enumerate(VALUES):
+        x = channel_x(group, channel)
+        bpy.ops.object.text_add(location=(x, -label_z, floor + 0.0027))
+        text = bpy.context.object
+        text.name = "Denomination " + value
+        text.data.body = value
+        text.data.size = 0.011
+        text.data.align_x = "CENTER"
+        text.data.align_y = "CENTER"
+        text.data.resolution_u = 3
+        text.data.materials.append(lettering)
+        bpy.ops.object.convert(target="MESH")
+        # コインと同じ幅の溝。手前の壁から奥へ長い。
+        box(f"Slot {group + 1}-{value}", x, (front + back) / 2, floor - 0.001,
+            channel_w, channel_len, 0.002, felt, 0.0008)
+    # 各グループの両端と溝の間に、溝幅ぶんだけ離して仕切りを立てる。
+    # 仕切りはコインの中心高さまで立ち上げ、縦置きのコインが倒れないようにする。
+    for edge in range(per_group + 1):
+        x = channel_x(group, 0) - pitch / 2 + edge * pitch
+        box("Channel divider", x, (front + back) / 2, floor + 0.009, divider_w, channel_len, 0.018, brass, 0.0005)
 for side in (-1, 1):
     box("Tray outer trim", cx + side * (width / 2 - 0.003), cz, floor + 0.003, 0.005, depth, 0.008, brass, 0.001)
     box("Tray outer trim", cx, cz + side * (depth / 2 - 0.003), floor + 0.003, width, 0.005, 0.008, brass, 0.001)

@@ -225,9 +225,10 @@ export function createChipVisualFactory() {
       const { chips, x, z, uprightY } = spec;
       let poses = stackPoses.get(spec);
       if (!poses) {
+        // 縦置きは円盤の面を奥行き方向に向け、z 方向に一枚ずつ並べる。
         poses = chips.map((chip, index) => uprightY === undefined ? chipPose(chip, index, x, z) : ({
-          x: x + (index - (chips.length - 1) / 2) * CHIP_THICKNESS_M,
-          y: uprightY, z, yaw: 0, upright: true,
+          x, y: uprightY,
+          z: z + (index - (chips.length - 1) / 2) * CHIP_THICKNESS_M, yaw: 0, upright: true,
         }));
         stackPoses.set(spec, poses);
       }
@@ -257,7 +258,7 @@ export function createChipVisualFactory() {
           if (hideInteriorFaces && i > 0 && i < last) continue;
           const pose = poses[i];
           transform.position.set(pose.x, pose.y + baseY, pose.z);
-          transform.rotation.set(0, pose.yaw, pose.upright ? -Math.PI / 2 : 0);
+          transform.rotation.set(pose.upright ? Math.PI / 2 : 0, pose.yaw, 0);
           transform.updateMatrix();
           matrix.multiplyMatrices(transform.matrix, primitive.matrix);
           mesh.setMatrixAt(index, matrix);
@@ -292,8 +293,8 @@ export function createChipVisualFactory() {
       mesh.userData.sharedChipAsset = true;
       mesh.userData.denomination = value;
       poses.forEach((pose, index) => {
-        transform.position.set(pose.x + (pose.upright ? .00164 : 0), pose.y + (pose.upright ? 0 : .00164), pose.z);
-        transform.rotation.set(0, pose.yaw, pose.upright ? -Math.PI / 2 : 0);
+        transform.position.set(pose.x, pose.y + (pose.upright ? 0 : .00164), pose.z + (pose.upright ? .00164 : 0));
+        transform.rotation.set(pose.upright ? Math.PI / 2 : 0, pose.yaw, 0);
         transform.updateMatrix();
         mesh.setMatrixAt(index, transform.matrix);
       });
