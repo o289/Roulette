@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChipOwner } from '../state/chip-model.ts';
-import type { SplenderCommand, SplenderPhase, SplenderPublicState, SplenderReply } from '../../../shared/splender-roulette.ts';
+import type { SplenderCommand, SplenderPhase, SplenderPublicState, SplenderReply, SplenderSettings } from '../../../shared/splender-roulette.ts';
+import type { RoomCommand, RoomSnapshot } from '../../../shared/protocol.ts';
 import { connectSplenderSession } from '../../network/splender-client.ts';
 import { SplenderPlayTable, type Frame } from './splender-play-table.tsx';
 import '../../styles/splender-game.css';
@@ -12,17 +13,30 @@ const PHASE_LABELS: Record<SplenderPhase, string> = {
   finished: '試合終了', invalid: '無効試合',
 };
 
-export function SplenderRoomGame({ roomId, owner, host, token, onInvite, onLeave, onReturn, onSceneStatus }: {
+export function SplenderRoomGame({ roomId, owner, host, token, onInvite, onLeave, onReturn, onSceneStatus,
+  commonRoom, commonPending, sendCommon, inviteStatus, inviteUrl, leaveError }: {
   roomId: string; owner: ChipOwner; host: boolean; token?: string;
   onInvite(): void; onLeave(): void; onReturn(): void;
   onSceneStatus?: (status: 'ready' | 'error') => void;
+  commonRoom: RoomSnapshot; commonPending: boolean; sendCommon(command: RoomCommand): boolean;
+  inviteStatus?: 'copied' | 'manual'; inviteUrl: string; leaveError: boolean;
 }) {
   const [state, setState] = useState<SplenderPublicState | null>(null);
   const [feedback, setFeedback] = useState('');
   const [connecting, setConnecting] = useState(true);
+  const [sceneStatus, setSceneStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [starting, setStarting] = useState(false);
   const frame = useRef<Frame | null>(null);
   const incoming = useRef<(frame: Frame) => void>(() => {});
   const connection = useRef<ReturnType<typeof connectSplenderSession> | null>(null);
+  const attemptedNpcSync = useRef<string | null>(null);
+  const desiredNpcPreferences = useMemo(() => (commonRoom.players ?? []).flatMap((player) => {
+    const npc = commonRoom.npcs?.[player];
+    return npc ? [npc.preference] : [];
+  }), [commonRoom.players, commonRoom.npcs]);
+  const npcSignature = desiredNpcPreferences.join('|');
+  const npcSettingsSynced = Boolean(state) && state!.settings.npcPreferences.length === desiredNpcPreferences.length
+    && state!.settings.npcPreferences.every((preference, index) => preference === desiredNpcPreferences[index]);
 
   useEffect(() => {
     setState(null);
@@ -38,7 +52,7 @@ export function SplenderRoomGame({ roomId, owner, host, token, onInvite, onLeave
           : reply.code === 'disconnected' ? '再接続しています。' : '共通ルームの参加者を確認できません。');
         setConnecting(reply.code === 'disconnected');
       }
-    }, () => { setConnecting(true); setFeedback('再接続しています。'); });
+    }, () => { attemptedNpcSync.current = null; setConnecting(true); setFeedback('再接続しています。'); });
     connection.current = live;
     return () => { connection.current = null; live.close(); };
   }, [roomId, owner, token]);
@@ -52,6 +66,32 @@ export function SplenderRoomGame({ roomId, owner, host, token, onInvite, onLeave
     return true;
   }, [state]);
 
+  useEffect(() => {
+    if (!state || !host || state.phase !== 'waiting' || npcSettingsSynced || attemptedNpcSync.current === npcSignature) return;
+    if (send({ type: 'settings', settings: { ...state.settings, npcPreferences: desiredNpcPreferences } }))
+      attemptedNpcSync.current = npcSignature;
+  }, [state, host, npcSettingsSynced, npcSignature, desiredNpcPreferences, send]);
+
+  useEffect(() => {
+    if (state?.phase !== 'waiting' || feedback) setStarting(false);
+  }, [state?.phase, feedback]);
+
+  const updateSettings = useCallback((settings: SplenderSettings) => {
+    if (!state || state.phase !== 'waiting' || !host || state.host !== state.me) return false;
+    return send({ type: 'settings', settings: { ...settings, npcPreferences: desiredNpcPreferences } });
+  }, [state, host, send, desiredNpcPreferences]);
+
+  const start = useCallback(() => {
+    if (!state || state.phase !== 'waiting' || !host || state.host !== state.me || connecting ||
+        commonPending || sceneStatus !== 'ready' || starting || !npcSettingsSynced || (commonRoom.players?.length ?? 0) < 2) return;
+    if (send({ type: 'start' })) setStarting(true);
+  }, [state, host, connecting, commonPending, sceneStatus, starting, npcSettingsSynced, commonRoom.players, send]);
+
+  const reportSceneStatus = useCallback((status: 'ready' | 'error') => {
+    setSceneStatus(status);
+    onSceneStatus?.(status);
+  }, [onSceneStatus]);
+
   if (!state) return <main className="splender-live splender-connecting" role="status">
     <p>{connecting ? 'SPLENDER ROULETTEを準備しています。' : feedback}</p>
     <nav className="splender-room-actions" aria-label="共通ルーム操作">
@@ -62,6 +102,9 @@ export function SplenderRoomGame({ roomId, owner, host, token, onInvite, onLeave
 
   return <SplenderPlayTable key={state.gameId} state={state} frame={frame} incoming={incoming}
     send={(command) => send(command)} connecting={connecting} feedback={feedback} phaseLabel={PHASE_LABELS[state.phase]}
-    onInvite={onInvite} onLeave={onLeave} onReturn={onReturn} onSceneStatus={onSceneStatus}
+    onInvite={onInvite} onLeave={onLeave} onReturn={onReturn} onSceneStatus={reportSceneStatus}
+    commonRoom={commonRoom} commonPending={commonPending} npcSettingsSynced={npcSettingsSynced} starting={starting}
+    onStart={start} onSettings={updateSettings} sendCommon={sendCommon}
+    inviteStatus={inviteStatus} inviteUrl={inviteUrl} leaveError={leaveError}
     returnAllowed={host && (state.phase === 'waiting' || state.phase === 'finished' || state.phase === 'invalid')} />;
 }

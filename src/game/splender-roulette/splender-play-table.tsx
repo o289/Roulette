@@ -16,7 +16,9 @@ import {
   type SplenderAsset,
   type SplenderCommand,
   type SplenderPublicState,
+  type SplenderSettings,
 } from "../../../shared/splender-roulette.ts";
+import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
 import { pocketLabel } from "../../../shared/roulette.ts";
 import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
 import type { RouletteBet } from "../board/board-model.ts";
@@ -27,6 +29,7 @@ import {
 } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 import { SplenderTableScene, type TableHit } from "./table-scene.ts";
+import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import { NOBLE_PORTRAIT_LABELS } from "./noble-artwork.ts";
 import type { CardFace, CardGemKind, CardLevel } from "./card-artwork.ts";
 import "../../styles/splender-table-demo.css";
@@ -48,6 +51,16 @@ export function SplenderPlayTable({
   onReturn,
   returnAllowed,
   onSceneStatus,
+  commonRoom,
+  commonPending,
+  npcSettingsSynced,
+  starting,
+  onStart,
+  onSettings,
+  sendCommon,
+  inviteStatus,
+  inviteUrl,
+  leaveError,
 }: {
   state: SplenderPublicState;
   frame: RefObject<Frame | null>;
@@ -61,6 +74,16 @@ export function SplenderPlayTable({
   onReturn?: () => void;
   returnAllowed?: boolean;
   onSceneStatus?: (status: "ready" | "error") => void;
+  commonRoom: RoomSnapshot;
+  commonPending: boolean;
+  npcSettingsSynced: boolean;
+  starting: boolean;
+  onStart(): void;
+  onSettings(settings: SplenderSettings): boolean;
+  sendCommon(command: RoomCommand): boolean;
+  inviteStatus?: "copied" | "manual";
+  inviteUrl: string;
+  leaveError: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -310,7 +333,7 @@ export function SplenderPlayTable({
         if (event.key === "Escape") cancelDrag();
       }}
     >
-      <nav className="splender-room-actions" aria-label="共通ルーム操作">
+      {state.phase !== "waiting" && <nav className="splender-room-actions" aria-label="共通ルーム操作">
         {returnAllowed && (
           <button type="button" onClick={onReturn}>
             ゲーム選択へ戻る
@@ -322,7 +345,26 @@ export function SplenderPlayTable({
         <button type="button" onClick={onLeave}>
           退出
         </button>
-      </nav>
+      </nav>}
+      {state.phase === "waiting" && <SplenderWaitingPanel
+        room={commonRoom}
+        game={state}
+        sceneReady={ready === "ready"}
+        commonPending={commonPending}
+        npcSettingsSynced={npcSettingsSynced}
+        starting={starting}
+        feedback={feedback}
+        onStart={onStart}
+        onSettings={onSettings}
+        sendCommon={sendCommon}
+        onInvite={() => onInvite?.()}
+        onLeave={() => onLeave?.()}
+        onReturn={() => onReturn?.()}
+        returnAllowed={!!returnAllowed}
+        inviteStatus={inviteStatus}
+        inviteUrl={inviteUrl}
+        leaveError={leaveError}
+      />}
       <div
         ref={host}
         className="splender-table-stage"
@@ -350,7 +392,7 @@ export function SplenderPlayTable({
           全画面
         </button>
       </nav>
-      <section
+      {state.phase !== "waiting" && <section
         className="splender-table-tools"
         aria-label="SPLENDER ROULETTEの操作"
       >
@@ -686,7 +728,7 @@ export function SplenderPlayTable({
               : feedback || "カード市場を更新できませんでした。"}
           </p>
         )}
-      </section>
+      </section>}
     </main>
   );
 

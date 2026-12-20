@@ -37,6 +37,7 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
       && (state.floor.phase === 'transitioning' || state.floor.phase === 'game')) return <SplenderRoomExperience
         key={state.floor.transitionId} state={state} pending={pending} send={send} roomId={entry.roomId} host={host}
         token={readRoomToken(entry.roomId)} returnFrom={lastGame.current} onInvite={() => void copyInvite()}
+        inviteStatus={inviteStatus} inviteUrl={inviteUrl.href} leaveError={leaveError}
         onLeave={() => { if (!entry.connection.leave(state.round.id)) setLeaveError(true); }} />;
     if (state.floor?.phase !== 'game') return <CasinoFloorView state={state} pending={pending}
       sceneReady={sceneReady} sceneFailure={sceneFailure} send={send} roomId={entry.roomId}
@@ -107,9 +108,11 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
   return <IntegratedTableDemo online entry={entry} renderWaiting={waitingView} onLeave={onLeave} />;
 }
 
-function SplenderRoomExperience({ state, pending, send, roomId, host, token, returnFrom, onInvite, onLeave }: {
+function SplenderRoomExperience({ state, pending, send, roomId, host, token, returnFrom, onInvite, onLeave,
+  inviteStatus, inviteUrl, leaveError }: {
   state: RoomSnapshot; pending: boolean; send(command: RoomCommand): boolean;
   roomId: string; host: boolean; token?: string; returnFrom?: CasinoGameId; onInvite(): void; onLeave(): void;
+  inviteStatus?: 'copied' | 'manual'; inviteUrl: string; leaveError: boolean;
 }) {
   const [sceneStatus, setSceneStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const onSceneStatus = useCallback((status: 'ready' | 'error') => setSceneStatus(status), []);
@@ -125,7 +128,9 @@ function SplenderRoomExperience({ state, pending, send, roomId, host, token, ret
     <div className={`splender-room-mount${state.floor?.phase === 'game' ? ' is-visible' : ''}`}
       data-splender-transition={transitionId} data-splender-game={target ?? ''}>
       <SplenderRoomGame key={roomId} roomId={roomId} owner={state.owner} host={host} token={token}
-        onInvite={onInvite} onLeave={onLeave} onReturn={onReturn} onSceneStatus={onSceneStatus} />
+        onInvite={onInvite} onLeave={onLeave} onReturn={onReturn} onSceneStatus={onSceneStatus}
+        commonRoom={state} commonPending={pending} sendCommon={send}
+        inviteStatus={inviteStatus} inviteUrl={inviteUrl} leaveError={leaveError} />
     </div>
   </>;
 }

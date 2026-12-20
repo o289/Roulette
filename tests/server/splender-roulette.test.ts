@@ -249,19 +249,38 @@ test('共通ルーム統合では共通席tokenだけを認め、切断後も同
   const fakeClock = { now: Date.now, after: () => () => {}, every: () => () => {} };
   const checkpoint = newSplenderRoomFromSeed({ host: 'red', members: [
     { id: 'red', token: 'common-host', name: 'ホスト' }, { id: 'blue', token: 'common-guest', name: 'プレイヤー 2' },
-  ], settings: defaultSplenderSettings() });
+  ], settings: { ...defaultSplenderSettings(), npcPreferences: ['random'] } });
   const room = createSplenderRoom(checkpoint, fakeClock, () => {}, random, undefined, undefined, true);
   const outsider: SplenderReply[] = [];
   room.connect((reply) => outsider.push(reply)).receive(JSON.stringify({ type: 'join', name: '外部', token: null }));
   assert.deepEqual(outsider, [{ type: 'error', code: 'rejected' }]);
   assert.equal(checkpoint.members.length, 2);
+  const host: SplenderReply[] = [];
+  const hostConnection = room.connect((reply) => host.push(reply));
+  hostConnection.receive(JSON.stringify({ type: 'join', name: '偽ホスト', token: 'common-host' }));
   const guest: SplenderReply[] = [];
   const first = room.connect((reply) => guest.push(reply));
+  const currentState = (messages: SplenderReply[]) => [...messages].reverse().find((reply) => reply.type === 'state')?.state;
   const join = () => JSON.stringify({ type: 'join', name: '偽名', token: 'common-guest' });
   first.receive(join());
-  const initial = guest.find((reply) => reply.type === 'state')?.state;
+  const initial = currentState(guest);
+  assert(initial);
   assert.equal(initial?.me, 'blue');
   assert.equal(initial?.players.find((player) => player.id === 'blue')?.name, 'プレイヤー 2');
+  first.receive(JSON.stringify({ type: 'command', gameId: initial!.gameId, round: initial!.round,
+    revision: initial!.revision, command: { type: 'start' } }));
+  assert(guest.some((reply) => reply.type === 'error' && reply.code === 'rejected'));
+  assert.equal(currentState(guest)?.phase, 'waiting');
+  const hostWaiting = currentState(host)!;
+  hostConnection.receive(JSON.stringify({ type: 'command', gameId: hostWaiting.gameId, round: hostWaiting.round,
+    revision: hostWaiting.revision, command: { type: 'start' } }));
+  const hostStarted = currentState(host);
+  const guestStarted = currentState(guest);
+  assert.equal(hostStarted?.phase, 'betting');
+  assert.equal(guestStarted?.phase, 'betting');
+  assert.equal(hostStarted?.gameId, guestStarted?.gameId);
+  assert.equal(hostStarted?.players.length, 3);
+  assert(hostStarted?.players.some((player) => player.npc));
   first.disconnect();
   const resumed: SplenderReply[] = [];
   room.connect((reply) => resumed.push(reply)).receive(join());
