@@ -35,7 +35,7 @@
 
 .splender-table-tools {
   position: relative;
-  padding: .65rem 1rem;
+  padding: 0.65rem 1rem;
   background: #211610;
   border-top: 1px solid #977644;
 }
@@ -44,16 +44,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .45rem .65rem;
+  gap: 0.45rem 0.65rem;
 }
 
 .splender-table-controls + .splender-table-controls {
-  margin-top: .45rem;
+  margin-top: 0.45rem;
 }
 
 .splender-table-controls button,
 .splender-table-controls select {
-  padding: .3rem .55rem;
+  padding: 0.3rem 0.55rem;
   min-height: 2rem;
   border: 1px solid #886b42;
   border-radius: 3px;
@@ -69,19 +69,19 @@
 }
 
 .splender-table-controls button:disabled {
-  opacity: .5;
+  opacity: 0.5;
 }
 
 .splender-table-controls i {
   display: inline-block;
-  width: .62rem;
-  height: .62rem;
-  margin-right: .35rem;
+  width: 0.62rem;
+  height: 0.62rem;
+  margin-right: 0.35rem;
   border-radius: 50%;
   border: 1px solid #bc955c;
   background: var(--table-chip-color);
 }
 
 .splender-table-readout {
-  margin: .5rem 0 0;
+  margin: 0.5rem 0 0;
 }

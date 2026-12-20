@@ -1,10 +1,17 @@
-import geometry from './wheel-geometry.json' with { type: 'json' };
-import { DEFAULT_ROULETTE_VARIANT, JEWELRY_WHEEL_SCALE, type RouletteVariant } from '../../../shared/roulette.ts';
+import geometry from "./wheel-geometry.json" with { type: "json" };
+import {
+  DEFAULT_ROULETTE_VARIANT,
+  JEWELRY_WHEEL_SCALE,
+  type RouletteVariant,
+} from "../../../shared/roulette.ts";
 
 /** ボールがポケット下部の帯に入る位置の境界でtrueを返す。 */
-export function enteredPocketRegion(previous: { localRadius: number; ball: { y: number } } | null,
-  current: { localRadius: number; ball: { y: number } }, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
-  const scale = variant === 'jewelry' ? JEWELRY_WHEEL_SCALE : 1;
+export function enteredPocketRegion(
+  previous: { localRadius: number; ball: { y: number } } | null,
+  current: { localRadius: number; ball: { y: number } },
+  variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT,
+) {
+  const scale = variant === "jewelry" ? JEWELRY_WHEEL_SCALE : 1;
   const maxRadius = geometry.numberRing.outerRadius * scale + geometry.ballRadius;
   const maxHeight = geometry.numberRing.outerHeight * scale + 3 * geometry.ballRadius;
   const inside = current.localRadius <= maxRadius && current.ball.y <= maxHeight;
@@ -12,7 +19,11 @@ export function enteredPocketRegion(previous: { localRadius: number; ball: { y: 
 }
 
 /** 短い木の響きに、控えめで不規則なボールの接触音を重ねる。 */
-export function writeRollingSamples(samples: Float32Array, sampleRate: number, random = Math.random) {
+export function writeRollingSamples(
+  samples: Float32Array,
+  sampleRate: number,
+  random = Math.random,
+) {
   samples.fill(0);
   const seconds = samples.length / sampleRate;
   const ticks: { at: number; strength: number; width: number }[] = [];
@@ -55,7 +66,10 @@ export function writeDropSamples(samples: Float32Array, sampleRate: number, rand
     const woodGrain = (random() * 2 - 1) * Math.exp(-t / 0.018) * 0.12;
     const woodBody = Math.sin(2 * Math.PI * 185 * t) * Math.exp(-t / 0.032) * 0.15;
     const edge = Math.min(1, (duration - t) / 0.004);
-    samples[i] = Math.max(-0.85, Math.min(0.85, (plastic + woodGrain + woodBody) * Math.max(0, edge)));
+    samples[i] = Math.max(
+      -0.85,
+      Math.min(0.85, (plastic + woodGrain + woodBody) * Math.max(0, edge)),
+    );
   }
   return samples;
 }

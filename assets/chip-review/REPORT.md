@@ -38,13 +38,13 @@
 
 環境はMacBook Air M2 / 16 GB、Chrome、WebGL、DPR 2、解像度3,304×1,100。専用ベンチマークで動的影をOFF（通常デモではON）にし、列あたり最大10枚の表示条件で計測した。FPSとp95 frame timeはベンチ画面の直近最大120フレームから算出した。
 
-| 枚数 | FPS | p95 frame time (ms) | draw calls (ground含む) | triangles |
-|---:|---:|---:|---:|---:|
-| 1 | 60.0 | 17.4 | 6 | 8,870 |
-| 50 | 60.0 | 17.4 | 6 | 443,402 |
-| 100 | 60.0 | 17.4 | 6 | 886,802 |
-| 500 | 60.0 | 17.2 | 6 | 4,434,002 |
-| 1,000 | 56.8 | 33.5 | 6 | 8,868,002 |
+|  枚数 |  FPS | p95 frame time (ms) | draw calls (ground含む) | triangles |
+| ----: | ---: | ------------------: | ----------------------: | --------: |
+|     1 | 60.0 |                17.4 |                       6 |     8,870 |
+|    50 | 60.0 |                17.4 |                       6 |   443,402 |
+|   100 | 60.0 |                17.4 |                       6 |   886,802 |
+|   500 | 60.0 |                17.2 |                       6 | 4,434,002 |
+| 1,000 | 56.8 |                33.5 |                       6 | 8,868,002 |
 
 1000枚条件ではFPS 56.8、p95 33.5 msとなり、60 FPSを維持できなかった。これは専用ベンチマークでの描画測定であり、実ゲーム内で1000枚を同時表示して測った値ではない。
 
@@ -63,12 +63,12 @@
 - PBR画像は [`textures/chip_normal.png`](textures/chip_normal.png) と [`textures/chip_roughness.png`](textures/chip_roughness.png)。
 - レンダー画像：
 
-| 用途 | 画像 |
-|---|---|
+| 用途                         | 画像                                                                                                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | チップ上面・下面・側面・斜め | [`single_top.png`](renders/single_top.png)、[`single_bottom.png`](renders/single_bottom.png)、[`single_side.png`](renders/single_side.png)、[`single_oblique.png`](renders/single_oblique.png) |
-| 紋章・側面の接写 | [`crest_closeup.png`](renders/crest_closeup.png)、[`edge_closeup.png`](renders/edge_closeup.png) |
-| 同色スタック | [`stacks_single_top.png`](renders/stacks_single_top.png)、[`stacks_single_oblique.png`](renders/stacks_single_oblique.png)、[`stacks_single_side.png`](renders/stacks_single_side.png) |
-| 混色スタック | [`stacks_mixed_top.png`](renders/stacks_mixed_top.png)、[`stacks_mixed_oblique.png`](renders/stacks_mixed_oblique.png)、[`stacks_mixed_side.png`](renders/stacks_mixed_side.png) |
+| 紋章・側面の接写             | [`crest_closeup.png`](renders/crest_closeup.png)、[`edge_closeup.png`](renders/edge_closeup.png)                                                                                               |
+| 同色スタック                 | [`stacks_single_top.png`](renders/stacks_single_top.png)、[`stacks_single_oblique.png`](renders/stacks_single_oblique.png)、[`stacks_single_side.png`](renders/stacks_single_side.png)         |
+| 混色スタック                 | [`stacks_mixed_top.png`](renders/stacks_mixed_top.png)、[`stacks_mixed_oblique.png`](renders/stacks_mixed_oblique.png)、[`stacks_mixed_side.png`](renders/stacks_mixed_side.png)               |
 
 - 統合時の変更対象: `src/game/scene/chip-scene.ts`、`src/game/board/board-scene.ts`、`src/game/scene/table-scene.ts`、`src/main.tsx`、`src/styles/style.css`、追加の `chip-benchmark*.ts(x)`。
 - ブラウザ画像、参照画像、生成・再現資料は本プロジェクト内に保存。

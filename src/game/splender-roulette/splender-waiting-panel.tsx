@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
-import { isNpcPreference, npcLabel, npcPersonalityLabel, NPC_PERSONALITIES } from "../../../shared/game-modes/npc.ts";
+import {
+  isNpcPreference,
+  npcLabel,
+  npcPersonalityLabel,
+  NPC_PERSONALITIES,
+} from "../../../shared/game-modes/npc.ts";
 import {
   SPLENDER_PRESETS,
   type SplenderPublicState,
@@ -57,8 +62,14 @@ export function SplenderWaitingPanel({
   const players = room.players ?? [];
   const host = room.role === "host" && game.host === game.me;
   const canManageNpc = host && room.room?.settings.mode !== "practice";
-  const canStart = host && room.floor?.phase === "game" && sceneReady && !commonPending
-    && !starting && npcSettingsSynced && players.length >= 2;
+  const canStart =
+    host &&
+    room.floor?.phase === "game" &&
+    sceneReady &&
+    !commonPending &&
+    !starting &&
+    npcSettingsSynced &&
+    players.length >= 2;
   const npcPreferences = game.settings.npcPreferences;
   const [draft, setDraft] = useState(game.settings);
   const [saving, setSaving] = useState(false);
@@ -88,9 +99,13 @@ export function SplenderWaitingPanel({
     <aside className="room-waiting splender-room-waiting" aria-label="SPLENDER ROULETTEの開始待機">
       <h2>SPLENDER ROULETTE</h2>
       <p role="status">
-        {starting ? "ゲームを開始しています…" : host
-          ? players.length < 2 ? "開始には2席以上が必要です（NPCを含む）" : "ゲームを開始できます"
-          : "ホストのゲーム開始を待っています"}
+        {starting
+          ? "ゲームを開始しています…"
+          : host
+            ? players.length < 2
+              ? "開始には2席以上が必要です（NPCを含む）"
+              : "ゲームを開始できます"
+            : "ホストのゲーム開始を待っています"}
       </p>
       {room.floor?.phase !== "game" && <p role="status">全員の専用卓準備を待っています。</p>}
       {room.floor?.phase === "game" && !sceneReady && <p role="status">専用卓を準備しています。</p>}
@@ -108,34 +123,52 @@ export function SplenderWaitingPanel({
                   {playerLabel(owner, npc, owner === room.owner)}
                   {isHost && "（ホスト）"}
                 </span>
-                {npc && (canManageNpc ? (
-                  <>
-                    <select
-                      aria-label={npcLabel(npc) + " の性格"}
-                      value={npc.preference}
-                      disabled={commonPending || game.phase !== "waiting"}
-                      onChange={(event) => {
-                        const preference = event.currentTarget.value;
-                        if (isNpcPreference(preference)) sendCommon({ type: "configureNpc", owner, preference });
-                      }}
-                    >
-                      <option value="random">ランダム</option>
-                      {Object.entries(NPC_PERSONALITIES).map(([value, label]) => (
-                        <option key={value} value={value}>{label}</option>
-                      ))}
-                    </select>
-                    <button type="button" aria-label={npcLabel(npc) + " を削除"}
-                      disabled={commonPending || game.phase !== "waiting"}
-                      onClick={() => sendCommon({ type: "removeNpc", owner })}>削除</button>
-                  </>
-                ) : <span>{npcPersonalityLabel(npc)}</span>)}
+                {npc &&
+                  (canManageNpc ? (
+                    <>
+                      <select
+                        aria-label={npcLabel(npc) + " の性格"}
+                        value={npc.preference}
+                        disabled={commonPending || game.phase !== "waiting"}
+                        onChange={(event) => {
+                          const preference = event.currentTarget.value;
+                          if (isNpcPreference(preference))
+                            sendCommon({ type: "configureNpc", owner, preference });
+                        }}
+                      >
+                        <option value="random">ランダム</option>
+                        {Object.entries(NPC_PERSONALITIES).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        aria-label={npcLabel(npc) + " を削除"}
+                        disabled={commonPending || game.phase !== "waiting"}
+                        onClick={() => sendCommon({ type: "removeNpc", owner })}
+                      >
+                        削除
+                      </button>
+                    </>
+                  ) : (
+                    <span>{npcPersonalityLabel(npc)}</span>
+                  ))}
               </li>
             );
           })}
         </ul>
-        {canManageNpc && <button type="button" className="room-add-npc"
-          disabled={commonPending || game.phase !== "waiting" || players.length >= 6}
-          onClick={() => sendCommon({ type: "addNpc" })}>NPCを追加</button>}
+        {canManageNpc && (
+          <button
+            type="button"
+            className="room-add-npc"
+            disabled={commonPending || game.phase !== "waiting" || players.length >= 6}
+            onClick={() => sendCommon({ type: "addNpc" })}
+          >
+            NPCを追加
+          </button>
+        )}
       </section>
       <details className="splender-waiting-settings">
         <summary>ゲームルール設定</summary>
@@ -143,31 +176,65 @@ export function SplenderWaitingPanel({
           <label key={key}>
             {label}
             {host && game.phase === "waiting" ? (
-              <select value={draft[key]} disabled={starting || saving}
-                onChange={(event) => changeSetting(key, Number(event.currentTarget.value))}>
-                {values.map((value) => <option key={value} value={value}>{value.toLocaleString("ja-JP")}</option>)}
+              <select
+                value={draft[key]}
+                disabled={starting || saving}
+                onChange={(event) => changeSetting(key, Number(event.currentTarget.value))}
+              >
+                {values.map((value) => (
+                  <option key={value} value={value}>
+                    {value.toLocaleString("ja-JP")}
+                  </option>
+                ))}
               </select>
-            ) : <output>{game.settings[key].toLocaleString("ja-JP")}</output>}
+            ) : (
+              <output>{game.settings[key].toLocaleString("ja-JP")}</output>
+            )}
           </label>
         ))}
-        {host && game.phase === "waiting" && <button type="button" disabled={!dirty || saving || !npcSettingsSynced}
-          onClick={saveSettings}>{saving ? "保存中…" : "設定を保存"}</button>}
+        {host && game.phase === "waiting" && (
+          <button
+            type="button"
+            disabled={!dirty || saving || !npcSettingsSynced}
+            onClick={saveSettings}
+          >
+            {saving ? "保存中…" : "設定を保存"}
+          </button>
+        )}
         <p>NPCの人数と性格は参加者欄から設定します。数値を変更した後に保存してください。</p>
         {npcPreferences.length > 0 && <p>NPC人数: {npcPreferences.length}</p>}
         {feedback && <p role="alert">{feedback}</p>}
       </details>
       <div className="room-waiting-actions">
-        {host && <button type="button" disabled={!canStart} onClick={onStart}>ゲーム開始</button>}
-        <button type="button" onClick={onInvite}>部屋に招待</button>
-        {returnAllowed && <button type="button" onClick={onReturn}>ゲーム選択へ戻る</button>}
-        <button type="button" onClick={onLeave}>退出</button>
+        {host && (
+          <button type="button" disabled={!canStart} onClick={onStart}>
+            ゲーム開始
+          </button>
+        )}
+        <button type="button" onClick={onInvite}>
+          部屋に招待
+        </button>
+        {returnAllowed && (
+          <button type="button" onClick={onReturn}>
+            ゲーム選択へ戻る
+          </button>
+        )}
+        <button type="button" onClick={onLeave}>
+          退出
+        </button>
       </div>
       <div className="room-invite-status" role="status">
         {inviteStatus === "copied" && "招待URLをコピーしました"}
         {inviteStatus === "manual" && "招待URLを手動でコピーしてください"}
       </div>
-      {inviteStatus === "manual" && inviteUrl && <input aria-label="招待URL" value={inviteUrl} readOnly
-        onFocus={(event) => event.currentTarget.select()} />}
+      {inviteStatus === "manual" && inviteUrl && (
+        <input
+          aria-label="招待URL"
+          value={inviteUrl}
+          readOnly
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      )}
       {leaveError && <span role="alert">再接続してから退出してください</span>}
     </aside>
   );

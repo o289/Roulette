@@ -1,7 +1,14 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { CHIP_OWNERS, CHIP_THICKNESS_M, chipPose, type ChipDenomination, type ChipOwner, type ChipRecord } from "../state/chip-model.ts";
+import {
+  CHIP_OWNERS,
+  CHIP_THICKNESS_M,
+  chipPose,
+  type ChipDenomination,
+  type ChipOwner,
+  type ChipRecord,
+} from "../state/chip-model.ts";
 
 const OWNER_KEYS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const CHIP_ASSET_URL = "/chips/casino-chip.glb";
@@ -189,7 +196,13 @@ export class ChipDemoScene {
   }
 }
 
-export type StackSpec = { chips: readonly ChipRecord[]; x: number; z: number; uprightY?: number; baseY?: number };
+export type StackSpec = {
+  chips: readonly ChipRecord[];
+  x: number;
+  z: number;
+  uprightY?: number;
+  baseY?: number;
+};
 type DrawPose = ReturnType<typeof chipPose> & { upright?: boolean };
 type Primitive = {
   geometry: THREE.BufferGeometry;
@@ -207,7 +220,7 @@ export function createChipVisualFactory() {
   let primitives: Primitive[] | null = null;
   const goldClones = new Map<THREE.Material, THREE.Material>();
   const denominationMaterials = new Map<ChipDenomination, THREE.MeshBasicMaterial>();
-  const denominationGeometry = new THREE.PlaneGeometry(.017, .0074).rotateX(-Math.PI / 2);
+  const denominationGeometry = new THREE.PlaneGeometry(0.017, 0.0074).rotateX(-Math.PI / 2);
   let disposed = false;
   const clear = (group: THREE.Group) => {
     group.children.forEach((child) => {
@@ -225,10 +238,17 @@ export function createChipVisualFactory() {
       const { chips, x, z, uprightY } = spec;
       let poses = stackPoses.get(spec);
       if (!poses) {
-        poses = chips.map((chip, index) => uprightY === undefined ? chipPose(chip, index, x, z) : ({
-          x: x + (index - (chips.length - 1) / 2) * CHIP_THICKNESS_M,
-          y: uprightY, z, yaw: 0, upright: true,
-        }));
+        poses = chips.map((chip, index) =>
+          uprightY === undefined
+            ? chipPose(chip, index, x, z)
+            : {
+                x: x + (index - (chips.length - 1) / 2) * CHIP_THICKNESS_M,
+                y: uprightY,
+                z,
+                yaw: 0,
+                upright: true,
+              },
+        );
         stackPoses.set(spec, poses);
       }
       return { chips, poses, upright: uprightY !== undefined, baseY: spec.baseY ?? 0 };
@@ -239,12 +259,29 @@ export function createChipVisualFactory() {
         const last = chips.length - 1;
         // トレイには縦向きコインの側面と、両端にあるコインの表面を表示する。
         // 額面表示で隠れる初期在庫では、小さな浮き彫りを省略する。
-        if (upright && primitive.centerOrnament) return { chips, poses, baseY, last, start: chips.length, hideInteriorFaces: false };
-        const hideInteriorFaces = upright && (primitive.name.startsWith("Chip_Face") || primitive.name.startsWith("Champagne_Gold"));
+        if (upright && primitive.centerOrnament)
+          return { chips, poses, baseY, last, start: chips.length, hideInteriorFaces: false };
+        const hideInteriorFaces =
+          upright &&
+          (primitive.name.startsWith("Chip_Face") || primitive.name.startsWith("Champagne_Gold"));
         const topOnly = primitive.centerOrnament && chips.at(-1)?.denomination !== undefined;
-        return { chips, poses, baseY, last, start: topOnly ? Math.max(0,last) : 0, hideInteriorFaces };
+        return {
+          chips,
+          poses,
+          baseY,
+          last,
+          start: topOnly ? Math.max(0, last) : 0,
+          hideInteriorFaces,
+        };
       });
-      const total = slices.reduce((sum, stack) => sum + (stack.hideInteriorFaces ? Math.min(2,stack.chips.length) : stack.chips.length - stack.start), 0);
+      const total = slices.reduce(
+        (sum, stack) =>
+          sum +
+          (stack.hideInteriorFaces
+            ? Math.min(2, stack.chips.length)
+            : stack.chips.length - stack.start),
+        0,
+      );
       if (!total) continue;
       const mesh = new THREE.InstancedMesh(primitive.geometry, primitive.material, total);
       mesh.userData.sharedChipAsset = true;
@@ -292,7 +329,11 @@ export function createChipVisualFactory() {
       mesh.userData.sharedChipAsset = true;
       mesh.userData.denomination = value;
       poses.forEach((pose, index) => {
-        transform.position.set(pose.x + (pose.upright ? .00164 : 0), pose.y + (pose.upright ? 0 : .00164), pose.z);
+        transform.position.set(
+          pose.x + (pose.upright ? 0.00164 : 0),
+          pose.y + (pose.upright ? 0 : 0.00164),
+          pose.z,
+        );
         transform.rotation.set(0, pose.yaw, pose.upright ? -Math.PI / 2 : 0);
         transform.updateMatrix();
         mesh.setMatrixAt(index, transform.matrix);
@@ -356,7 +397,7 @@ export function createChipVisualFactory() {
   return {
     ready,
     getCoinPrimitive() {
-      return primitives?.find((primitive) => primitive.name.startsWith('Chip_Clay'));
+      return primitives?.find((primitive) => primitive.name.startsWith("Chip_Clay"));
     },
     setRenderer,
     createLayout,
@@ -378,7 +419,10 @@ export function createChipVisualFactory() {
       goldClones.forEach((material) => material.dispose());
       goldClones.clear();
       denominationGeometry.dispose();
-      denominationMaterials.forEach((material) => { material.map?.dispose(); material.dispose(); });
+      denominationMaterials.forEach((material) => {
+        material.map?.dispose();
+        material.dispose();
+      });
       denominationMaterials.clear();
       primitives = null;
       environment = null;
@@ -406,7 +450,12 @@ function makeDenominationMaterial(value: ChipDenomination) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  return new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: .25, toneMapped: false });
+  return new THREE.MeshBasicMaterial({
+    map,
+    transparent: true,
+    alphaTest: 0.25,
+    toneMapped: false,
+  });
 }
 
 function makeFeltCanvas() {

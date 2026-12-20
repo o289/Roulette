@@ -1,11 +1,11 @@
-import { CHIP_DIAMETER_M, type ChipDenomination, type ChipOwner } from '../state/chip-model.ts';
-import type { StackSpec } from './chip-scene.ts';
-import { TABLE_ANCHORS, TABLE_SIZE } from './table-model.ts';
+import { CHIP_DIAMETER_M, type ChipDenomination, type ChipOwner } from "../state/chip-model.ts";
+import type { StackSpec } from "./chip-scene.ts";
+import { TABLE_ANCHORS, TABLE_SIZE } from "./table-model.ts";
 
 export const SELECTED_CHIPS_PER_STACK = 10;
-const BOARD_GAP = .018;
-const FELT_NEAR_EDGE = .58;
-const PITCH = CHIP_DIAMETER_M + .009;
+const BOARD_GAP = 0.018;
+const FELT_NEAR_EDGE = 0.58;
+const PITCH = CHIP_DIAMETER_M + 0.009;
 const board = TABLE_ANCHORS.board;
 const firstZ = board.z + board.depth / 2 + CHIP_DIAMETER_M / 2 + BOARD_GAP;
 const sideColumns = Math.floor((board.width / 2 - CHIP_DIAMETER_M / 2) / PITCH);
@@ -15,7 +15,10 @@ export const SELECTED_CHIP_VISIBLE_LIMIT = columns * rows * SELECTED_CHIPS_PER_S
 export const SELECTED_CHIP_ENTRY_Z = FELT_NEAR_EDGE - CHIP_DIAMETER_M / 2;
 export const PLAYER_CHIP_EXIT_Z = TABLE_SIZE.depth / 2 + 1.25;
 
-export function layoutSelectedChips(owner: ChipOwner, values: readonly ChipDenomination[]): StackSpec[] {
+export function layoutSelectedChips(
+  owner: ChipOwner,
+  values: readonly ChipDenomination[],
+): StackSpec[] {
   const visible = Math.min(values.length, SELECTED_CHIP_VISIBLE_LIMIT);
   const stacks: StackSpec[] = [];
   for (let start = 0; start < visible; start += SELECTED_CHIPS_PER_STACK) {
@@ -25,9 +28,14 @@ export function layoutSelectedChips(owner: ChipOwner, values: readonly ChipDenom
     stacks.push({
       x: board.x + horizontal * PITCH,
       z: firstZ + Math.floor(index / columns) * PITCH,
-      chips: values.slice(start, Math.min(start + SELECTED_CHIPS_PER_STACK, visible)).map((denomination, offset) => ({
-        id: `selected:${start + offset}`, denomination, owner, location: 'selected-chips',
-      })),
+      chips: values
+        .slice(start, Math.min(start + SELECTED_CHIPS_PER_STACK, visible))
+        .map((denomination, offset) => ({
+          id: `selected:${start + offset}`,
+          denomination,
+          owner,
+          location: "selected-chips",
+        })),
     });
   }
   return stacks;

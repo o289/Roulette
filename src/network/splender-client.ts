@@ -1,14 +1,24 @@
-import { type SplenderCommand, type SplenderMessage, type SplenderPublicState, type SplenderReply } from '../../shared/splender-roulette.ts';
+import {
+  type SplenderCommand,
+  type SplenderMessage,
+  type SplenderPublicState,
+  type SplenderReply,
+} from "../../shared/splender-roulette.ts";
 
 function socketAddress(roomId: string) {
   const endpoint = import.meta.env.PROD ? import.meta.env.VITE_ROOM_WS_URL : location.href;
   const url = new URL(`/api/rooms/${encodeURIComponent(roomId)}/splender/ws`, endpoint);
-  url.protocol = url.protocol === 'https:' || url.protocol === 'wss:' ? 'wss:' : 'ws:';
+  url.protocol = url.protocol === "https:" || url.protocol === "wss:" ? "wss:" : "ws:";
   return url;
 }
 
-export function connectSplenderSession(roomId: string, name: string, token: string,
-  onMessage: (value: SplenderReply) => void, onRetry: () => void) {
+export function connectSplenderSession(
+  roomId: string,
+  name: string,
+  token: string,
+  onMessage: (value: SplenderReply) => void,
+  onRetry: () => void,
+) {
   let stopped = false;
   let joined = false;
   let retry: number | undefined;
@@ -18,16 +28,24 @@ export function connectSplenderSession(roomId: string, name: string, token: stri
   function begin() {
     socket = new WebSocket(socketAddress(roomId));
     timeout = window.setTimeout(() => socket.close(), 8000);
-    socket.onopen = () => socket.send(JSON.stringify({ type: 'join', name, token } satisfies SplenderMessage));
+    socket.onopen = () =>
+      socket.send(JSON.stringify({ type: "join", name, token } satisfies SplenderMessage));
     socket.onmessage = (event) => {
-      if (stopped || typeof event.data !== 'string') return;
+      if (stopped || typeof event.data !== "string") return;
       let reply: SplenderReply;
-      try { reply = JSON.parse(event.data) as SplenderReply; } catch { return; }
-      if (reply.type === 'joined') {
+      try {
+        reply = JSON.parse(event.data) as SplenderReply;
+      } catch {
+        return;
+      }
+      if (reply.type === "joined") {
         joined = true;
         window.clearTimeout(timeout);
       }
-      if (reply.type === 'left' || reply.type === 'error' && (!joined || reply.code === 'not_found' || reply.code === 'full')) {
+      if (
+        reply.type === "left" ||
+        (reply.type === "error" && (!joined || reply.code === "not_found" || reply.code === "full"))
+      ) {
         stopped = true;
         window.clearTimeout(timeout);
         socket.close();
@@ -48,7 +66,11 @@ export function connectSplenderSession(roomId: string, name: string, token: stri
     send(command: SplenderCommand, state: SplenderPublicState) {
       if (!joined || socket.readyState !== WebSocket.OPEN) return false;
       const request: SplenderMessage = {
-        type: 'command', gameId: state.gameId, round: state.round, revision: state.revision, command,
+        type: "command",
+        gameId: state.gameId,
+        round: state.round,
+        revision: state.revision,
+        command,
       };
       socket.send(JSON.stringify(request));
       return true;

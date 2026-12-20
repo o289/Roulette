@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
 export function MatchCountdown({ endsAt }: { endsAt: number }) {
   const remaining = () => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
@@ -9,5 +9,9 @@ export function MatchCountdown({ endsAt }: { endsAt: number }) {
     return () => window.clearInterval(timer);
   }, [endsAt]);
 
-  return <span role="timer" aria-label="BET受付の残り時間">{seconds} 秒</span>;
+  return (
+    <span role="timer" aria-label="BET受付の残り時間">
+      {seconds} 秒
+    </span>
+  );
 }

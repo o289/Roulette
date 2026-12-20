@@ -1,25 +1,37 @@
-import { DEFAULT_ROULETTE_VARIANT, JEWELRY_WHEEL_SCALE, type RouletteVariant } from '../../../shared/roulette.ts';
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  DEFAULT_ROULETTE_VARIANT,
+  JEWELRY_WHEEL_SCALE,
+  type RouletteVariant,
+} from "../../../shared/roulette.ts";
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const assetBase = `${import.meta.env.BASE_URL}roulette/`;
 
 export async function loadRouletteModel(variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
-  const wheelFile = variant === 'jewelry' ? 'roulette-wheel-jewelry.glb' : variant === 'american' ? 'roulette-wheel-american.glb' : 'roulette-wheel.glb';
+  const wheelFile =
+    variant === "jewelry"
+      ? "roulette-wheel-jewelry.glb"
+      : variant === "american"
+        ? "roulette-wheel-american.glb"
+        : "roulette-wheel.glb";
   const loader = new GLTFLoader();
   const [wheel, ball, hdr] = await Promise.allSettled([
     loader.loadAsync(`${assetBase}${wheelFile}`),
     loader.loadAsync(`${assetBase}roulette-ball.glb`),
     new HDRLoader().loadAsync(`${assetBase}salon.hdr`),
   ]);
-  if (wheel.status === 'fulfilled' && ball.status === 'fulfilled' && hdr.status === 'fulfilled') {
-    const fixed = wheel.value.scene.getObjectByName('WheelFixed');
-    const rotor = wheel.value.scene.getObjectByName('WheelRotor');
-    const sphere = ball.value.scene.getObjectByName('RouletteBall');
+  if (wheel.status === "fulfilled" && ball.status === "fulfilled" && hdr.status === "fulfilled") {
+    const fixed = wheel.value.scene.getObjectByName("WheelFixed");
+    const rotor = wheel.value.scene.getObjectByName("WheelRotor");
+    const sphere = ball.value.scene.getObjectByName("RouletteBall");
     if (fixed && rotor && sphere) {
-      if (variant === 'jewelry') { fixed.scale.setScalar(JEWELRY_WHEEL_SCALE); rotor.scale.setScalar(JEWELRY_WHEEL_SCALE); }
+      if (variant === "jewelry") {
+        fixed.scale.setScalar(JEWELRY_WHEEL_SCALE);
+        rotor.scale.setScalar(JEWELRY_WHEEL_SCALE);
+      }
       fixed.traverse(setWheelShadows);
       rotor.traverse(setWheelShadows);
       sphere.traverse(setWheelShadows);
@@ -29,11 +41,11 @@ export async function loadRouletteModel(variant: RouletteVariant = DEFAULT_ROULE
       return { fixed, rotor, sphere, environment: hdr.value };
     }
   }
-  if (wheel.status === 'fulfilled') disposeMeshes(wheel.value.scene);
-  if (ball.status === 'fulfilled') disposeMeshes(ball.value.scene);
-  if (hdr.status === 'fulfilled') hdr.value.dispose();
-  const failure = [wheel, ball, hdr].find((item) => item.status === 'rejected');
-  throw new Error('ルーレットの3Dモデルを読み込めませんでした。', { cause: failure?.reason });
+  if (wheel.status === "fulfilled") disposeMeshes(wheel.value.scene);
+  if (ball.status === "fulfilled") disposeMeshes(ball.value.scene);
+  if (hdr.status === "fulfilled") hdr.value.dispose();
+  const failure = [wheel, ball, hdr].find((item) => item.status === "rejected");
+  throw new Error("ルーレットの3Dモデルを読み込めませんでした。", { cause: failure?.reason });
 }
 
 function setWheelShadows(object: THREE.Object3D) {
@@ -50,8 +62,13 @@ function batchDraws(root: THREE.Object3D) {
   const batches = new Map<string, THREE.Mesh[]>();
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh) || Array.isArray(object.material)) return;
-    const attributes = Object.keys(object.geometry.attributes).sort().join(',');
-    const key = [object.material.uuid, object.castShadow, object.geometry.index !== null, attributes].join('/');
+    const attributes = Object.keys(object.geometry.attributes).sort().join(",");
+    const key = [
+      object.material.uuid,
+      object.castShadow,
+      object.geometry.index !== null,
+      attributes,
+    ].join("/");
     const batch = batches.get(key);
     if (batch) batch.push(object);
     else batches.set(key, [object]);
@@ -60,14 +77,17 @@ function batchDraws(root: THREE.Object3D) {
   const replaced = new Set<THREE.BufferGeometry>();
   for (const meshes of batches.values()) {
     if (meshes.length < 2) continue;
-    const copies = meshes.map((mesh) => mesh.geometry.clone()
-      .applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRoot, mesh.matrixWorld)));
+    const copies = meshes.map((mesh) =>
+      mesh.geometry
+        .clone()
+        .applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRoot, mesh.matrixWorld)),
+    );
     const geometry = mergeGeometries(copies);
     for (const copy of copies) copy.dispose();
     if (!geometry) continue;
 
     const batch = new THREE.Mesh(geometry, meshes[0].material);
-    batch.name = meshes[0].material instanceof THREE.Material ? meshes[0].material.name : '';
+    batch.name = meshes[0].material instanceof THREE.Material ? meshes[0].material.name : "";
     batch.castShadow = meshes[0].castShadow;
     batch.receiveShadow = true;
     root.add(batch);

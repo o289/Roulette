@@ -1,6 +1,6 @@
-import { performance } from 'node:perf_hooks';
-import { clearInterval, clearTimeout, setInterval, setTimeout } from 'node:timers';
-import type { Scheduler } from '../core/ports/scheduler.ts';
+import { performance } from "node:perf_hooks";
+import { clearInterval, clearTimeout, setInterval, setTimeout } from "node:timers";
+import type { Scheduler } from "../core/ports/scheduler.ts";
 
 export const nodeScheduler: Scheduler = {
   now: () => performance.now(),

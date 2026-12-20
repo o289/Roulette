@@ -1,22 +1,38 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { chipValue, exchangeStep, quoteExchange } from '../../src/game/state/chip-exchange.ts';
-import { closeBetting, exchangeChips, finishRound, initialChips, minimumBet, startMatch, updateStake } from '../../server/core/game-modes/deathmatch/rules.ts';
-import { BOARD_BETS } from '../../src/game/board/board-model.ts';
-import { applyBetCommand } from '../../server/core/room/bets.ts';
-import { createRoom } from '../../server/core/room/room-service.ts';
-import { createWaitingRoomState } from '../../server/core/room/room-state.ts';
-import { ELIMINATION_MS, SHOWDOWN_MS } from '../../shared/round-timing.ts';
-import { DEFAULT_GAME_SETTINGS } from '../../shared/game-modes/settings.ts';
-import type { RoomCommand, RoomMessage, RoomRequest } from '../../shared/protocol.ts';
-import type { WheelPhysicsState } from '../../src/game/wheel/wheel-physics.ts';
-import { createPlayerRound, updatePlayerRound } from '../../src/game/state/player-chip-wallet.ts';
+import assert from "node:assert/strict";
+import test from "node:test";
+import { chipValue, exchangeStep, quoteExchange } from "../../src/game/state/chip-exchange.ts";
+import {
+  closeBetting,
+  exchangeChips,
+  finishRound,
+  initialChips,
+  minimumBet,
+  startMatch,
+  updateStake,
+} from "../../server/core/game-modes/deathmatch/rules.ts";
+import { BOARD_BETS } from "../../src/game/board/board-model.ts";
+import { applyBetCommand } from "../../server/core/room/bets.ts";
+import { createRoom } from "../../server/core/room/room-service.ts";
+import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import { ELIMINATION_MS, SHOWDOWN_MS } from "../../shared/round-timing.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
+import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
+import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
+import { createPlayerRound, updatePlayerRound } from "../../src/game/state/player-chip-wallet.ts";
 
 const defaults = DEFAULT_GAME_SETTINGS.values;
 const completedSpin: WheelPhysicsState = {
-  elapsed: 20, spinning: false, finished: true, result: 0,
-  ball: { x: 0.26, y: 0.05, z: 0 }, ballRotation: { x: 0, y: 0, z: 0, w: 1 },
-  ballSpeed: 0, rotorAngle: 0.2, rotorSpeed: 0, localRadius: 0.26, relativeSpeed: 0,
+  elapsed: 20,
+  spinning: false,
+  finished: true,
+  result: 0,
+  ball: { x: 0.26, y: 0.05, z: 0 },
+  ballRotation: { x: 0, y: 0, z: 0, w: 1 },
+  ballSpeed: 0,
+  rotorAngle: 0.2,
+  rotorSpeed: 0,
+  localRadius: 0.26,
+  relativeSpeed: 0,
 };
 
 function game() {
@@ -30,9 +46,13 @@ function game() {
     after(delay, run) {
       const pending = { time: now + delay, run };
       due = pending;
-      return () => { if (due === pending) due = undefined; };
+      return () => {
+        if (due === pending) due = undefined;
+      };
     },
-    playRound(id) { spins.push(id); },
+    playRound(id) {
+      spins.push(id);
+    },
   });
 
   function connect(joinToken?: string) {
@@ -41,61 +61,78 @@ function game() {
     const receive = (request: RoomRequest) => connection.receive(JSON.stringify(request));
     const last = () => messages.at(-1);
     const snapshot = () => {
-      const delivered = [...messages].reverse().find((message) => message.type === 'state' || message.type === 'joined');
+      const delivered = [...messages]
+        .reverse()
+        .find((message) => message.type === "state" || message.type === "joined");
       assert.ok(delivered);
       return delivered.state;
     };
     const send = (command: RoomCommand) => receive({ ...command, roundId: snapshot().round.id });
-    receive({ type: 'join', token: joinToken });
+    receive({ type: "join", token: joinToken });
     const joined = last();
     return { joined, last, snapshot, send, receive, disconnect: connection.disconnect };
   }
 
   return {
-    room, state, spins, connect, host: connect(token),
+    room,
+    state,
+    spins,
+    connect,
+    host: connect(token),
     elapse(ms: number) {
       now += ms;
       if (due && now >= due.time) due.run();
     },
     showResult() {
       const id = state.round.id;
-      assert.equal(room.advance('spin')?.phase, 'spinning');
+      assert.equal(room.advance("spin")?.phase, "spinning");
       room.publishWheel(id, completedSpin);
-      assert.equal(room.advance('result')?.phase, 'result');
+      assert.equal(room.advance("result")?.phase, "result");
       room.beginSettlement();
       return id;
     },
   };
 }
 
-test('設定値から初期所持コインと段階ごとの最低BET額を算出する', () => {
+test("設定値から初期所持コインと段階ごとの最低BET額を算出する", () => {
   assert.deepEqual([2500, 5000, 10000, 20000].map(initialChips), [
     { 1: 30, 10: 27, 100: 12, 1000: 1 },
     { 1: 50, 10: 45, 100: 25, 1000: 2 },
     { 1: 100, 10: 90, 100: 50, 1000: 4 },
     { 1: 200, 10: 180, 100: 100, 1000: 8 },
   ]);
-  assert.deepEqual([1, 2, 3, 4, 5].map((round) => minimumBet({ ...defaults, increaseInterval: 2 }, round)),
-    [250, 250, 750, 750, 1250]);
-  assert.deepEqual([1, 2, 3, 4].map((round) => minimumBet({ ...defaults, increaseInterval: 3 }, round)),
-    [250, 250, 250, 1000]);
+  assert.deepEqual(
+    [1, 2, 3, 4, 5].map((round) => minimumBet({ ...defaults, increaseInterval: 2 }, round)),
+    [250, 250, 750, 750, 1250],
+  );
+  assert.deepEqual(
+    [1, 2, 3, 4].map((round) => minimumBet({ ...defaults, increaseInterval: 3 }, round)),
+    [250, 250, 250, 1000],
+  );
 });
 
-test('ホストだけが2〜6人で開始でき、全員に同じ設定が届く', () => {
+test("ホストだけが2〜6人で開始でき、全員に同じ設定が届く", () => {
   const { host, connect, state } = game();
-  host.send({ type: 'startGame' });
-  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
+  host.send({ type: "startGame" });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
   const guest = connect();
-  guest.send({ type: 'startGame' });
-  assert.deepEqual(guest.last(), { type: 'error', code: 'rejected' });
-  for (let index = 0; index < 4; index++) assert.equal(connect().joined?.type, 'joined');
-  assert.deepEqual(connect().joined, { type: 'error', code: 'full' });
-  host.receive({ type: 'startGame', roundId: 1, settings: { mode: 'deathmatch', values: { ...defaults, initialFunds: 9999 } } } as unknown as RoomRequest);
-  assert.deepEqual(host.last(), { type: 'error', code: 'invalid' });
-  const settings = { mode: 'deathmatch', values: { ...defaults, betDurationSeconds: 15, initialFunds: 2500 } } as const;
-  host.send({ type: 'updateSettings', settings });
-  host.send({ type: 'startGame' });
-  assert.equal(state.room?.phase, 'playing');
+  guest.send({ type: "startGame" });
+  assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
+  for (let index = 0; index < 4; index++) assert.equal(connect().joined?.type, "joined");
+  assert.deepEqual(connect().joined, { type: "error", code: "full" });
+  host.receive({
+    type: "startGame",
+    roundId: 1,
+    settings: { mode: "deathmatch", values: { ...defaults, initialFunds: 9999 } },
+  } as unknown as RoomRequest);
+  assert.deepEqual(host.last(), { type: "error", code: "invalid" });
+  const settings = {
+    mode: "deathmatch",
+    values: { ...defaults, betDurationSeconds: 15, initialFunds: 2500 },
+  } as const;
+  host.send({ type: "updateSettings", settings });
+  host.send({ type: "startGame" });
+  assert.equal(state.room?.phase, "playing");
   assert.deepEqual(host.snapshot().room?.settings, settings);
   assert.deepEqual(guest.snapshot().room?.settings, settings);
   assert.equal(state.deathmatch?.endsAt, 15_100);
@@ -103,149 +140,206 @@ test('ホストだけが2〜6人で開始でき、全員に同じ設定が届く
   assert.equal(chipValue(host.snapshot().held), 2500);
 });
 
-test('別々のBETを合算し、全員が確定するまで確定済みのプレイヤーだけを固定する', () => {
+test("別々のBETを合算し、全員が確定するまで確定済みのプレイヤーだけを固定する", () => {
   const { host, connect, spins, state } = game();
   const guest = connect();
-  host.send({ type: 'startGame' });
+  host.send({ type: "startGame" });
   assert.equal(state.deathmatch?.endsAt, 60_100);
-  host.send({ type: 'confirmBet' });
-  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
-  host.send({ type: 'place', betId: 'straight:0', values: [100, 100] });
-  host.send({ type: 'place', betId: 'straight:11', values: [10, 10, 10, 10, 10] });
-  host.send({ type: 'confirmBet' });
-  assert.equal(state.round.phase, 'open');
-  host.send({ type: 'undo' });
-  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
-  host.send({ type: 'exchange', from: 1000, to: 100 });
-  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
-  guest.send({ type: 'place', betId: 'straight:0', values: [1000] });
-  guest.send({ type: 'confirmBet' });
-  assert.equal(state.round.phase, 'closed');
+  host.send({ type: "confirmBet" });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
+  host.send({ type: "place", betId: "straight:0", values: [100, 100] });
+  host.send({ type: "place", betId: "straight:11", values: [10, 10, 10, 10, 10] });
+  host.send({ type: "confirmBet" });
+  assert.equal(state.round.phase, "open");
+  host.send({ type: "undo" });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
+  host.send({ type: "exchange", from: 1000, to: 100 });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
+  guest.send({ type: "place", betId: "straight:0", values: [1000] });
+  guest.send({ type: "confirmBet" });
+  assert.equal(state.round.phase, "closed");
   assert.deepEqual(spins, [2]);
   assert.equal(state.deathmatch?.players.red?.totalBet, 250);
   assert.equal(state.deathmatch?.players.blue?.totalBet, 1000);
 });
 
-test('締切時に手動BETを維持して不足分だけ一度補い、再生後に精算する', () => {
+test("締切時に手動BETを維持して不足分だけ一度補い、再生後に精算する", () => {
   const { host, connect, room, state, elapse, spins, showResult } = game();
   const guest = connect();
-  host.send({ type: 'startGame' });
-  host.send({ type: 'place', betId: 'straight:11', values: [100] });
-  guest.send({ type: 'place', betId: 'straight:0', values: [1000] });
+  host.send({ type: "startGame" });
+  host.send({ type: "place", betId: "straight:11", values: [100] });
+  guest.send({ type: "place", betId: "straight:0", values: [1000] });
   elapse(60_000);
-  assert.equal(state.round.phase, 'closed');
+  assert.equal(state.round.phase, "closed");
   assert.deepEqual(spins, [2]);
   assert.equal(state.deathmatch?.players.red?.autoBet, 150);
   assert.equal(state.deathmatch?.players.blue?.autoBet, 0);
-  assert.equal(state.ledger.bets.filter(({ owner, betId }) => owner === 'red' && betId === 'straight:11').length, 1);
-  assert.equal(new Set(state.ledger.bets.filter(({ owner, betId }) => owner === 'red' && betId !== 'straight:11').map(({ betId }) => betId)).size, 1);
+  assert.equal(
+    state.ledger.bets.filter(({ owner, betId }) => owner === "red" && betId === "straight:11")
+      .length,
+    1,
+  );
+  assert.equal(
+    new Set(
+      state.ledger.bets
+        .filter(({ owner, betId }) => owner === "red" && betId !== "straight:11")
+        .map(({ betId }) => betId),
+    ).size,
+    1,
+  );
   room.expireBetting(2);
   assert.deepEqual(spins, [2]);
-  host.send({ type: 'undo' });
-  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
+  host.send({ type: "undo" });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
   const id = showResult();
-  host.receive({ type: 'settlementDone', roundId: id });
+  host.receive({ type: "settlementDone", roundId: id });
   assert.equal(state.deathmatch?.roundNumber, 1);
-  assert.equal(state.round.phase, 'settling');
-  guest.receive({ type: 'settlementDone', roundId: id });
+  assert.equal(state.round.phase, "settling");
+  guest.receive({ type: "settlementDone", roundId: id });
   assert.equal(state.deathmatch?.roundNumber, 2);
   assert.equal(host.snapshot().deathmatch?.minimumBet, 500);
   assert.equal(state.deathmatch?.players.red?.totalBet, 250);
   assert.equal(state.deathmatch?.players.red?.confirmed, false);
 });
 
-test('両替で価値を保ち、選んだBET先に必要な分だけ補う', () => {
-  const { match } = startMatch(defaults, ['red', 'blue'], 0);
+test("両替で価値を保ち、選んだBET先に必要な分だけ補う", () => {
+  const { match } = startMatch(defaults, ["red", "blue"], 0);
   let ledger = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 0, 1000: 1 }));
-  const changed = exchangeChips(ledger, 'red', 1000, 100);
+  const changed = exchangeChips(ledger, "red", 1000, 100);
   assert.equal(chipValue(changed.wallets.red.held), 1000);
-  assert.deepEqual(exchangeChips(changed, 'red', 100, 1000).wallets.red.held, ledger.wallets.red.held);
+  assert.deepEqual(
+    exchangeChips(changed, "red", 100, 1000).wallets.red.held,
+    ledger.wallets.red.held,
+  );
   const selected = BOARD_BETS.at(-1)!;
   const closed = closeBetting(match, ledger, () => 1 - Number.EPSILON);
   assert.ok(closed);
   ledger = closed.ledger;
   assert.ok(ledger.bets.every((chip) => chip.betId === selected.id));
   assert.deepEqual(ledger.wallets.red.held, { 1: 0, 10: 5, 100: 7, 1000: 0 });
-  assert.equal(ledger.bets.filter(({ owner }) => owner === 'red').reduce((sum, chip) => sum + chip.amount, 0), 250);
+  assert.equal(
+    ledger.bets.filter(({ owner }) => owner === "red").reduce((sum, chip) => sum + chip.amount, 0),
+    250,
+  );
 });
 
-test('最後に置かれたBETだけを数え、取り消しや両替で資産を維持する', () => {
-  const { match, ledger } = startMatch(defaults, ['red', 'blue'], 0);
-  const placed = applyBetCommand(ledger, 'red', { type: 'place', betId: 'straight:0', values: [1000, 1000] });
-  assert.equal(exchangeChips(placed, 'red', 1000, 100), placed);
-  const undone = applyBetCommand(placed, 'red', { type: 'undo' });
-  const closed = closeBetting(updateStake(match, undone, 'red'), undone, () => 0);
+test("最後に置かれたBETだけを数え、取り消しや両替で資産を維持する", () => {
+  const { match, ledger } = startMatch(defaults, ["red", "blue"], 0);
+  const placed = applyBetCommand(ledger, "red", {
+    type: "place",
+    betId: "straight:0",
+    values: [1000, 1000],
+  });
+  assert.equal(exchangeChips(placed, "red", 1000, 100), placed);
+  const undone = applyBetCommand(placed, "red", { type: "undo" });
+  const closed = closeBetting(updateStake(match, undone, "red"), undone, () => 0);
   assert.ok(closed);
   assert.equal(closed.match.players.red?.totalBet, 250);
 });
 
-test('同額での脱落を認め、先に脱落した観戦者を固定し、最後の同時脱落者を順位付けする', () => {
-  const { match } = startMatch(defaults, ['red', 'blue', 'green'], 0);
-  const ledger = createPlayerRound((owner) => ({ 1: 0, 10: 0, 100: owner === 'red' ? 5 : owner === 'blue' ? 4 : 0, 1000: 0 }));
+test("同額での脱落を認め、先に脱落した観戦者を固定し、最後の同時脱落者を順位付けする", () => {
+  const { match } = startMatch(defaults, ["red", "blue", "green"], 0);
+  const ledger = createPlayerRound((owner) => ({
+    1: 0,
+    10: 0,
+    100: owner === "red" ? 5 : owner === "blue" ? 4 : 0,
+    1000: 0,
+  }));
   const soleSurvivor = finishRound(match, ledger, defaults, 0);
   assert.equal(soleSurvivor.players.red?.eliminated, false);
   assert.equal(soleSurvivor.players.blue?.eliminated, true);
   assert.equal(soleSurvivor.players.green?.eliminated, true);
-  assert.deepEqual(soleSurvivor.result, { kind: 'win', winners: ['red'] });
+  assert.deepEqual(soleSurvivor.result, { kind: "win", winners: ["red"] });
 
-  const out = createPlayerRound((owner) => ({ 1: owner === 'red' ? 10 : 0, 10: 0, 100: 0, 1000: 0 }));
-  const previous = { ...match, players: {
-    red: { ...match.players.red!, totalBet: 250 },
-    blue: { ...match.players.blue!, totalBet: 1000 },
-    green: { ...match.players.green!, assets: 9999, totalBet: 9999, eliminated: true },
-  } };
+  const out = createPlayerRound((owner) => ({
+    1: owner === "red" ? 10 : 0,
+    10: 0,
+    100: 0,
+    1000: 0,
+  }));
+  const previous = {
+    ...match,
+    players: {
+      red: { ...match.players.red!, totalBet: 250 },
+      blue: { ...match.players.blue!, totalBet: 1000 },
+      green: { ...match.players.green!, assets: 9999, totalBet: 9999, eliminated: true },
+    },
+  };
   const ranked = finishRound(previous, out, defaults, 0);
-  assert.deepEqual(ranked.result, { kind: 'win', winners: ['red'] });
+  assert.deepEqual(ranked.result, { kind: "win", winners: ["red"] });
   assert.equal(ranked.players.green, previous.players.green);
   const zero = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 0, 1000: 0 }));
-  assert.deepEqual(finishRound(previous, zero, defaults, 0).result, { kind: 'win', winners: ['blue'] });
-  assert.deepEqual(finishRound(match, zero, defaults, 0).result, { kind: 'draw', winners: ['red', 'blue', 'green'] });
+  assert.deepEqual(finishRound(previous, zero, defaults, 0).result, {
+    kind: "win",
+    winners: ["blue"],
+  });
+  assert.deepEqual(finishRound(match, zero, defaults, 0).result, {
+    kind: "draw",
+    winners: ["red", "blue", "green"],
+  });
 });
 
-test('観戦者は席を保ち後続のBETを妨げない。結果画面でラウンドを止め、再戦で試合を初期化する', () => {
+test("観戦者は席を保ち後続のBETを妨げない。結果画面でラウンドを止め、再戦で試合を初期化する", () => {
   const { host, connect, room, state, showResult, elapse } = game();
   const guest = connect();
   const spectator = connect();
-  host.send({ type: 'startGame' });
-  host.send({ type: 'place', betId: 'straight:0', values: [1000] });
-  guest.send({ type: 'place', betId: 'straight:0', values: [1000] });
-  spectator.send({ type: 'place', betId: 'straight:11', values: [1000, 1000, ...Array<100>(25).fill(100), ...Array<10>(45).fill(10), ...Array<1>(50).fill(1)] });
-  host.send({ type: 'confirmBet' });
-  guest.send({ type: 'confirmBet' });
-  spectator.send({ type: 'confirmBet' });
+  host.send({ type: "startGame" });
+  host.send({ type: "place", betId: "straight:0", values: [1000] });
+  guest.send({ type: "place", betId: "straight:0", values: [1000] });
+  spectator.send({
+    type: "place",
+    betId: "straight:11",
+    values: [
+      1000,
+      1000,
+      ...Array<100>(25).fill(100),
+      ...Array<10>(45).fill(10),
+      ...Array<1>(50).fill(1),
+    ],
+  });
+  host.send({ type: "confirmBet" });
+  guest.send({ type: "confirmBet" });
+  spectator.send({ type: "confirmBet" });
   room.expireSettlement(showResult());
   assert.equal(state.deathmatch?.players.green?.eliminated, true);
-  spectator.send({ type: 'exchange', from: 10, to: 1 });
-  assert.deepEqual(spectator.last(), { type: 'error', code: 'rejected' });
-  assert.equal(host.snapshot().round.phase, 'elimination');
+  spectator.send({ type: "exchange", from: 10, to: 1 });
+  assert.deepEqual(spectator.last(), { type: "error", code: "rejected" });
+  assert.equal(host.snapshot().round.phase, "elimination");
   assert.equal(state.deathmatch?.endsAt, null);
-  assert.deepEqual(state.deathmatch?.elimination?.eliminated, ['green']);
+  assert.deepEqual(state.deathmatch?.elimination?.eliminated, ["green"]);
   elapse(ELIMINATION_MS - 1);
-  host.send({ type: 'place', betId: 'straight:0', values: [1000] });
-  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
+  host.send({ type: "place", betId: "straight:0", values: [1000] });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
   elapse(1);
-  host.send({ type: 'place', betId: 'straight:0', values: [1000] });
+  host.send({ type: "place", betId: "straight:0", values: [1000] });
   const holding = guest.snapshot().held;
-  const all = ([1000, 100, 10, 1] as const).flatMap((value) => Array<typeof value>(holding[value]).fill(value));
-  guest.send({ type: 'place', betId: 'straight:11', values: all });
-  host.send({ type: 'confirmBet' });
-  guest.send({ type: 'confirmBet' });
-  assert.equal(state.round.phase, 'closed');
+  const all = ([1000, 100, 10, 1] as const).flatMap((value) =>
+    Array<typeof value>(holding[value]).fill(value),
+  );
+  guest.send({ type: "place", betId: "straight:11", values: all });
+  host.send({ type: "confirmBet" });
+  guest.send({ type: "confirmBet" });
+  assert.equal(state.round.phase, "closed");
   room.expireSettlement(showResult());
-  assert.equal(host.snapshot().round.phase, 'elimination');
+  assert.equal(host.snapshot().round.phase, "elimination");
   elapse(ELIMINATION_MS);
-  assert.equal(state.room?.phase, 'finished');
-  assert.deepEqual(state.deathmatch?.result, { kind: 'win', winners: ['red'] });
+  assert.equal(state.room?.phase, "finished");
+  assert.deepEqual(state.deathmatch?.result, { kind: "win", winners: ["red"] });
   assert.equal(state.deathmatch?.players.green?.totalBet, 5000);
   assert.equal(state.deathmatch?.players.green?.assets, 0);
   assert.equal(state.deathmatch?.endsAt, null);
   assert.ok(state.deathmatch?.finishedAt);
-  assert.deepEqual(host.snapshot().statistics?.series.green, [{ round: 0, assets: 5000 }, { round: 1, assets: 0 }]);
+  assert.deepEqual(host.snapshot().statistics?.series.green, [
+    { round: 0, assets: 5000 },
+    { round: 1, assets: 0 },
+  ]);
   assert.deepEqual(host.snapshot().statistics?.series.red, [
-    { round: 0, assets: 5000 }, { round: 1, assets: 40000 }, { round: 2, assets: 75000 },
+    { round: 0, assets: 5000 },
+    { round: 1, assets: 40000 },
+    { round: 2, assets: 75000 },
   ]);
   assert.equal(host.snapshot().statistics?.maxPayout, 35000);
-  host.send({ type: 'startGame' });
+  host.send({ type: "startGame" });
   assert.equal(state.deathmatch?.roundNumber, 1);
   assert.equal(state.deathmatch?.result, null);
   assert.equal(state.deathmatch?.players.green?.eliminated, false);
@@ -254,137 +348,149 @@ test('観戦者は席を保ち後続のBETを妨げない。結果画面でラ�
   assert.deepEqual(state.statistics?.series.green, [{ round: 0, assets: 5000 }]);
 });
 
-test('一括両替で任意の額面を指定でき、選択中のコインを利用可能数から除外する', () => {
+test("一括両替で任意の額面を指定でき、選択中のコインを利用可能数から除外する", () => {
   const held = { 1: 1250, 10: 45, 100: 25, 1000: 2 };
   assert.equal(exchangeStep(1, 1000), 1000);
   assert.equal(exchangeStep(1000, 1), 1);
   assert.deepEqual(quoteExchange(held, 1, 1000, 1000, 250), {
-    amount: 1000, received: 1, held: { ...held, 1: 250, 1000: 3 },
+    amount: 1000,
+    received: 1,
+    held: { ...held, 1: 250, 1000: 3 },
   });
   assert.equal(quoteExchange(held, 1, 1000, 1000, 251), null);
   assert.equal(quoteExchange(held, 1, 1000, 1001), null);
-  for (const count of [0, -1, 0.5, NaN, Infinity, 3]) assert.equal(quoteExchange(held, 1000, 1, count), null);
+  for (const count of [0, -1, 0.5, NaN, Infinity, 3])
+    assert.equal(quoteExchange(held, 1000, 1, count), null);
   assert.equal(quoteExchange(held, 100, 100, 1), null);
 
   let ledger = createPlayerRound(() => held);
-  ledger = updatePlayerRound(ledger, { type: 'select', owner: 'red', value: 1000 });
-  assert.equal(exchangeChips(ledger, 'red', 1000, 1, 2), ledger);
-  const changed = exchangeChips(ledger, 'red', 1000, 1, 1);
+  ledger = updatePlayerRound(ledger, { type: "select", owner: "red", value: 1000 });
+  assert.equal(exchangeChips(ledger, "red", 1000, 1, 2), ledger);
+  const changed = exchangeChips(ledger, "red", 1000, 1, 1);
   assert.deepEqual(changed.wallets.red.selected, [1000]);
   assert.equal(chipValue(changed.wallets.red.held), chipValue(held));
   assert.equal(changed.wallets.blue, ledger.wallets.blue);
 });
 
-test('締切前の一括両替を受け付け、締切時の操作を拒否する', () => {
+test("締切前の一括両替を受け付け、締切時の操作を拒否する", () => {
   const { host, connect, state, elapse } = game();
   connect();
-  host.send({ type: 'startGame' });
-  host.send({ type: 'place', betId: 'straight:11', values: [100] });
-  host.send({ type: 'exchange', from: 100, to: 10, count: 4 });
+  host.send({ type: "startGame" });
+  host.send({ type: "place", betId: "straight:11", values: [100] });
+  host.send({ type: "exchange", from: 100, to: 10, count: 4 });
   assert.equal(host.snapshot().held[100], 20);
   assert.equal(host.snapshot().held[10], 85);
   assert.equal(state.deathmatch?.players.red?.stake, 100);
   assert.equal(state.deathmatch?.players.red?.totalBet, 0);
   elapse(60_000);
   const frozen = state.ledger;
-  host.send({ type: 'exchange', from: 100, to: 10, count: 4 });
-  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
+  host.send({ type: "exchange", from: 100, to: 10, count: 4 });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
   assert.equal(state.ledger, frozen);
 });
 
-test('待機室はホストの確定設定だけを同期し、開始前のコインを持たず、開始時に設定を固定する', () => {
+test("待機室はホストの確定設定だけを同期し、開始前のコインを持たず、開始時に設定を固定する", () => {
   const { host, connect, state } = game();
   assert.equal(chipValue(host.snapshot().held), 0);
   const guest = connect();
-  const settings = { mode: 'deathmatch', values: { ...defaults, initialFunds: 10000, initialMinimumBet: 500 } } as const;
-  guest.send({ type: 'updateSettings', settings });
-  assert.deepEqual(guest.last(), { type: 'error', code: 'rejected' });
+  const settings = {
+    mode: "deathmatch",
+    values: { ...defaults, initialFunds: 10000, initialMinimumBet: 500 },
+  } as const;
+  guest.send({ type: "updateSettings", settings });
+  assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
   assert.deepEqual(host.snapshot().room?.settings, DEFAULT_GAME_SETTINGS);
-  host.send({ type: 'updateSettings', settings });
-  assert.equal(host.snapshot().room?.phase, 'waiting');
+  host.send({ type: "updateSettings", settings });
+  assert.equal(host.snapshot().room?.phase, "waiting");
   assert.deepEqual(guest.snapshot().room?.settings, settings);
   const nextGuest = connect();
   assert.deepEqual(nextGuest.snapshot().room?.settings, settings);
   assert.equal(chipValue(guest.snapshot().held), 0);
-  host.send({ type: 'exchange', from: 1000, to: 100 });
-  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
+  host.send({ type: "exchange", from: 1000, to: 100 });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
   assert.equal(state.deathmatch, undefined);
-  host.send({ type: 'startGame' });
+  host.send({ type: "startGame" });
   assert.equal(host.snapshot().deathmatch?.minimumBet, 500);
   assert.equal(chipValue(guest.snapshot().held), 10000);
   const playing = state.ledger;
-  host.send({ type: 'startGame' });
-  host.send({ type: 'updateSettings', settings: DEFAULT_GAME_SETTINGS });
-  assert.deepEqual(host.last(), { type: 'error', code: 'rejected' });
+  host.send({ type: "startGame" });
+  host.send({ type: "updateSettings", settings: DEFAULT_GAME_SETTINGS });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
   assert.equal(state.ledger, playing);
   assert.deepEqual(host.snapshot().room?.settings, settings);
 });
 
-test('全員脱落時に最後の参加者だけを含むショーダウンを一度配信する', () => {
+test("全員脱落時に最後の参加者だけを含むショーダウンを一度配信する", () => {
   const { host, connect, room, state, showResult, elapse, spins } = game();
   const guest = connect();
-  host.send({ type: 'startGame' });
-  const all = [1000, 1000, ...Array<100>(25).fill(100), ...Array<10>(45).fill(10), ...Array<1>(50).fill(1)] as const;
+  host.send({ type: "startGame" });
+  const all = [
+    1000,
+    1000,
+    ...Array<100>(25).fill(100),
+    ...Array<10>(45).fill(10),
+    ...Array<1>(50).fill(1),
+  ] as const;
   for (const member of [host, guest]) {
-    member.send({ type: 'place', betId: 'straight:11', values: all });
-    member.send({ type: 'confirmBet' });
+    member.send({ type: "place", betId: "straight:11", values: all });
+    member.send({ type: "confirmBet" });
   }
   const id = showResult();
   room.expireSettlement(id);
   const event = state.deathmatch?.elimination;
   assert.ok(event);
   assert.equal(event.survivors, 0);
-  assert.deepEqual(event.eliminated, ['red', 'blue']);
-  assert.deepEqual(state.deathmatch?.result, { kind: 'draw', winners: ['red', 'blue'] });
+  assert.deepEqual(event.eliminated, ["red", "blue"]);
+  assert.deepEqual(state.deathmatch?.result, { kind: "draw", winners: ["red", "blue"] });
   room.expireSettlement(id);
   room.expireElimination(id - 1);
   elapse(ELIMINATION_MS + SHOWDOWN_MS - 1);
   assert.equal(state.deathmatch?.elimination, event);
   assert.equal(state.deathmatch?.endsAt, null);
   elapse(1);
-  assert.equal(state.round.phase, 'finished');
+  assert.equal(state.round.phase, "finished");
   assert.equal(state.deathmatch?.elimination, undefined);
   room.expireElimination(id);
   assert.deepEqual(spins, [id]);
   assert.equal(state.deathmatch?.roundNumber, 1);
 });
 
-test('ゲストが待機中に退出すると席を解放する', () => {
+test("ゲストが待機中に退出すると席を解放する", () => {
   const { host, connect } = game();
   const guest = connect();
-  guest.receive({ type: 'leave' });
-  assert.deepEqual(guest.last(), { type: 'left' });
-  assert.deepEqual(host.snapshot().players, ['red']);
-  assert.equal(connect().snapshot().owner, 'blue');
+  guest.receive({ type: "leave" });
+  assert.deepEqual(guest.last(), { type: "left" });
+  assert.deepEqual(host.snapshot().players, ["red"]);
+  assert.equal(connect().snapshot().owner, "blue");
 });
 
-test('BET中に退出したゲストを試合から外す', () => {
+test("BET中に退出したゲストを試合から外す", () => {
   const { host, connect, state } = game();
   const guest = connect();
   const other = connect();
-  host.send({ type: 'startGame' });
-  guest.send({ type: 'place', betId: BOARD_BETS[0].id, values: [1000] });
-  guest.receive({ type: 'leave' });
-  assert.deepEqual(guest.last(), { type: 'left' });
+  host.send({ type: "startGame" });
+  guest.send({ type: "place", betId: BOARD_BETS[0].id, values: [1000] });
+  guest.receive({ type: "leave" });
+  assert.deepEqual(guest.last(), { type: "left" });
   assert.equal(state.sessions.blue, undefined);
   assert.equal(state.deathmatch?.players.blue, undefined);
   assert.deepEqual(state.ledger.bets, []);
-  assert.deepEqual(other.snapshot().players, ['red', 'green']);
-  assert.equal(other.snapshot().room?.phase, 'playing');
-  other.receive({ type: 'leave' });
-  assert.equal(host.snapshot().room?.phase, 'finished');
-  assert.deepEqual(host.snapshot().deathmatch?.result, { kind: 'win', winners: ['red'] });
+  assert.deepEqual(other.snapshot().players, ["red", "green"]);
+  assert.equal(other.snapshot().room?.phase, "playing");
+  other.receive({ type: "leave" });
+  assert.equal(host.snapshot().room?.phase, "finished");
+  assert.deepEqual(host.snapshot().deathmatch?.result, { kind: "win", winners: ["red"] });
 });
 
-test('ホストの明示的な退出で待機中・試合中の部屋を閉じる', () => {
+test("ホストの明示的な退出で待機中・試合中の部屋を閉じる", () => {
   for (const start of [false, true]) {
     const { host, connect, elapse, spins } = game();
     const guest = connect();
-    if (start) host.send({ type: 'startGame' });
-    host.receive({ type: 'leave' });
-    assert.deepEqual(host.last(), { type: 'left' });
-    assert.deepEqual(guest.last(), { type: 'roomClosed' });
-    assert.deepEqual(connect().joined, { type: 'roomClosed' });
+    if (start) host.send({ type: "startGame" });
+    host.receive({ type: "leave" });
+    assert.deepEqual(host.last(), { type: "left" });
+    assert.deepEqual(guest.last(), { type: "roomClosed" });
+    assert.deepEqual(connect().joined, { type: "roomClosed" });
     elapse(120_000);
     assert.deepEqual(spins, []);
   }

@@ -5,9 +5,15 @@
   "workers_dev": true,
   "preview_urls": false,
   "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "RouletteRoom" }, { "name": "SPLENDER_ROOMS", "class_name": "SplenderRouletteRoom" }]
+    "bindings": [
+      { "name": "ROOMS", "class_name": "RouletteRoom" },
+      { "name": "SPLENDER_ROOMS", "class_name": "SplenderRouletteRoom" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RouletteRoom"] }, { "tag": "v2", "new_sqlite_classes": ["SplenderRouletteRoom"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RouletteRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["SplenderRouletteRoom"] },
+  ],
   "build": { "command": "node --experimental-strip-types prepare-rapier.ts", "cwd": "server/prod" },
-  "alias": { "@dimforge/rapier3d-compat": "./.generated/rapier.ts" }
+  "alias": { "@dimforge/rapier3d-compat": "./.generated/rapier.ts" },
 }

@@ -1,22 +1,39 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { ROOM_ID } from '../../shared/protocol.ts';
-import { clearActiveRoom, readActiveRoom, restoreRoom, RoomAdmissionError, type EnteredRoom } from '../network/room-client.ts';
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { ROOM_ID } from "../../shared/protocol.ts";
+import {
+  clearActiveRoom,
+  readActiveRoom,
+  restoreRoom,
+  RoomAdmissionError,
+  type EnteredRoom,
+} from "../network/room-client.ts";
 
-const IntegratedTableDemo = lazy(() => import('../game/GameView.tsx').then((module) => ({ default: module.IntegratedTableDemo })));
-const Room = lazy(() => import('./routes/room.tsx').then((module) => ({ default: module.Room })));
-const Lobby = lazy(() => import('./routes/lobby.tsx').then((module) => ({ default: module.Lobby })));
-const DevLab = import.meta.env.DEV ? lazy(() => import('./routes/dev-lab.tsx')) : null;
+const IntegratedTableDemo = lazy(() =>
+  import("../game/GameView.tsx").then((module) => ({ default: module.IntegratedTableDemo })),
+);
+const Room = lazy(() => import("./routes/room.tsx").then((module) => ({ default: module.Room })));
+const Lobby = lazy(() =>
+  import("./routes/lobby.tsx").then((module) => ({ default: module.Lobby })),
+);
+const DevLab = import.meta.env.DEV ? lazy(() => import("./routes/dev-lab.tsx")) : null;
 
 export function App() {
   const query = new URLSearchParams(window.location.search);
-  const roomId = query.get('room');
+  const roomId = query.get("room");
 
-  return <Suspense fallback={null}>
-    {import.meta.env.PROD || query.get('demo') === 'prod' ? <ProductionFlow invitedRoomId={roomId} />
-      : roomId === ROOM_ID ? <IntegratedTableDemo online />
-      : roomId ? <ProductionFlow invitedRoomId={roomId} />
-      : DevLab && <DevLab />}
-  </Suspense>;
+  return (
+    <Suspense fallback={null}>
+      {import.meta.env.PROD || query.get("demo") === "prod" ? (
+        <ProductionFlow invitedRoomId={roomId} />
+      ) : roomId === ROOM_ID ? (
+        <IntegratedTableDemo online />
+      ) : roomId ? (
+        <ProductionFlow invitedRoomId={roomId} />
+      ) : (
+        DevLab && <DevLab />
+      )}
+    </Suspense>
+  );
 }
 
 function ProductionFlow({ invitedRoomId }: { invitedRoomId: string | null }) {
@@ -26,14 +43,18 @@ function ProductionFlow({ invitedRoomId }: { invitedRoomId: string | null }) {
   useEffect(() => {
     if (!previousRoom) return;
     const controller = new AbortController();
-    void restoreRoom(previousRoom, controller.signal).then((room) => {
-      if (controller.signal.aborted) room.connection.close();
-      else setEntered(room);
-    }).catch((error: unknown) => {
-      if (!controller.signal.aborted && error instanceof RoomAdmissionError && error.code) clearActiveRoom();
-    }).finally(() => {
-      if (!controller.signal.aborted) setRestoring(false);
-    });
+    void restoreRoom(previousRoom, controller.signal)
+      .then((room) => {
+        if (controller.signal.aborted) room.connection.close();
+        else setEntered(room);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted && error instanceof RoomAdmissionError && error.code)
+          clearActiveRoom();
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setRestoring(false);
+      });
     return () => controller.abort();
   }, [previousRoom]);
   useEffect(() => () => entered?.connection.close(), [entered]);
@@ -43,9 +64,17 @@ function ProductionFlow({ invitedRoomId }: { invitedRoomId: string | null }) {
   }, []);
 
   // 部屋モジュールの読み込み中も接続の所有者をマウントしたままにする。
-  if (entered) return <Suspense fallback={null}>
-    <Room key={entered.roomId} entry={entered} onLeave={leave} />
-  </Suspense>;
-  if (restoring) return <p className="integrated-feedback" role="status">部屋に再接続しています</p>;
+  if (entered)
+    return (
+      <Suspense fallback={null}>
+        <Room key={entered.roomId} entry={entered} onLeave={leave} />
+      </Suspense>
+    );
+  if (restoring)
+    return (
+      <p className="integrated-feedback" role="status">
+        部屋に再接続しています
+      </p>
+    );
   return <Lobby onEnter={setEntered} invitedRoomId={invitedRoomId} />;
 }

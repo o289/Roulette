@@ -1,15 +1,22 @@
-import { BLUFF_FRAME_MS, prepareBluffSpin, type simulateBluffSpin } from '../game-modes/bluff/spin.ts';
-import type { RouletteVariant } from '../../../shared/roulette.ts';
-import type { CancelTimer, Scheduler } from '../ports/scheduler.ts';
-import { BET_CLOSE_MS, RESULT_REVEAL_MS } from '../../../shared/round-timing.ts';
-import { WheelPhysics } from '../../../src/game/wheel/wheel-physics.ts';
-import type { createRoom } from './room-service.ts';
+import {
+  BLUFF_FRAME_MS,
+  prepareBluffSpin,
+  type simulateBluffSpin,
+} from "../game-modes/bluff/spin.ts";
+import type { RouletteVariant } from "../../../shared/roulette.ts";
+import type { CancelTimer, Scheduler } from "../ports/scheduler.ts";
+import { BET_CLOSE_MS, RESULT_REVEAL_MS } from "../../../shared/round-timing.ts";
+import { WheelPhysics } from "../../../src/game/wheel/wheel-physics.ts";
+import type { createRoom } from "./room-service.ts";
 
 export const MAX_SETTLEMENT_WAIT_MS = 60_000;
 const BROADCAST_INTERVAL_MS = 1000 / 30;
 
-export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: { error(message: string): void },
-  scheduler: Scheduler) {
+export function createWheelRuntime(
+  room: ReturnType<typeof createRoom>,
+  logger: { error(message: string): void },
+  scheduler: Scheduler,
+) {
   let physicsVariant: RouletteVariant | undefined;
   let physics: WheelPhysics | undefined;
   let stopTick: CancelTimer | undefined;
@@ -17,7 +24,9 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
   let disposed = false;
   let generation = 0;
 
-  let prepared: { roundId: number; replay: NonNullable<Awaited<ReturnType<typeof simulateBluffSpin>>> } | undefined;
+  let prepared:
+    | { roundId: number; replay: NonNullable<Awaited<ReturnType<typeof simulateBluffSpin>>> }
+    | undefined;
   let preparing: number | undefined;
 
   async function prepare(roundId: number) {
@@ -40,27 +49,44 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
   }
 
   function reveal(roundId: number) {
-    if (!room.advance('result')) return;
+    if (!room.advance("result")) return;
     cancelTransition = scheduler.after(RESULT_REVEAL_MS, () => {
       if (room.beginSettlement()) {
-        cancelTransition = scheduler.after(MAX_SETTLEMENT_WAIT_MS, () => room.expireSettlement(roundId));
+        cancelTransition = scheduler.after(MAX_SETTLEMENT_WAIT_MS, () =>
+          room.expireSettlement(roundId),
+        );
       }
     });
   }
 
-  async function replayBluff(roundId: number, checkpoint: NonNullable<ReturnType<typeof room.bluffSpin>>) {
+  async function replayBluff(
+    roundId: number,
+    checkpoint: NonNullable<ReturnType<typeof room.bluffSpin>>,
+  ) {
     const active = generation;
-    const replay = prepared?.roundId === roundId ? prepared.replay : await prepareBluffSpin(room.rouletteVariant(), checkpoint);
+    const replay =
+      prepared?.roundId === roundId
+        ? prepared.replay
+        : await prepareBluffSpin(room.rouletteVariant(), checkpoint);
     if (active !== generation) return;
     const start = scheduler.now();
     room.publishWheel(roundId, replay.frames[0]);
     stopTick = scheduler.every(BLUFF_FRAME_MS, () => {
       try {
-        const index = Math.min(replay.frames.length - 1, Math.floor((scheduler.now() - start) / BLUFF_FRAME_MS));
+        const index = Math.min(
+          replay.frames.length - 1,
+          Math.floor((scheduler.now() - start) / BLUFF_FRAME_MS),
+        );
         const frame = replay.frames[index];
         room.publishWheel(roundId, frame);
-        if (frame.finished) { stopTick?.(); reveal(roundId); }
-      } catch (error) { stopTick?.(); fail(roundId, error); }
+        if (frame.finished) {
+          stopTick?.();
+          reveal(roundId);
+        }
+      } catch (error) {
+        stopTick?.();
+        fail(roundId, error);
+      }
     });
   }
 
@@ -73,7 +99,10 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
     const active = generation;
     try {
       const checkpoint = room.bluffSpin(roundId);
-      if (checkpoint) { await replayBluff(roundId, checkpoint); return; }
+      if (checkpoint) {
+        await replayBluff(roundId, checkpoint);
+        return;
+      }
       const variant = room.rouletteVariant();
       if (physicsVariant !== variant) {
         physics?.dispose();
@@ -81,7 +110,10 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
       }
       if (!physics) {
         const world = await WheelPhysics.create(variant);
-        if (active !== generation) { world.dispose(); return; }
+        if (active !== generation) {
+          world.dispose();
+          return;
+        }
         physics = world;
         physicsVariant = variant;
       }
@@ -99,7 +131,7 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
           if (frame.spinning) return;
           stopTick?.();
           if (!frame.finished) {
-            fail(roundId, 'The ball did not settle.');
+            fail(roundId, "The ball did not settle.");
             return;
           }
           reveal(roundId);
@@ -114,12 +146,14 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
   }
 
   async function startSpin(roundId: number) {
-    if (!disposed && room.advance('spin')) await spin(roundId);
+    if (!disposed && room.advance("spin")) await spin(roundId);
   }
 
   const playRound = (roundId: number) => {
     cancelTransition?.();
-    cancelTransition = scheduler.after(BET_CLOSE_MS, () => { void startSpin(roundId); });
+    cancelTransition = scheduler.after(BET_CLOSE_MS, () => {
+      void startSpin(roundId);
+    });
   };
   const cancelRound = () => {
     generation++;
@@ -128,7 +162,12 @@ export function createWheelRuntime(room: ReturnType<typeof createRoom>, logger: 
     stopTick?.();
     cancelTransition?.();
   };
-  const unbind = room.bindRoundDriver({ after: scheduler.after, playRound, cancelRound, prepareBluff: prepare });
+  const unbind = room.bindRoundDriver({
+    after: scheduler.after,
+    playRound,
+    cancelRound,
+    prepareBluff: prepare,
+  });
 
   return {
     startSpin,

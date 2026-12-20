@@ -1,12 +1,12 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { loadCardImage } from './card-artwork.ts';
-import { cardTexture } from './card-visual.ts';
-import { drawNobleFront, nobleBackUrl, type NobleFace } from './noble-artwork.ts';
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { loadCardImage } from "./card-artwork.ts";
+import { cardTexture } from "./card-visual.ts";
+import { drawNobleFront, nobleBackUrl, type NobleFace } from "./noble-artwork.ts";
 
 export async function loadNobleVisuals() {
   const [asset, backside] = await Promise.all([
-    new GLTFLoader().loadAsync('/splender-roulette/nobles/tile.glb'),
+    new GLTFLoader().loadAsync("/splender-roulette/nobles/tile.glb"),
     loadCardImage(nobleBackUrl()),
   ]);
   const nativeMaterials = new Set<THREE.Material>();
@@ -14,7 +14,8 @@ export async function loadNobleVisuals() {
   asset.scene.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     geometries.add(node.geometry);
-    for (const material of Array.isArray(node.material) ? node.material : [node.material]) nativeMaterials.add(material);
+    for (const material of Array.isArray(node.material) ? node.material : [node.material])
+      nativeMaterials.add(material);
   });
   const backTexture = cardTexture(backside);
   const backMaterial = new THREE.MeshBasicMaterial({ map: backTexture, toneMapped: false });
@@ -26,15 +27,23 @@ export async function loadNobleVisuals() {
       const object = asset.scene.clone();
       object.userData.nobleId = tile.id;
       function paintedMaterial(material: THREE.Material) {
-        if (material.name === 'NobleFront') return frontMaterial;
-        if (material.name === 'NobleBack') return backMaterial;
+        if (material.name === "NobleFront") return frontMaterial;
+        if (material.name === "NobleBack") return backMaterial;
         return material;
       }
       object.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return;
-        node.material = Array.isArray(node.material) ? node.material.map(paintedMaterial) : paintedMaterial(node.material);
+        node.material = Array.isArray(node.material)
+          ? node.material.map(paintedMaterial)
+          : paintedMaterial(node.material);
       });
-      return { object, dispose() { texture.dispose(); frontMaterial.dispose(); } };
+      return {
+        object,
+        dispose() {
+          texture.dispose();
+          frontMaterial.dispose();
+        },
+      };
     },
     dispose() {
       backTexture.dispose();

@@ -1,6 +1,6 @@
-import { JEWEL_POCKETS, type RouletteVariant } from '../roulette.ts';
+import { JEWEL_POCKETS, type RouletteVariant } from "../roulette.ts";
 
-export const ALL_JEWELS_BET_ID = 'all-jewels';
+export const ALL_JEWELS_BET_ID = "all-jewels";
 
 /** Jewelry方式のモード共通ルール。対応するすべてのモードで再利用する。 */
 export const JEWELRY_VARIANT_RULES = Object.freeze({
@@ -9,30 +9,37 @@ export const JEWELRY_VARIANT_RULES = Object.freeze({
   mutuallyExclusiveBetCategories: true,
 });
 
-export type JewelryBetCategory = 'regular' | 'all-jewels' | `single-jewel:${number}`;
+export type JewelryBetCategory = "regular" | "all-jewels" | `single-jewel:${number}`;
 export const JEWELRY_BET_CATEGORIES: readonly JewelryBetCategory[] = Object.freeze([
-  'regular', ...JEWEL_POCKETS.map(({ id }) => `single-jewel:${id}` as const), 'all-jewels',
+  "regular",
+  ...JEWEL_POCKETS.map(({ id }) => `single-jewel:${id}` as const),
+  "all-jewels",
 ]);
 
 export function jewelryBetCategory(betId: string): JewelryBetCategory {
-  if (betId === ALL_JEWELS_BET_ID) return 'all-jewels';
+  if (betId === ALL_JEWELS_BET_ID) return "all-jewels";
   const jewel = JEWEL_POCKETS.find(({ id }) => betId === `straight:${id}`);
-  return jewel ? `single-jewel:${jewel.id}` : 'regular';
+  return jewel ? `single-jewel:${jewel.id}` : "regular";
 }
 
 export function isJewelryBetId(betId: string) {
-  return jewelryBetCategory(betId) !== 'regular';
+  return jewelryBetCategory(betId) !== "regular";
 }
 
 export function canPlaceVariantBet<T extends { owner: string; betId: string }>(
-  bets: readonly T[], owner: string, betId: string, variant: RouletteVariant,
+  bets: readonly T[],
+  owner: string,
+  betId: string,
+  variant: RouletteVariant,
 ) {
-  if (variant !== 'jewelry') return true;
+  if (variant !== "jewelry") return true;
   const candidate = jewelryBetCategory(betId);
   return !bets.some((bet) => bet.owner === owner && jewelryBetCategory(bet.betId) !== candidate);
 }
 
-export function blockedJewelryBetCategories(ownerBets: readonly { betId: string }[]): readonly JewelryBetCategory[] {
+export function blockedJewelryBetCategories(
+  ownerBets: readonly { betId: string }[],
+): readonly JewelryBetCategory[] {
   if (!ownerBets.length) return [];
   const active = new Set(ownerBets.map(({ betId }) => jewelryBetCategory(betId)));
   if (active.size !== 1) return JEWELRY_BET_CATEGORIES;
@@ -40,9 +47,11 @@ export function blockedJewelryBetCategories(ownerBets: readonly { betId: string 
 }
 
 export function compatibleAutoBetTargets<T extends { id: string }>(
-  targets: readonly T[], ownerBets: readonly { betId: string }[], variant: RouletteVariant,
+  targets: readonly T[],
+  ownerBets: readonly { betId: string }[],
+  variant: RouletteVariant,
 ) {
-  if (variant !== 'jewelry' || !ownerBets.length) return targets;
+  if (variant !== "jewelry" || !ownerBets.length) return targets;
   const categories = new Set(ownerBets.map(({ betId }) => jewelryBetCategory(betId)));
   if (categories.size !== 1) return [];
   const [category] = categories;

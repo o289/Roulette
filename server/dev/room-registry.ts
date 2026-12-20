@@ -1,10 +1,14 @@
-import { generateRoomId, ROOM_ID_ATTEMPTS } from '../core/room/room-id.ts';
-import { createRoom } from '../core/room/room-service.ts';
-import { createRoomState, createWaitingRoomState, type RoomState } from '../core/room/room-state.ts';
-import type { RoomStore } from '../core/ports/room-store.ts';
-import { createWheelRuntime } from '../core/room/wheel-runtime.ts';
-import { nodeScheduler } from './runtime.ts';
-import type { SplenderRoomSeed } from '../../shared/splender-roulette.ts';
+import { generateRoomId, ROOM_ID_ATTEMPTS } from "../core/room/room-id.ts";
+import { createRoom } from "../core/room/room-service.ts";
+import {
+  createRoomState,
+  createWaitingRoomState,
+  type RoomState,
+} from "../core/room/room-state.ts";
+import type { RoomStore } from "../core/ports/room-store.ts";
+import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
+import { nodeScheduler } from "./runtime.ts";
+import type { SplenderRoomSeed } from "../../shared/splender-roulette.ts";
 
 function createMemoryRoomStore(): RoomStore {
   const states = new Map<string, RoomState>();
@@ -27,9 +31,16 @@ type ActiveRoom = {
   runtime: ReturnType<typeof createWheelRuntime>;
 };
 
-export function createRoomRegistry(logger: Parameters<typeof createWheelRuntime>[1], store = createMemoryRoomStore(),
-  hooks: { startSplender?(roomId: string, seed: SplenderRoomSeed): void | Promise<void>; returnFromSplender?(roomId: string): void | Promise<void>;
-    canReturnFromSplender?(roomId: string): boolean | Promise<boolean>; deleteSplender?(roomId: string): void } = {}) {
+export function createRoomRegistry(
+  logger: Parameters<typeof createWheelRuntime>[1],
+  store = createMemoryRoomStore(),
+  hooks: {
+    startSplender?(roomId: string, seed: SplenderRoomSeed): void | Promise<void>;
+    returnFromSplender?(roomId: string): void | Promise<void>;
+    canReturnFromSplender?(roomId: string): boolean | Promise<boolean>;
+    deleteSplender?(roomId: string): void;
+  } = {},
+) {
   const activeRooms = new Map<string, ActiveRoom>();
   return {
     create() {
@@ -39,19 +50,25 @@ export function createRoomRegistry(logger: Parameters<typeof createWheelRuntime>
         if (activeRooms.has(roomId)) continue;
         const state = createWaitingRoomState(token);
         if (store.getOrCreate(roomId, () => state) !== state) continue;
-        const room = createRoom(state, undefined, { onStartSplender: (seed) => hooks.startSplender?.(roomId, seed),
-          onReturnFromSplender: () => hooks.returnFromSplender?.(roomId), canReturnFromSplender: () => hooks.canReturnFromSplender?.(roomId) ?? false, onDelete() {
-          hooks.deleteSplender?.(roomId);
-          activeRooms.get(roomId)?.runtime.dispose();
-          activeRooms.delete(roomId);
-          store.delete(roomId);
-        } });
+        const room = createRoom(state, undefined, {
+          onStartSplender: (seed) => hooks.startSplender?.(roomId, seed),
+          onReturnFromSplender: () => hooks.returnFromSplender?.(roomId),
+          canReturnFromSplender: () => hooks.canReturnFromSplender?.(roomId) ?? false,
+          onDelete() {
+            hooks.deleteSplender?.(roomId);
+            activeRooms.get(roomId)?.runtime.dispose();
+            activeRooms.delete(roomId);
+            store.delete(roomId);
+          },
+        });
         activeRooms.set(roomId, { room, runtime: createWheelRuntime(room, logger, nodeScheduler) });
         return { roomId, token };
       }
       return null;
     },
-    get(id: string) { return activeRooms.get(id); },
+    get(id: string) {
+      return activeRooms.get(id);
+    },
     getOrCreate(id: string): ActiveRoom {
       const existing = activeRooms.get(id);
       if (existing) return existing;

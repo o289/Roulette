@@ -1,12 +1,22 @@
-import { SIMPLE } from './game-modes/simple.ts';
-import type { NpcPersonality, NpcPreference } from './game-modes/npc.ts';
-import type { CardFace, CardGemKind, CardLevel } from '../src/game/splender-roulette/card-artwork.ts';
-import type { NobleFace } from '../src/game/splender-roulette/noble-artwork.ts';
-import type { ChipOwner } from '../src/game/state/chip-model.ts';
+import { SIMPLE } from "./game-modes/simple.ts";
+import type { NpcPersonality, NpcPreference } from "./game-modes/npc.ts";
+import type {
+  CardFace,
+  CardGemKind,
+  CardLevel,
+} from "../src/game/splender-roulette/card-artwork.ts";
+import type { NobleFace } from "../src/game/splender-roulette/noble-artwork.ts";
+import type { ChipOwner } from "../src/game/state/chip-model.ts";
 
-export const SPLENDER_GEMS = ['ruby', 'sapphire', 'emerald', 'diamond', 'onyx'] as const satisfies readonly CardGemKind[];
-export const SPLENDER_ASSETS = ['coin', ...SPLENDER_GEMS, 'wild'] as const;
-export type SplenderAsset = typeof SPLENDER_ASSETS[number];
+export const SPLENDER_GEMS = [
+  "ruby",
+  "sapphire",
+  "emerald",
+  "diamond",
+  "onyx",
+] as const satisfies readonly CardGemKind[];
+export const SPLENDER_ASSETS = ["coin", ...SPLENDER_GEMS, "wild"] as const;
+export type SplenderAsset = (typeof SPLENDER_ASSETS)[number];
 export type SplenderBalance = Record<SplenderAsset, string>;
 export const SPLENDER_PRESETS = {
   initialCoins: [5000, 10000, 20000, 50000, 100000],
@@ -15,12 +25,18 @@ export const SPLENDER_PRESETS = {
   bets: SIMPLE.presets.betDurationSeconds.options,
 } as const;
 export type SplenderSettings = {
-  initialCoins: number; target: number; actionSeconds: number; betSeconds: number;
+  initialCoins: number;
+  target: number;
+  actionSeconds: number;
+  betSeconds: number;
   npcPreferences: NpcPreference[];
 };
 export const defaultSplenderSettings = (): SplenderSettings => ({
-  initialCoins: 10000, target: 15, actionSeconds: 90,
-  betSeconds: SIMPLE.presets.betDurationSeconds.defaultValue, npcPreferences: [],
+  initialCoins: 10000,
+  target: 15,
+  actionSeconds: 90,
+  betSeconds: SIMPLE.presets.betDurationSeconds.defaultValue,
+  npcPreferences: [],
 });
 export const PURCHASE_COINS = { 1: 500, 2: 1500, 3: 4500 } as const;
 export const RESERVE_COINS = { 1: 750, 2: 2250, 3: 6750 } as const;
@@ -32,13 +48,18 @@ export const GEM_BET_VALUE = 25n;
 
 export type SplenderBet = { id: string; betId: string; asset: SplenderAsset; amount: string };
 export type SplenderAction =
-  | { type: 'takingGems'; colors: CardGemKind[] }
-  | { type: 'buying'; cardId: string; regularGems?: Partial<Record<CardGemKind, number>> }
-  | { type: 'reserving'; cardId: string }
-  | { type: 'reserving'; deck: CardLevel }
-  | { type: 'upgrading' };
+  | { type: "takingGems"; colors: CardGemKind[] }
+  | { type: "buying"; cardId: string; regularGems?: Partial<Record<CardGemKind, number>> }
+  | { type: "reserving"; cardId: string }
+  | { type: "reserving"; deck: CardLevel }
+  | { type: "upgrading" };
 
-export type SplenderSeat = { id: ChipOwner; name: string; npc?: NpcPersonality; connected: boolean };
+export type SplenderSeat = {
+  id: ChipOwner;
+  name: string;
+  npc?: NpcPersonality;
+  connected: boolean;
+};
 export type SplenderRoomSeed = {
   host: ChipOwner;
   members: Array<{ id: ChipOwner; token: string; name: string }>;
@@ -46,38 +67,78 @@ export type SplenderRoomSeed = {
 };
 export type ReservedCard = { card: CardFace; hidden: boolean };
 export type SplenderPublicPlayer = SplenderSeat & {
-  balance: SplenderBalance; owned: CardFace[]; reserved: Array<ReservedCard | { level: CardLevel; hidden: true }>;
-  discountStage: number; points: number; totalBet: string; ready: boolean;
+  balance: SplenderBalance;
+  owned: CardFace[];
+  reserved: Array<ReservedCard | { level: CardLevel; hidden: true }>;
+  discountStage: number;
+  points: number;
+  totalBet: string;
+  ready: boolean;
 };
-export type SplenderPhase = 'waiting' | 'betting' | 'locked' | 'spinning' | 'result' | 'payout' | 'choosing' |
-  'takingGems' | 'buying' | 'reserving' | 'upgrading' | 'choosingNoble' | 'takingNoble' | 'betweenRounds' | 'finished' | 'invalid';
+export type SplenderPhase =
+  | "waiting"
+  | "betting"
+  | "locked"
+  | "spinning"
+  | "result"
+  | "payout"
+  | "choosing"
+  | "takingGems"
+  | "buying"
+  | "reserving"
+  | "upgrading"
+  | "choosingNoble"
+  | "takingNoble"
+  | "betweenRounds"
+  | "finished"
+  | "invalid";
 export type SplenderPublicState = {
-  gameId: string; revision: number; round: number; phase: SplenderPhase; deadline: number | null;
-  serverTime: number; pocket: number | null; host: ChipOwner | null; me: ChipOwner;
+  gameId: string;
+  revision: number;
+  round: number;
+  phase: SplenderPhase;
+  deadline: number | null;
+  serverTime: number;
+  pocket: number | null;
+  host: ChipOwner | null;
+  me: ChipOwner;
   settings: SplenderSettings;
   players: SplenderPublicPlayer[];
-  market: CardFace[][]; nobles: Array<NobleFace | null>;
+  market: CardFace[][];
+  nobles: Array<NobleFace | null>;
   active: ChipOwner | null;
   bets: Array<SplenderBet & { owner: ChipOwner }>;
   settlements: Array<{ owner: ChipOwner; asset: SplenderAsset; stake: string; payout: string }>;
   ranks: Array<{ id: ChipOwner; rank: number }> | null;
-  mine: { rescueStreak: number; rescues: Array<{ round: number; coins: number }>; nobleChoices: string[] };
+  mine: {
+    rescueStreak: number;
+    rescues: Array<{ round: number; coins: number }>;
+    nobleChoices: string[];
+  };
 };
 
 export type SplenderCommand =
-  | { type: 'settings'; settings: SplenderSettings }
-  | { type: 'start' }
-  | { type: 'rematch' }
-  | { type: 'place'; betId: string; asset: SplenderAsset; amount: string }
-  | { type: 'undo' }
-  | { type: 'confirm' }
-  | { type: 'action'; action: SplenderAction }
-  | { type: 'noble'; nobleId: string }
-  | { type: 'leave' };
+  | { type: "settings"; settings: SplenderSettings }
+  | { type: "start" }
+  | { type: "rematch" }
+  | { type: "place"; betId: string; asset: SplenderAsset; amount: string }
+  | { type: "undo" }
+  | { type: "confirm" }
+  | { type: "action"; action: SplenderAction }
+  | { type: "noble"; nobleId: string }
+  | { type: "leave" };
 
-export type SplenderMessage = { type: 'join'; name: string; token: string | null } |
-  { type: 'command'; gameId: string; round: number; revision: number; command: SplenderCommand };
-export type SplenderReply = { type: 'joined'; token: string } | { type: 'left' } |
-  { type: 'state'; state: SplenderPublicState } |
-  { type: 'wheel'; gameId: string; roundId: number; frame: import('../src/game/wheel/wheel-physics.ts').WheelPhysicsState } |
-  { type: 'error'; code: 'not_found' | 'full' | 'rejected' | 'disconnected' };
+export type SplenderMessage =
+  | { type: "join"; name: string; token: string | null }
+  | { type: "command"; gameId: string; round: number; revision: number; command: SplenderCommand };
+export type SplenderReply =
+  | { type: "joined"; token: string }
+  | { type: "left" }
+  | { type: "state"; state: SplenderPublicState }
+  | {
+      type: "wheel";
+      gameId: string;
+      roundId: number;
+      frame: import("../src/game/wheel/wheel-physics.ts").WheelPhysicsState;
+    }
+  | { type: "error"; code: "not_found" | "full" | "rejected" | "disconnected" };

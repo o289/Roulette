@@ -1,4 +1,4 @@
-import type { RoomMessage } from '../../../shared/protocol.ts';
+import type { RoomMessage } from "../../../shared/protocol.ts";
 
 export type SendRoomMessage = (message: RoomMessage) => void;
 

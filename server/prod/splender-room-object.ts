@@ -1,11 +1,19 @@
-import type { DurableObjectState, Request, Response as WorkerResponse } from '@cloudflare/workers-types';
-import { createSplenderRoom, newSplenderRoomFromSeed, type SplenderRoomCheckpoint } from '../core/splender-roulette/room.ts';
-import type { SplenderReply, SplenderRoomSeed } from '../../shared/splender-roulette.ts';
-import { upgradeRoomConnection } from './connection.ts';
-import { workerScheduler } from './runtime.ts';
+import type {
+  DurableObjectState,
+  Request,
+  Response as WorkerResponse,
+} from "@cloudflare/workers-types";
+import {
+  createSplenderRoom,
+  newSplenderRoomFromSeed,
+  type SplenderRoomCheckpoint,
+} from "../core/splender-roulette/room.ts";
+import type { SplenderReply, SplenderRoomSeed } from "../../shared/splender-roulette.ts";
+import { upgradeRoomConnection } from "./connection.ts";
+import { workerScheduler } from "./runtime.ts";
 
 declare const Response: typeof WorkerResponse;
-const KEY = 'splender-room';
+const KEY = "splender-room";
 
 export class SplenderRouletteRoom {
   private room: ReturnType<typeof createSplenderRoom> | undefined;
@@ -18,20 +26,36 @@ export class SplenderRouletteRoom {
   }
 
   private bind(record: SplenderRoomCheckpoint) {
-    this.room = createSplenderRoom(record, workerScheduler, (data, wake) => {
-      void this.context.storage.put(KEY, data);
-      if (wake === null) void this.context.storage.deleteAlarm();
-      else void this.context.storage.setAlarm(wake);
-    }, Math.random, undefined, undefined, true);
+    this.room = createSplenderRoom(
+      record,
+      workerScheduler,
+      (data, wake) => {
+        void this.context.storage.put(KEY, data);
+        if (wake === null) void this.context.storage.deleteAlarm();
+        else void this.context.storage.setAlarm(wake);
+      },
+      Math.random,
+      undefined,
+      undefined,
+      true,
+    );
   }
 
   async fetch(request: Request): Promise<WorkerResponse> {
     const path = new URL(request.url).pathname;
-    if (path === '/initialize' && request.method === 'POST') {
+    if (path === "/initialize" && request.method === "POST") {
       let seed: SplenderRoomSeed;
-      try { seed = await request.json() as SplenderRoomSeed; } catch { return new Response('Invalid seed', { status: 400 }); }
-      if (!seed || !Array.isArray(seed.members) || !seed.members.some((member) => member?.id === seed.host && typeof member.token === 'string')) {
-        return new Response('Invalid seed', { status: 400 });
+      try {
+        seed = (await request.json()) as SplenderRoomSeed;
+      } catch {
+        return new Response("Invalid seed", { status: 400 });
+      }
+      if (
+        !seed ||
+        !Array.isArray(seed.members) ||
+        !seed.members.some((member) => member?.id === seed.host && typeof member.token === "string")
+      ) {
+        return new Response("Invalid seed", { status: 400 });
       }
       return this.context.blockConcurrencyWhile(async () => {
         this.room?.dispose();
@@ -41,30 +65,35 @@ export class SplenderRouletteRoom {
         return new Response(null, { status: 201 });
       });
     }
-    if (path === '/reset' && request.method === 'POST') {
+    if (path === "/reset" && request.method === "POST") {
       return this.context.blockConcurrencyWhile(async () => {
-        this.room?.dispose(); this.room = undefined;
+        this.room?.dispose();
+        this.room = undefined;
         await this.context.storage.deleteAlarm();
         await this.context.storage.delete(KEY);
         return new Response(null, { status: 204 });
       });
     }
-    if (path === '/start' && request.method === 'POST') {
-      const started = await this.context.blockConcurrencyWhile(async () => this.room?.startFromCommon() ?? false);
+    if (path === "/start" && request.method === "POST") {
+      const started = await this.context.blockConcurrencyWhile(
+        async () => this.room?.startFromCommon() ?? false,
+      );
       return new Response(null, { status: started ? 204 : 409 });
     }
-    if (path === '/status' && request.method === 'GET') {
+    if (path === "/status" && request.method === "GET") {
       return new Response(JSON.stringify({ phase: this.room?.getPhase() ?? null }), {
-        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
       });
     }
 
     return upgradeRoomConnection<SplenderReply>((send) => {
       if (this.room) return this.room.connect(send);
-      send({ type: 'error', code: 'not_found' });
+      send({ type: "error", code: "not_found" });
       return { receive() {}, disconnect() {} };
     });
   }
 
-  alarm() { this.room?.resume(); }
+  alarm() {
+    this.room?.resume();
+  }
 }

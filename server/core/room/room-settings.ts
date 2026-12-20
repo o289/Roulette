@@ -1,5 +1,5 @@
-import { readGameSettings } from '../../../shared/game-modes/settings.ts';
-import type { PublicRoomSettings, RoomRole } from '../../../shared/public-room-state.ts';
+import { readGameSettings } from "../../../shared/game-modes/settings.ts";
+import type { PublicRoomSettings, RoomRole } from "../../../shared/public-room-state.ts";
 
 // 部屋サービスから接続席の役割と現在の状態を受け取る。
 export function confirmRoomSettings(
@@ -7,7 +7,7 @@ export function confirmRoomSettings(
   role: RoomRole,
   candidate: unknown,
 ): PublicRoomSettings | null {
-  if (role !== 'host' || room.phase !== 'waiting') return null;
+  if (role !== "host" || room.phase !== "waiting") return null;
   const settings = readGameSettings(candidate);
   return settings ? { ...room, settings } : null;
 }

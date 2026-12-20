@@ -1,25 +1,151 @@
-.jewel-counter.is-revealing { z-index: 1002; }
-.jewel-counter-icons { display: flex; gap: 5px; padding: 2px; }
-.jewel-counter-icons i { display: block; width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #9a804f; background: #292418; }
-.jewel-counter-icons [data-state="lit"] { background: #eec377; border-color: #ffe2a0; }
-.jewel-counter-icons .is-new { animation: jewel-counter-light .56s ease-out both; }
-.jewel-counter-icons .is-new:is([data-intensity="0"],[data-intensity="1"]) { animation-duration: .83s; }
-.jewel-counter output { font-variant-numeric: tabular-nums; }
-.jewel-reveal { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, #211706f0, #050403f5); color: #f7d897; isolation: isolate; text-align: center; font-family: Georgia,serif; pointer-events: none; }
-.jewel-reveal p { margin: 0 0 16px; font-size: clamp(1.2rem, 3.5vw, 2.6rem); letter-spacing: .16em; }
-.jewel-reveal h2 { margin: 18px 0 0; font-size: clamp(1.4rem, 4vw, 2.6rem); font-weight: 500; }
-.jewel-reveal-stone { position: relative; margin: auto; width: min(32vmin, 280px); aspect-ratio: 1; border: 1px solid #dca85790; border-radius: 50%; box-shadow: 0 0 48px #db9f4d59, inset 0 0 42px var(--gem-color); background: #0d0a07; }
-.jewel-reveal-stone canvas { position: relative; width: 100%; height: 100%; animation: jewel-stone-reveal 1.45s cubic-bezier(.2,.74,.2,1) var(--reveal-age) both; }
-.jewel-reveal[data-tier="near"] .jewel-reveal-stone { box-shadow: 0 0 67px #e7aa5a90, inset 0 0 45px var(--gem-color); }
-.jewel-reveal[data-tier="final"] .jewel-reveal-stone { box-shadow: 0 0 96px #f5c272bd, inset 0 0 47px var(--gem-color); border-color: #ffe0a5; }
-.jewel-reveal-stone i { position: absolute; z-index: -1; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: #ffe3a5; opacity: 0; animation: jewel-particle-out 1.2s ease-out calc(.8s + var(--reveal-age)) both; }
-@keyframes jewel-stone-reveal { 0% { opacity: .25; transform: scale(.55); } 53% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
-@keyframes jewel-particle-out { 0% { opacity: 0; transform: rotate(var(--angle)); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--angle)) translateX(var(--spread)); } }
-@keyframes jewel-counter-light { from { filter: brightness(2); box-shadow: 0 0 13px #ffd98d; } to { filter: none; box-shadow: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .jewel-reveal-stone canvas, .jewel-counter-icons .is-new { animation: none; }
-  .jewel-reveal-stone i { display: none; }
+.jewel-counter.is-revealing {
+  z-index: 1002;
 }
-.jewel-demo-tools { z-index: 1003; }
-.jewel-demo-tools label { display: grid; gap: 2px; }
-.jewel-demo-tools select { background: #14100b; color: inherit; border: 1px solid #caa46077; }
+.jewel-counter-icons {
+  display: flex;
+  gap: 5px;
+  padding: 2px;
+}
+.jewel-counter-icons i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border: 1px solid #9a804f;
+  background: #292418;
+}
+.jewel-counter-icons [data-state="lit"] {
+  background: #eec377;
+  border-color: #ffe2a0;
+}
+.jewel-counter-icons .is-new {
+  animation: jewel-counter-light 0.56s ease-out both;
+}
+.jewel-counter-icons .is-new:is([data-intensity="0"], [data-intensity="1"]) {
+  animation-duration: 0.83s;
+}
+.jewel-counter output {
+  font-variant-numeric: tabular-nums;
+}
+.jewel-reveal {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #211706f0, #050403f5);
+  color: #f7d897;
+  isolation: isolate;
+  text-align: center;
+  font-family: Georgia, serif;
+  pointer-events: none;
+}
+.jewel-reveal p {
+  margin: 0 0 16px;
+  font-size: clamp(1.2rem, 3.5vw, 2.6rem);
+  letter-spacing: 0.16em;
+}
+.jewel-reveal h2 {
+  margin: 18px 0 0;
+  font-size: clamp(1.4rem, 4vw, 2.6rem);
+  font-weight: 500;
+}
+.jewel-reveal-stone {
+  position: relative;
+  margin: auto;
+  width: min(32vmin, 280px);
+  aspect-ratio: 1;
+  border: 1px solid #dca85790;
+  border-radius: 50%;
+  box-shadow:
+    0 0 48px #db9f4d59,
+    inset 0 0 42px var(--gem-color);
+  background: #0d0a07;
+}
+.jewel-reveal-stone canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: jewel-stone-reveal 1.45s cubic-bezier(0.2, 0.74, 0.2, 1) var(--reveal-age) both;
+}
+.jewel-reveal[data-tier="near"] .jewel-reveal-stone {
+  box-shadow:
+    0 0 67px #e7aa5a90,
+    inset 0 0 45px var(--gem-color);
+}
+.jewel-reveal[data-tier="final"] .jewel-reveal-stone {
+  box-shadow:
+    0 0 96px #f5c272bd,
+    inset 0 0 47px var(--gem-color);
+  border-color: #ffe0a5;
+}
+.jewel-reveal-stone i {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffe3a5;
+  opacity: 0;
+  animation: jewel-particle-out 1.2s ease-out calc(0.8s + var(--reveal-age)) both;
+}
+@keyframes jewel-stone-reveal {
+  0% {
+    opacity: 0.25;
+    transform: scale(0.55);
+  }
+  53% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes jewel-particle-out {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle));
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(var(--spread));
+  }
+}
+@keyframes jewel-counter-light {
+  from {
+    filter: brightness(2);
+    box-shadow: 0 0 13px #ffd98d;
+  }
+  to {
+    filter: none;
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jewel-reveal-stone canvas,
+  .jewel-counter-icons .is-new {
+    animation: none;
+  }
+  .jewel-reveal-stone i {
+    display: none;
+  }
+}
+.jewel-demo-tools {
+  z-index: 1003;
+}
+.jewel-demo-tools label {
+  display: grid;
+  gap: 2px;
+}
+.jewel-demo-tools select {
+  background: #14100b;
+  color: inherit;
+  border: 1px solid #caa46077;
+}

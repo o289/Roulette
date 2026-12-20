@@ -1,26 +1,38 @@
-import type { DeathmatchSettings } from '../../../../shared/game-modes/deathmatch.ts';
-import { requiredStake, type DeathmatchState } from '../../../../shared/public-room-state.ts';
-import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from '../../../../shared/roulette.ts';
-import { compatibleAutoBetTargets } from '../../../../shared/game-modes/roulette-rules.ts';
-import { boardBets } from '../../../../src/game/board/board-model.ts';
-import { CHIP_DENOMINATIONS, type ChipDenomination, type ChipOwner } from '../../../../src/game/state/chip-model.ts';
-import { chipValue, exchangeStep } from '../../../../src/game/state/chip-exchange.ts';
-import { createPlayerRound, EMPTY_CHIP_COUNTS, updatePlayerRound, type ChipCounts } from '../../../../src/game/state/player-chip-wallet.ts';
-import { applyBetCommand, type BetLedger } from '../../room/bets.ts';
+import type { DeathmatchSettings } from "../../../../shared/game-modes/deathmatch.ts";
+import { requiredStake, type DeathmatchState } from "../../../../shared/public-room-state.ts";
+import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from "../../../../shared/roulette.ts";
+import { compatibleAutoBetTargets } from "../../../../shared/game-modes/roulette-rules.ts";
+import { boardBets } from "../../../../src/game/board/board-model.ts";
+import {
+  CHIP_DENOMINATIONS,
+  type ChipDenomination,
+  type ChipOwner,
+} from "../../../../src/game/state/chip-model.ts";
+import { chipValue, exchangeStep } from "../../../../src/game/state/chip-exchange.ts";
+import {
+  createPlayerRound,
+  EMPTY_CHIP_COUNTS,
+  updatePlayerRound,
+  type ChipCounts,
+} from "../../../../src/game/state/player-chip-wallet.ts";
+import { applyBetCommand, type BetLedger } from "../../room/bets.ts";
 
 const descending = [...CHIP_DENOMINATIONS].reverse();
 
 export function initialChips(funds: number): ChipCounts {
-  const thousands = Math.floor(funds * 40 / 100_000);
-  const hundreds = Math.floor(funds * 50 / 10_000);
+  const thousands = Math.floor((funds * 40) / 100_000);
+  const hundreds = Math.floor((funds * 50) / 10_000);
   const remainder = funds - thousands * 1000 - hundreds * 100;
-  const tens = Math.floor(remainder * 90 / 1000);
+  const tens = Math.floor((remainder * 90) / 1000);
   return { 1: remainder - tens * 10, 10: tens, 100: hundreds, 1000: thousands };
 }
 
 export function minimumBet(settings: DeathmatchSettings, round: number): number {
   const { initialMinimumBet, minimumBetIncrease, increaseInterval } = settings;
-  return initialMinimumBet + minimumBetIncrease * increaseInterval * Math.floor((round - 1) / increaseInterval);
+  return (
+    initialMinimumBet +
+    minimumBetIncrease * increaseInterval * Math.floor((round - 1) / increaseInterval)
+  );
 }
 
 export function roundStake(ledger: BetLedger, owner: ChipOwner): number {
@@ -28,31 +40,66 @@ export function roundStake(ledger: BetLedger, owner: ChipOwner): number {
 }
 
 export function participants(match: DeathmatchState) {
-  return Object.entries(match.players) as [ChipOwner, NonNullable<DeathmatchState['players'][ChipOwner]>][];
+  return Object.entries(match.players) as [
+    ChipOwner,
+    NonNullable<DeathmatchState["players"][ChipOwner]>,
+  ][];
 }
 
-export function startMatch(settings: DeathmatchSettings, owners: readonly ChipOwner[], now: number) {
-  return createMatch(settings.initialFunds, minimumBet(settings, 1), minimumBet(settings, 2), owners,
-    now + settings.betDurationSeconds * 1000);
+export function startMatch(
+  settings: DeathmatchSettings,
+  owners: readonly ChipOwner[],
+  now: number,
+) {
+  return createMatch(
+    settings.initialFunds,
+    minimumBet(settings, 1),
+    minimumBet(settings, 2),
+    owners,
+    now + settings.betDurationSeconds * 1000,
+  );
 }
 
-export function createMatch(initialFunds: number, minimumBet: number, nextMinimumBet: number, owners: readonly ChipOwner[], endsAt: number) {
+export function createMatch(
+  initialFunds: number,
+  minimumBet: number,
+  nextMinimumBet: number,
+  owners: readonly ChipOwner[],
+  endsAt: number,
+) {
   const held = initialChips(initialFunds);
-  const ledger = createPlayerRound((owner) => owners.includes(owner) ? held : EMPTY_CHIP_COUNTS);
+  const ledger = createPlayerRound((owner) => (owners.includes(owner) ? held : EMPTY_CHIP_COUNTS));
   const match: DeathmatchState = {
     roundNumber: 1,
-    minimumBet, nextMinimumBet, endsAt,
-    players: Object.fromEntries(owners.map((owner) => [owner, {
-      confirmed: false, eliminated: false, assets: initialFunds, totalBet: 0, stake: 0, autoBet: 0,
-    }])),
+    minimumBet,
+    nextMinimumBet,
+    endsAt,
+    players: Object.fromEntries(
+      owners.map((owner) => [
+        owner,
+        {
+          confirmed: false,
+          eliminated: false,
+          assets: initialFunds,
+          totalBet: 0,
+          stake: 0,
+          autoBet: 0,
+        },
+      ]),
+    ),
     result: null,
   };
   return { ledger, match };
 }
 
-export function exchangeChips(ledger: BetLedger, owner: ChipOwner, from: ChipDenomination, to: ChipDenomination,
-  count = exchangeStep(from, to)) {
-  return updatePlayerRound(ledger, { type: 'exchange', owner, from, to, count });
+export function exchangeChips(
+  ledger: BetLedger,
+  owner: ChipOwner,
+  from: ChipDenomination,
+  to: ChipDenomination,
+  count = exchangeStep(from, to),
+) {
+  return updatePlayerRound(ledger, { type: "exchange", owner, from, to, count });
 }
 
 export function fundStake(ledger: BetLedger, owner: ChipOwner, amount: number) {
@@ -69,37 +116,75 @@ export function fundStake(ledger: BetLedger, owner: ChipOwner, amount: number) {
       remaining -= used * value;
     }
     if (remaining === 0) break;
-    const largerIndex = CHIP_DENOMINATIONS.findIndex((coin) => coin > remaining && held[coin] > reserved[coin]);
+    const largerIndex = CHIP_DENOMINATIONS.findIndex(
+      (coin) => coin > remaining && held[coin] > reserved[coin],
+    );
     if (largerIndex <= 0) return;
-    const exchanged = exchangeChips(available, owner, CHIP_DENOMINATIONS[largerIndex], CHIP_DENOMINATIONS[largerIndex - 1]);
+    const exchanged = exchangeChips(
+      available,
+      owner,
+      CHIP_DENOMINATIONS[largerIndex],
+      CHIP_DENOMINATIONS[largerIndex - 1],
+    );
     if (exchanged === available) return;
     available = exchanged;
   }
   return { ledger: available, values };
 }
 
-function autoStake(ledger: BetLedger, owner: ChipOwner, amount: number, random: () => number, variant: RouletteVariant) {
+function autoStake(
+  ledger: BetLedger,
+  owner: ChipOwner,
+  amount: number,
+  random: () => number,
+  variant: RouletteVariant,
+) {
   const funded = fundStake(ledger, owner, amount);
   if (!funded) return ledger;
   const placed = ledger.bets.filter((chip) => chip.owner === owner);
   const bets = compatibleAutoBetTargets(boardBets(variant), placed, variant);
   const bet = bets[Math.floor(random() * bets.length)];
   if (!bet) return ledger;
-  return applyBetCommand(funded.ledger, owner, {
-    type: 'place', betId: bet.id, values: funded.values,
-  }, false, variant);
+  return applyBetCommand(
+    funded.ledger,
+    owner,
+    {
+      type: "place",
+      betId: bet.id,
+      values: funded.values,
+    },
+    false,
+    variant,
+  );
 }
 
-
-export function updateStake(match: DeathmatchState, ledger: BetLedger, owner: ChipOwner, confirmed?: boolean): DeathmatchState {
+export function updateStake(
+  match: DeathmatchState,
+  ledger: BetLedger,
+  owner: ChipOwner,
+  confirmed?: boolean,
+): DeathmatchState {
   const player = match.players[owner];
   if (!player) return match;
-  return { ...match, players: { ...match.players, [owner]: {
-    ...player, stake: roundStake(ledger, owner), confirmed: confirmed ?? player.confirmed,
-  } } };
+  return {
+    ...match,
+    players: {
+      ...match.players,
+      [owner]: {
+        ...player,
+        stake: roundStake(ledger, owner),
+        confirmed: confirmed ?? player.confirmed,
+      },
+    },
+  };
 }
 
-export function closeBetting(match: DeathmatchState, ledger: BetLedger, random: () => number, variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
+export function closeBetting(
+  match: DeathmatchState,
+  ledger: BetLedger,
+  random: () => number,
+  variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT,
+) {
   let next = ledger;
   const players = { ...match.players };
   for (const [owner, player] of participants(match)) {
@@ -109,12 +194,23 @@ export function closeBetting(match: DeathmatchState, ledger: BetLedger, random: 
     if (missing) next = autoStake(next, owner, missing, random, variant);
     const stake = roundStake(next, owner);
     if (stake < required) return null;
-    players[owner] = { ...player, confirmed: true, stake, autoBet: missing, totalBet: player.totalBet + stake };
+    players[owner] = {
+      ...player,
+      confirmed: true,
+      stake,
+      autoBet: missing,
+      totalBet: player.totalBet + stake,
+    };
   }
   return { ledger: next, match: { ...match, players, endsAt: null } };
 }
 
-export function finishRound(match: DeathmatchState, ledger: BetLedger, settings: DeathmatchSettings, now: number): DeathmatchState {
+export function finishRound(
+  match: DeathmatchState,
+  ledger: BetLedger,
+  settings: DeathmatchSettings,
+  now: number,
+): DeathmatchState {
   const players = { ...match.players };
   const survivors: ChipOwner[] = [];
   const eliminated: { owner: ChipOwner; assets: number; totalBet: number }[] = [];
@@ -129,17 +225,21 @@ export function finishRound(match: DeathmatchState, ledger: BetLedger, settings:
   if (survivors.length <= 1) {
     eliminated.sort((a, b) => b.assets - a.assets || b.totalBet - a.totalBet);
     const first = eliminated[0];
-    const winners = survivors.length ? survivors : eliminated
-      .filter((player) => player.assets === first.assets && player.totalBet === first.totalBet)
-      .map(({ owner }) => owner);
-    return { ...match, players, result: { kind: winners.length > 1 ? 'draw' : 'win', winners } };
+    const winners = survivors.length
+      ? survivors
+      : eliminated
+          .filter((player) => player.assets === first.assets && player.totalBet === first.totalBet)
+          .map(({ owner }) => owner);
+    return { ...match, players, result: { kind: winners.length > 1 ? "draw" : "win", winners } };
   }
   const roundNumber = match.roundNumber + 1;
   for (const owner of survivors) {
     players[owner] = { ...players[owner]!, confirmed: false, stake: 0, autoBet: 0 };
   }
   return {
-    ...match, players, roundNumber,
+    ...match,
+    players,
+    roundNumber,
     minimumBet: match.nextMinimumBet,
     nextMinimumBet: minimumBet(settings, roundNumber + 1),
     endsAt: now + settings.betDurationSeconds * 1000,

@@ -1,16 +1,21 @@
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { RouletteBoardComponent } from '../board/board-component.ts';
-import { BOARD_METERS, type RouletteBet } from '../board/board-model.ts';
-import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from '../state/chip-model.ts';
-import type { PlacedBetChip } from '../state/board-bets.ts';
-import { createGemBoardVisuals, GEM_CHIP_ORDER, type GemChipKind, type GemChipVisuals } from './gem-chip.ts';
+import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { RouletteBoardComponent } from "../board/board-component.ts";
+import { BOARD_METERS, type RouletteBet } from "../board/board-model.ts";
+import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from "../state/chip-model.ts";
+import type { PlacedBetChip } from "../state/board-bets.ts";
+import {
+  createGemBoardVisuals,
+  GEM_CHIP_ORDER,
+  type GemChipKind,
+  type GemChipVisuals,
+} from "./gem-chip.ts";
 
 export type GemPlacedChip = PlacedBetChip & { kind: GemChipKind };
 
 export class GemDemoScene {
   private renderer = new THREE.WebGLRenderer({ antialias: true });
-  private camera = new THREE.OrthographicCamera(.5, .5, .5, .5, .01, 20);
+  private camera = new THREE.OrthographicCamera(0.5, 0.5, 0.5, 0.5, 0.01, 20);
   private scene = new THREE.Scene();
   private gallery = new THREE.Group();
   private galleryStacks = new THREE.Group();
@@ -19,39 +24,43 @@ export class GemDemoScene {
   private environment: THREE.WebGLRenderTarget;
   private table = new THREE.Mesh(
     new THREE.PlaneGeometry(5, 5),
-    new THREE.MeshStandardMaterial({ color: '#16110d', roughness: .68, metalness: .04 }),
+    new THREE.MeshStandardMaterial({ color: "#16110d", roughness: 0.68, metalness: 0.04 }),
   );
   private items = new Map<string, GemChipKind>();
-  private dragging: GemChipKind = 'emerald';
-  private view: 'gallery' | 'board' = 'gallery';
+  private dragging: GemChipKind = "emerald";
+  private view: "gallery" | "board" = "gallery";
   private topView = false;
   private showStacks = false;
   private pendingFrame = 0;
   private observer = new ResizeObserver(() => this.resize());
 
-  constructor(private host: HTMLElement, private visuals: GemChipVisuals,
-    onHover: (bet: RouletteBet | null) => void, onSelect: (bet: RouletteBet | null) => void) {
+  constructor(
+    private host: HTMLElement,
+    private visuals: GemChipVisuals,
+    onHover: (bet: RouletteBet | null) => void,
+    onSelect: (bet: RouletteBet | null) => void,
+  ) {
     const { renderer, scene, boardRoot } = this;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = .92;
-    renderer.transmissionResolutionScale = .5;
-    renderer.domElement.setAttribute('aria-label', '宝石チップとサンプルBET盤の3D表示');
+    renderer.toneMappingExposure = 0.92;
+    renderer.transmissionResolutionScale = 0.5;
+    renderer.domElement.setAttribute("aria-label", "宝石チップとサンプルBET盤の3D表示");
     host.appendChild(renderer.domElement);
 
     const studio = new RoomEnvironment();
     const generator = new THREE.PMREMGenerator(renderer);
-    this.environment = generator.fromScene(studio, .025);
+    this.environment = generator.fromScene(studio, 0.025);
     scene.environment = this.environment.texture;
     studio.dispose();
     generator.dispose();
-    scene.background = new THREE.Color('#211d1b');
+    scene.background = new THREE.Color("#211d1b");
     this.table.rotation.x = -Math.PI / 2;
-    this.table.position.y = -.001;
+    this.table.position.y = -0.001;
     scene.add(this.table, this.gallery, this.galleryStacks, boardRoot);
     this.galleryStacks.visible = false;
-    this.addLight('#fff1d8', 1.22, [-.8, 1.25, .7]);
-    this.addLight('#d5e3ff', .55, [.9, .55, -.7]);
+    this.addLight("#fff1d8", 1.22, [-0.8, 1.25, 0.7]);
+    this.addLight("#d5e3ff", 0.55, [0.9, 0.55, -0.7]);
 
     const pitch = CHIP_DIAMETER_M * 1.26;
     GEM_CHIP_ORDER.forEach((kind, index) => {
@@ -65,12 +74,20 @@ export class GemDemoScene {
       }
     });
 
-    const factory = createGemBoardVisuals(visuals, (record) => this.items.get(record.id) ?? this.dragging);
+    const factory = createGemBoardVisuals(
+      visuals,
+      (record) => this.items.get(record.id) ?? this.dragging,
+    );
     this.board = new RouletteBoardComponent({
-      camera: this.camera, canvas: renderer.domElement, root: boardRoot, chipFactory: factory,
-      bindPointerHandlers: false, onHover, onSelect,
+      camera: this.camera,
+      canvas: renderer.domElement,
+      root: boardRoot,
+      chipFactory: factory,
+      bindPointerHandlers: false,
+      onHover,
+      onSelect,
     });
-    this.setView('gallery');
+    this.setView("gallery");
     this.observer.observe(host);
   }
 
@@ -80,18 +97,18 @@ export class GemDemoScene {
     this.scene.add(light);
   }
 
-  setView(view: 'gallery' | 'board') {
+  setView(view: "gallery" | "board") {
     this.cancelDrag();
     this.view = view;
     this.setGalleryStacks(this.showStacks);
-    this.boardRoot.visible = view === 'board';
+    this.boardRoot.visible = view === "board";
     this.resize();
   }
 
   setGalleryStacks(showStacks: boolean) {
     this.showStacks = showStacks;
-    this.gallery.visible = this.view === 'gallery' && !showStacks;
-    this.galleryStacks.visible = this.view === 'gallery' && showStacks;
+    this.gallery.visible = this.view === "gallery" && !showStacks;
+    this.galleryStacks.visible = this.view === "gallery" && showStacks;
     this.draw();
   }
 
@@ -108,7 +125,7 @@ export class GemDemoScene {
 
   beginDrag(kind: GemChipKind) {
     this.dragging = kind;
-    this.board.beginDrag('red', [1]);
+    this.board.beginDrag("red", [1]);
   }
 
   previewAt(x: number, y: number) {
@@ -139,9 +156,9 @@ export class GemDemoScene {
     const width = Math.max(this.host.clientWidth, 1);
     const height = Math.max(this.host.clientHeight, 1);
     const aspect = width / height;
-    const gallery = this.view === 'gallery';
+    const gallery = this.view === "gallery";
     const minimumWidth = gallery ? CHIP_DIAMETER_M * 8.65 : BOARD_METERS.width * 1.08;
-    const minimumHeight = gallery ? .083 : BOARD_METERS.height * 1.09;
+    const minimumHeight = gallery ? 0.083 : BOARD_METERS.height * 1.09;
     const halfHeight = Math.max(minimumHeight, minimumWidth / aspect) / 2;
     this.camera.left = -halfHeight * aspect;
     this.camera.right = halfHeight * aspect;

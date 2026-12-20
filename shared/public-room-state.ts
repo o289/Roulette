@@ -1,13 +1,13 @@
-import type { RankedCompetition } from './game-modes/standings.ts';
-import type { NpcRoster } from './game-modes/npc.ts';
-import type { GameSettings } from './game-modes/settings.ts';
+import type { RankedCompetition } from "./game-modes/standings.ts";
+import type { NpcRoster } from "./game-modes/npc.ts";
+import type { GameSettings } from "./game-modes/settings.ts";
 
-import type { ChipOwner } from '../src/game/state/chip-model.ts';
+import type { ChipOwner } from "../src/game/state/chip-model.ts";
 
-export type RoomRole = 'host' | 'participant';
+export type RoomRole = "host" | "participant";
 
 export type PublicRoomSettings = {
-  readonly phase: 'waiting' | 'playing' | 'finished';
+  readonly phase: "waiting" | "playing" | "finished";
   readonly settings: GameSettings;
 };
 
@@ -21,7 +21,7 @@ export type DeathmatchPlayer = {
 };
 
 export type DeathmatchResult = {
-  readonly kind: 'win' | 'draw';
+  readonly kind: "win" | "draw";
   readonly winners: readonly ChipOwner[];
 };
 

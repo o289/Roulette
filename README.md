@@ -41,6 +41,7 @@ The generator writes the wheel and ball GLBs and the studio HDR environment to `
 Use the ホイール button in the INTEGRATED LAB panel to open the wheel-only preview and log rendering metrics to the browser console. The same panel opens the betting board, chip, and table previews.
 
 [Model and browser verification report](assets/roulette-review/REPORT.md)
+
 # Bet board input
 
 Use the BETボード button in the INTEGRATED LAB panel for the interactive board. The development board demo includes hit-test diagnostics.
@@ -68,6 +69,7 @@ node --experimental-strip-types scripts/table-diagnostics.mjs
 ```
 
 [Integrated table verification report](assets/table-review/REPORT.md)
+
 # Roulette
 
 ## Cloudflare deployment

@@ -7,26 +7,18 @@ import {
   RoomAdmissionError,
   type EnteredRoom,
 } from "../../network/room-client.ts";
-import {
-  EntranceScene,
-  type Placard,
-  type PlacardLayout,
-} from "./entrance-scene.ts";
+import { EntranceScene, type Placard, type PlacardLayout } from "./entrance-scene.ts";
 import type { EntrancePhase } from "./entrance-motion.ts";
 import "../../styles/entry.css";
 
-const PLACARDS: readonly { action: Placard; label: string; english: string }[] =
-  [
-    { action: "create", label: "部屋を作成", english: "CREATE ROOM" },
-    { action: "join", label: "部屋に参加", english: "JOIN ROOM" },
-  ];
+const PLACARDS: readonly { action: Placard; label: string; english: string }[] = [
+  { action: "create", label: "部屋を作成", english: "CREATE ROOM" },
+  { action: "join", label: "部屋に参加", english: "JOIN ROOM" },
+];
 
 function readRoomId(input: string) {
   const trimmed = input.trim();
-  const id =
-    trimmed.length === ROOM_CODE_LENGTH
-      ? trimmed.toUpperCase()
-      : trimmed.toLowerCase();
+  const id = trimmed.length === ROOM_CODE_LENGTH ? trimmed.toUpperCase() : trimmed.toLowerCase();
   return isRoomId(id) ? id : "";
 }
 
@@ -85,9 +77,7 @@ export function EntryView({
 
   useEffect(() => {
     if (phase !== "reception") return;
-    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 0
-      : 210;
+    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 210;
     const timer = window.setTimeout(() => setPlacardsReady(true), delay);
     return () => window.clearTimeout(timer);
   }, [phase]);
@@ -130,9 +120,7 @@ export function EntryView({
 
   function submitJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const id = readRoomId(
-      String(new FormData(event.currentTarget).get("roomId") ?? ""),
-    );
+    const id = readRoomId(String(new FormData(event.currentTarget).get("roomId") ?? ""));
     if (!id) {
       setMessage("部屋IDを確認してください。");
       return;
@@ -149,14 +137,10 @@ export function EntryView({
     >
       <div
         ref={viewport}
-        className={
-          activeDoor ? "casino-entry-scene is-door" : "casino-entry-scene"
-        }
+        className={activeDoor ? "casino-entry-scene is-door" : "casino-entry-scene"}
         onPointerMove={(event) => {
           if (ready && phase === "door")
-            setActiveDoor(
-              scene.current?.isDoorAt(event.clientX, event.clientY) ?? false,
-            );
+            setActiveDoor(scene.current?.isDoorAt(event.clientX, event.clientY) ?? false);
         }}
         onPointerLeave={() => {
           if (activeDoor) setActiveDoor(false);
@@ -171,11 +155,7 @@ export function EntryView({
         </p>
       )}
       {ready && phase === "door" && (
-        <button
-          type="button"
-          className="casino-entry-door-key"
-          onClick={openDoor}
-        >
+        <button type="button" className="casino-entry-door-key" onClick={openDoor}>
           VIP専用扉を開く
         </button>
       )}
@@ -258,8 +238,7 @@ function JoinRoomForm({
     element?.showModal();
     return () => {
       element?.close();
-      if (previous instanceof HTMLElement && previous.isConnected)
-        previous.focus();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
   }, []);
   return (
