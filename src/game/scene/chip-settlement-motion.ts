@@ -81,7 +81,7 @@ export class ChipSettlementMotion {
       const at = path(p);
       group.position.set(at.x, at.y, at.z);
       const rotationPhase = toAngle !== 0 ? ease((p - 0.5) / 0.32) : ease(p / 0.28);
-      group.rotation.z = THREE.MathUtils.lerp(fromAngle, toAngle, rotationPhase);
+      group.rotation.x = THREE.MathUtils.lerp(fromAngle, toAngle, rotationPhase);
       if (!effect) return;
       effect.halo.position.set(at.x, at.y + 0.022, at.z);
       effect.halo.material.opacity = move.tier === 1000 ? 0.57 : 0.33;

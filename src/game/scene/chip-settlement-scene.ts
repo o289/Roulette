@@ -19,9 +19,15 @@ import type { createChipVisualFactory, StackSpec } from "./chip-scene.ts";
 import { ChipSettlementMotion, type CoinPoint } from "./chip-settlement-motion.ts";
 import bounds from "./dealer-tray-layout.json" with { type: "json" };
 import {
+  DEALER_BACK_Z,
+  DEALER_FRONT_Z,
+  dealerChannelRoom,
+  dealerChannelX,
+  dealerStackBackZ,
+} from "./dealer-tray-layout.ts";
+import {
   DealerStock,
   DEALER_OWNERS,
-  DEALER_STOCK_LIMITS,
   DEALER_VALUES,
   type DirectPayout,
   type SettlementPlan,
@@ -58,10 +64,7 @@ const TIMING = {
 const BASIC_LIFT = 0.045;
 const GRAND_LIFT = 0.13;
 const RADIUS = CHIP_DIAMETER_M / 2;
-const UPRIGHT = -Math.PI / 2;
-const slotWidth = (bounds.width - 2 * bounds.border - bounds.labelWidth) / bounds.columns;
-const slotDepth = (bounds.depth - 2 * bounds.border) / bounds.rows;
-const firstSlotX = bounds.centerX - bounds.width / 2 + bounds.border + bounds.labelWidth;
+const UPRIGHT = Math.PI / 2;
 const record = (coin: SettlementCoin): ChipRecord => ({
   id: coin.id,
   owner: coin.owner,
@@ -69,20 +72,18 @@ const record = (coin: SettlementCoin): ChipRecord => ({
   location: coin.betId,
 });
 
+// 溝は色（グループ）×額面で並び、縦置きのコインは手前の壁から奥へ積まれる。
 function dealerSlot(owner: ChipOwner, amount: ChipDenomination): CoinPoint {
   return {
-    x: firstSlotX + (DEALER_OWNERS.indexOf(owner) + 0.5) * slotWidth,
+    x: dealerChannelX(DEALER_OWNERS.indexOf(owner), DEALER_VALUES.indexOf(amount)),
     y: bounds.floorY + RADIUS,
-    z:
-      bounds.centerZ -
-      bounds.depth / 2 +
-      bounds.border +
-      (DEALER_VALUES.indexOf(amount) + 0.5) * slotDepth,
+    z: (DEALER_FRONT_Z + DEALER_BACK_Z) / 2,
   };
 }
 
-function rowEdge(slot: CoinPoint, index: number) {
-  return { ...slot, x: slot.x + (index - DEALER_STOCK_LIMITS.visibleMax / 2) * CHIP_THICKNESS_M };
+// 縦置きで合計 count 枚になる山の奥端。飛行中のコインの原点として使う。
+function rowEdge(slot: CoinPoint, count: number) {
+  return { ...slot, z: dealerStackBackZ(count) };
 }
 
 type Factory = ReturnType<typeof createChipVisualFactory>;
@@ -243,8 +244,8 @@ export class ChipSettlementScene {
         const at = dealerSlot(owner, denomination);
         const count = this.stock.visibleCount(owner, denomination);
         slots.push({
-          x: rowEdge(at, count / 2).x,
-          z: at.z,
+          x: at.x,
+          z: dealerStackBackZ(count) + (count * CHIP_THICKNESS_M) / 2,
           uprightY: at.y,
           chips: Array.from({ length: count }, (_, i) => ({
             id: `dealer:${owner}:${denomination}:${i}`,
@@ -335,9 +336,9 @@ export class ChipSettlementScene {
             const reserved = this.incoming.get(key) ?? 0;
             this.incoming.set(key, reserved + coins.length);
             const slot = dealerSlot(owner, value);
-            const target = rowEdge(slot, this.stock.visibleCount(owner, value) + reserved);
-            const room = (slot.x + slotWidth / 2 - 0.008 - target.x) / CHIP_THICKNESS_M;
-            const stowUpright = coins.length <= room;
+            const stocked = this.stock.visibleCount(owner, value) + reserved;
+            const target = rowEdge(slot, stocked + coins.length);
+            const stowUpright = coins.length <= dealerChannelRoom(stocked);
             await this.motion.fly({
               chips: coins,
               from: { ...midpoint, y: midpoint.y + index * CHIP_THICKNESS_M },
@@ -466,9 +467,9 @@ export class ChipSettlementScene {
       this.setBoard([...this.live, ...wave]);
       return;
     }
-    const exposed = rowEdge(slot, this.stock.visibleCount(owner, value));
-    const room = (slot.x + slotWidth / 2 - 0.008 - exposed.x) / CHIP_THICKNESS_M;
-    const upright = wave.length <= room;
+    const remaining = this.stock.visibleCount(owner, value);
+    const exposed = rowEdge(slot, remaining + wave.length);
+    const upright = wave.length <= dealerChannelRoom(remaining);
     await this.motion.fly({
       chips: wave.map(record),
       from: upright ? exposed : { ...slot, y: slot.y + RADIUS },

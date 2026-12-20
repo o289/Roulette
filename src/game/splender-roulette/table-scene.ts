@@ -35,6 +35,7 @@ import { loadSplenderRoom } from "./splender-room.ts";
 import type { CardFace, CardLevel } from "./card-artwork.ts";
 import type { NobleFace } from "./noble-artwork.ts";
 import dealerTray from "../scene/dealer-tray-layout.json" with { type: "json" };
+import { dealerChannelX, dealerStackBackZ } from "../scene/dealer-tray-layout.ts";
 import {
   canSwitchTableView,
   DEMO_PHASES,
@@ -272,23 +273,24 @@ export class SplenderTableScene {
 
   private buildDealerStock() {
     const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
-    const usable = dealerTray.width - dealerTray.labelWidth - dealerTray.border * 2;
-    const left =
-      layout.dealerTray.x - dealerTray.width / 2 + dealerTray.labelWidth + dealerTray.border;
-    const stockColumns = dealerTray.columns;
-    const pitch = usable / stockColumns;
+    // 専用テーブルのトレイは共通モデルを移動して使うため、トレイ中心からの差分で溝に合わせる。
+    const offsetX = layout.dealerTray.x - dealerTray.centerX;
+    const offsetZ = layout.dealerTray.z - dealerTray.centerZ;
     return this.coins.createLayout(
       owners.flatMap((owner, col) =>
-        [-0.038, 0.038].map((offset, row) => ({
-          x: left + pitch * (col + 0.5),
-          z: layout.dealerTray.z + offset,
-          uprightY: dealerTray.floorY + CHIP_DIAMETER_M / 2,
-          chips: Array.from({ length: 7 + ((col + row) % 3) }, (_, i) => ({
-            id: `dealer-${col}-${row}-${i}`,
-            owner,
-            location: "dealer-preview",
-          })),
-        })),
+        [0, 1].map((row) => {
+          const count = 7 + ((col + row) % 3);
+          return {
+            x: offsetX + dealerChannelX(col, row + 1),
+            z: offsetZ + dealerStackBackZ(count) + (count * CHIP_THICKNESS_M) / 2,
+            uprightY: dealerTray.floorY + CHIP_DIAMETER_M / 2,
+            chips: Array.from({ length: count }, (_, i) => ({
+              id: `dealer-${col}-${row}-${i}`,
+              owner,
+              location: "dealer-preview",
+            })),
+          };
+        }),
       ),
     );
   }
