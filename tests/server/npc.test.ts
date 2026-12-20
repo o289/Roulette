@@ -107,8 +107,12 @@ test("ホストとNPCで6席を共有し、NPCに固定せず性格を割り当�
 
 test("人間が確定すると5人のNPCが速やかに有効なBETを確定する", () => {
   const { host, state, elapse, spinIds, scheduled } = setup();
+  host.command({ type: "enterGame", gameId: "roulette", transitionId: 1 });
+  host.command({ type: "gameReady", transitionId: 1 });
+  host.command({ type: "startSelectedGame", gameId: "roulette" });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
   for (let i = 0; i < 5; i++) host.command({ type: "addNpc" });
-  host.command({ type: "startGame" });
+  host.command({ type: "startSelectedGame", gameId: "roulette" });
   assert.equal(state.round.phase, "open");
   assert.equal(scheduled.size, 2);
   const deadline = state.deathmatch!.endsAt;

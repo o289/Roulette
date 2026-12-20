@@ -8,10 +8,13 @@ export type CasinoGameStart = {
   members: readonly CasinoGameMember[];
   npcs: NpcRoster | undefined;
   settings: unknown;
+  replay: boolean;
 };
 
 export type CasinoGameRoom = {
   start(context: CasinoGameStart): boolean | Promise<boolean>;
+  afterStart?(): void;
+  tracksExternalMatch?: boolean;
   parseSettings?(settings: unknown): object | undefined;
   closeAdmissionDuringTransition?: boolean;
   canReturn?(): boolean | Promise<boolean>;

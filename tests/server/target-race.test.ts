@@ -200,7 +200,12 @@ test("ホストだけが有効な設定で開始でき、コイン精算を終�
     settings: { ...settings, values: { ...settings.values, initialFunds: 10_000 } },
   });
   assert.deepEqual(host.last(), { type: "error", code: "invalid" });
-  host.send({ type: "startGame" });
+  host.send({ type: "enterGame", gameId: "roulette", transitionId: 1 });
+  host.send({ type: "gameReady", transitionId: 1 });
+  guest.send({ type: "gameReady", transitionId: 1 });
+  guest.send({ type: "startSelectedGame", gameId: "roulette" });
+  assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
+  host.send({ type: "startSelectedGame", gameId: "roulette" });
   guest.send({ type: "updateSettings", settings: defaults });
   assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
   assert.equal(state.deathmatch?.players.red?.assets, 5000);

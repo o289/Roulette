@@ -105,7 +105,6 @@ export type WaitingTableProps = {
   feedback: string;
   sceneReady: boolean;
   sceneFailure: boolean;
-  start(): boolean;
   saveSettings(settings: GameSettings): Promise<boolean>;
   send(command: RoomCommand): boolean;
 };
@@ -964,7 +963,6 @@ export function IntegratedTableDemo({
           feedback: roomStatus,
           sceneReady,
           sceneFailure,
-          start: () => sendRoomCommand({ type: "startGame" }),
           saveSettings,
           send: sendRoomCommand,
         })

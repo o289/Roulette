@@ -14,7 +14,6 @@ export function RouletteRoom({
   state,
   host,
   pending,
-  start,
   saveSettings,
   send,
   onInvite,
@@ -113,7 +112,7 @@ export function RouletteRoom({
               type="button"
               disabled={!canStart}
               onClick={() => {
-                if (canStart) start();
+                if (canStart) send({ type: "startSelectedGame", gameId: "roulette" });
               }}
             >
               ゲーム開始

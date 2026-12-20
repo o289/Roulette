@@ -16,6 +16,7 @@ const owners = Object.keys(CHIP_OWNERS) as (keyof typeof CHIP_OWNERS)[];
 
 export function createSplenderGameRoom(transport: SplenderRoomTransport): CasinoGameRoom {
   return {
+    tracksExternalMatch: true,
     closeAdmissionDuringTransition: true,
     canReturn: () => transport.canReturn(),
     reset: () => transport.reset(),
@@ -31,11 +32,18 @@ export function createSplenderGameRoom(transport: SplenderRoomTransport): Casino
       });
       await transport.start({
         host,
-        members: members.map(({ owner, token }) => ({
-          id: owner,
-          token,
-          name: owner === host ? "ホスト" : `プレイヤー ${owners.indexOf(owner) + 1}`,
-        })),
+        members: owners.flatMap((owner, index) => {
+          const member = members.find((entry) => entry.owner === owner);
+          return member
+            ? [
+                {
+                  id: owner,
+                  token: member.token,
+                  name: owner === host ? "ホスト" : `プレイヤー ${index + 1}`,
+                },
+              ]
+            : [];
+        }),
         settings,
       });
       return true;
