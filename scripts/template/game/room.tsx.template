@@ -1,7 +1,9 @@
 import type { CasinoGameId } from '../../../shared/casino-games.ts';
 import type { RoomCommand, RoomSnapshot } from '../../../shared/protocol.ts';
-export function {{Pascal}}Room({ gameId, state, start }: { gameId: CasinoGameId; state: RoomSnapshot; start(command: RoomCommand): boolean }) {
+
+/** 共通roomの同じ席を維持し、開始済みsnapshotの後だけ専用表示を接続する雛形。 */
+export function {{camel}}Room({ gameId, state, start }: { gameId: CasinoGameId; state: RoomSnapshot; start(command: RoomCommand): boolean }) {
   if (state.floor?.targetGameId !== gameId) return null;
-  if (state.floor.phase !== 'game') return <section aria-label="ゲーム開始待機"><button onClick={() => start({ type: 'startSelectedGame', gameId })}>開始</button></section>;
-  return <main data-game={gameId}>{{Title}} game display connection point</main>;
+  if (state.floor.phase !== 'game') return <section aria-label="ゲーム開始待機"><button type="button" onClick={() => start({ type: 'startSelectedGame', gameId })}>ゲーム開始</button></section>;
+  return <main data-game={gameId}>試合画面の接続点</main>;
 }

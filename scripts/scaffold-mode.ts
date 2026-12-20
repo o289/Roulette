@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { lstat, mkdir, readFile, readdir, rmdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -99,81 +100,26 @@ function serverIds(registrySource: string) {
 
 function modeSource(id: string) {
   const { pascal, upper, title } = symbols(id);
-  return `import { DEATHMATCH } from './deathmatch.ts';
-import { JEWELRY_VARIANT_RULES } from './roulette-rules.ts';
-
-export const ${upper} = {
-  id: '${id}',
-  name: '${title.toUpperCase()}',
-  rouletteVariants: DEATHMATCH.rouletteVariants,
-  rouletteRules: JEWELRY_VARIANT_RULES,
-  description: [
-    { title: '${title}', text: ['${title}のルールをここに記述します。'] },
-  ],
-  presets: {
-    rounds: { label: 'ラウンド数', options: [3, 5, 10, 15, 20], defaultValue: 10, unit: 'ラウンド' },
-    initialFunds: { label: '初期資産', options: [2500, 5000, 10000, 20000], defaultValue: 5000 },
-    minimumBet: { label: '最低BET額', options: [100, 250, 500, 1000], defaultValue: 250 },
-    betDurationSeconds: { label: 'BET受付時間', options: [15, 30, 60, 90, 120], defaultValue: 60, unit: '秒' },
-  },
-} as const;
-
-export type ${pascal}Settings = {
-  readonly [Key in keyof typeof ${upper}.presets]: (typeof ${upper}.presets)[Key]['options'][number];
-};
-`;
+  return readFileSync(new URL('./template/mode/settings.ts.template', import.meta.url), 'utf8')
+    .replaceAll('{{UPPER}}', upper)
+    .replaceAll('{{id}}', id)
+    .replaceAll('{{TitleUpper}}', title.toUpperCase())
+    .replaceAll('{{Title}}', title)
+    .replaceAll('{{Pascal}}', pascal);
 }
 
 function rulesSource(id: string) {
   const { upper } = symbols(id);
-  return `import type { ServerGameModeRules } from '../registry.ts';
-import { createRankedMatch, settleRankedRound } from '../ranked/rules.ts';
-import { chooseSimplePlan } from '../simple/npc-strategy.ts';
-
-export const ${upper}_RULES: ServerGameModeRules = {
-  start(settings, owners, now) {
-    if (settings.mode !== '${id}') throw new TypeError('${id} rules received different settings');
-    const { initialFunds, minimumBet, betDurationSeconds, rounds } = settings.values;
-    const { ledger, match } = createRankedMatch(initialFunds, minimumBet, owners,
-      now + betDurationSeconds * 1000, { roundLimit: rounds });
-    return { kind: 'match', mode: settings.mode, ledger, match, initialFunds };
-  },
-  settle(settings, match, ledger, roundId, now) {
-    if (settings.mode !== '${id}') throw new TypeError('${id} rules received different settings');
-    return settleRankedRound(match, ledger, roundId, now, match.roundNumber >= match.competition!.roundLimit!);
-  },
-  chooseNpcPlan: chooseSimplePlan,
-};
-`;
+  return readFileSync(new URL('./template/mode/rules.ts.template', import.meta.url), 'utf8')
+    .replaceAll('{{UPPER}}', upper)
+    .replaceAll('{{id}}', id);
 }
 
 function testSource(id: string) {
   const { upper } = symbols(id);
-  return `import assert from 'node:assert/strict';
-import test from 'node:test';
-import { getGameMode, selectGameMode } from '../../shared/game-modes/settings.ts';
-import { ${upper} } from '../../shared/game-modes/${id}.ts';
-import { ${upper}_RULES } from '../../server/core/game-modes/${id}/rules.ts';
-
-test('${id}が開始・精算・NPCルールに登録される', () => {
-  assert.equal(getGameMode('${id}'), ${upper});
-  assert.equal(typeof ${upper}_RULES.start, 'function');
-  assert.equal(typeof ${upper}_RULES.settle, 'function');
-  assert.equal(typeof ${upper}_RULES.chooseNpcPlan, 'function');
-});
-
-test('${id}が設定どおり開始し、順位戦を1ラウンド精算する', () => {
-  const settings = selectGameMode(undefined, ${upper});
-  const started = ${upper}_RULES.start(settings, ['red', 'blue'], 1000);
-  assert.equal(started.kind, 'match');
-  if (started.kind !== 'match') return;
-  assert.equal(started.match.endsAt, 61_000);
-  assert.equal(started.match.competition?.roundLimit, settings.values.rounds);
-  const settled = ${upper}_RULES.settle(settings, started.match, started.ledger, 7, 61_000);
-  assert.equal(settled.competition?.settledRounds, 1);
-  assert.equal(settled.competition?.pendingPresentation?.id, 7);
-});
-`;
+  return readFileSync(new URL('./template/mode/test.ts.template', import.meta.url), 'utf8')
+    .replaceAll('{{UPPER}}', upper)
+    .replaceAll('{{id}}', id);
 }
 
 function insertAfterMarker(source: string, marker: string, addition: string) {

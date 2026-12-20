@@ -1,5 +1,6 @@
-import type { RoomSnapshot } from '../../../shared/protocol.ts';
-export function create{{Pascal}}Game(snapshot: RoomSnapshot) {
-  // TODO: start engine only after the shared room snapshot enters the selected game.
-  return { snapshot };
+import type { SplenderRoomSeed } from '../../../shared/splender-roulette.ts';
+
+/** 共通ルームの開始hookから確定seedを受け取り、専用試合を開始する。 */
+export function start{{Pascal}}(seed: SplenderRoomSeed): SplenderRoomSeed {
+  return seed;
 }
