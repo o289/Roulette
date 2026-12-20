@@ -11,7 +11,9 @@ export function SplenderTableDisplay({
   onStatus(status: "loading" | "ready" | "error"): void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   useEffect(() => {
     if (!host.current) return;
     let alive = true;
@@ -50,7 +52,7 @@ export function SplenderTableDisplay({
   }, [initial, onStatus]);
   return (
     <div
-      className="splender-table-display"
+      className="splender-table-stage"
       data-scene-status={status}
       ref={host}
       aria-label="SPLENDER卓の3D表示"
