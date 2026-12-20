@@ -114,6 +114,7 @@ export function IntegratedTableDemo({
   online = false,
   entry,
   renderWaiting,
+  replaceTable,
   onLeave,
   outcomePreview,
   debugPreviews,
@@ -129,6 +130,7 @@ export function IntegratedTableDemo({
   onLeave?: () => void;
   outcomePreview?: MatchPresentation;
   renderWaiting?: (props: WaitingTableProps) => ReactNode;
+  replaceTable?: (state: RoomSnapshot) => boolean;
 } = {}) {
   const host = useRef<HTMLDivElement>(null),
     scene = useRef<IntegratedTableScene | null>(null);
@@ -227,11 +229,8 @@ export function IntegratedTableDemo({
     [sendRoomCommand],
   );
   const waiting = room?.room?.phase === "waiting" || awaitingRoom;
-  const splenderRoomActive =
-    online &&
-    room?.floor?.targetGameId === "splender-roulette" &&
-    (room.floor.phase === "transitioning" || room.floor.phase === "game");
-  const floorIdle = online && (room?.floor?.phase === "floor" || splenderRoomActive);
+  const tableReplaced = online && room && replaceTable?.(room);
+  const floorIdle = online && (room?.floor?.phase === "floor" || tableReplaced);
   useEffect(() => {
     if (!online) return;
     if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
@@ -956,8 +955,8 @@ export function IntegratedTableDemo({
     scene.current?.prepareSpinAudio();
     unlockResultAudio();
   };
-  const splenderRoomView =
-    splenderRoomActive && room && waiting
+  const roomView =
+    room && (waiting || tableReplaced)
       ? renderWaiting?.({
           state: room,
           pending: roomPending,
@@ -968,7 +967,7 @@ export function IntegratedTableDemo({
           send: sendRoomCommand,
         })
       : null;
-  if (splenderRoomActive) return <main className="integrated-demo">{splenderRoomView}</main>;
+  if (tableReplaced) return <main className="integrated-demo">{roomView}</main>;
 
   return (
     <main className="integrated-demo" onPointerDown={room?.room ? unlockGameAudio : undefined}>
@@ -1340,17 +1339,7 @@ export function IntegratedTableDemo({
           }}
         />
       )}
-      {room &&
-        waiting &&
-        renderWaiting?.({
-          state: room,
-          pending: roomPending,
-          sceneReady,
-          sceneFailure,
-          start: () => sendRoomCommand({ type: "startGame" }),
-          saveSettings,
-          send: sendRoomCommand,
-        })}
+      {roomView}
       {practice && (
         <aside className="match-controls practice-controls" aria-label="プラクティスモード">
           <h2>PRACTICE MODE</h2>
