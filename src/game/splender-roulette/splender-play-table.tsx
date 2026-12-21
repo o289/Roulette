@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type RefObject,
+} from "react";
 import {
   SPLENDER_GEMS,
   SPLENDER_ASSETS,
@@ -47,6 +55,10 @@ import { SplenderTableScene, type TableHit } from "./table-scene.ts";
 import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import { NOBLE_PORTRAIT_LABELS } from "./noble-artwork.ts";
 import type { CardFace, CardGemKind, CardLevel } from "./card-artwork.ts";
+import { SplenderStatusHud } from "./splender-status-hud.tsx";
+import { SplenderPlayerColumn } from "./splender-player-column.tsx";
+import { splenderUiDensity } from "./splender-ui-model.ts";
+import "../../styles/splender-ui.css";
 import "../../styles/splender-game.css";
 import "../../styles/splender-table-demo.css";
 
@@ -108,6 +120,21 @@ export function SplenderPlayTable({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const stage = host.current;
+    if (!stage) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) {
+        const { width, height } = entry.contentRect;
+        setStageSize({ width, height });
+      }
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+  const density = splenderUiDensity(stageSize.height);
+
   const scene = useRef<SplenderTableScene | null>(null);
   const showVictory = useCallback(
     (elapsed: number) => scene.current?.showVictoryCoins(elapsed),
@@ -139,6 +166,7 @@ export function SplenderPlayTable({
   }, []);
   const [selection, setSelection] = useState<TableHit>(null);
   const [currentView, setView] = useState<SplenderView | "result">("table");
+  const statusLayout = currentView === "nobles" ? "row" : "column";
   const [bet, setBet] = useState<RouletteBet | null>(null);
   const [gems, setGems] = useState<CardGemKind[]>([]);
   const [gemCount, setGemCount] = useState(3);
@@ -439,7 +467,15 @@ export function SplenderPlayTable({
           leaveError={leaveError}
         />
       )}
-      <div className="splender-table-stage-wrap">
+      <div
+        className="splender-table-stage-wrap splender-ui"
+        data-density={density}
+        style={
+          {
+            "--splender-ui-unit": `${stageSize.width ? stageSize.width / (density === "compact" ? 1280 : 1920) : 1}px`,
+          } as CSSProperties
+        }
+      >
         <div
           ref={host}
           className="splender-table-stage"
@@ -449,6 +485,12 @@ export function SplenderPlayTable({
             pick(event);
           }}
         />
+        {state.phase !== "waiting" && state.phase !== "finished" && (
+          <>
+            <SplenderStatusHud state={state} layout={statusLayout} />
+            <SplenderPlayerColumn state={state} layout={statusLayout} />
+          </>
+        )}
         {accepting && onBetBoard && (
           <section className="integrated-controls splender-bet-controls" aria-label="BETチップ">
             {bet && (
