@@ -28,7 +28,10 @@ import {
   type BetChipOption,
 } from "../presentation/bet-amount-controls.tsx";
 import { ChipExchangeDialog } from "../presentation/chip-exchange-dialog.tsx";
-import { unlockBetCloseAudio } from "../presentation/no-more-bets.tsx";
+import {
+  NoMoreBets,
+  unlockBetCloseAudio,
+} from "../presentation/no-more-bets.tsx";
 import {
   ResultReveal,
   unlockResultAudio,
@@ -730,6 +733,12 @@ export function SplenderPlayTable({
             </p>
           )}
         </section>
+      )}
+      {state.phase === "locked" && (
+        <NoMoreBets
+          key={`${state.gameId}-${state.round}`}
+          context={betAudio.current}
+        />
       )}
       {state.phase === "result" && state.pocket !== null && (
         <ResultReveal
