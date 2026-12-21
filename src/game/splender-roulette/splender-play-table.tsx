@@ -50,6 +50,7 @@ import { SplenderTableScene, type TableHit } from "./table-scene.ts";
 import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import { NOBLE_PORTRAIT_LABELS } from "./noble-artwork.ts";
 import type { CardFace, CardGemKind, CardLevel } from "./card-artwork.ts";
+import "../../styles/splender-game.css";
 import "../../styles/splender-table-demo.css";
 
 export type Frame = { gameId: string; round: number; state: WheelPhysicsState };
@@ -64,6 +65,7 @@ const balanceOf = (
 ) => (asset === "coin" ? purseTotal(balance.coin) : balance[asset]);
 export function SplenderPlayTable({
   state,
+  room = true,
   frame,
   incoming,
   send,
@@ -87,6 +89,8 @@ export function SplenderPlayTable({
   leaveError,
 }: {
   state: SplenderPublicState;
+  /** false なら、部屋の背景を付けない専用卓だけを描く(開発用)。 */
+  room?: boolean;
   frame: RefObject<Frame | null>;
   incoming: RefObject<(frame: Frame) => void>;
   send: (command: SplenderCommand) => boolean;
@@ -167,7 +171,7 @@ export function SplenderPlayTable({
         initial.current,
         () => {},
         setBet,
-        true,
+        room,
         true,
       );
       scene.current = instance;
@@ -193,7 +197,7 @@ export function SplenderPlayTable({
       scene.current = null;
       instance.dispose();
     };
-  }, [onSceneStatus]);
+  }, [onSceneStatus, room]);
 
   useEffect(() => {
     if (ready === "ready")

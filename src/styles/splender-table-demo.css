@@ -114,3 +114,41 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* 開発パネル専用の進行操作。通常の対戦画面には出さない。 */
+.splender-lab-controls {
+  position: fixed;
+  z-index: 20;
+  left: 12px;
+  bottom: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 210px;
+  padding: 8px 10px;
+  border: 1px solid #977644;
+  border-radius: 4px;
+  background: #170e0ae6;
+  color: #efddb6;
+  font-size: 12px;
+}
+.splender-lab-controls button,
+.splender-lab-controls select,
+.splender-lab-controls input {
+  min-height: 26px;
+  border: 1px solid #886b42;
+  border-radius: 3px;
+  background: #34271b;
+  color: inherit;
+  font: inherit;
+}
+.splender-lab-controls input {
+  width: 4em;
+}
+.splender-lab-controls button:disabled {
+  opacity: 0.5;
+}
+/* 開発パネルの「戻る」ボタンが左上にあるので、共通ルーム操作を下げる。 */
+.splender-lab .splender-room-actions {
+  top: 62px;
+}
