@@ -73,9 +73,15 @@ export function SplenderGemPanel({
       </div>
       <div className="splender-ui-panel-note">
         <p>
-          {colors.length}/{mode}色 選択{colors.length === mode ? "済み" : "中"}
+          {mode === 3 || colors.length === 0 ? `${colors.length}/${mode}色` : `${colors.length}色`}{" "}
+          選択
+          {colors.length === mode ? "済み" : "中"}
           {colors.length > 0 &&
-            `:${colors.map((kind) => GEM_CHIP_KINDS[kind].label).join("・")} を各${quote.count}個(合計${colors.length * quote.count}個)`}
+            `:${colors.map((kind) => GEM_CHIP_KINDS[kind].label).join("・")} ${
+              mode === 3
+                ? `を各${quote.count}個(合計${colors.length * quote.count}個)`
+                : `を${quote.count}個`
+            }`}
         </p>
         <p>
           費用 <b>{quote.cost} コイン</b> ・ 獲得後の残高{" "}

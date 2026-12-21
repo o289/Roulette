@@ -1,5 +1,5 @@
 import type { SplenderPublicPlayer } from "../../../shared/splender-roulette.ts";
-import type { CardFace, CardLevel } from "./card-artwork.ts";
+import { CARD_GEM_ORDER, type CardFace, type CardLevel } from "./card-artwork.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import {
   SplenderActionPanel,
@@ -44,6 +44,14 @@ export function SplenderCardPanel({
         <div className="splender-ui-card-miniature">
           <b>{card.points}</b>
           <SplenderGemMark kind={card.discount} />
+          <ul aria-label="カードの費用">
+            {CARD_GEM_ORDER.filter((kind) => (card.gemCost[kind] ?? 0) > 0).map((kind) => (
+              <li key={kind}>
+                <SplenderGemMark kind={kind} />
+                {card.gemCost[kind]}
+              </li>
+            ))}
+          </ul>
           <span>Lv{card.level}</span>
         </div>
         <div>

@@ -550,6 +550,26 @@
   right: 5px;
   top: 6px;
 }
+.splender-ui-card-miniature > ul {
+  position: absolute;
+  left: 6px;
+  bottom: 22px;
+  display: grid;
+  gap: calc(2 * var(--splender-ui-unit));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--splender-ui-ink);
+  font-size: calc(13 * var(--splender-ui-unit));
+}
+.splender-ui-card-miniature > ul > li {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--splender-ui-unit));
+}
+.splender-ui[data-density="compact"] .splender-ui-card-miniature > ul {
+  display: none;
+}
 .splender-ui-card-miniature > span {
   right: 6px;
   bottom: 4px;
