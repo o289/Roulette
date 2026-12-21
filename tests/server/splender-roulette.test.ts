@@ -14,6 +14,7 @@ import {
   eligibleNobles,
 } from "../../server/core/splender-roulette/actions.ts";
 import {
+  assetAmount,
   canAddBet,
   emptyBalance,
   evaluateBets,
@@ -27,6 +28,8 @@ import {
   newSplenderRoom,
   newSplenderRoomFromSeed,
 } from "../../server/core/splender-roulette/room.ts";
+import { purseFromTotal, purseTotal, type ChipPurse } from "../../shared/chip-purse.ts";
+import { makeDenominations } from "../../src/game/state/roulette-settlement.ts";
 import { getBoardBet, boardBets } from "../../src/game/board/board-model.ts";
 import {
   defaultSplenderSettings,
@@ -50,13 +53,26 @@ const card = (id: string, level: CardLevel = 1, points = 1): CardFace => ({
   gemCost: { ruby: 12, diamond: 3 },
   coinCost: level === 1 ? 500 : 1500,
 });
-const bet = (betId: string, asset: Bet["asset"], amount = 1n): Bet => ({
+const bet = (betId: string, asset: Bet["asset"], amount = 1): Bet => ({
   id: betId,
   owner: "red",
   betId,
   asset,
   amount,
+  ...(asset === "coin" ? { values: makeDenominations(amount) } : {}),
 });
+const coinsOf = (player: { balance: { coin: ChipPurse } }) => purseTotal(player.balance.coin);
+// 小さな額面のBETを置くため、初期コイン(合計は同じ)を細かい額面に両替した状態にする。
+const smallChips = (): ChipPurse => ({ 1: 100, 10: 90, 100: 20, 1000: 7 });
+const withSmallChips = (game: ReturnType<typeof open>) => {
+  for (const player of game.players) player.balance.coin = smallChips();
+};
+const placeCommand = (betId: string, asset: Bet["asset"], amount: number) =>
+  ({
+    type: "place",
+    betId,
+    bet: asset === "coin" ? { asset, values: makeDenominations(amount) } : { asset, count: amount },
+  }) as const;
 const outside = boardBets("jewelry").find(
   (target) => target.type === "outside" && target.label === "RED",
 )!;
@@ -79,12 +95,12 @@ test("SPLENDERは専用の初期資産、全レベルの生成確率、15枚の�
     game.market.map((row) => row.length),
     [6, 5, 4],
   );
-  assert.equal(game.players[0].balance.coin, 10000n);
+  assert.deepEqual(game.players[0].balance.coin, purseFromTotal(10000));
   assert(
     game.players.every(({ balance }) =>
       Object.values(balance)
         .slice(1)
-        .every((amount) => amount === 0n),
+        .every((amount) => amount === 0),
     ),
   );
   assert.equal(game.settings.target, 15);
@@ -137,63 +153,44 @@ test("SPLENDERは専用の初期資産、全レベルの生成確率、15枚の�
 });
 
 test("BETは資産とJewelry領域を固定し、通常宝石と万能宝石の配当を同じ資産に返す", () => {
-  const balance = { ...emptyBalance(50n), ruby: 30n, wild: 12n };
-  const inside = bet("straight:1", "ruby", 5n);
+  const balance = { ...emptyBalance(50), ruby: 30, wild: 12 };
+  const inside = bet("straight:1", "ruby", 5);
+  // BETを置いた分は保有から引かれるので、`inside` を置いた後の保有で判定する。
+  const placed = { ...balance, ruby: 25 };
   assert(canAddBet([], inside, balance));
-  assert(canAddBet([inside], bet(outside.id, "ruby"), balance));
-  assert(!canAddBet([inside], bet(outside.id, "coin"), balance));
-  assert(!canAddBet([inside], bet("all-jewels", "ruby"), balance));
-  assert(!canAddBet([bet(outside.id, "ruby")], bet(dozen.id, "ruby"), balance));
+  assert(canAddBet([inside], bet(outside.id, "ruby"), placed));
+  assert(!canAddBet([inside], bet(outside.id, "coin"), placed));
+  assert(!canAddBet([inside], bet("all-jewels", "ruby"), placed));
+  assert(!canAddBet([bet(outside.id, "ruby")], bet(dozen.id, "ruby"), { ...balance, ruby: 29 }));
   assert(!canAddBet([], bet(dozen.id, "wild"), balance));
-  assert(!canAddBet([inside], bet(inside.betId, "ruby", 26n), balance));
+  assert(canAddBet([inside], bet(inside.betId, "ruby", 25), placed));
+  assert(!canAddBet([inside], bet(inside.betId, "ruby", 26), placed));
   assert(canAddBet([], bet("all-jewels", "wild"), balance));
   const actual = evaluateBets([inside], 1);
   assert.deepEqual(actual, {
     asset: "ruby",
-    amount: 5n,
-    payout: 180n,
-    converted: 125n,
+    amount: 5,
+    payout: 180,
+    converted: 125,
     priority: 1,
+    coins: { 1: 0, 10: 0, 100: 0, 1000: 0 },
   });
-  assert.equal(returnMultiplier(getBoardBet("straight:38", "jewelry")!, "wild"), 27n);
-  assert.equal(evaluateBets([bet("straight:1", "wild", 12n)], 1).payout, 216n);
+  assert.equal(returnMultiplier(getBoardBet("straight:38", "jewelry")!, "wild"), 27);
+  assert.equal(evaluateBets([bet("straight:1", "wild", 12)], 1).payout, 216);
 });
 
 test("時間切れは配置済みBETのみ確定し、配当と累計を一度だけ処理する", () => {
   const game = open();
-  assert(
-    commandMatch(
-      game,
-      "red",
-      { type: "place", betId: "straight:1", asset: "coin", amount: "25" },
-      1100,
-      random,
-    ),
-  );
+  withSmallChips(game);
+  assert(commandMatch(game, "red", placeCommand("straight:1", "coin", 25), 1100, random));
   assert(commandMatch(game, "red", { type: "undo" }, 1100, random));
-  assert(
-    commandMatch(
-      game,
-      "red",
-      { type: "place", betId: "straight:1", asset: "coin", amount: "10" },
-      1100,
-      random,
-    ),
-  );
+  assert(commandMatch(game, "red", placeCommand("straight:1", "coin", 10), 1100, random));
   assert(commandMatch(game, "blue", { type: "confirm" }, 1150, random));
-  assert(
-    !commandMatch(
-      game,
-      "blue",
-      { type: "place", betId: outside.id, asset: "coin", amount: "5" },
-      1160,
-      random,
-    ),
-  );
+  assert(!commandMatch(game, "blue", placeCommand(outside.id, "coin", 5), 1160, random));
   toActions(game);
-  assert.equal(game.players[0].balance.coin, 10350n);
-  assert.equal(game.players[0].totalBet, 10n);
-  assert.equal(game.players[1].balance.coin, 10000n);
+  assert.equal(coinsOf(game.players[0]), 10350);
+  assert.equal(game.players[0].totalBet, 10);
+  assert.equal(coinsOf(game.players[1]), 10000);
   assert.equal(game.active, "red");
 });
 
@@ -205,17 +202,16 @@ test("行動順は宝石的中、コイン的中、NO BET、コイン外れ、�
     { id: "purple", connected: true, name: "紫" },
   ];
   const game = createMatch("order", defaultSplenderSettings(), seats, 1000, random, splenderNpc);
-  game.players[0].balance.ruby = 10n;
-  game.players[4].balance.ruby = 10n;
+  withSmallChips(game);
+  game.players[0].balance.ruby = 10;
+  game.players[4].balance.ruby = 10;
   for (const [id, pocket, asset] of [
     ["red", "straight:1", "ruby"],
     ["blue", "straight:1", "coin"],
     ["black", "straight:2", "coin"],
     ["purple", "straight:2", "ruby"],
   ] as const)
-    assert(
-      commandMatch(game, id, { type: "place", betId: pocket, asset, amount: "10" }, 1001, random),
-    );
+    assert(commandMatch(game, id, placeCommand(pocket, asset, 10), 1001, random));
   toActions(game);
   assert.deepEqual(game.order, ["red", "blue", "green", "black", "purple"]);
 });
@@ -226,8 +222,8 @@ test("カード予約は先払い、3枚上限、非公開判定、同じレベ�
   const first = game.market[0][0];
   const next = (level: CardLevel) => card("next", level);
   assert(applyAction(player, game.market, { type: "reserving", cardId: first.id }, next));
-  assert.equal(player.balance.coin, 9250n);
-  assert.equal(player.balance.wild, 1n);
+  assert.equal(coinsOf(player), 9250);
+  assert.equal(player.balance.wild, 1);
   assert.equal(game.market[0][0].id, "next");
   assert(applyAction(player, game.market, { type: "reserving", deck: 1 }, () => card("secret")));
   assert(applyAction(player, game.market, { type: "reserving", deck: 1 }, () => card("other")));
@@ -236,11 +232,11 @@ test("カード予約は先払い、3枚上限、非公開判定、同じレベ�
   const guest = JSON.parse(JSON.stringify(matchView(game, "blue", "red", 1200)));
   assert.deepEqual(guest.players[0].reserved[1], { level: 1, hidden: true });
   assert(!JSON.stringify(guest).includes("secret"));
-  player.balance.coin = 0n;
-  player.balance.ruby = 12n;
-  player.balance.diamond = 3n;
+  player.balance.coin = purseFromTotal(0);
+  player.balance.ruby = 12;
+  player.balance.diamond = 3;
   assert(applyAction(player, game.market, { type: "buying", cardId: "secret" }, next));
-  assert.equal(player.balance.coin, 0n);
+  assert.equal(coinsOf(player), 0);
   assert.equal(player.reserved.length, 2);
   assert.match(JSON.stringify(matchView(game, "blue", "red", 1200)), /secret/);
 });
@@ -258,9 +254,9 @@ test("宝石2方式、割引5段階、万能宝石を優先する支払いを適
       draw,
     ),
   );
-  assert.equal(player.balance.coin, 9500n);
-  assert.equal(player.balance.ruby, 10n);
-  assert.equal(player.balance.diamond, 5n);
+  assert.equal(coinsOf(player), 9500);
+  assert.equal(player.balance.ruby, 10);
+  assert.equal(player.balance.diamond, 5);
   assert(
     !applyAction(
       player,
@@ -269,13 +265,13 @@ test("宝石2方式、割引5段階、万能宝石を優先する支払いを適
       draw,
     ),
   );
-  player.balance.coin = 80000n;
+  player.balance.coin = purseFromTotal(80000);
   for (let stage = 0; stage < 4; stage++)
     assert(applyAction(player, game.market, { type: "upgrading" }, draw));
-  assert.equal(player.balance.coin, 5000n);
+  assert.equal(coinsOf(player), 5000);
   assert(!applyAction(player, game.market, { type: "upgrading" }, draw));
   player.owned.push(card("owned"));
-  player.balance.wild = 12n;
+  player.balance.wild = 12;
   const target = card("target");
   game.market[0][0] = target;
   assert.equal(discountedCost(player, target).ruby, 7);
@@ -295,8 +291,8 @@ test("宝石2方式、割引5段階、万能宝石を優先する支払いを適
       draw,
     ),
   );
-  assert.equal(player.balance.ruby, 10n);
-  assert.equal(player.balance.wild, 2n);
+  assert.equal(player.balance.ruby, 10);
+  assert.equal(player.balance.wild, 2);
 });
 
 test("貴族を複数から1人だけ選択し、獲得直後に勝利して追加ターンと救済を止める", () => {
@@ -348,8 +344,8 @@ test("貴族を複数から1人だけ選択し、獲得直後に勝利して追�
 
 test("行動不能の救済は初回3ラウンド、次回4ラウンド、補充された資産は次ラウンドから使う", () => {
   const game = open();
-  game.players[0].balance.coin = 0n;
-  game.players[1].balance.coin = 0n;
+  game.players[0].balance.coin = purseFromTotal(0);
+  game.players[1].balance.coin = purseFromTotal(0);
   for (let i = 1; i <= 3; i++) {
     toActions(game);
     assert.equal(game.phase, "betweenRounds");
@@ -357,9 +353,9 @@ test("行動不能の救済は初回3ラウンド、次回4ラウンド、補充
     assert(expireMatch(game, game.deadline!, random, splenderNpc));
   }
   const player = game.players[0];
-  assert.equal(player.balance.coin, 5000n);
+  assert.deepEqual(player.balance.coin, purseFromTotal(5000));
   assert.deepEqual(player.rescues, [{ round: 3, coins: 5000 }]);
-  for (const participant of game.players) participant.balance.coin = 0n;
+  for (const participant of game.players) participant.balance.coin = purseFromTotal(0);
   for (let i = 1; i <= 4; i++) {
     toActions(game);
     assert.equal(game.phase, "betweenRounds");
@@ -404,14 +400,18 @@ test("別の接続で席を復元し、自主退出で無効試合になり、�
   send(h, { type: "start" }, read(host));
   const firstGame = read(host);
   assert.equal(read(host).phase, "betting");
-  send(g, { type: "place", betId: "straight:1", amount: "100", asset: "coin" }, read(guest));
+  send(
+    g,
+    { type: "place", betId: "straight:1", bet: { asset: "coin", values: [1000] } },
+    read(guest),
+  );
   g.disconnect();
   assert.equal(read(host).players[1].connected, false);
   const recovered: SplenderReply[] = [];
   const next = room.connect((reply) => recovered.push(reply));
   next.receive(join(token));
   assert.equal(read(recovered).me, "blue");
-  assert.equal(read(recovered).bets[0].amount, "100");
+  assert.equal(read(recovered).bets[0].amount, 1000);
   send(next, { type: "leave" }, read(recovered));
   assert.equal(read(host).phase, "invalid");
   assert.equal(read(host).ranks, null);
@@ -424,7 +424,7 @@ test("別の接続で席を復元し、自主退出で無効試合になり、�
     firstGame.players.find((player) => player.npc)?.npc,
   );
   assert(rematch.bets.every((value) => value.owner !== "red"));
-  assert.equal(rematch.players[0].balance.coin, "10000");
+  assert.deepEqual(rematch.players[0].balance.coin, purseFromTotal(10000));
   room.dispose();
 });
 
@@ -513,11 +513,11 @@ test("すべてのNPC性格がBET制限を守り、目標を保持し、資産�
     const game = open();
     const player = game.players[0];
     player.npc = personality;
-    player.balance.ruby = 230n;
-    player.balance.wild = 15n;
+    player.balance.ruby = 230;
+    player.balance.wild = 15;
     const decision = splenderNpc.bet(game, player, random);
-    if (decision)
-      assert(canAddBet([], { ...decision, id: "npc", owner: player.id }, player.balance));
+    // NPC は金額を決める。コインは手持ちの額面で(おつり付きで)払えること、宝石は個数が足りること。
+    if (decision) assert(decision.amount <= assetAmount(player.balance, decision.asset));
     assert(game.market.flat().some(({ id }) => id === player.goal));
     const action = splenderNpc.action(game, player, personality);
     assert(action);
@@ -547,4 +547,29 @@ test("個人ターンの締切でバランス型が1回だけ代行し、貴族�
   assert.equal(game.phase, "takingNoble");
   assert.equal(game.nobles.filter(Boolean).length, 2);
   assert(actor.points >= 3);
+});
+
+test("NPC のコインのBETは、手持ちの額面から払い、置いた金額と保有の合計が保たれる", () => {
+  let placed = 0;
+  for (const personality of ["cautious", "balanced", "aggressive", "gambler"] as const) {
+    const seats: SplenderSeat[] = [...sit.slice(0, 1), { ...sit[1], npc: personality }];
+    const game = createMatch(
+      "npc-bet",
+      defaultSplenderSettings(),
+      seats,
+      1000,
+      random,
+      splenderNpc,
+    );
+    const npc = game.players[1];
+    for (const bet of npc.bets) {
+      placed++;
+      const held = bet.asset === "coin" ? coinsOf(npc) : npc.balance[bet.asset];
+      const initial = bet.asset === "coin" ? 10000 : 0;
+      assert.equal(held + bet.amount, initial, "賭けた分だけ保有が減る");
+      if (bet.asset === "coin")
+        assert.deepEqual(bet.values, makeDenominations(bet.amount), "置くチップは大きい額面から順");
+    }
+  }
+  assert(placed > 0, "少なくとも1人の NPC がBETを置く");
 });

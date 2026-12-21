@@ -11,7 +11,7 @@ import type { NpcPersonality } from "../../../shared/game-modes/npc.ts";
 import type { CardFace, CardGemKind } from "../../../src/game/splender-roulette/card-artwork.ts";
 import type { NobleFace } from "../../../src/game/splender-roulette/noble-artwork.ts";
 import { availableActions, countCards, discountedCost } from "./actions.ts";
-import { outsideBet, returnMultiplier } from "./betting.ts";
+import { assetAmount, coinTotal, outsideBet, returnMultiplier } from "./betting.ts";
 import { publicPlayer, type Match, type Player } from "./state.ts";
 
 const TENDENCIES = {
@@ -31,7 +31,7 @@ function opponents(match: Match, player: Player) {
 function shortfall(player: Player, card: CardFace): Record<CardGemKind, number> {
   const cost = discountedCost(player, card);
   return Object.fromEntries(
-    SPLENDER_GEMS.map((kind) => [kind, Math.max(0, cost[kind] - Number(player.balance[kind]))]),
+    SPLENDER_GEMS.map((kind) => [kind, Math.max(0, cost[kind] - player.balance[kind])]),
   ) as Record<CardGemKind, number>;
 }
 
@@ -43,14 +43,14 @@ function goalCard(match: Match, player: Player, personality: NpcPersonality) {
       const gap = Object.values(shortfall(player, card)).reduce((sum, amount) => sum + amount, 0);
       const prepaid = player.reserved.some((entry) => entry.card.id === card.id);
       const price = prepaid ? 0 : card.coinCost;
-      const shortage = Math.max(0, price - Number(player.balance.coin));
+      const shortage = Math.max(0, price - coinTotal(player.balance));
       return {
         card,
         rank:
           card.points * rules.points +
           rules.growth +
           (card.id === player.goal ? 1.7 : 0) -
-          Math.max(0, gap - Number(player.balance.wild)) * 0.07 -
+          Math.max(0, gap - player.balance.wild) * 0.07 -
           shortage * 0.002 -
           price * 0.0009,
       };
@@ -89,20 +89,18 @@ function visibleThreat(foe: SplenderPublicPlayer, target: number) {
 }
 
 function canOppBuy(foe: SplenderPublicPlayer, card: CardFace) {
-  if (BigInt(foe.balance.coin) < BigInt(card.coinCost)) return false;
+  if (coinTotal(foe.balance) < card.coinCost) return false;
   const owned = countCards(foe.owned);
   const missing = SPLENDER_GEMS.reduce(
     (sum, kind) =>
       sum +
       Math.max(
         0,
-        (card.gemCost[kind] ?? 0) -
-          owned[kind] * (foe.discountStage + 1) -
-          Number(foe.balance[kind]),
+        (card.gemCost[kind] ?? 0) - owned[kind] * (foe.discountStage + 1) - foe.balance[kind],
       ),
     0,
   );
-  return missing <= Number(foe.balance.wild);
+  return missing <= foe.balance.wild;
 }
 
 const board = boardBets("jewelry");
@@ -121,9 +119,7 @@ function bet(match: Match, player: Player, random: () => number) {
     ),
   );
   const rescueRounds = 3 + player.rescues.length - player.rescueStreak;
-  const reserve = BigInt(
-    Math.min(UPGRADE_COINS[player.discountStage] ?? Infinity, goal?.coinCost ?? 250),
-  );
+  const reserve = Math.min(UPGRADE_COINS[player.discountStage] ?? Infinity, goal?.coinCost ?? 250);
   const options = [];
   const positions = board.filter((option) =>
     personality === "gambler" || personality === "aggressive"
@@ -132,28 +128,27 @@ function bet(match: Match, player: Player, random: () => number) {
   );
   const noBetScore = 1.08 + random() * (1.15 - style.risk) + Math.max(0, rescueRounds - 1) * 0.035;
   for (const asset of SPLENDER_ASSETS) {
-    const balance = player.balance[asset];
-    if (balance <= 0n) continue;
+    const balance = assetAmount(player.balance, asset);
+    if (balance <= 0) continue;
     const protection =
       asset === "coin"
         ? balance > reserve
           ? reserve
-          : balance / 2n
+          : Math.floor(balance / 2)
         : asset === "wild"
-          ? BigInt(Object.values(shortage ?? {}).reduce((sum, quantity) => sum + quantity, 0))
+          ? Object.values(shortage ?? {}).reduce((sum, quantity) => sum + quantity, 0)
           : goal?.gemCost[asset]
-            ? BigInt(Math.max(0, (goal.gemCost[asset] ?? 0) - (shortage?.[asset] ?? 0)))
-            : 0n;
+            ? Math.max(0, (goal.gemCost[asset] ?? 0) - (shortage?.[asset] ?? 0))
+            : 0;
     const expendable =
-      balance > protection ? balance - protection : asset === "wild" ? 0n : balance / 4n;
-    if (expendable <= 0n) continue;
-    const rate = BigInt(Math.max(1, Math.round(100 * style.risk * (1 + urgency * 0.25))));
-    const az = (expendable * rate + 99n) / 100n;
-    const amount = az > balance ? balance : az;
+      balance > protection ? balance - protection : asset === "wild" ? 0 : Math.floor(balance / 4);
+    if (expendable <= 0) continue;
+    const rate = Math.max(1, Math.round(100 * style.risk * (1 + urgency * 0.25)));
+    const amount = Math.min(Math.ceil((expendable * rate) / 100), balance);
     for (const option of positions) {
       if (asset === "wild" && outsideBet(option)) continue;
       const chance = option.numbers.length / pockets;
-      const multiplier = Number(returnMultiplier(option, asset));
+      const multiplier = returnMultiplier(option, asset);
       const initiative = chance * (asset === "coin" ? 0.43 : 0.85);
       const pressure = (urgency + 0.4) * style.risk * Math.log1p(multiplier);
       const needed =
@@ -162,7 +157,7 @@ function bet(match: Match, player: Player, random: () => number) {
           : asset === "wild"
             ? 1.15
             : Math.min(0.85, (shortage?.[asset] ?? 0) / 100);
-      const cost = Number(amount >= balance / 2n) * 0.15 + needed;
+      const cost = Number(amount >= Math.floor(balance / 2)) * 0.15 + needed;
       const score = chance * multiplier + initiative + pressure + random() * 0.54 - cost;
       options.push({ score, asset, betId: option.id, amount });
     }
@@ -197,9 +192,7 @@ function action(match: Match, player: Player, personality: NpcPersonality) {
         rules.gems +
         option.colors.reduce(
           (sum, kind) =>
-            sum +
-            Math.min(quantity, needed?.[kind] ?? 0) * 0.18 +
-            3 / (3 + Number(player.balance[kind])),
+            sum + Math.min(quantity, needed?.[kind] ?? 0) * 0.18 + 3 / (3 + player.balance[kind]),
           0,
         )
       );

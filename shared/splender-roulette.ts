@@ -6,7 +6,8 @@ import type {
   CardLevel,
 } from "../src/game/splender-roulette/card-artwork.ts";
 import type { NobleFace } from "../src/game/splender-roulette/noble-artwork.ts";
-import type { ChipOwner } from "../src/game/state/chip-model.ts";
+import type { ChipDenomination, ChipOwner } from "../src/game/state/chip-model.ts";
+import type { ChipPurse } from "./chip-purse.ts";
 
 export const SPLENDER_GEMS = [
   "ruby",
@@ -17,7 +18,13 @@ export const SPLENDER_GEMS = [
 ] as const satisfies readonly CardGemKind[];
 export const SPLENDER_ASSETS = ["coin", ...SPLENDER_GEMS, "wild"] as const;
 export type SplenderAsset = (typeof SPLENDER_ASSETS)[number];
-export type SplenderBalance = Record<SplenderAsset, string>;
+export type SplenderGemAsset = Exclude<SplenderAsset, "coin">;
+/** コインは額面別の枚数(ROULETTE と同じ)、宝石は種類ごとの個数。 */
+export type SplenderBalance = { coin: ChipPurse } & Record<SplenderGemAsset, number>;
+/** BETで置く資産。コインは額面の列、宝石は個数。コインと宝石は混ぜられない。 */
+export type SplenderBetPayload =
+  | { asset: "coin"; values: ChipDenomination[] }
+  | { asset: SplenderGemAsset; count: number };
 export const SPLENDER_PRESETS = {
   initialCoins: [5000, 10000, 20000, 50000, 100000],
   target: [10, 15, 20, 25, 30],
@@ -60,9 +67,17 @@ export const UPGRADE_COINS = [7500, 15000, 22500, 30000] as const;
 export const TAKE_GEMS_COINS = 250;
 export const MARKET_COUNTS = [6, 5, 4] as const;
 export const NOBLE_SECONDS = 10;
-export const GEM_BET_VALUE = 25n;
+export const GEM_BET_VALUE = 25;
 
-export type SplenderBet = { id: string; betId: string; asset: SplenderAsset; amount: string };
+export type SplenderBet = {
+  id: string;
+  betId: string;
+  asset: SplenderAsset;
+  /** コインは合計額、宝石は個数。 */
+  amount: number;
+  /** コインのBETで置いた額面。 */
+  values?: ChipDenomination[];
+};
 export type SplenderAction =
   | { type: "takingGems"; colors: CardGemKind[] }
   | { type: "buying"; cardId: string; regularGems?: Partial<Record<CardGemKind, number>> }
@@ -88,7 +103,7 @@ export type SplenderPublicPlayer = SplenderSeat & {
   reserved: Array<ReservedCard | { level: CardLevel; hidden: true }>;
   discountStage: number;
   points: number;
-  totalBet: string;
+  totalBet: number;
   ready: boolean;
 };
 export type SplenderPhase =
@@ -124,7 +139,7 @@ export type SplenderPublicState = {
   nobles: Array<NobleFace | null>;
   active: ChipOwner | null;
   bets: Array<SplenderBet & { owner: ChipOwner }>;
-  settlements: Array<{ owner: ChipOwner; asset: SplenderAsset; stake: string; payout: string }>;
+  settlements: Array<{ owner: ChipOwner; asset: SplenderAsset; stake: number; payout: number }>;
   ranks: Array<{ id: ChipOwner; rank: number }> | null;
   mine: {
     rescueStreak: number;
@@ -137,7 +152,8 @@ export type SplenderCommand =
   | { type: "settings"; settings: SplenderSettings }
   | { type: "start" }
   | { type: "rematch" }
-  | { type: "place"; betId: string; asset: SplenderAsset; amount: string }
+  | { type: "place"; betId: string; bet: SplenderBetPayload }
+  | { type: "exchange"; from: ChipDenomination; to: ChipDenomination; count: number }
   | { type: "undo" }
   | { type: "confirm" }
   | { type: "action"; action: SplenderAction }

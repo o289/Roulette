@@ -11,7 +11,9 @@ import {
   type SplenderPublicState,
   type SplenderSettings,
 } from "../../../shared/splender-roulette.ts";
+import { purseTotal, subtractFromPurse, purseFromValues } from "../../../shared/chip-purse.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
+import { CHIP_DENOMINATIONS, type ChipDenomination } from "../state/chip-model.ts";
 import { pocketLabel } from "../../../shared/roulette.ts";
 import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
 import type { RouletteBet } from "../board/board-model.ts";
@@ -27,7 +29,34 @@ import "../../styles/splender-table-demo.css";
 export type Frame = { gameId: string; round: number; state: WheelPhysicsState };
 const assetLabel = (asset: SplenderAsset) =>
   asset === "coin" ? "コイン" : GEM_CHIP_KINDS[asset].label;
-const amountLabel = (amount: string) => BigInt(amount).toLocaleString("ja-JP");
+const amountLabel = (amount: number | string) => Number(amount).toLocaleString("ja-JP");
+/** 資産の保有量。コインは額面の合計、宝石は個数。 */
+const balanceOf = (
+  balance: SplenderPublicState["players"][number]["balance"],
+  asset: SplenderAsset,
+) => (asset === "coin" ? purseTotal(balance.coin) : balance[asset]);
+/** 保有の額面から、ちょうど `amount` になる額面の列を作る(大きい額面から順)。作れなければ null。 */
+function exactCoins(balance: SplenderPublicState["players"][number]["balance"], amount: number) {
+  const values: ChipDenomination[] = [];
+  let rest = amount;
+  for (const value of [...CHIP_DENOMINATIONS].reverse()) {
+    const count = Math.min(balance.coin[value], Math.floor(rest / value));
+    for (let i = 0; i < count; i++) values.push(value);
+    rest -= count * value;
+  }
+  return rest === 0 && values.length > 0 ? values : null;
+}
+const betPayload = (
+  balance: SplenderPublicState["players"][number]["balance"],
+  asset: SplenderAsset,
+  amount: number,
+) => {
+  if (asset !== "coin") return { asset, count: amount } as const;
+  const values = exactCoins(balance, amount);
+  return values && subtractFromPurse(balance.coin, purseFromValues(values))
+    ? ({ asset, values } as const)
+    : null;
+};
 export function SplenderPlayTable({
   state,
   frame,
@@ -253,7 +282,7 @@ export function SplenderPlayTable({
     if (drag.current !== event.pointerId) return;
     drag.current = null;
     const target = scene.current?.placeBet(event.clientX, event.clientY, accepting);
-    if (target) send({ type: "place", betId: target.id, asset: betAsset, amount });
+    if (target && payload) send({ type: "place", betId: target.id, bet: payload });
   }
 
   function cancelDrag() {
@@ -261,11 +290,13 @@ export function SplenderPlayTable({
     scene.current?.cancelBet();
   }
 
-  const committed = ownBets.reduce((sum, value) => sum + BigInt(value.amount), 0n);
+  const committed = ownBets.reduce((sum, value) => sum + value.amount, 0);
   const assetLock = ownBets[0]?.asset;
   const betAsset = assetLock ?? asset;
-  const validStake =
-    /^[1-9]\d*$/.test(amount) && BigInt(amount) <= BigInt(me.balance[betAsset]) - committed;
+  const stake = /^[1-9]\d*$/.test(amount) ? Number(amount) : 0;
+  const payload =
+    Number.isSafeInteger(stake) && stake > 0 ? betPayload(me.balance, betAsset, stake) : null;
+  const validStake = payload !== null;
   const onBetBoard = currentView === "board" || currentView === "table";
   const card = selection && "card" in selection ? selection.card : undefined;
   const noble = selection && "noble" in selection ? selection.noble : undefined;
@@ -385,7 +416,7 @@ export function SplenderPlayTable({
                   </strong>
                   {" · "}
                   {SPLENDER_ASSETS.map(
-                    (kind) => `${assetLabel(kind)} ${amountLabel(player.balance[kind])}`,
+                    (kind) => `${assetLabel(kind)} ${amountLabel(balanceOf(player.balance, kind))}`,
                   ).join("、")}
                   {" · "}累計BET換算 {amountLabel(player.totalBet)} · 割引{" "}
                   {player.discountStage + 1}個／枚
@@ -446,7 +477,7 @@ export function SplenderPlayTable({
                 >
                   {SPLENDER_ASSETS.map((kind) => (
                     <option key={kind} value={kind}>
-                      {assetLabel(kind)} {amountLabel(me.balance[kind])}
+                      {assetLabel(kind)} {amountLabel(balanceOf(me.balance, kind))}
                     </option>
                   ))}
                 </select>
@@ -480,13 +511,7 @@ export function SplenderPlayTable({
                 disabled={!anyTarget() || !validStake}
                 onClick={() => {
                   const target = selection && "bet" in selection ? selection.bet : bet;
-                  if (target)
-                    send({
-                      type: "place",
-                      betId: target.id,
-                      asset: betAsset,
-                      amount,
-                    });
+                  if (target && payload) send({ type: "place", betId: target.id, bet: payload });
                 }}
               >
                 選択した位置に配置
@@ -533,9 +558,7 @@ export function SplenderPlayTable({
               ))}
               <button
                 type="button"
-                disabled={
-                  gems.length !== gemCount || BigInt(me.balance.coin) < BigInt(TAKE_GEMS_COINS)
-                }
+                disabled={gems.length !== gemCount || purseTotal(me.balance.coin) < TAKE_GEMS_COINS}
                 onClick={() =>
                   send({
                     type: "action",
@@ -551,7 +574,7 @@ export function SplenderPlayTable({
                   key={level}
                   disabled={
                     me.reserved.length >= 3 ||
-                    BigInt(me.balance.coin) < BigInt(RESERVE_COINS[level as CardLevel])
+                    purseTotal(me.balance.coin) < RESERVE_COINS[level as CardLevel]
                   }
                   onClick={() => reserve(level as CardLevel)}
                 >
@@ -562,7 +585,7 @@ export function SplenderPlayTable({
                 type="button"
                 disabled={
                   UPGRADE_COINS[me.discountStage] === undefined ||
-                  BigInt(me.balance.coin) < BigInt(UPGRADE_COINS[me.discountStage])
+                  purseTotal(me.balance.coin) < UPGRADE_COINS[me.discountStage]
                 }
                 onClick={() => send({ type: "action", action: { type: "upgrading" } })}
               >
@@ -708,13 +731,13 @@ function CardDetails({
   const valid =
     Number.isSafeInteger(wild) &&
     wild >= 0 &&
-    BigInt(wild) <= BigInt(me.balance.wild) &&
+    wild <= me.balance.wild &&
     regular.every(
       ({ kind, count }, index) =>
         Number.isSafeInteger(count) &&
         count >= 0 &&
         count <= needs[index].discounted &&
-        BigInt(count) <= BigInt(me.balance[kind]),
+        count <= me.balance[kind],
     );
   return (
     <div className="splender-table-controls">
@@ -744,7 +767,7 @@ function CardDetails({
           <span>万能宝石 {wild}個</span>
           <button
             type="button"
-            disabled={!live || !valid || BigInt(me.balance.coin) < BigInt(coin)}
+            disabled={!live || !valid || purseTotal(me.balance.coin) < coin}
             onClick={() =>
               send({
                 type: "action",
@@ -764,7 +787,7 @@ function CardDetails({
               disabled={
                 !live ||
                 me.reserved.length >= 3 ||
-                BigInt(me.balance.coin) < BigInt(RESERVE_COINS[card.level])
+                purseTotal(me.balance.coin) < RESERVE_COINS[card.level]
               }
               onClick={() =>
                 send({

@@ -1,6 +1,5 @@
 import {
   defaultSplenderSettings,
-  SPLENDER_ASSETS,
   SPLENDER_GEMS,
   isSplenderSettings,
   type SplenderAction,
@@ -17,7 +16,11 @@ import {
   NPC_PERSONALITIES,
   type NpcPersonality,
 } from "../../../shared/game-modes/npc.ts";
-import { CHIP_OWNERS, type ChipOwner } from "../../../src/game/state/chip-model.ts";
+import {
+  CHIP_OWNERS,
+  isChipDenomination,
+  type ChipOwner,
+} from "../../../src/game/state/chip-model.ts";
 import type { Scheduler } from "../ports/scheduler.ts";
 import { BLUFF_FRAME_MS, prepareBluffSpin } from "../game-modes/bluff/spin.ts";
 import {
@@ -30,6 +33,7 @@ import {
   type Match,
 } from "./state.ts";
 import { splenderNpc } from "./npc.ts";
+import { stakeFromPayload } from "./betting.ts";
 
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const personalities = Object.keys(NPC_PERSONALITIES) as NpcPersonality[];
@@ -113,10 +117,15 @@ function validCommand(value: unknown): value is SplenderCommand {
     case "settings":
       return isSplenderSettings(c.settings);
     case "place":
+      return typeof c.betId === "string" && stakeFromPayload(c.bet) !== null;
+    case "exchange":
       return (
-        typeof c.betId === "string" &&
-        typeof c.amount === "string" &&
-        SPLENDER_ASSETS.some((asset) => asset === c.asset)
+        typeof c.from === "number" &&
+        typeof c.to === "number" &&
+        isChipDenomination(c.from) &&
+        isChipDenomination(c.to) &&
+        typeof c.count === "number" &&
+        Number.isSafeInteger(c.count)
       );
     case "action":
       return readAction(c.action);
@@ -227,19 +236,19 @@ export function createSplenderRoom(
         name,
         connected: connectedMember(id),
         balance: {
-          coin: "0",
-          ruby: "0",
-          sapphire: "0",
-          emerald: "0",
-          diamond: "0",
-          onyx: "0",
-          wild: "0",
+          coin: { 1: 0, 10: 0, 100: 0, 1000: 0 },
+          ruby: 0,
+          sapphire: 0,
+          emerald: 0,
+          diamond: 0,
+          onyx: 0,
+          wild: 0,
         },
         owned: [],
         reserved: [],
         discountStage: 0,
         points: 0,
-        totalBet: "0",
+        totalBet: 0,
         ready: false,
       })),
     };

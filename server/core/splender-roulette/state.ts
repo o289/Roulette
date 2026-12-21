@@ -1,6 +1,11 @@
 import {
+  addToPurse,
+  payFromPurse,
+  purseFromTotal,
+  purseFromValues,
+} from "../../../shared/chip-purse.ts";
+import {
   NOBLE_SECONDS,
-  SPLENDER_ASSETS,
   type SplenderAction,
   type SplenderAsset,
   type SplenderCommand,
@@ -16,7 +21,17 @@ import type { NobleFace } from "../../../src/game/splender-roulette/noble-artwor
 import type { ChipOwner } from "../../../src/game/state/chip-model.ts";
 import type { NpcPersonality } from "../../../shared/game-modes/npc.ts";
 import { availableActions, applyAction, eligibleNobles, type Account } from "./actions.ts";
-import { canAddBet, emptyBalance, evaluateBets, parseStake, type Bet } from "./betting.ts";
+import {
+  canAddBet,
+  emptyBalance,
+  evaluateBets,
+  returnStake,
+  stakeFromPayload,
+  takeStake,
+  type Bet,
+} from "./betting.ts";
+import { quoteExchange } from "../../../src/game/state/chip-exchange.ts";
+import { makeDenominations } from "../../../src/game/state/roulette-settlement.ts";
 import { dealMarket, dealNobles, drawSplenderCard, shuffled } from "./market.ts";
 
 export type Player = SplenderSeat &
@@ -24,7 +39,7 @@ export type Player = SplenderSeat &
     bets: Bet[];
     ready: boolean;
     points: number;
-    totalBet: bigint;
+    totalBet: number;
     acted: boolean;
     rescueStreak: number;
     rescues: Array<{ round: number; coins: number }>;
@@ -56,7 +71,7 @@ type Auto = {
     match: Match,
     player: Player,
     random: () => number,
-  ) => { asset: SplenderAsset; betId: string; amount: bigint } | null;
+  ) => { asset: SplenderAsset; betId: string; amount: number } | null;
   action: (match: Match, player: Player, personality: NpcPersonality) => SplenderAction | undefined;
   noble: (match: Match, player: Player, candidates: NobleFace[]) => NobleFace;
 };
@@ -90,7 +105,7 @@ function nextRound(match: Match, now: number, random: () => number, auto: Auto) 
   for (const player of match.players) {
     if (!player.npc) continue;
     const guess = auto.bet(match, player, random);
-    if (guess) addBet(match, player, guess.betId, guess.asset, guess.amount);
+    if (guess) addNpcBet(match, player, guess);
     player.ready = true;
   }
 }
@@ -122,14 +137,14 @@ export function createMatch(
     spinCheckpoint: null,
     players: seats.map((seat) => ({
       ...seat,
-      balance: emptyBalance(BigInt(settings.initialCoins)),
+      balance: emptyBalance(settings.initialCoins),
       owned: [],
       reserved: [],
       bets: [],
       ready: false,
       acted: false,
       points: 0,
-      totalBet: 0n,
+      totalBet: 0,
       discountStage: 0,
       rescueStreak: 0,
       rescues: [],
@@ -141,18 +156,43 @@ export function createMatch(
   return match;
 }
 
-function addBet(match: Match, player: Player, betId: string, asset: SplenderAsset, amount: bigint) {
+function addBet(
+  match: Match,
+  player: Player,
+  betId: string,
+  stake: Pick<Bet, "asset" | "amount" | "values">,
+) {
   const candidate: Bet = {
     owner: player.id,
     betId,
-    asset,
-    amount,
+    ...stake,
     id: `${match.gameId}-bet-${match.betSequence + 1}`,
   };
   if (!canAddBet(player.bets, candidate, player.balance)) return false;
+  // ROULETTE と同じく、BETを置いた時点で保有から引く。
+  player.balance = takeStake(player.balance, candidate)!;
   match.betSequence++;
   player.bets.push(candidate);
   return true;
+}
+
+/** NPC は金額を決める。コインは手持ちの額面から払い(おつり付き)、置くチップは大きい額面から順にそろえる。 */
+function addNpcBet(
+  match: Match,
+  player: Player,
+  guess: { asset: SplenderAsset; betId: string; amount: number },
+) {
+  if (guess.asset !== "coin")
+    return addBet(match, player, guess.betId, { asset: guess.asset, amount: guess.amount });
+  const paid = payFromPurse(player.balance.coin, guess.amount);
+  if (!paid) return false;
+  const values = makeDenominations(guess.amount);
+  const before = player.balance;
+  player.balance = { ...before, coin: addToPurse(paid.purse, purseFromValues(values)) };
+  if (addBet(match, player, guess.betId, { asset: "coin", amount: guess.amount, values }))
+    return true;
+  player.balance = before;
+  return false;
 }
 
 function closeBets(match: Match, now: number) {
@@ -160,14 +200,17 @@ function closeBets(match: Match, now: number) {
   phase(match, "locked", now, BET_CLOSE_MS);
 }
 
-function compareAmount(a: bigint, b: bigint) {
+function compareAmount(a: number, b: number) {
   return a === b ? 0 : a > b ? -1 : 1;
 }
 
 function settle(match: Match, now: number, random: () => number) {
   const order = shuffled(match.players, random).map((player) => {
     const gain = evaluateBets(player.bets, match.pocket!);
-    if (gain.asset) player.balance[gain.asset] += gain.payout - gain.amount;
+    // 賭けた分はBETを置いたときに引かれている。当たった分(賭け金を含む)を保有へ戻す。
+    if (gain.asset === "coin")
+      player.balance = { ...player.balance, coin: addToPurse(player.balance.coin, gain.coins) };
+    else if (gain.asset) player.balance[gain.asset] += gain.payout;
     player.totalBet += gain.converted;
     return { player, gain };
   });
@@ -192,7 +235,7 @@ function endRound(match: Match, now: number) {
     player.rescueStreak++;
     if (player.rescueStreak >= 3 + player.rescues.length) {
       const coins = match.settings.initialCoins / 2;
-      player.balance.coin += BigInt(coins);
+      player.balance.coin = addToPurse(player.balance.coin, purseFromTotal(coins));
       player.rescues.push({ round: match.round, coins });
       player.rescueStreak = 0;
     }
@@ -292,11 +335,18 @@ export function commandMatch(
   if (!player || player.npc || match.deadline === null || now >= match.deadline) return false;
   if (match.phase === "betting" && !player.ready) {
     if (command.type === "place") {
-      const amount = parseStake(command.amount);
-      if (amount === null || !addBet(match, player, command.betId, command.asset, amount))
-        return false;
+      const stake = stakeFromPayload(command.bet);
+      if (!stake || typeof command.betId !== "string") return false;
+      if (!addBet(match, player, command.betId, stake)) return false;
     } else if (command.type === "undo") {
-      if (!player.bets.pop()) return false;
+      const bet = player.bets.pop();
+      if (!bet) return false;
+      player.balance = returnStake(player.balance, bet);
+    } else if (command.type === "exchange") {
+      // 両替は、まだ置いていない保有のコインでだけできる(ROULETTE と同じ計算)。
+      const quote = quoteExchange(player.balance.coin, command.from, command.to, command.count);
+      if (!quote) return false;
+      player.balance = { ...player.balance, coin: quote.held };
     } else if (command.type === "confirm") {
       player.ready = true;
       if (match.players.every(({ ready }) => ready)) closeBets(match, now);
@@ -379,16 +429,14 @@ export function publicPlayer(player: Player, self: boolean): SplenderPublicPlaye
     name: player.name,
     connected: player.connected,
     npc: player.npc,
-    balance: Object.fromEntries(
-      SPLENDER_ASSETS.map((asset) => [asset, player.balance[asset].toString()]),
-    ) as SplenderPublicPlayer["balance"],
+    balance: { ...player.balance, coin: { ...player.balance.coin } },
     owned: player.owned,
     reserved: player.reserved.map((item) =>
       item.hidden && !self ? { level: item.card.level, hidden: true } : item,
     ),
     discountStage: player.discountStage,
     points: player.points,
-    totalBet: player.totalBet.toString(),
+    totalBet: player.totalBet,
     ready: player.ready,
   };
 }
@@ -425,15 +473,15 @@ export function matchView(
                   {
                     owner: id,
                     asset: result.asset,
-                    stake: result.amount.toString(),
-                    payout: result.payout.toString(),
+                    stake: result.amount,
+                    payout: result.payout,
                   },
                 ]
               : [];
           })
         : [],
     bets: match.players.flatMap(({ bets }) =>
-      bets.map(({ amount, ...bet }) => ({ ...bet, amount: amount.toString() })),
+      bets.map(({ values, ...bet }) => (values ? { ...bet, values: [...values] } : bet)),
     ),
     mine: {
       rescueStreak: mine?.rescueStreak ?? 0,
