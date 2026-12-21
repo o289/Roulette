@@ -3,6 +3,7 @@ import { CASINO_FLOOR_GAMES, type CasinoGameId } from "../../../shared/casino-ga
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../game/state/chip-model.ts";
 import { IntegratedTableDemo } from "../../game/GameView.tsx";
+import { LabControls } from "../../game/presentation/lab-controls.tsx";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
 import type {
   FloorLocation,
@@ -623,24 +624,28 @@ export function CasinoFloorDemo() {
         />
       </div>
       {floor.phase !== "game" && (
-        <div className="casino-floor-demo-role">
-          <span>{hostRole ? "ホスト" : "ゲスト"}モード</span>
-          <button
-            onClick={() => setHostRole((current) => !current)}
-            disabled={floor.phase !== "floor"}
-          >
-            {hostRole ? "ゲストとして表示" : "ホストとして表示"}
-          </button>
-        </div>
+        <LabControls>
+          <div className="casino-floor-demo-role">
+            <span>{hostRole ? "ホスト" : "ゲスト"}モード</span>
+            <button
+              onClick={() => setHostRole((current) => !current)}
+              disabled={floor.phase !== "floor"}
+            >
+              {hostRole ? "ゲストとして表示" : "ホストとして表示"}
+            </button>
+          </div>
+        </LabControls>
       )}
       {floor.phase === "game" && (
-        <button
-          type="button"
-          className="casino-floor-demo-return"
-          onClick={() => send({ type: "returnToFloor", transitionId: floor.transitionId })}
-        >
-          ゲーム選択へ戻る
-        </button>
+        <LabControls>
+          <button
+            type="button"
+            className="casino-floor-demo-return"
+            onClick={() => send({ type: "returnToFloor", transitionId: floor.transitionId })}
+          >
+            ゲーム選択へ戻る
+          </button>
+        </LabControls>
       )}
     </main>
   );

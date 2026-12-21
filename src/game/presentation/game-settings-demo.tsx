@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LabControls } from "./lab-controls.tsx";
 import { confirmRoomSettings } from "../../../server/core/room/room-settings.ts";
 import {
   DEFAULT_GAME_SETTINGS,
@@ -68,24 +69,26 @@ export default function GameSettingsDemo({ participant }: { participant: boolean
   return (
     <div className="game-settings-demo" ref={frame}>
       <IntegratedTableDemo />
-      <div className="game-settings-demo-tools">
-        <button type="button" onClick={() => setOpen(true)} disabled={room.phase !== "waiting"}>
-          ゲームルール設定
-        </button>
-        <button type="button" onClick={toggleFullscreen}>
-          デモを全画面表示
-        </button>
-        {!participant && (
-          <>
-            <button type="button" onClick={start} disabled={open || room.phase !== "waiting"}>
-              ゲーム開始を再現
-            </button>
-            <button type="button" onClick={() => publish(initialRoom)}>
-              デモをリセット
-            </button>
-          </>
-        )}
-      </div>
+      <LabControls>
+        <div className="game-settings-demo-tools">
+          <button type="button" onClick={() => setOpen(true)} disabled={room.phase !== "waiting"}>
+            ゲームルール設定
+          </button>
+          <button type="button" onClick={toggleFullscreen}>
+            デモを全画面表示
+          </button>
+          {!participant && (
+            <>
+              <button type="button" onClick={start} disabled={open || room.phase !== "waiting"}>
+                ゲーム開始を再現
+              </button>
+              <button type="button" onClick={() => publish(initialRoom)}>
+                デモをリセット
+              </button>
+            </>
+          )}
+        </div>
+      </LabControls>
       <GameSettingsDialog
         open={open}
         room={room}

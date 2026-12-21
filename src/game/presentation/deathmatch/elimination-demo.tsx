@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LabControls } from "../lab-controls.tsx";
 import type { DeathmatchPlayer, DeathmatchState } from "../../../../shared/public-room-state.ts";
 import { ELIMINATION_MS, SHOWDOWN_MS } from "../../../../shared/round-timing.ts";
 import type { ChipOwner } from "../../state/chip-model.ts";
@@ -76,32 +77,34 @@ export default function EliminationDemo() {
 
   return (
     <main className="elimination-demo">
-      <div className="elimination-demo-tools" inert={Boolean(event)}>
-        <button onClick={() => preview("blue", ["blue"])}>脱落者本人</button>
-        <button onClick={() => preview("red", ["blue"])}>生存プレイヤー</button>
-        <button onClick={() => preview("red", ["blue", "green"])}>2人同時脱落</button>
-        <button onClick={() => preview("red", ["blue", "green", "black"])}>3人同時脱落</button>
-        <button onClick={() => preview("red", ["red", "blue"], true)}>全員脱落</button>
-        <label>
-          <input
-            type="checkbox"
-            checked={sound}
-            onChange={(event) => setSound(event.target.checked)}
-          />
-          効果音
-        </label>
-        <label>
-          音量{" "}
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step=".05"
-            value={volume}
-            onChange={(event) => setVolume(Number(event.target.value))}
-          />
-        </label>
-      </div>
+      <LabControls>
+        <div className="elimination-demo-tools" inert={Boolean(event)}>
+          <button onClick={() => preview("blue", ["blue"])}>脱落者本人</button>
+          <button onClick={() => preview("red", ["blue"])}>生存プレイヤー</button>
+          <button onClick={() => preview("red", ["blue", "green"])}>2人同時脱落</button>
+          <button onClick={() => preview("red", ["blue", "green", "black"])}>3人同時脱落</button>
+          <button onClick={() => preview("red", ["red", "blue"], true)}>全員脱落</button>
+          <label>
+            <input
+              type="checkbox"
+              checked={sound}
+              onChange={(event) => setSound(event.target.checked)}
+            />
+            効果音
+          </label>
+          <label>
+            音量{" "}
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step=".05"
+              value={volume}
+              onChange={(event) => setVolume(Number(event.target.value))}
+            />
+          </label>
+        </div>
+      </LabControls>
       {view && !event && !view.match.result && view.match.players[view.owner]?.eliminated && (
         <SpectatorPanel match={view.match} />
       )}

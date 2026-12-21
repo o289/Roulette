@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LabControls } from "../lab-controls.tsx";
 import type {
   DeathmatchState,
   DeathmatchStatistics,
@@ -75,31 +76,33 @@ export default function MatchResultDemo() {
         }
       />
       {!view && (
-        <div className="match-demo-tools">
-          <button onClick={() => preview("red")}>勝利演出</button>
-          <button onClick={() => preview("blue")}>敗北演出</button>
-          <button onClick={() => preview("red", true)}>引き分け結果</button>
-          <label>
-            <input
-              type="checkbox"
-              checked={sound}
-              onChange={(event) => setSound(event.target.checked)}
-            />
-            効果音
-          </label>
-          <label>
-            音量{" "}
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step=".05"
-              value={volume}
-              onChange={(event) => setVolume(Number(event.target.value))}
-            />
-          </label>
-          {returned && <span role="status">ロビーへの遷移を確認しました</span>}
-        </div>
+        <LabControls>
+          <div className="match-demo-tools">
+            <button onClick={() => preview("red")}>勝利演出</button>
+            <button onClick={() => preview("blue")}>敗北演出</button>
+            <button onClick={() => preview("red", true)}>引き分け結果</button>
+            <label>
+              <input
+                type="checkbox"
+                checked={sound}
+                onChange={(event) => setSound(event.target.checked)}
+              />
+              効果音
+            </label>
+            <label>
+              音量{" "}
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step=".05"
+                value={volume}
+                onChange={(event) => setVolume(Number(event.target.value))}
+              />
+            </label>
+            {returned && <span role="status">ロビーへの遷移を確認しました</span>}
+          </div>
+        </LabControls>
       )}
     </>
   );

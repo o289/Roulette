@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LabControls } from "../lab-controls.tsx";
 import { JEWEL_POCKETS, type JewelPocket } from "../../../../shared/roulette.ts";
 import type { JewelRaceProgress } from "../../../../shared/game-modes/jewel-race.ts";
 import { JewelCounter, JewelReveal } from "./jewel-presentation.tsx";
@@ -30,35 +31,39 @@ export default function JewelDemo() {
   }
   return (
     <main className="integrated-stage">
-      <nav className="match-demo-tools jewel-demo-tools" aria-label="宝石演出デモ">
-        <label>
-          宝石
-          <select
-            value={pocket.id}
-            onChange={(event) => {
-              const chosen = JEWEL_POCKETS.find((jewel) => jewel.id === Number(event.target.value));
-              if (chosen) setPocket(chosen);
-            }}
-          >
-            {JEWEL_POCKETS.map((jewel) => (
-              <option key={jewel.id} value={jewel.id}>
-                {jewel.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          演出段階
-          <select value={level} onChange={(event) => setLevel(Number(event.target.value))}>
-            <option value={1}>通常</option>
-            <option value={2}>残り1回</option>
-            <option value={3}>FINAL JEWEL</option>
-          </select>
-        </label>
-        <button type="button" onClick={play}>
-          宝石演出を再生
-        </button>
-      </nav>
+      <LabControls>
+        <nav className="match-demo-tools jewel-demo-tools" aria-label="宝石演出デモ">
+          <label>
+            宝石
+            <select
+              value={pocket.id}
+              onChange={(event) => {
+                const chosen = JEWEL_POCKETS.find(
+                  (jewel) => jewel.id === Number(event.target.value),
+                );
+                if (chosen) setPocket(chosen);
+              }}
+            >
+              {JEWEL_POCKETS.map((jewel) => (
+                <option key={jewel.id} value={jewel.id}>
+                  {jewel.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            演出段階
+            <select value={level} onChange={(event) => setLevel(Number(event.target.value))}>
+              <option value={1}>通常</option>
+              <option value={2}>残り1回</option>
+              <option value={3}>FINAL JEWEL</option>
+            </select>
+          </label>
+          <button type="button" onClick={play}>
+            宝石演出を再生
+          </button>
+        </nav>
+      </LabControls>
       <JewelCounter
         key={"count-" + (progress.reveal?.roundId ?? "total")}
         progress={progress}

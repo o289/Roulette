@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LabControls } from "../lab-controls.tsx";
 import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
 import type { Standing } from "../../../../shared/game-modes/standings.ts";
 import { MatchOutcome } from "../deathmatch/match-results.tsx";
@@ -61,17 +62,19 @@ export default function RankedDemo() {
   };
   return (
     <main className="integrated-stage">
-      <nav className="match-demo-tools" aria-label="SIMPLE演出デモ">
-        <button type="button" onClick={() => change("standings")}>
-          順位変動を再生
-        </button>
-        <button type="button" onClick={() => change("finalRound")}>
-          FINAL ROUNDを再生
-        </button>
-        <button type="button" onClick={() => change("results")}>
-          最終結果を表示
-        </button>
-      </nav>
+      <LabControls>
+        <nav className="match-demo-tools" aria-label="SIMPLE演出デモ">
+          <button type="button" onClick={() => change("standings")}>
+            順位変動を再生
+          </button>
+          <button type="button" onClick={() => change("finalRound")}>
+            FINAL ROUNDを再生
+          </button>
+          <button type="button" onClick={() => change("results")}>
+            最終結果を表示
+          </button>
+        </nav>
+      </LabControls>
       {view === "standings" && (
         <RankedLeaderboard key={started} match={match} owner="red" visible audio={audio.current} />
       )}

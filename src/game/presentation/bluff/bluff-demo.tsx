@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LabControls } from "../lab-controls.tsx";
 import type { BluffView } from "../../../../shared/game-modes/bluff.ts";
 import { BluffPresentation } from "./bluff-presentation.tsx";
 
@@ -62,18 +63,20 @@ export default function BluffDemo() {
   ] as const;
   return (
     <main className="integrated-stage">
-      <nav className="match-demo-tools bluff-demo-tools" aria-label="BLUFFのデモ">
-        {display.map(([label, action]) => (
-          <button key={label} type="button" onClick={action}>
-            {label}
-          </button>
-        ))}
-        {view && (
-          <button type="button" onClick={() => setView(undefined)}>
-            演出を閉じる
-          </button>
-        )}
-      </nav>
+      <LabControls>
+        <nav className="match-demo-tools bluff-demo-tools" aria-label="BLUFFのデモ">
+          {display.map(([label, action]) => (
+            <button key={label} type="button" onClick={action}>
+              {label}
+            </button>
+          ))}
+          {view && (
+            <button type="button" onClick={() => setView(undefined)}>
+              演出を閉じる
+            </button>
+          )}
+        </nav>
+      </LabControls>
       {view && (
         <BluffPresentation
           key={view.stage + Number("since" in view && view.since)}

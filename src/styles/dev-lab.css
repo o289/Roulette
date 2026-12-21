@@ -63,7 +63,11 @@
   border: 1px solid #4d6957;
   background: #20352a;
   color: #d7e4da;
-  font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+  font:
+    11px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
   cursor: pointer;
 }
 .lab-panel {
@@ -79,7 +83,11 @@
   background: rgba(9, 17, 14, 0.94);
   box-shadow: 0 8px 24px #0008;
   color: #d7e4da;
-  font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+  font:
+    11px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
 }
 .lab-panel-closed {
   display: none;
@@ -207,4 +215,59 @@
 .lab-slot .splender-lab-controls {
   flex-direction: column;
   align-items: stretch;
+}
+
+/* 各デモ固有の見た目(金・グレー)より優先して、パネルの緑のボタンに揃える。 */
+.lab-shell .lab-slot button,
+.lab-shell .lab-slot select,
+.lab-shell .lab-slot input:not([type="checkbox"], [type="range"]) {
+  display: inline-block;
+  width: auto;
+  min-height: 26px;
+  margin: 0;
+  padding: 3px 8px;
+  border: 1px solid #4d6957;
+  border-radius: 2px;
+  background: #20352a;
+  color: #cad7cc;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lab-shell .lab-slot button:hover:not(:disabled) {
+  background: #2a4938;
+}
+.lab-shell .lab-slot button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.lab-shell .lab-slot button:focus-visible {
+  outline: 2px solid #93b6a0;
+  outline-offset: 1px;
+}
+.lab-shell .lab-slot select {
+  cursor: default;
+}
+/* 単体では画面の隅に浮かせている操作部品の枠を外し、パネルの流れに沿って並べる。 */
+.lab-shell .lab-slot .match-demo-tools,
+.lab-shell .lab-slot .game-settings-demo-tools,
+.lab-shell .lab-slot .elimination-demo-tools,
+.lab-shell .lab-slot .casino-floor-demo-role {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  padding: 0;
+  background: none;
+  color: #9eb7a4;
+  font: inherit;
+}
+.lab-shell .lab-slot .jewel-demo-tools label,
+.lab-shell .lab-slot .match-demo-tools label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.lab-shell .lab-slot .dev-panel button {
+  display: inline-block;
 }
