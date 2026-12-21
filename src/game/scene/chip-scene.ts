@@ -211,6 +211,10 @@ type Primitive = {
   name: string;
   centerOrnament: boolean;
 };
+export type ChipLayoutFactory = Pick<
+  ReturnType<typeof createChipVisualFactory>,
+  "createStack" | "createLayout" | "replaceLayout" | "releaseLayout"
+>;
 export function createChipVisualFactory() {
   const groups = new Map<THREE.Group, readonly StackSpec[]>();
   const stackPoses = new WeakMap<StackSpec, DrawPose[]>();

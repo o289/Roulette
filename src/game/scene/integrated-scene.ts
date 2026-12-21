@@ -17,7 +17,7 @@ import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from "./casino-bac
 import type { PlacedBetChip } from "../state/board-bets.ts";
 import { type SettlementPlan, planSettlement } from "../state/roulette-settlement.ts";
 import { DollyScene } from "./dolly-scene.ts";
-import { SelectedChipScene } from "./selected-chip-scene.ts";
+import { ROULETTE_SELECTED_CHIPS, SelectedChipScene } from "./selected-chip-scene.ts";
 import wheelGeometry from "../wheel/wheel-geometry.json" with { type: "json" };
 
 const WHEEL_FRAME_FRACTION = 0.9;
@@ -72,7 +72,7 @@ export class IntegratedTableScene {
   private cameraUp = new THREE.Vector3(0, 1, 0);
   private targetUp = this.cameraUp.clone();
   private fromUp = this.cameraUp.clone();
-  private readonly selectedChips = new SelectedChipScene(this.chipFactory);
+  private readonly selectedChips = new SelectedChipScene(this.chipFactory, ROULETTE_SELECTED_CHIPS);
   private readonly dolly = new DollyScene();
   private readonly settlement: ChipSettlementScene;
   private readonly npcBets: NpcBetMotion;

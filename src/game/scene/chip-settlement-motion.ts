@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { ChipRecord } from "../state/chip-model.ts";
-import type { createChipVisualFactory, StackSpec } from "./chip-scene.ts";
+import type { ChipLayoutFactory, StackSpec } from "./chip-scene.ts";
 
 export type CoinPoint = { x: number; y: number; z: number };
 type Movement = {
@@ -28,7 +28,7 @@ export class ChipSettlementMotion {
   private glow: THREE.CanvasTexture | null = null;
   readonly root = new THREE.Group();
 
-  constructor(private factory: ReturnType<typeof createChipVisualFactory>) {}
+  constructor(private factory: ChipLayoutFactory) {}
 
   useAudio(context: AudioContext | null) {
     this.context = context;

@@ -7,6 +7,20 @@ import {
 } from "../state/chip-model.ts";
 import { countChips, type ChipCounts } from "../state/player-chip-wallet.ts";
 
+/** 額面ボタンの後ろに足すボタン(SPLENDER ROULETTE の宝石チップなど)。 */
+export type BetChipOption = {
+  key: string;
+  label: string;
+  ariaLabel: string;
+  /** 保有数。`null` は無制限。 */
+  held: number | null;
+  selected: number;
+  disabled?: boolean;
+  /** 丸いチップの見た目(色など)。 */
+  chipStyle?: CSSProperties;
+  onAdd: () => void;
+};
+
 type Props = {
   owner: ChipOwner;
   held: ChipCounts;
@@ -16,6 +30,12 @@ type Props = {
   dragging: boolean;
   canUndo: boolean;
   debugControls?: ReactNode;
+  /** 表示する額面。省略すると全額面。 */
+  denominations?: readonly ChipDenomination[];
+  /** 額面ボタンの後ろに足すボタン。 */
+  extraOptions?: readonly BetChipOption[];
+  /** BET予定金額の表示を差し替える(宝石の個数など)。 */
+  total?: { label: string; value: string };
   onAdd: (value: ChipDenomination) => void;
   onUndo: () => void;
   onClear: () => void;
@@ -33,6 +53,9 @@ export function BetAmountControls({
   dragging,
   canUndo,
   debugControls,
+  denominations = CHIP_DENOMINATIONS,
+  extraOptions,
+  total,
   onAdd,
   onUndo,
   onClear,
@@ -42,13 +65,21 @@ export function BetAmountControls({
   const count = countChips(selection);
   const sum = selection.reduce((total, value) => total + value, 0);
   const disabled = locked || dragging;
+  const buttonCount = denominations.length + (extraOptions?.length ?? 0);
   return (
     <div
       className="bet-amount-controls"
       style={{ "--chip-color": CHIP_OWNERS[owner].color } as CSSProperties}
     >
-      <div role="group" aria-label="額面を選択" className="bet-denominations">
-        {CHIP_DENOMINATIONS.map((denomination) => (
+      <div
+        role="group"
+        aria-label="額面を選択"
+        className="bet-denominations"
+        style={
+          extraOptions?.length ? ({ "--bet-columns": buttonCount } as CSSProperties) : undefined
+        }
+      >
+        {denominations.map((denomination) => (
           <button
             type="button"
             key={denomination}
@@ -64,10 +95,34 @@ export function BetAmountControls({
             </span>
           </button>
         ))}
+        {extraOptions?.map((option) => (
+          <button
+            type="button"
+            key={option.key}
+            disabled={
+              disabled ||
+              option.disabled ||
+              (option.held !== null && option.selected >= option.held)
+            }
+            onClick={option.onAdd}
+            aria-label={option.ariaLabel}
+            aria-describedby={`bet-counts-${option.key}`}
+          >
+            <span className="bet-value-chip" style={option.chipStyle}>
+              {option.label}
+            </span>
+            <span className="bet-chip-counts" id={`bet-counts-${option.key}`}>
+              <span>保有：{option.held === null ? "∞" : format.format(option.held) + "個"}</span>
+              <span>選択：{format.format(option.selected)}個</span>
+            </span>
+          </button>
+        ))}
       </div>
       <div className="bet-amount-total">
-        <span>BET予定金額</span>
-        <output aria-label="BET予定金額">{format.format(sum)}</output>
+        <span>{total?.label ?? "BET予定金額"}</span>
+        <output aria-label={total?.label ?? "BET予定金額"}>
+          {total?.value ?? format.format(sum)}
+        </output>
       </div>
       {debugControls}
       <div className="bet-amount-actions">
