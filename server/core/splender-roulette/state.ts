@@ -15,7 +15,7 @@ import {
   type SplenderSeat,
   type SplenderSettings,
 } from "../../../shared/splender-roulette.ts";
-import { BET_CLOSE_MS, RESULT_REVEAL_MS } from "../../../shared/round-timing.ts";
+import { BET_CLOSE_MS, RESULT_REVEAL_MS, SPLENDER_PAYOUT_MS } from "../../../shared/round-timing.ts";
 import type { CardFace, CardLevel } from "../../../src/game/splender-roulette/card-artwork.ts";
 import type { NobleFace } from "../../../src/game/splender-roulette/noble-artwork.ts";
 import type { ChipOwner } from "../../../src/game/state/chip-model.ts";
@@ -78,7 +78,6 @@ type Auto = {
   noble: (match: Match, player: Player, candidates: NobleFace[]) => NobleFace;
 };
 const ACTION_DISPLAY_MS = 1250;
-const PAYOUT_MS = 1100;
 const NEXT_ROUND_MS = 950;
 const NPC_THINK_MS = 850;
 
@@ -225,7 +224,7 @@ function settle(match: Match, now: number, random: () => number) {
         : compareAmount(a.player.totalBet, b.player.totalBet)),
   );
   match.order = order.map(({ player }) => player.id);
-  phase(match, "payout", now, PAYOUT_MS);
+  phase(match, "payout", now, SPLENDER_PAYOUT_MS);
 }
 
 function endRound(match: Match, now: number) {
