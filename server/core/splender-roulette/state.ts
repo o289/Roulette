@@ -15,7 +15,11 @@ import {
   type SplenderSeat,
   type SplenderSettings,
 } from "../../../shared/splender-roulette.ts";
-import { BET_CLOSE_MS, RESULT_REVEAL_MS, SPLENDER_PAYOUT_MS } from "../../../shared/round-timing.ts";
+import {
+  BET_CLOSE_MS,
+  RESULT_REVEAL_MS,
+  SPLENDER_PAYOUT_MS,
+} from "../../../shared/round-timing.ts";
 import type { CardFace, CardLevel } from "../../../src/game/splender-roulette/card-artwork.ts";
 import type { NobleFace } from "../../../src/game/splender-roulette/noble-artwork.ts";
 import type { ChipOwner } from "../../../src/game/state/chip-model.ts";

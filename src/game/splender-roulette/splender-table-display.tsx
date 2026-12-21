@@ -11,9 +11,7 @@ export function SplenderTableDisplay({
   onStatus(status: "loading" | "ready" | "error"): void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
-    "loading",
-  );
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     if (!host.current) return;
     let alive = true;

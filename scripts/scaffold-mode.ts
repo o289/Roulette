@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync } from "node:fs";
 import { lstat, mkdir, readFile, readdir, rmdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,26 +100,26 @@ function serverIds(registrySource: string) {
 
 function modeSource(id: string) {
   const { pascal, upper, title } = symbols(id);
-  return readFileSync(new URL('./template/mode/settings.ts.template', import.meta.url), 'utf8')
-    .replaceAll('{{UPPER}}', upper)
-    .replaceAll('{{id}}', id)
-    .replaceAll('{{TitleUpper}}', title.toUpperCase())
-    .replaceAll('{{Title}}', title)
-    .replaceAll('{{Pascal}}', pascal);
+  return readFileSync(new URL("./template/mode/settings.ts.template", import.meta.url), "utf8")
+    .replaceAll("{{UPPER}}", upper)
+    .replaceAll("{{id}}", id)
+    .replaceAll("{{TitleUpper}}", title.toUpperCase())
+    .replaceAll("{{Title}}", title)
+    .replaceAll("{{Pascal}}", pascal);
 }
 
 function rulesSource(id: string) {
   const { upper } = symbols(id);
-  return readFileSync(new URL('./template/mode/rules.ts.template', import.meta.url), 'utf8')
-    .replaceAll('{{UPPER}}', upper)
-    .replaceAll('{{id}}', id);
+  return readFileSync(new URL("./template/mode/rules.ts.template", import.meta.url), "utf8")
+    .replaceAll("{{UPPER}}", upper)
+    .replaceAll("{{id}}", id);
 }
 
 function testSource(id: string) {
   const { upper } = symbols(id);
-  return readFileSync(new URL('./template/mode/test.ts.template', import.meta.url), 'utf8')
-    .replaceAll('{{UPPER}}', upper)
-    .replaceAll('{{id}}', id);
+  return readFileSync(new URL("./template/mode/test.ts.template", import.meta.url), "utf8")
+    .replaceAll("{{UPPER}}", upper)
+    .replaceAll("{{id}}", id);
 }
 
 function insertAfterMarker(source: string, marker: string, addition: string) {

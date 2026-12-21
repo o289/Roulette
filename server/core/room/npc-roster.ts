@@ -12,7 +12,7 @@ export function nextNpcNumber(roster: NpcRoster) {
 export function drawNpcPersonalities(roster: NpcRoster, random: () => number): NpcRoster {
   const selected = new Set(Object.values(roster).map(({ preference }) => preference));
   const personalities = Object.keys(NPC_PERSONALITIES) as NpcPersonality[];
-  const pool = [...personalities.filter((personality) => !selected.has(personality))];
+  const pool = personalities.filter((personality) => !selected.has(personality));
   return Object.fromEntries(
     Object.entries(roster).map(([owner, npc]) => {
       const personality =

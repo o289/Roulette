@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent,
-  type RefObject,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import {
   SPLENDER_GEMS,
   SPLENDER_ASSETS,
@@ -23,20 +16,11 @@ import {
 import { purseTotal } from "../../../shared/chip-purse.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
 import type { ChipDenomination } from "../state/chip-model.ts";
-import {
-  BetAmountControls,
-  type BetChipOption,
-} from "../presentation/bet-amount-controls.tsx";
+import { BetAmountControls, type BetChipOption } from "../presentation/bet-amount-controls.tsx";
 import { BetGuide } from "../presentation/bet-guide.tsx";
 import { ChipExchangeDialog } from "../presentation/chip-exchange-dialog.tsx";
-import {
-  NoMoreBets,
-  unlockBetCloseAudio,
-} from "../presentation/no-more-bets.tsx";
-import {
-  ResultReveal,
-  unlockResultAudio,
-} from "../presentation/result-reveal.tsx";
+import { NoMoreBets, unlockBetCloseAudio } from "../presentation/no-more-bets.tsx";
+import { ResultReveal, unlockResultAudio } from "../presentation/result-reveal.tsx";
 import {
   canDropOn,
   canSelect,
@@ -67,13 +51,10 @@ import "../../styles/splender-game.css";
 import "../../styles/splender-table-demo.css";
 
 export type Frame = { gameId: string; round: number; state: WheelPhysicsState };
-const GEM_ASSETS = SPLENDER_ASSETS.filter(
-  (asset): asset is SplenderGemAsset => asset !== "coin",
-);
+const GEM_ASSETS = SPLENDER_ASSETS.filter((asset): asset is SplenderGemAsset => asset !== "coin");
 const assetLabel = (asset: SplenderAsset) =>
   asset === "coin" ? "コイン" : GEM_CHIP_KINDS[asset].label;
-const amountLabel = (amount: number | string) =>
-  Number(amount).toLocaleString("ja-JP");
+const amountLabel = (amount: number | string) => Number(amount).toLocaleString("ja-JP");
 export function SplenderPlayTable({
   state,
   room = true,
@@ -132,8 +113,7 @@ export function SplenderPlayTable({
     (elapsed: number) => scene.current?.showVictoryCoins(elapsed),
     [],
   );
-  const resultRows =
-    state.phase === "finished" ? splenderResultRows(state) : null;
+  const resultRows = state.phase === "finished" ? splenderResultRows(state) : null;
   const chipPointer = useRef<{
     id: number;
     target: HTMLElement;
@@ -153,8 +133,7 @@ export function SplenderPlayTable({
     const active = chipPointer.current;
     if (!active) return;
     chipPointer.current = null;
-    if (active.target.hasPointerCapture(active.id))
-      active.target.releasePointerCapture(active.id);
+    if (active.target.hasPointerCapture(active.id)) active.target.releasePointerCapture(active.id);
     setChipDragging(false);
     scene.current?.cancelSelectedChipDrag();
   }, []);
@@ -163,24 +142,18 @@ export function SplenderPlayTable({
   const [bet, setBet] = useState<RouletteBet | null>(null);
   const [gems, setGems] = useState<CardGemKind[]>([]);
   const [gemCount, setGemCount] = useState(3);
-  const [payment, setPayment] = useState<Partial<Record<CardGemKind, number>>>(
-    {},
-  );
+  const [payment, setPayment] = useState<Partial<Record<CardGemKind, number>>>({});
   const preview = LIVE_CAMERA_PHASES[state.phase];
   const me = state.players.find((player) => player.id === state.me)!;
   const ownBets = state.bets.filter((bet) => bet.owner === state.me);
   const accepting = !connecting && state.phase === "betting" && !me.ready;
-  const ownAction =
-    !connecting && state.phase === "choosing" && state.active === state.me;
-  const ownNoble =
-    !connecting && state.phase === "choosingNoble" && state.active === state.me;
+  const ownAction = !connecting && state.phase === "choosing" && state.active === state.me;
+  const ownNoble = !connecting && state.phase === "choosingNoble" && state.active === state.me;
   const marketKey = [
     ...state.market.flat().map(({ id }) => id),
     ...state.nobles.map((tile) => tile?.id ?? ""),
   ].join("|");
-  const betKey = state.bets
-    .map(({ id, amount }) => id + ":" + amount)
-    .join("|");
+  const betKey = state.bets.map(({ id, amount }) => id + ":" + amount).join("|");
   const initial = useRef({ cards: state.market, nobles: state.nobles });
   const loadedMarket = useRef(marketKey);
   const placedMarkers = useRef<string | null>(null);
@@ -225,11 +198,7 @@ export function SplenderPlayTable({
 
   useEffect(() => {
     if (ready === "ready")
-      scene.current?.showSelectedChips(
-        chipSelection,
-        state.me,
-        betAudio.current,
-      );
+      scene.current?.showSelectedChips(chipSelection, state.me, betAudio.current);
   }, [ready, chipSelection, state.me]);
   useEffect(() => {
     if (accepting) return;
@@ -254,22 +223,15 @@ export function SplenderPlayTable({
       setChipDragging(false);
       const { clientX, clientY } = event;
       // パネルなどの上で離したときは、置かずに元へ戻す。
-      const overUi = !host.current?.contains(
-        document.elementFromPoint(clientX, clientY),
-      );
-      const target = scene.current?.dropSelectedChipDrag(
-        clientX,
-        clientY,
-        !overUi,
-      );
+      const overUi = !host.current?.contains(document.elementFromPoint(clientX, clientY));
+      const target = scene.current?.dropSelectedChipDrag(clientX, clientY, !overUi);
       if (!target) return;
       if (!canDropOn(active.selection, target)) {
         setNotice("万能宝石は外側の賭けに使えません。");
         return;
       }
       setNotice("");
-      if (send({ type: "place", betId: target.id, bet: active.payload }))
-        setChipSelection([]);
+      if (send({ type: "place", betId: target.id, bet: active.payload })) setChipSelection([]);
     };
     const cancel = (event: globalThis.PointerEvent) => {
       if (chipPointer.current?.id === event.pointerId) cancelChipDrag();
@@ -289,11 +251,9 @@ export function SplenderPlayTable({
     if (ready !== "ready" || loadedMarket.current === marketKey) return;
     loadedMarket.current = marketKey;
     let alive = true;
-    void scene.current
-      ?.updateMarket({ cards: state.market, nobles: state.nobles })
-      .catch(() => {
-        if (alive) setMarketError(true);
-      });
+    void scene.current?.updateMarket({ cards: state.market, nobles: state.nobles }).catch(() => {
+      if (alive) setMarketError(true);
+    });
     return () => {
       alive = false;
     };
@@ -325,10 +285,7 @@ export function SplenderPlayTable({
         scene.current?.receiveWheel(message.state);
     };
     incoming.current = update;
-    if (
-      frame.current &&
-      (state.phase === "spinning" || state.phase === "result")
-    )
+    if (frame.current && (state.phase === "spinning" || state.phase === "result"))
       update(frame.current);
     return () => {
       incoming.current = () => {};
@@ -337,13 +294,7 @@ export function SplenderPlayTable({
 
   useEffect(() => {
     if (ready !== "ready") return;
-    const shown = [
-      "betting",
-      "locked",
-      "spinning",
-      "result",
-      "payout",
-    ].includes(state.phase);
+    const shown = ["betting", "locked", "spinning", "result", "payout"].includes(state.phase);
     const next = shown ? betKey : "";
     if (next === placedMarkers.current) return;
     placedMarkers.current = next;
@@ -374,8 +325,7 @@ export function SplenderPlayTable({
     setPayment({});
     if (selected && "gem" in selected && selected.gem !== "wild" && ownAction)
       toggleGem(selected.gem);
-    if (selected && "noble" in selected)
-      scene.current?.selectNoble(selected.noble.id);
+    if (selected && "noble" in selected) scene.current?.selectNoble(selected.noble.id);
   }
 
   function toggleGem(color: CardGemKind) {
@@ -422,9 +372,7 @@ export function SplenderPlayTable({
   function addChip(chip: SelectedChip) {
     if (!accepting || chipPointer.current) return;
     unlockAudio();
-    setChipSelection((current) =>
-      selectChip(current, chip, me.balance, assetLock),
-    );
+    setChipSelection((current) => selectChip(current, chip, me.balance, assetLock));
   }
 
   function undoChip() {
@@ -502,10 +450,7 @@ export function SplenderPlayTable({
           }}
         />
         {accepting && onBetBoard && (
-          <section
-            className="integrated-controls splender-bet-controls"
-            aria-label="BETチップ"
-          >
+          <section className="integrated-controls splender-bet-controls" aria-label="BETチップ">
             {bet && (
               <div className="integrated-bet">
                 <b>{bet.label}</b>
@@ -532,9 +477,7 @@ export function SplenderPlayTable({
                     }
                   : undefined
               }
-              onAdd={(value: ChipDenomination) =>
-                addChip({ kind: "coin", value })
-              }
+              onAdd={(value: ChipDenomination) => addChip({ kind: "coin", value })}
               onUndo={undoChip}
               onClear={() => setChipSelection([])}
               onExchange={() => {
@@ -565,9 +508,7 @@ export function SplenderPlayTable({
       </div>
       {ready !== "ready" && (
         <p className="splender-table-load" role="status">
-          {ready === "loading"
-            ? "専用室を読み込み中"
-            : "専用室を表示できませんでした。"}
+          {ready === "loading" ? "専用室を読み込み中" : "専用室を表示できませんでした。"}
         </p>
       )}
       <nav className="integrated-focus" aria-label="表示操作">
@@ -585,10 +526,7 @@ export function SplenderPlayTable({
         </button>
       </nav>
       {state.phase !== "waiting" && (
-        <section
-          className="splender-table-tools"
-          aria-label="SPLENDER ROULETTEの操作"
-        >
+        <section className="splender-table-tools" aria-label="SPLENDER ROULETTEの操作">
           {ownAction && (
             <div className="splender-table-controls">
               <label>
@@ -616,10 +554,7 @@ export function SplenderPlayTable({
               ))}
               <button
                 type="button"
-                disabled={
-                  gems.length !== gemCount ||
-                  purseTotal(me.balance.coin) < TAKE_GEMS_COINS
-                }
+                disabled={gems.length !== gemCount || purseTotal(me.balance.coin) < TAKE_GEMS_COINS}
                 onClick={() =>
                   send({
                     type: "action",
@@ -635,8 +570,7 @@ export function SplenderPlayTable({
                   key={level}
                   disabled={
                     me.reserved.length >= 3 ||
-                    purseTotal(me.balance.coin) <
-                      RESERVE_COINS[level as CardLevel]
+                    purseTotal(me.balance.coin) < RESERVE_COINS[level as CardLevel]
                   }
                   onClick={() => reserve(level as CardLevel)}
                 >
@@ -649,9 +583,7 @@ export function SplenderPlayTable({
                   UPGRADE_COINS[me.discountStage] === undefined ||
                   purseTotal(me.balance.coin) < UPGRADE_COINS[me.discountStage]
                 }
-                onClick={() =>
-                  send({ type: "action", action: { type: "upgrading" } })
-                }
+                onClick={() => send({ type: "action", action: { type: "upgrading" } })}
               >
                 割引強化
                 {UPGRADE_COINS[me.discountStage]
@@ -684,8 +616,7 @@ export function SplenderPlayTable({
           )}
           {deck && (
             <p>
-              Lv{deck}の山札 · 予約費{" "}
-              {RESERVE_COINS[deck].toLocaleString("ja-JP")}コイン
+              Lv{deck}の山札 · 予約費 {RESERVE_COINS[deck].toLocaleString("ja-JP")}コイン
             </p>
           )}
           {noble && (
@@ -695,10 +626,7 @@ export function SplenderPlayTable({
                 .map(({ kind, cards }) => ` ${assetLabel(kind)} ${cards}枚`)
                 .join("、")}
               {ownNoble && state.mine.nobleChoices.includes(noble.id) && (
-                <button
-                  type="button"
-                  onClick={() => send({ type: "noble", nobleId: noble.id })}
-                >
+                <button type="button" onClick={() => send({ type: "noble", nobleId: noble.id })}>
                   この貴族を獲得
                 </button>
               )}
@@ -728,36 +656,26 @@ export function SplenderPlayTable({
                 {state.settlements.map((item) => (
                   <li key={item.owner}>
                     {state.players.find(({ id }) => id === item.owner)?.name} ·{" "}
-                    {assetLabel(item.asset)} · BET {amountLabel(item.stake)} ·
-                    配当 {amountLabel(item.payout)}
+                    {assetLabel(item.asset)} · BET {amountLabel(item.stake)} · 配当{" "}
+                    {amountLabel(item.payout)}
                   </li>
                 ))}
               </ul>
             </details>
           )}
-          {state.phase === "invalid" && (
-            <p>プレイヤーが退出したため、対戦は無効になりました。</p>
-          )}
+          {state.phase === "invalid" && <p>プレイヤーが退出したため、対戦は無効になりました。</p>}
           {(connecting || feedback || marketError) && (
             <p role="status">
-              {connecting
-                ? "再接続しています。"
-                : feedback || "カード市場を更新できませんでした。"}
+              {connecting ? "再接続しています。" : feedback || "カード市場を更新できませんでした。"}
             </p>
           )}
         </section>
       )}
       {state.phase === "locked" && (
-        <NoMoreBets
-          key={`${state.gameId}-${state.round}`}
-          context={betAudio.current}
-        />
+        <NoMoreBets key={`${state.gameId}-${state.round}`} context={betAudio.current} />
       )}
       {state.phase === "result" && state.pocket !== null && (
-        <ResultReveal
-          key={`${state.gameId}-${state.round}`}
-          number={state.pocket}
-        />
+        <ResultReveal key={`${state.gameId}-${state.round}`} number={state.pocket} />
       )}
       {resultRows && (
         <SplenderMatchOutcome
@@ -770,14 +688,8 @@ export function SplenderPlayTable({
           onReturnToWaiting={() => onReturn?.()}
           returnStatus={commonFeedback || feedback}
           returnPending={commonPending}
-          onRematch={
-            state.host === state.me
-              ? () => send({ type: "rematch" })
-              : undefined
-          }
-          rematchDisabled={
-            commonPending || connecting || state.players.length < 2
-          }
+          onRematch={state.host === state.me ? () => send({ type: "rematch" }) : undefined}
+          rematchDisabled={commonPending || connecting || state.players.length < 2}
         />
       )}
       {guideOpen && accepting && (
@@ -793,9 +705,7 @@ export function SplenderPlayTable({
           owner={state.me}
           held={me.balance.coin}
           selection={coinSelection}
-          assets={
-            purseTotal(me.balance.coin) + (assetLock === "coin" ? committed : 0)
-          }
+          assets={purseTotal(me.balance.coin) + (assetLock === "coin" ? committed : 0)}
           pending={false}
           onDismiss={() => setExchangeOpen(false)}
           onExchange={(order) => send({ type: "exchange", ...order })}
@@ -821,9 +731,7 @@ function CardDetails({
   send: (command: SplenderCommand) => boolean;
 }) {
   const me = state.players.find((player) => player.id === state.me)!;
-  const reserved = me.reserved.some(
-    (entry) => "card" in entry && entry.card.id === card.id,
-  );
+  const reserved = me.reserved.some((entry) => "card" in entry && entry.card.id === card.id);
   const live = reserved || state.market.flat().some(({ id }) => id === card.id);
   const coin = reserved ? 0 : PURCHASE_COINS[card.level];
   const needs = SPLENDER_GEMS.map((kind) => ({
@@ -832,8 +740,7 @@ function CardDetails({
     discounted: Math.max(
       0,
       (card.gemCost[kind] ?? 0) -
-        me.owned.filter((owned) => owned.discount === kind).length *
-          (me.discountStage + 1),
+        me.owned.filter((owned) => owned.discount === kind).length * (me.discountStage + 1),
     ),
   }));
   const regular = needs.map(({ kind, discounted }) => ({
@@ -872,13 +779,8 @@ function CardDetails({
                 min={0}
                 max={Math.min(discounted, Number(me.balance[kind]))}
                 aria-label={assetLabel(kind) + "で支払う個数"}
-                value={
-                  payment[kind] ??
-                  Math.min(discounted, Number(me.balance[kind]))
-                }
-                onChange={(event) =>
-                  setPayment({ ...payment, [kind]: Number(event.target.value) })
-                }
+                value={payment[kind] ?? Math.min(discounted, Number(me.balance[kind]))}
+                onChange={(event) => setPayment({ ...payment, [kind]: Number(event.target.value) })}
               />
             )}
           </label>
