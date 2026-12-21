@@ -40,6 +40,11 @@
   border-top: 1px solid #977644;
 }
 
+/* 中身がないとき(BET受付中など)は、空の茶色の帯を出さない。 */
+.splender-table-tools:empty {
+  display: none;
+}
+
 .splender-table-controls {
   display: flex;
   flex-wrap: wrap;

@@ -4,7 +4,6 @@ import {
   defaultSplenderSettings,
   isSplenderSettings,
   type SplenderCommand,
-  type SplenderPhase,
   type SplenderPublicState,
   type SplenderReply,
   type SplenderSettings,
@@ -15,25 +14,6 @@ import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
 import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import { SplenderTableDisplay, EMPTY_SPLENDER_TABLE_MARKET } from "./splender-table-display.tsx";
 import "../../styles/splender-game.css";
-
-const PHASE_LABELS: Record<SplenderPhase, string> = {
-  waiting: "参加待ち",
-  betting: "BET受付",
-  locked: "BET確定",
-  spinning: "ルーレット回転",
-  result: "結果発表",
-  payout: "配当",
-  choosing: "アクション選択",
-  takingGems: "宝石獲得",
-  buying: "カード購入",
-  reserving: "カード予約",
-  upgrading: "割引強化",
-  choosingNoble: "貴族を選択",
-  takingNoble: "貴族獲得",
-  betweenRounds: "次のラウンドへ",
-  finished: "試合終了",
-  invalid: "無効試合",
-};
 
 export function SplenderRoomGame({
   roomId,
@@ -298,7 +278,6 @@ export function SplenderRoomGame({
       send={(command) => send(command)}
       connecting={connecting}
       feedback={feedback}
-      phaseLabel={PHASE_LABELS[state.phase]}
       onInvite={onInvite}
       onLeave={onLeave}
       onReturn={onReturn}

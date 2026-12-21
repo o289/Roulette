@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type PointerEvent,
@@ -43,7 +42,6 @@ import {
   type ChipSelection,
   type SelectedChip,
 } from "./splender-chip-selection.ts";
-import { pocketLabel } from "../../../shared/roulette.ts";
 import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
 import type { RouletteBet } from "../board/board-model.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
@@ -64,11 +62,6 @@ const assetLabel = (asset: SplenderAsset) =>
   asset === "coin" ? "コイン" : GEM_CHIP_KINDS[asset].label;
 const amountLabel = (amount: number | string) =>
   Number(amount).toLocaleString("ja-JP");
-/** 資産の保有量。コインは額面の合計、宝石は個数。 */
-const balanceOf = (
-  balance: SplenderPublicState["players"][number]["balance"],
-  asset: SplenderAsset,
-) => (asset === "coin" ? purseTotal(balance.coin) : balance[asset]);
 export function SplenderPlayTable({
   state,
   room = true,
@@ -77,7 +70,6 @@ export function SplenderPlayTable({
   send,
   connecting,
   feedback,
-  phaseLabel,
   onInvite,
   onLeave,
   onReturn,
@@ -102,7 +94,6 @@ export function SplenderPlayTable({
   send: (command: SplenderCommand) => boolean;
   connecting: boolean;
   feedback: string;
-  phaseLabel: string;
   onInvite?: () => void;
   onLeave?: () => void;
   onReturn?: () => void;
@@ -153,7 +144,6 @@ export function SplenderPlayTable({
   const [payment, setPayment] = useState<Partial<Record<CardGemKind, number>>>(
     {},
   );
-  const [clock, setClock] = useState(Date.now);
   const preview = LIVE_CAMERA_PHASES[state.phase];
   const me = state.players.find((player) => player.id === state.me)!;
   const ownBets = state.bets.filter((bet) => bet.owner === state.me);
@@ -172,10 +162,6 @@ export function SplenderPlayTable({
   const initial = useRef({ cards: state.market, nobles: state.nobles });
   const loadedMarket = useRef(marketKey);
   const placedMarkers = useRef<string | null>(null);
-  const offset = useMemo(
-    () => state.serverTime - Date.now(),
-    [state.serverTime],
-  );
 
   useEffect(() => {
     if (!host.current) return;
@@ -276,10 +262,6 @@ export function SplenderPlayTable({
       window.removeEventListener("lostpointercapture", cancel, true);
     };
   }, [cancelChipDrag, send]);
-  useEffect(() => {
-    const interval = window.setInterval(() => setClock(Date.now()), 200);
-    return () => window.clearInterval(interval);
-  }, []);
   useEffect(() => {
     if (ready !== "ready" || loadedMarket.current === marketKey) return;
     loadedMarket.current = marketKey;
@@ -434,11 +416,6 @@ export function SplenderPlayTable({
   const card = selection && "card" in selection ? selection.card : undefined;
   const noble = selection && "noble" in selection ? selection.noble : undefined;
   const deck = selection && "deck" in selection ? selection.deck : undefined;
-  const closed = state.phase === "finished" || state.phase === "invalid";
-  const number =
-    state.deadline === null
-      ? null
-      : Math.max(0, Math.ceil((state.deadline - clock - offset) / 1000));
 
   function selectCard(value: CardFace) {
     setSelection({ card: value });
@@ -583,99 +560,6 @@ export function SplenderPlayTable({
           className="splender-table-tools"
           aria-label="SPLENDER ROULETTEの操作"
         >
-          <div className="splender-table-controls">
-            <span role="status">
-              {state.round}ラウンド · {phaseLabel}
-              {state.active
-                ? " · " +
-                  (state.players.find(({ id }) => id === state.active)?.name ??
-                    "")
-                : ""}
-              {state.pocket !== null && ` · 出目 ${pocketLabel(state.pocket)}`}
-            </span>
-            {/* {number !== null && (
-              <span aria-label="残り時間">残り {number} 秒</span>
-            )} */}
-            <span>
-              {me.points} / {state.settings.target} pt
-            </span>
-            {closed && state.host === state.me && (
-              <button type="button" onClick={() => send({ type: "rematch" })}>
-                再戦
-              </button>
-            )}
-          </div>
-          <details className="splender-live-balances">
-            <summary>プレイヤーの公開情報と自分の資産</summary>
-            <ul>
-              {state.players.map((player) => (
-                <li key={player.id}>
-                  <strong>
-                    {player.name} · {player.points} pt
-                    {!player.connected && " · 切断中"}
-                  </strong>
-                  {" · "}
-                  {SPLENDER_ASSETS.map(
-                    (kind) =>
-                      `${assetLabel(kind)} ${amountLabel(balanceOf(player.balance, kind))}`,
-                  ).join("、")}
-                  {" · "}累計BET換算 {amountLabel(player.totalBet)} · 割引{" "}
-                  {player.discountStage + 1}個／枚
-                  {" · 所有カード "}
-                  {SPLENDER_GEMS.map(
-                    (kind) =>
-                      `${assetLabel(kind)} ${player.owned.filter(({ discount }) => discount === kind).length}枚`,
-                  ).join("、")}
-                  {player.owned.length > 0 && (
-                    <details>
-                      <summary>所有カードの詳細</summary>
-                      <ul>
-                        {player.owned.map((owned) => (
-                          <li key={owned.id}>
-                            Lv{owned.level} · {owned.points}pt · 割引{" "}
-                            {assetLabel(owned.discount)}
-                            {" · "}
-                            {owned.coinCost.toLocaleString("ja-JP")}コイン
-                            {SPLENDER_GEMS.filter(
-                              (color) => owned.gemCost[color],
-                            )
-                              .map(
-                                (color) =>
-                                  ` · ${assetLabel(color)} ${owned.gemCost[color]}個`,
-                              )
-                              .join("")}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                  {player.reserved
-                    .map((reservation) =>
-                      "card" in reservation
-                        ? ` · 予約 Lv${reservation.card.level} ${reservation.card.points}pt ${assetLabel(reservation.card.discount)} ${SPLENDER_GEMS.filter(
-                            (color) => reservation.card.gemCost[color],
-                          )
-                            .map(
-                              (color) =>
-                                assetLabel(color) +
-                                " " +
-                                reservation.card.gemCost[color],
-                            )
-                            .join("、")}`
-                        : ` · 非公開予約 Lv${reservation.level}`,
-                    )
-                    .join("")}
-                </li>
-              ))}
-            </ul>
-            <p>
-              自分の救済判定 {state.mine.rescueStreak}ラウンド
-              {state.mine.rescues.map(
-                ({ round, coins }) =>
-                  ` · ラウンド${round}で ${coins.toLocaleString("ja-JP")}コイン`,
-              )}
-            </p>
-          </details>
           {ownAction && (
             <div className="splender-table-controls">
               <label>

@@ -106,7 +106,6 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
         send={send}
         connecting={false}
         feedback=""
-        phaseLabel={PHASE_LABELS[state.phase]}
         commonRoom={NO_ROOM}
         commonPending={false}
         npcSettingsSynced
