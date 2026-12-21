@@ -14,7 +14,6 @@ import {
   type SplenderGemAsset,
   PURCHASE_COINS,
   RESERVE_COINS,
-  TAKE_GEMS_COINS,
   UPGRADE_COINS,
   type SplenderAsset,
   type SplenderCommand,
@@ -55,6 +54,12 @@ import { SplenderTableScene, type TableHit } from "./table-scene.ts";
 import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import { NOBLE_PORTRAIT_LABELS } from "./noble-artwork.ts";
 import type { CardFace, CardGemKind, CardLevel } from "./card-artwork.ts";
+import { SplenderGemPanel } from "./splender-gem-panel.tsx";
+import {
+  initialGemTakeSelection,
+  setGemTakeMode,
+  toggleGemTakeColor,
+} from "./splender-gem-selection.ts";
 import { SplenderStatusHud } from "./splender-status-hud.tsx";
 import { SplenderPlayerColumn } from "./splender-player-column.tsx";
 import { splenderUiDensity } from "./splender-ui-model.ts";
@@ -168,8 +173,7 @@ export function SplenderPlayTable({
   const [currentView, setView] = useState<SplenderView | "result">("table");
   const statusLayout = currentView === "nobles" ? "row" : "column";
   const [bet, setBet] = useState<RouletteBet | null>(null);
-  const [gems, setGems] = useState<CardGemKind[]>([]);
-  const [gemCount, setGemCount] = useState(3);
+  const [gemSelection, setGemSelection] = useState(initialGemTakeSelection);
   const [payment, setPayment] = useState<Partial<Record<CardGemKind, number>>>({});
   const preview = LIVE_CAMERA_PHASES[state.phase];
   const me = state.players.find((player) => player.id === state.me)!;
@@ -292,7 +296,7 @@ export function SplenderPlayTable({
     if (!instance || ready !== "ready") return;
     cancelChipDrag();
     setSelection(null);
-    setGems([]);
+    setGemSelection(initialGemTakeSelection);
     setPayment({});
     instance.setPhase(preview);
     instance.selectNoble(null);
@@ -349,23 +353,17 @@ export function SplenderPlayTable({
   function pick(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
     const selected = scene.current?.pick(event.clientX, event.clientY) ?? null;
+    if (selected && "gem" in selected) {
+      const color = selected.gem;
+      if (!ownAction || color === "wild") return;
+      setSelection(selected);
+      setGemSelection((before) => toggleGemTakeColor(before, color));
+      return;
+    }
     setSelection(selected);
+    setGemSelection(initialGemTakeSelection);
     setPayment({});
-    if (selected && "gem" in selected && selected.gem !== "wild" && ownAction)
-      toggleGem(selected.gem);
     if (selected && "noble" in selected) scene.current?.selectNoble(selected.noble.id);
-  }
-
-  function toggleGem(color: CardGemKind) {
-    setGems((before) =>
-      before.includes(color)
-        ? before.filter((item) => item !== color)
-        : gemCount === 1
-          ? [color]
-          : before.length < 3
-            ? [...before, color]
-            : before,
-    );
   }
 
   /** 置き場の山をつかむ。つかめたら、ボードへドラッグして置く。 */
@@ -491,6 +489,24 @@ export function SplenderPlayTable({
             <SplenderPlayerColumn state={state} layout={statusLayout} />
           </>
         )}
+        {ownAction && selection && "gem" in selection && (
+          <SplenderGemPanel
+            selection={gemSelection}
+            balance={me.balance}
+            onMode={(mode) => setGemSelection((before) => setGemTakeMode(before, mode))}
+            onColor={(color) => setGemSelection((before) => toggleGemTakeColor(before, color))}
+            onReturn={() => {
+              setSelection(null);
+              setGemSelection(initialGemTakeSelection);
+            }}
+            onTake={() =>
+              send({
+                type: "action",
+                action: { type: "takingGems", colors: [...gemSelection.colors] },
+              })
+            }
+          />
+        )}
         {accepting && onBetBoard && (
           <section className="integrated-controls splender-bet-controls" aria-label="BETチップ">
             {bet && (
@@ -571,41 +587,6 @@ export function SplenderPlayTable({
         <section className="splender-table-tools" aria-label="SPLENDER ROULETTEの操作">
           {ownAction && (
             <div className="splender-table-controls">
-              <label>
-                宝石獲得{" "}
-                <select
-                  value={gemCount}
-                  onChange={(event) => {
-                    setGemCount(Number(event.target.value));
-                    setGems([]);
-                  }}
-                >
-                  <option value={3}>異なる3色を各5個</option>
-                  <option value={1}>同じ色を10個</option>
-                </select>
-              </label>
-              {SPLENDER_GEMS.map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  aria-pressed={gems.includes(kind)}
-                  onClick={() => toggleGem(kind)}
-                >
-                  {assetLabel(kind)}
-                </button>
-              ))}
-              <button
-                type="button"
-                disabled={gems.length !== gemCount || purseTotal(me.balance.coin) < TAKE_GEMS_COINS}
-                onClick={() =>
-                  send({
-                    type: "action",
-                    action: { type: "takingGems", colors: gems },
-                  })
-                }
-              >
-                250コインで獲得
-              </button>
               {[1, 2, 3].map((level) => (
                 <button
                   type="button"

@@ -314,3 +314,200 @@
   grid-column: 2;
   grid-row: 2;
 }
+
+.splender-ui {
+  --splender-ui-panel-right: 28;
+  --splender-ui-panel-width: 500;
+  --splender-ui-panel-header: 54;
+  --splender-ui-panel-gap: 12;
+  --splender-ui-panel-padding: 14;
+  --splender-ui-button-height: 40;
+  --splender-ui-choice-height: 42;
+}
+.splender-ui[data-density="compact"] {
+  --splender-ui-panel-right: 12;
+  --splender-ui-panel-width: 352;
+  --splender-ui-panel-header: 44;
+  --splender-ui-panel-gap: 9;
+  --splender-ui-panel-padding: 11;
+  --splender-ui-button-height: 36;
+  --splender-ui-choice-height: 34;
+}
+.splender-ui-panel {
+  --splender-ui-panel-top: 232;
+  position: absolute;
+  top: calc(var(--splender-ui-panel-top) * var(--splender-ui-unit));
+  right: calc(var(--splender-ui-panel-right) * var(--splender-ui-unit));
+  z-index: 3;
+  width: calc(var(--splender-ui-panel-width) * var(--splender-ui-unit));
+  max-height: calc(100% - (var(--splender-ui-panel-top) + 12) * var(--splender-ui-unit));
+  overflow: auto;
+  border: 1px solid rgb(185 155 99 / 80%);
+  border-radius: 4px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 55%);
+  background: var(--splender-ui-surface);
+  color: var(--splender-ui-ink);
+  font-family: "Yu Mincho", YuMincho, "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  font-size: calc(var(--splender-ui-font-size) * var(--splender-ui-unit));
+}
+.splender-ui[data-density="compact"] .splender-ui-panel {
+  --splender-ui-panel-top: 120;
+}
+.splender-ui-panel-head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--splender-ui-panel-gap) * var(--splender-ui-unit));
+  min-height: calc(var(--splender-ui-panel-header) * var(--splender-ui-unit));
+  padding-inline: calc(var(--splender-ui-panel-gap) * var(--splender-ui-unit));
+  border-bottom: 1px solid rgb(185 155 99 / 35%);
+  background: #120e09;
+}
+.splender-ui-panel-head h2 {
+  margin: 0;
+  color: var(--splender-ui-selection);
+  font-size: calc((var(--splender-ui-font-size) + 5) * var(--splender-ui-unit));
+}
+.splender-ui-panel p {
+  margin: 0;
+}
+.splender-ui-panel-head p,
+.splender-ui-panel-note {
+  color: var(--splender-ui-muted);
+}
+.splender-ui-panel-content {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--splender-ui-panel-gap) * var(--splender-ui-unit));
+  padding: calc(var(--splender-ui-panel-padding) * var(--splender-ui-unit));
+}
+.splender-ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6 * var(--splender-ui-unit));
+  min-height: max(34px, calc(var(--splender-ui-button-height) * var(--splender-ui-unit)));
+  padding: 0 calc(12 * var(--splender-ui-unit));
+  border: 1px solid rgb(185 155 99 / 80%);
+  border-radius: 4px;
+  background: #1d160e;
+  color: var(--splender-ui-ink);
+  font: inherit;
+  font-size: calc((var(--splender-ui-font-size) + 1) * var(--splender-ui-unit));
+  cursor: pointer;
+}
+.splender-ui-button:hover:not(:disabled),
+.splender-ui-button:focus-visible {
+  border-color: var(--splender-ui-selection);
+  outline-color: var(--splender-ui-selection);
+  color: var(--splender-ui-selection);
+}
+.splender-ui-button[aria-pressed="true"] {
+  border-color: var(--splender-ui-selection);
+  background: #3a2d18;
+  color: var(--splender-ui-selection);
+  box-shadow: inset 0 0 0 1px rgb(244 214 143 / 55%);
+  font-weight: bold;
+}
+.splender-ui-primary:not(:disabled) {
+  background: linear-gradient(#e6c276, #b88a35);
+  border-color: var(--splender-ui-selection);
+  color: #1a1308;
+  font-weight: bold;
+}
+.splender-ui-primary:hover:not(:disabled),
+.splender-ui-primary:focus-visible {
+  color: #1a1308;
+}
+.splender-ui-button:disabled {
+  background: #14100b;
+  border-color: rgb(185 155 99 / 30%);
+  color: #95855f;
+  border-style: dashed;
+  cursor: default;
+}
+.splender-ui-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8 * var(--splender-ui-unit));
+  padding: calc(6 * var(--splender-ui-unit))
+    calc(var(--splender-ui-panel-gap) * var(--splender-ui-unit));
+  background: #0e0b08;
+  border-radius: 4px;
+  color: var(--splender-ui-muted);
+  white-space: nowrap;
+}
+.splender-ui-balance b,
+.splender-ui-panel-note b {
+  color: var(--splender-ui-selection);
+}
+.splender-ui-balance ul {
+  display: flex;
+  gap: calc(8 * var(--splender-ui-unit));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.splender-ui-balance li {
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--splender-ui-unit));
+  color: var(--splender-ui-ink);
+}
+.splender-ui-gem-mark {
+  display: inline-block;
+  width: calc(9 * var(--splender-ui-unit));
+  height: calc(9 * var(--splender-ui-unit));
+  margin: 0 calc(3 * var(--splender-ui-unit));
+  transform: rotate(45deg);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: var(--splender-ui-gem-color);
+  flex: none;
+}
+.splender-ui-gem-mark[data-gem="ruby"] {
+  --splender-ui-gem-color: #d23b3b;
+}
+.splender-ui-gem-mark[data-gem="sapphire"] {
+  --splender-ui-gem-color: #3d6ee0;
+}
+.splender-ui-gem-mark[data-gem="emerald"] {
+  --splender-ui-gem-color: #2fae63;
+}
+.splender-ui-gem-mark[data-gem="diamond"] {
+  --splender-ui-gem-color: #f1efe8;
+}
+.splender-ui-gem-mark[data-gem="onyx"] {
+  --splender-ui-gem-color: #4a4a52;
+}
+.splender-ui-gem-mark[data-gem="wild"] {
+  --splender-ui-gem-color: #e0b02e;
+}
+.splender-ui-segments,
+.splender-ui-choice-list {
+  display: flex;
+  gap: calc(8 * var(--splender-ui-unit));
+}
+.splender-ui-segments .splender-ui-button {
+  flex: 1;
+}
+.splender-ui-choice-list {
+  flex-direction: column;
+  gap: calc(6 * var(--splender-ui-unit));
+}
+.splender-ui-choice {
+  justify-content: flex-start;
+  min-height: max(34px, calc(var(--splender-ui-choice-height) * var(--splender-ui-unit)));
+}
+.splender-ui-choice span {
+  margin-left: auto;
+  padding-inline: calc(6 * var(--splender-ui-unit));
+  font-size: calc(var(--splender-ui-font-size) * var(--splender-ui-unit));
+}
+.splender-ui-choice[aria-pressed="true"] span {
+  background: var(--splender-ui-selection);
+  color: #1a1308;
+  border-radius: 3px;
+}
+.splender-ui-reason {
+  color: var(--splender-ui-warning);
+}
