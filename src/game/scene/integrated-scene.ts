@@ -1,7 +1,7 @@
 import type { NpcRoster } from "../../../shared/game-modes/npc.ts";
 import { JEWELRY_WHEEL_SCALE, type RouletteVariant } from "../../../shared/roulette.ts";
 import * as THREE from "three";
-import { VictoryCoins } from "./victory-coins.ts";
+import { loadVictoryCoins, type VictoryCoins } from "./victory-coins.ts";
 import { PMREMGenerator } from "three";
 import { TABLE_ANCHORS } from "./table-model.ts";
 import { tableCameraEase } from "./table-camera-ease.ts";
@@ -459,25 +459,16 @@ export class IntegratedTableScene {
   }
   showVictoryCoins(elapsed: number) {
     this.clearVictoryCoins();
-    let cancelled = false;
-    const initiated = performance.now();
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    void this.chipFactory.ready
-      .then(() => {
-        const template = this.chipFactory.getCoinPrimitive();
-        if (template && !cancelled && !this.disposed) {
-          this.victoryCoins = new VictoryCoins(
-            elapsed + performance.now() - initiated,
-            reduced,
-            template,
-          );
-        }
-      })
-      .catch(() => {
-        /* 結果オーバーレイはコイン素材に依存しない。 */
-      });
+    const cancel = loadVictoryCoins(
+      this.chipFactory,
+      elapsed,
+      () => !this.disposed,
+      (coins) => {
+        this.victoryCoins = coins;
+      },
+    );
     return () => {
-      cancelled = true;
+      cancel();
       this.clearVictoryCoins();
     };
   }

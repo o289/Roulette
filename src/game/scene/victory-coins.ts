@@ -116,3 +116,36 @@ export class VictoryCoins {
     this.sparks.material.dispose();
   }
 }
+
+type CoinSource = {
+  ready: Promise<unknown>;
+  getCoinPrimitive(): { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 } | undefined;
+};
+
+/**
+ * コイン素材の読み込みを待ってから、勝利のコイン演出(`VictoryCoins`)を作る。
+ * ROULETTE と SPLENDER ROULETTE の舞台で共通に使う。戻り値の関数で、作る前の呼び出しを取り消せる。
+ */
+export function loadVictoryCoins(
+  source: CoinSource,
+  elapsed: number,
+  isAlive: () => boolean,
+  accept: (coins: VictoryCoins) => void,
+) {
+  let cancelled = false;
+  const initiated = performance.now();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  void source.ready
+    .then(() => {
+      const template = source.getCoinPrimitive();
+      if (template && !cancelled && isAlive()) {
+        accept(new VictoryCoins(elapsed + performance.now() - initiated, reduced, template));
+      }
+    })
+    .catch(() => {
+      /* 結果オーバーレイはコイン素材に依存しない。 */
+    });
+  return () => {
+    cancelled = true;
+  };
+}

@@ -10,6 +10,7 @@ import {
 } from "../scene/chip-scene.ts";
 import { createSelectedChipLayout } from "../scene/selected-chip-layout.ts";
 import { SelectedChipScene } from "../scene/selected-chip-scene.ts";
+import { loadVictoryCoins, type VictoryCoins } from "../scene/victory-coins.ts";
 import { RouletteBoardComponent } from "../board/board-component.ts";
 import { BOARD_METERS, type RouletteBet } from "../board/board-model.ts";
 import type { PlacedBetChip } from "../state/board-bets.ts";
@@ -88,6 +89,7 @@ export class SplenderTableScene {
   private kinds = new Map<string, TableChipKind>();
   private dragKind: TableChipKind = "emerald";
   private selected: SelectedChipScene<SelectedChip> | undefined;
+  private victoryCoins: VictoryCoins | undefined;
   private pendingSelection: { chips: readonly SelectedChip[]; owner: ChipOwner } | undefined;
   private phase: TablePreviewPhase = "waiting";
   private focus: SplenderView | "result" = "table";
@@ -561,13 +563,47 @@ export class SplenderTableScene {
         this.wheel.advance(Math.min(0.08, Math.max(0, (now - this.lastFrame) / 1000)));
       this.lastFrame = now;
       this.selected?.update(now);
-      this.renderer.render(this.scene, this.controls.camera);
-      if (animated || this.spinning || this.selected?.animating) this.draw();
+      const canvas = this.renderer.domElement;
+      if (
+        !this.victoryCoins?.render(
+          this.renderer,
+          now,
+          canvas.clientWidth / Math.max(1, canvas.clientHeight),
+        )
+      ) {
+        if (this.victoryCoins) this.clearVictoryCoins();
+        this.renderer.render(this.scene, this.controls.camera);
+      }
+      if (animated || this.spinning || this.selected?.animating || this.victoryCoins) this.draw();
     });
+  }
+
+  /** 勝敗の演出で、勝者に出すコイン演出。ROULETTE と同じ演出(`VictoryCoins`)を使う。 */
+  showVictoryCoins(elapsed: number) {
+    this.clearVictoryCoins();
+    const cancel = loadVictoryCoins(
+      this.coins,
+      elapsed,
+      () => !this.disposed,
+      (coins) => {
+        this.victoryCoins = coins;
+        this.draw();
+      },
+    );
+    return () => {
+      cancel();
+      this.clearVictoryCoins();
+    };
+  }
+
+  private clearVictoryCoins() {
+    this.victoryCoins?.dispose();
+    this.victoryCoins = undefined;
   }
 
   dispose() {
     this.disposed = true;
+    this.clearVictoryCoins();
     this.observer.disconnect();
     cancelAnimationFrame(this.frame);
     this.selected?.dispose();

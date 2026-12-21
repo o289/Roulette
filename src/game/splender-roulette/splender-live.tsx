@@ -278,6 +278,7 @@ export function SplenderRoomGame({
       send={(command) => send(command)}
       connecting={connecting}
       feedback={feedback}
+      commonFeedback={commonFeedback}
       onInvite={onInvite}
       onLeave={onLeave}
       onReturn={onReturn}

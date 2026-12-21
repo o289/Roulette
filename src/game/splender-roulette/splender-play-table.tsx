@@ -45,6 +45,8 @@ import {
 import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
 import type { RouletteBet } from "../board/board-model.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
+import { SplenderMatchOutcome } from "./splender-match-result.tsx";
+import { splenderResultRows } from "./splender-result.ts";
 import { DEMO_PHASES, type SplenderView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 import { SplenderTableScene, type TableHit } from "./table-scene.ts";
@@ -70,6 +72,7 @@ export function SplenderPlayTable({
   send,
   connecting,
   feedback,
+  commonFeedback,
   onInvite,
   onLeave,
   onReturn,
@@ -94,6 +97,8 @@ export function SplenderPlayTable({
   send: (command: SplenderCommand) => boolean;
   connecting: boolean;
   feedback: string;
+  /** 共通ルームの命令(ロビーへ戻る)が拒否されたときなどの文言。 */
+  commonFeedback?: string;
   onInvite?: () => void;
   onLeave?: () => void;
   onReturn?: () => void;
@@ -113,6 +118,11 @@ export function SplenderPlayTable({
   const host = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
   const scene = useRef<SplenderTableScene | null>(null);
+  const showVictory = useCallback(
+    (elapsed: number) => scene.current?.showVictoryCoins(elapsed),
+    [],
+  );
+  const resultRows = state.phase === "finished" ? splenderResultRows(state) : null;
   const chipPointer = useRef<{
     id: number;
     target: HTMLElement;
@@ -527,7 +537,14 @@ export function SplenderPlayTable({
                     ? `BET済み ${assetLabel(assetLock)} ${committed.toLocaleString("ja-JP")}`
                     : "BETなし")}
               </span>
-              <button type="button" onClick={() => send({ type: "confirm" })}>
+              <button
+                type="button"
+                onClick={() => {
+                  // 勝敗の演出の効果音のため、ROULETTE と同じく、BETを確定するときに音声を使えるようにする。
+                  betAudio.current = unlockBetCloseAudio(betAudio.current);
+                  send({ type: "confirm" });
+                }}
+              >
                 {ownBets.length ? "BET確定" : "NO BETを確定"}
               </button>
             </div>
@@ -706,15 +723,6 @@ export function SplenderPlayTable({
               </ul>
             </details>
           )}
-          {state.ranks && (
-            <ol aria-label="試合結果">
-              {state.ranks.map(({ id, rank }) => (
-                <li key={id} value={rank}>
-                  {state.players.find((player) => player.id === id)?.name}
-                </li>
-              ))}
-            </ol>
-          )}
           {state.phase === "invalid" && (
             <p>プレイヤーが退出したため、対戦は無効になりました。</p>
           )}
@@ -726,6 +734,25 @@ export function SplenderPlayTable({
             </p>
           )}
         </section>
+      )}
+      {resultRows && (
+        <SplenderMatchOutcome
+          key={state.finishedAt ?? state.gameId}
+          rows={resultRows}
+          owner={state.me}
+          finishedAt={state.finishedAt}
+          audio={betAudio.current}
+          onVictory={showVictory}
+          onReturnToWaiting={() => onReturn?.()}
+          returnStatus={commonFeedback || feedback}
+          returnPending={commonPending}
+          onRematch={
+            state.host === state.me ? () => send({ type: "rematch" }) : undefined
+          }
+          rematchDisabled={
+            commonPending || connecting || state.players.length < 2
+          }
+        />
       )}
       {exchangeOpen && accepting && (
         <ChipExchangeDialog

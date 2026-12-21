@@ -1,0 +1,14 @@
+/* SPLENDER ROULETTE の結果の表。見た目は ROULETTE の結果表(match-results.css)に揃え、列の折り返しだけ整える。 */
+.splender-result-table th,
+.splender-result-table td:not(.splender-result-items) {
+  white-space: nowrap;
+}
+.splender-result-table .splender-result-items > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 12px;
+}
+.splender-result-table .splender-result-items span {
+  white-space: nowrap;
+}
