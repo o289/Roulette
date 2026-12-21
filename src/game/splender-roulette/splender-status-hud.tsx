@@ -2,16 +2,10 @@ import { useEffect, useState } from "react";
 import type { SplenderPublicState } from "../../../shared/splender-roulette.ts";
 import { splenderHud, type SplenderUiLayout } from "./splender-ui-model.ts";
 
-export function SplenderStatusHud({
-  state,
-  layout,
-}: {
-  state: SplenderPublicState;
-  layout: SplenderUiLayout;
-}) {
+export function useSplenderHud(state: SplenderPublicState) {
   const [elapsed, setElapsed] = useState(0);
-  const { timer, round, name, detail, compactDetail } = splenderHud(state, elapsed);
-  const timed = timer !== null;
+  const hud = splenderHud(state, elapsed);
+  const timed = hud.timer !== null;
   useEffect(() => {
     setElapsed(0);
     if (!timed) return;
@@ -20,6 +14,17 @@ export function SplenderStatusHud({
     return () => window.clearInterval(handle);
   }, [state.serverTime, state.deadline, timed]);
 
+  return hud;
+}
+
+export function SplenderStatusHud({
+  state,
+  layout,
+}: {
+  state: SplenderPublicState;
+  layout: SplenderUiLayout;
+}) {
+  const { timer, round, name, detail, compactDetail } = useSplenderHud(state);
   return (
     <section className={`splender-ui-hud splender-ui-hud-${layout}`} aria-label="ラウンドの状態">
       {layout === "row" && (

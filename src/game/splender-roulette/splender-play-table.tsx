@@ -49,7 +49,8 @@ import { DEMO_PHASES, type SplenderView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 import { SplenderTableScene, type TableHit } from "./table-scene.ts";
 import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
-import { NOBLE_PORTRAIT_LABELS } from "./noble-artwork.ts";
+import type { NobleFace } from "./noble-artwork.ts";
+import { SplenderNoblePanel } from "./splender-noble-panel.tsx";
 import type { CardGemKind } from "./card-artwork.ts";
 import {
   SplenderCardPanel,
@@ -352,9 +353,28 @@ export function SplenderPlayTable({
     return () => instance.cancelSettlement();
   }, [ready, state.phase, state.pocket, state.gameId, state.round]);
 
+  const nobleChoices = ownNoble
+    ? state.nobles.filter(
+        (tile): tile is NobleFace => !!tile && state.mine.nobleChoices.includes(tile.id),
+      )
+    : [];
+  const selectNoble = (tile: NobleFace) => {
+    setSelection({ noble: tile });
+    scene.current?.selectNoble(tile.id);
+  };
+
   function pick(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
     const selected = scene.current?.pick(event.clientX, event.clientY) ?? null;
+    if (state.phase === "choosingNoble") {
+      if (
+        selected &&
+        "noble" in selected &&
+        nobleChoices.some(({ id }) => id === selected.noble.id)
+      )
+        selectNoble(selected.noble);
+      return;
+    }
     if (selected && "gem" in selected) {
       const color = selected.gem;
       if (!ownAction || color === "wild") return;
@@ -365,7 +385,6 @@ export function SplenderPlayTable({
     setSelection(selected);
     setGemSelection(initialGemTakeSelection);
     setPayment({});
-    if (selected && "noble" in selected) scene.current?.selectNoble(selected.noble.id);
   }
 
   /** 置き場の山をつかむ。つかめたら、ボードへドラッグして置く。 */
@@ -534,6 +553,15 @@ export function SplenderPlayTable({
             onReserve={() => send({ type: "action", action: { type: "reserving", deck } })}
           />
         )}
+        {ownNoble && nobleChoices.length > 0 && (
+          <SplenderNoblePanel
+            state={state}
+            choices={nobleChoices}
+            selected={noble}
+            onSelect={selectNoble}
+            onConfirm={(tile) => send({ type: "noble", nobleId: tile.id })}
+          />
+        )}
         {accepting && onBetBoard && (
           <section className="integrated-controls splender-bet-controls" aria-label="BETチップ">
             {bet && (
@@ -652,36 +680,6 @@ export function SplenderPlayTable({
               setPayment={setPayment}
               onBuy={() => buyCard(reservedCard.id)}
             />
-          )}
-          {noble && (
-            <p>
-              {NOBLE_PORTRAIT_LABELS[noble.portrait]} · 勝利点 {noble.points} ·
-              {noble.requirements
-                .map(({ kind, cards }) => ` ${assetLabel(kind)} ${cards}枚`)
-                .join("、")}
-              {ownNoble && state.mine.nobleChoices.includes(noble.id) && (
-                <button type="button" onClick={() => send({ type: "noble", nobleId: noble.id })}>
-                  この貴族を獲得
-                </button>
-              )}
-            </p>
-          )}
-          {ownNoble && (
-            <div className="splender-table-controls">
-              {state.nobles.map(
-                (tile) =>
-                  tile &&
-                  state.mine.nobleChoices.includes(tile.id) && (
-                    <button
-                      key={tile.id}
-                      type="button"
-                      onClick={() => send({ type: "noble", nobleId: tile.id })}
-                    >
-                      {NOBLE_PORTRAIT_LABELS[tile.portrait]}を獲得
-                    </button>
-                  ),
-              )}
-            </div>
           )}
           {state.settlements.length > 0 && (
             <details open>

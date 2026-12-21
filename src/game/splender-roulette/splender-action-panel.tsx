@@ -9,12 +9,14 @@ export function SplenderActionPanel({
   subtitle,
   onReturn,
   children,
+  headingEnd,
 }: {
   name: "gems" | "market" | "nobles";
   title: string;
   subtitle: string;
   onReturn?: () => void;
   children: ReactNode;
+  headingEnd?: ReactNode;
 }) {
   return (
     <section className={`splender-ui-panel splender-ui-panel-${name}`} aria-label={title}>
@@ -28,6 +30,7 @@ export function SplenderActionPanel({
           <h2>{title}</h2>
           <p>{subtitle}</p>
         </div>
+        {headingEnd}
       </header>
       <div className="splender-ui-panel-content">{children}</div>
     </section>
