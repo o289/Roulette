@@ -5,13 +5,13 @@ import { cardTexture } from "./card-visual.ts";
 import { drawNobleFront, nobleBackUrl, type NobleFace } from "./noble-artwork.ts";
 
 export async function loadNobleVisuals() {
-  const [asset, backside] = await Promise.all([
+  const [{ scene: template }, backside] = await Promise.all([
     new GLTFLoader().loadAsync("/splender-roulette/nobles/tile.glb"),
     loadCardImage(nobleBackUrl()),
   ]);
   const nativeMaterials = new Set<THREE.Material>();
   const geometries = new Set<THREE.BufferGeometry>();
-  asset.scene.traverse((node) => {
+  template.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     geometries.add(node.geometry);
     for (const material of Array.isArray(node.material) ? node.material : [node.material])
@@ -24,7 +24,7 @@ export async function loadNobleVisuals() {
     async createTile(tile: NobleFace) {
       const texture = cardTexture(await drawNobleFront(tile));
       const frontMaterial = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
-      const object = asset.scene.clone();
+      const object = template.clone();
       object.userData.nobleId = tile.id;
       function paintedMaterial(material: THREE.Material) {
         if (material.name === "NobleFront") return frontMaterial;

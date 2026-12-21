@@ -24,7 +24,7 @@ export function cardTexture(image: HTMLImageElement | HTMLCanvasElement) {
 
 /** Card faces are optional. A face-down card only needs the level and its common back. */
 export async function loadCardVisuals() {
-  const [model, ...backs] = await Promise.all([
+  const [{ scene: template }, ...backs] = await Promise.all([
     new GLTFLoader().loadAsync("/splender-roulette/cards/card.glb"),
     ...CARD_LEVELS.map((level) => loadCardImage(cardBackUrl(level))),
   ]);
@@ -37,8 +37,8 @@ export async function loadCardVisuals() {
   const materials = new Set<THREE.Material>();
   const geometries = new Set<THREE.BufferGeometry>();
   const sourceMeshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
-  model.scene.updateMatrixWorld(true);
-  model.scene.traverse((node) => {
+  template.updateMatrixWorld(true);
+  template.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     geometries.add(node.geometry);
     for (const material of Array.isArray(node.material) ? node.material : [node.material])
@@ -50,7 +50,7 @@ export async function loadCardVisuals() {
     level: CardLevel,
     map: THREE.Texture | null,
   ): { object: THREE.Group; dispose: () => void } {
-    const object = model.scene.clone();
+    const object = template.clone();
     const front = map && new THREE.MeshBasicMaterial({ map, toneMapped: false });
     const back = backside.get(level)!;
     function paintedMaterial(source: THREE.Material) {
@@ -67,7 +67,7 @@ export async function loadCardVisuals() {
     return {
       object,
       dispose: () => {
-        front && front.dispose();
+        front?.dispose();
         map?.dispose();
       },
     };
