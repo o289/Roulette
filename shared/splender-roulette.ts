@@ -146,6 +146,8 @@ export type SplenderPublicState = {
   bets: Array<SplenderBet & { owner: ChipOwner }>;
   settlements: Array<{ owner: ChipOwner; asset: SplenderAsset; stake: number; payout: number }>;
   ranks: Array<{ id: ChipOwner; rank: number }> | null;
+  /** 試合が終わった時刻(`finished` のときだけ)。結果表示の残り秒数を、全員で同じ起点から数えるために使う。 */
+  finishedAt?: number;
   mine: {
     rescueStreak: number;
     rescues: Array<{ round: number; coins: number }>;

@@ -336,8 +336,12 @@ test("貴族を複数から1人だけ選択し、獲得直後に勝利して追�
   );
   assert.equal(game.nobles[0], null);
   assert.equal(actor.points, 15);
-  assert(expireMatch(game, game.deadline!, random, splenderNpc));
+  assert.equal(game.finishedAt, undefined);
+  const finishedNow = game.deadline!;
+  assert(expireMatch(game, finishedNow, random, splenderNpc));
   assert.equal(game.phase, "finished");
+  assert.equal(game.finishedAt, finishedNow);
+  assert.equal(matchView(game, actor.id, actor.id, finishedNow + 1).finishedAt, finishedNow);
   assert.deepEqual(game.ranks?.[0], { id: actor.id, rank: 1 });
   assert(!invalidateMatch(game, Date.now()));
 });

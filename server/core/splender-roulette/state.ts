@@ -59,6 +59,8 @@ export type Match = {
   market: CardFace[][];
   nobles: Array<NobleFace | null>;
   ranks: SplenderPublicState["ranks"];
+  /** 試合が終わった(`finished` になった)時刻。保存済みの古い試合にはない。 */
+  finishedAt?: number;
   order: ChipOwner[];
   cardSequence: number;
   betSequence: number;
@@ -83,6 +85,7 @@ const NPC_THINK_MS = 850;
 function phase(match: Match, value: SplenderPhase, now: number, delay: number | null) {
   match.phase = value;
   match.deadline = delay === null ? null : now + delay;
+  if (value === "finished") match.finishedAt = now;
 }
 
 function draw(match: Match, level: CardLevel, random: () => number) {
@@ -464,6 +467,7 @@ export function matchView(
     market: match.market,
     nobles: match.nobles,
     ranks: match.ranks,
+    finishedAt: match.finishedAt,
     settlements:
       match.pocket !== null && match.phase === "payout"
         ? match.players.flatMap(({ id, bets }) => {
