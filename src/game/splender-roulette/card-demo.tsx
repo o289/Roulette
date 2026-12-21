@@ -4,6 +4,7 @@ import { CARD_GEM_ORDER, CARD_LEVELS, type CardFace, type CardLevel } from "./ca
 import { CardDemoScene, type CardDemoView } from "./card-demo-scene.ts";
 import { loadCardVisuals } from "./card-visual.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
+import { LabControls } from "../presentation/lab-controls.tsx";
 
 const SAMPLES: Record<CardLevel, readonly CardFace[]> = {
   1: [
@@ -161,6 +162,8 @@ export default function CardDemo() {
     <main className="splender-card-demo">
       <header>
         <h1>カード</h1>
+      </header>
+      <LabControls>
         <div className="splender-card-tools" role="group" aria-label="カードの表示">
           {(Object.keys(VIEW_LABELS) as CardDemoView[]).map((key) => (
             <button
@@ -174,7 +177,7 @@ export default function CardDemo() {
             </button>
           ))}
         </div>
-      </header>
+      </LabControls>
       <div className="splender-card-viewport" ref={host} aria-busy={status === "loading"}>
         {status !== "ready" && (
           <p role="status">
@@ -182,62 +185,64 @@ export default function CardDemo() {
           </p>
         )}
       </div>
-      <section className="splender-card-samples" aria-label="Lv1〜Lv3のサンプル">
-        {samples.map((card) => (
-          <div key={card.level}>
-            {view === "front" ? (
-              <label>
-                Lv {card.level}
-                <select
-                  aria-label={`Lv ${card.level} の入力`}
-                  value={sampleIndexes[card.level]}
-                  onChange={(event) =>
-                    setSampleIndexes((indexes) => ({
-                      ...indexes,
-                      [card.level]: Number(event.target.value),
-                    }))
-                  }
-                >
-                  {SAMPLES[card.level].map((sample, index) => (
-                    <option key={sample.id} value={index}>
-                      サンプル {index + 1}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <span>
-                Lv {card.level}
-                {view === "deck" ? " · 12枚" : ""}
-              </span>
-            )}
-            {view === "front" && (
-              <p className="splender-card-description">
-                {card.points > 0 && (
-                  <>
-                    勝利点 {card.points}
-                    <br />
-                  </>
-                )}
-                割引 {GEM_CHIP_KINDS[card.discount].label}
-                <br />
-                {CARD_GEM_ORDER.flatMap((kind) => {
-                  const amount = card.gemCost[kind];
-                  return amount
-                    ? [
-                        <span key={kind}>
-                          {GEM_CHIP_KINDS[kind].label} {amount.toLocaleString("ja-JP")}
-                          <br />
-                        </span>,
-                      ]
-                    : [];
-                })}
-                コイン {card.coinCost.toLocaleString("ja-JP")}
-              </p>
-            )}
-          </div>
-        ))}
-      </section>
+      <LabControls>
+        <section className="splender-card-samples" aria-label="Lv1〜Lv3のサンプル">
+          {samples.map((card) => (
+            <div key={card.level}>
+              {view === "front" ? (
+                <label>
+                  Lv {card.level}
+                  <select
+                    aria-label={`Lv ${card.level} の入力`}
+                    value={sampleIndexes[card.level]}
+                    onChange={(event) =>
+                      setSampleIndexes((indexes) => ({
+                        ...indexes,
+                        [card.level]: Number(event.target.value),
+                      }))
+                    }
+                  >
+                    {SAMPLES[card.level].map((sample, index) => (
+                      <option key={sample.id} value={index}>
+                        サンプル {index + 1}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <span>
+                  Lv {card.level}
+                  {view === "deck" ? " · 12枚" : ""}
+                </span>
+              )}
+              {view === "front" && (
+                <p className="splender-card-description">
+                  {card.points > 0 && (
+                    <>
+                      勝利点 {card.points}
+                      <br />
+                    </>
+                  )}
+                  割引 {GEM_CHIP_KINDS[card.discount].label}
+                  <br />
+                  {CARD_GEM_ORDER.flatMap((kind) => {
+                    const amount = card.gemCost[kind];
+                    return amount
+                      ? [
+                          <span key={kind}>
+                            {GEM_CHIP_KINDS[kind].label} {amount.toLocaleString("ja-JP")}
+                            <br />
+                          </span>,
+                        ]
+                      : [];
+                  })}
+                  コイン {card.coinCost.toLocaleString("ja-JP")}
+                </p>
+              )}
+            </div>
+          ))}
+        </section>
+      </LabControls>
     </main>
   );
 }

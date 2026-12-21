@@ -6,6 +6,7 @@ import {
   pocketColor,
   pocketLabel,
 } from "../../../shared/roulette.ts";
+import { LabControls } from "./lab-controls.tsx";
 
 export const RESULT_REVEAL_TIMING = {
   totalMs: RESULT_REVEAL_MS,
@@ -254,110 +255,112 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
         </div>
       </div>
       {demo && (
-        <aside className="result-demo-panel" aria-label="演出デモ設定">
-          <label>
-            数字{" "}
-            <select
-              value={selectedNumber}
-              onChange={(e) => setSelectedNumber(Number(e.target.value))}
+        <LabControls>
+          <aside className="result-demo-panel" aria-label="演出デモ設定">
+            <label>
+              数字{" "}
+              <select
+                value={selectedNumber}
+                onChange={(e) => setSelectedNumber(Number(e.target.value))}
+              >
+                {JEWELRY_ORDER.map((pocket) => (
+                  <option key={pocket} value={pocket}>
+                    {pocketLabel(pocket)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              時間{" "}
+              <input
+                aria-label="演出時間"
+                type="range"
+                min="2"
+                max="8"
+                step=".5"
+                value={duration}
+                onChange={(e) => setDuration(Number(e.target.value))}
+              />
+              {duration}s
+            </label>
+            <label>
+              数字サイズ{" "}
+              <input
+                aria-label="数字の拡大率"
+                type="range"
+                min=".8"
+                max="1.25"
+                step=".05"
+                value={scale}
+                onChange={(e) => setScale(Number(e.target.value))}
+              />
+            </label>
+            <label>
+              枠サイズ{" "}
+              <input
+                aria-label="フレームのサイズ"
+                type="range"
+                min=".8"
+                max="1.2"
+                step=".05"
+                value={frameScale}
+                onChange={(e) => setFrameScale(Number(e.target.value))}
+              />
+            </label>
+            <label>
+              粒子{" "}
+              <input
+                aria-label="粒子の量"
+                type="range"
+                min="0"
+                max="24"
+                value={particleCount}
+                onChange={(e) => setParticleCount(Number(e.target.value))}
+              />
+            </label>
+            <label>
+              光沢{" "}
+              <input
+                aria-label="光沢の強さ"
+                type="range"
+                min="0"
+                max="1"
+                step=".05"
+                value={sheen}
+                onChange={(e) => setSheen(Number(e.target.value))}
+              />
+            </label>
+            <label>
+              音量{" "}
+              <input
+                aria-label="効果音の音量"
+                type="range"
+                min="0"
+                max="1"
+                step=".05"
+                value={volume}
+                onChange={(e) => setVolume(Number(e.target.value))}
+              />
+            </label>
+            <label>
+              <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />{" "}
+              効果音
+            </label>
+            <button
+              onClick={() => {
+                unlockResultAudio();
+                setActiveDuration(duration);
+                setPlaying(true);
+                setRun((value) => value + 1);
+              }}
             >
-              {JEWELRY_ORDER.map((pocket) => (
-                <option key={pocket} value={pocket}>
-                  {pocketLabel(pocket)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            時間{" "}
-            <input
-              aria-label="演出時間"
-              type="range"
-              min="2"
-              max="8"
-              step=".5"
-              value={duration}
-              onChange={(e) => setDuration(Number(e.target.value))}
-            />
-            {duration}s
-          </label>
-          <label>
-            数字サイズ{" "}
-            <input
-              aria-label="数字の拡大率"
-              type="range"
-              min=".8"
-              max="1.25"
-              step=".05"
-              value={scale}
-              onChange={(e) => setScale(Number(e.target.value))}
-            />
-          </label>
-          <label>
-            枠サイズ{" "}
-            <input
-              aria-label="フレームのサイズ"
-              type="range"
-              min=".8"
-              max="1.2"
-              step=".05"
-              value={frameScale}
-              onChange={(e) => setFrameScale(Number(e.target.value))}
-            />
-          </label>
-          <label>
-            粒子{" "}
-            <input
-              aria-label="粒子の量"
-              type="range"
-              min="0"
-              max="24"
-              value={particleCount}
-              onChange={(e) => setParticleCount(Number(e.target.value))}
-            />
-          </label>
-          <label>
-            光沢{" "}
-            <input
-              aria-label="光沢の強さ"
-              type="range"
-              min="0"
-              max="1"
-              step=".05"
-              value={sheen}
-              onChange={(e) => setSheen(Number(e.target.value))}
-            />
-          </label>
-          <label>
-            音量{" "}
-            <input
-              aria-label="効果音の音量"
-              type="range"
-              min="0"
-              max="1"
-              step=".05"
-              value={volume}
-              onChange={(e) => setVolume(Number(e.target.value))}
-            />
-          </label>
-          <label>
-            <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />{" "}
-            効果音
-          </label>
-          <button
-            onClick={() => {
-              unlockResultAudio();
-              setActiveDuration(duration);
-              setPlaying(true);
-              setRun((value) => value + 1);
-            }}
-          >
-            再生・再再生
-          </button>
-          <button onClick={stop}>停止</button>
-          <button onClick={() => void toggleFullscreen()}>全画面</button>
-          {fullscreenError && <span role="status">{fullscreenError}</span>}
-        </aside>
+              再生・再再生
+            </button>
+            <button onClick={stop}>停止</button>
+            <button onClick={() => void toggleFullscreen()}>全画面</button>
+            {fullscreenError && <span role="status">{fullscreenError}</span>}
+          </aside>
+        </LabControls>
       )}
     </div>
   );

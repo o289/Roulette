@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { RouletteScene, type SceneSnapshot } from "../scene/roulette-scene.ts";
 import { ResultReveal, unlockResultAudio } from "./result-reveal.tsx";
 import { pocketColor, pocketLabel } from "../../../shared/roulette.ts";
+import { LabControls } from "./lab-controls.tsx";
 
 export function RouletteApp({ profile = false }: { profile?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -108,39 +109,41 @@ export function RouletteApp({ profile = false }: { profile?: boolean }) {
             </button>
           </div>
         </footer>
-        <aside className="dev-panel">
-          <div className="dev-title">
-            <span className="dev-dot" /> PHYSICS LAB <span className="dev-sub">DEV ONLY</span>
-          </div>
-          <div className="dev-readout">
-            <span>回転盤</span>
-            <b>
-              {snapshot.rotorSpeed.toFixed(2)} <i>rad/s</i>
-            </b>
-          </div>
-          <div className="dev-readout">
-            <span>ボール</span>
-            <b>
-              {snapshot.ballSpeed.toFixed(2)} <i>m/s</i>
-            </b>
-          </div>
-          <div className="dev-readout">
-            <span>経過時間</span>
-            <b>
-              {snapshot.elapsed.toFixed(1)} <i>s</i>
-            </b>
-          </div>
-          <button onClick={spin} disabled={spinUnavailable}>
-            物理スピン
-          </button>
-          <button onClick={reset} disabled={unavailable}>
-            リセット
-          </button>
-          <button disabled={unavailable} onClick={() => sceneRef.current?.captureImage()}>
-            描画を保存
-          </button>
-          <small>固定Δt · CCD · Rapier 3D</small>
-        </aside>
+        <LabControls>
+          <aside className="dev-panel">
+            <div className="dev-title">
+              <span className="dev-dot" /> PHYSICS LAB <span className="dev-sub">DEV ONLY</span>
+            </div>
+            <div className="dev-readout">
+              <span>回転盤</span>
+              <b>
+                {snapshot.rotorSpeed.toFixed(2)} <i>rad/s</i>
+              </b>
+            </div>
+            <div className="dev-readout">
+              <span>ボール</span>
+              <b>
+                {snapshot.ballSpeed.toFixed(2)} <i>m/s</i>
+              </b>
+            </div>
+            <div className="dev-readout">
+              <span>経過時間</span>
+              <b>
+                {snapshot.elapsed.toFixed(1)} <i>s</i>
+              </b>
+            </div>
+            <button onClick={spin} disabled={spinUnavailable}>
+              物理スピン
+            </button>
+            <button onClick={reset} disabled={unavailable}>
+              リセット
+            </button>
+            <button disabled={unavailable} onClick={() => sceneRef.current?.captureImage()}>
+              描画を保存
+            </button>
+            <small>固定Δt · CCD · Rapier 3D</small>
+          </aside>
+        </LabControls>
       </div>
       {reveal !== null && (
         <ResultReveal

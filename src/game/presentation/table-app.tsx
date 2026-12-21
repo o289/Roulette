@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { TABLE_ANCHORS, TABLE_SIZE } from "../scene/table-model.ts";
 import { TableDemoScene } from "../scene/table-scene.ts";
+import { LabControls } from "./lab-controls.tsx";
 
 export function TableDemo() {
   const host = useRef<HTMLDivElement>(null),
@@ -52,39 +53,43 @@ export function TableDemo() {
           PLAYING SURFACE <b>y = 0</b>
         </span>
       </div>
-      <footer className="table-controls">
-        <span className="table-hint">
-          {overhead ? "平面レイアウト確認" : "ウォールナットと革張りの仕上げ"}
-        </span>
-        <div className="table-actions">
-          <button onClick={toggleCamera}>{overhead ? "斜めから見る" : "真上から見る"}</button>
-          <button onClick={() => scene.current?.captureImage()}>描画を保存</button>
-        </div>
-      </footer>
-      <aside className="dev-panel table-dev-panel">
-        <div className="dev-title">
-          <span className="dev-dot" /> TABLE LAB <span className="dev-sub">DEV ONLY</span>
-        </div>
-        <div className="dev-readout">
-          <span>幅 × 奥行き</span>
-          <b>
-            {TABLE_SIZE.width.toFixed(2)} × {TABLE_SIZE.depth.toFixed(2)} <i>m</i>
-          </b>
-        </div>
-        <div className="dev-readout">
-          <span>フェルト面</span>
-          <b>
-            y = 0.00 <i>m</i>
-          </b>
-        </div>
-        <div className="dev-readout">
-          <span>チップトレイ</span>
-          <b>
-            6 <i>区画 × 2</i>
-          </b>
-        </div>
-        <small>dealer and player tray anchors kept separate</small>
-      </aside>
+      <LabControls>
+        <footer className="table-controls">
+          <span className="table-hint">
+            {overhead ? "平面レイアウト確認" : "ウォールナットと革張りの仕上げ"}
+          </span>
+          <div className="table-actions">
+            <button onClick={toggleCamera}>{overhead ? "斜めから見る" : "真上から見る"}</button>
+            <button onClick={() => scene.current?.captureImage()}>描画を保存</button>
+          </div>
+        </footer>
+      </LabControls>
+      <LabControls>
+        <aside className="dev-panel table-dev-panel">
+          <div className="dev-title">
+            <span className="dev-dot" /> TABLE LAB <span className="dev-sub">DEV ONLY</span>
+          </div>
+          <div className="dev-readout">
+            <span>幅 × 奥行き</span>
+            <b>
+              {TABLE_SIZE.width.toFixed(2)} × {TABLE_SIZE.depth.toFixed(2)} <i>m</i>
+            </b>
+          </div>
+          <div className="dev-readout">
+            <span>フェルト面</span>
+            <b>
+              y = 0.00 <i>m</i>
+            </b>
+          </div>
+          <div className="dev-readout">
+            <span>チップトレイ</span>
+            <b>
+              6 <i>区画 × 2</i>
+            </b>
+          </div>
+          <small>dealer and player tray anchors kept separate</small>
+        </aside>
+      </LabControls>
     </main>
   );
 }

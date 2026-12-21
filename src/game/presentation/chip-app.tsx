@@ -10,6 +10,7 @@ import {
   type ChipOwner,
   type ChipRecord,
 } from "../state/chip-model.ts";
+import { LabControls } from "./lab-controls.tsx";
 
 const OWNERS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const INITIAL_STACK: ChipRecord[] = [
@@ -81,46 +82,48 @@ export function ChipDemo() {
           </div>
         ))}
       </div>
-      <footer className="chip-controls">
-        <div className="chip-action-row">
-          {OWNERS.map((owner) => (
-            <button
-              className="chip-add"
-              key={owner}
-              style={{ "--owner-color": CHIP_OWNERS[owner].color } as CSSProperties}
-              onClick={() => add(owner)}
-            >
-              <span className="chip-add-swatch" />
-              {ownerName(owner)} <small>+1</small>
+      <LabControls>
+        <footer className="chip-controls">
+          <div className="chip-action-row">
+            {OWNERS.map((owner) => (
+              <button
+                className="chip-add"
+                key={owner}
+                style={{ "--owner-color": CHIP_OWNERS[owner].color } as CSSProperties}
+                onClick={() => add(owner)}
+              >
+                <span className="chip-add-swatch" />
+                {ownerName(owner)} <small>+1</small>
+              </button>
+            ))}
+            <span className="chip-control-divider" />
+            <button className="chip-utility" onClick={undo} disabled={!chips.length}>
+              戻す
             </button>
-          ))}
-          <span className="chip-control-divider" />
-          <button className="chip-utility" onClick={undo} disabled={!chips.length}>
-            戻す
-          </button>
-          <button className="chip-utility" onClick={clear} disabled={!chips.length}>
-            クリア
-          </button>
-        </div>
-        <div className="chip-stack-summary">
-          <span>
-            <b>{chips.length}</b> 枚
-          </span>
-          <i>·</i>
-          <span>
-            積層高 <b>{(chipStackHeight(chips) * 1000).toFixed(1)} mm</b>
-          </span>
-          <div className="chip-counts">
-            {counts
-              .filter((item) => item.count)
-              .map((item) => (
-                <span key={item.owner} style={{ color: CHIP_OWNERS[item.owner].edge }}>
-                  {ownerName(item.owner)} ×{item.count}
-                </span>
-              ))}
+            <button className="chip-utility" onClick={clear} disabled={!chips.length}>
+              クリア
+            </button>
           </div>
-        </div>
-      </footer>
+          <div className="chip-stack-summary">
+            <span>
+              <b>{chips.length}</b> 枚
+            </span>
+            <i>·</i>
+            <span>
+              積層高 <b>{(chipStackHeight(chips) * 1000).toFixed(1)} mm</b>
+            </span>
+            <div className="chip-counts">
+              {counts
+                .filter((item) => item.count)
+                .map((item) => (
+                  <span key={item.owner} style={{ color: CHIP_OWNERS[item.owner].edge }}>
+                    {ownerName(item.owner)} ×{item.count}
+                  </span>
+                ))}
+            </div>
+          </div>
+        </footer>
+      </LabControls>
       <aside className="dev-panel chips-dev-panel">
         <div className="dev-title">
           <span className="dev-dot" /> CHIP LAB <span className="dev-sub">DEV ONLY</span>

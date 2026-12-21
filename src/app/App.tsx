@@ -30,7 +30,7 @@ export function App() {
       ) : roomId ? (
         <ProductionFlow invitedRoomId={roomId} />
       ) : (
-        DevLab && <DevLab />
+        DevLab && <DevLab demo={query.get("demo")} />
       )}
     </Suspense>
   );

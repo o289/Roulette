@@ -9,6 +9,7 @@ import {
   type GemChipKind,
 } from "./gem-chip.ts";
 import { GemDemoScene, type GemPlacedChip } from "./gem-demo-scene.ts";
+import { LabControls } from "../presentation/lab-controls.tsx";
 
 export default function GemDemo() {
   const host = useRef<HTMLDivElement>(null);
@@ -117,6 +118,8 @@ export default function GemDemo() {
     >
       <header>
         <h1>宝石チップ</h1>
+      </header>
+      <LabControls>
         <div className="splender-gem-controls" role="group" aria-label="表示設定">
           <button
             type="button"
@@ -153,7 +156,7 @@ export default function GemDemo() {
             {top ? "斜め視点に切替" : "真上視点に切替"}
           </button>
         </div>
-      </header>
+      </LabControls>
       <section aria-label="宝石チップのプレビュー">
         <div
           className="splender-gem-viewport"
@@ -178,7 +181,7 @@ export default function GemDemo() {
             ))}
           </ul>
         ) : (
-          <>
+          <LabControls>
             <p>チップを区画へドラッグするか、チップと区画を選んで配置してください。</p>
             <div className="splender-gem-controls" role="group" aria-label="宝石の選択">
               {GEM_CHIP_ORDER.map((key) => (
@@ -224,7 +227,7 @@ export default function GemDemo() {
                 </button>
               </div>
             </div>
-          </>
+          </LabControls>
         )}
       </section>
     </main>

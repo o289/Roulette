@@ -3,6 +3,7 @@ import { RouletteBoardScene } from "./board-scene.ts";
 import { betKindName, type RouletteBet } from "./board-model.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../state/chip-model.ts";
 import { addBetChip, undoBetChip, type PlacedBetChip } from "../state/board-bets.ts";
+import { LabControls } from "../presentation/lab-controls.tsx";
 
 export function BoardDemo() {
   const host = useRef<HTMLDivElement>(null);
@@ -161,212 +162,217 @@ export function BoardDemo() {
         <div className="eyebrow">THE TABLE OF FORTUNE</div>
         <h1>ベットボード</h1>
       </section>
-      <div className="board-view-controls">
-        <button
-          onClick={() => setTopView(scene.current?.toggleTopView() ?? false)}
-          aria-pressed={topView}
-        >
-          {topView ? "斜め視点" : "真上視点"}
-        </button>
-        <button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button>
-      </div>
-      <section className="board-palette" aria-label="チップ色選択">
-        {(Object.keys(CHIP_OWNERS) as ChipOwner[]).map((key) => (
+      <LabControls>
+        <div className="board-view-controls">
           <button
-            key={key}
-            className={owner === key ? "active" : ""}
-            style={{ "--chip-color": CHIP_OWNERS[key].color } as React.CSSProperties}
-            onClick={() => setOwner(key)}
-            onPointerDown={(event) => {
-              if (!event.isPrimary || event.button !== 0) return;
-              event.preventDefault();
-              setOwner(key);
-              setDragActive(true);
-              activePointer.current = { id: event.pointerId, owner: key };
-              event.currentTarget.setPointerCapture(event.pointerId);
-              scene.current?.beginDrag(key);
-              if (debugEnabled) setDragDebug(scene.current?.getDragDebug() ?? dragDebug);
-            }}
-            onDragStart={(event) => event.preventDefault()}
-            aria-pressed={owner === key}
+            onClick={() => setTopView(scene.current?.toggleTopView() ?? false)}
+            aria-pressed={topView}
           >
-            <i />
-            {CHIP_OWNERS[key].name}
+            {topView ? "斜め視点" : "真上視点"}
           </button>
-        ))}
-        <button
-          className={`board-lock ${open ? "is-open" : ""}`}
-          onClick={() => setOpen((value) => !value)}
-          aria-pressed={open}
-        >
-          {open ? "受付中" : "受付停止"}
-        </button>
-      </section>
-      <footer className="board-controls">
-        <div className="board-hint">
-          <span className="hint-icon">◉</span>
-          チップを盤面へドラッグ。選択後の配置ボタンでも確定できます
+          <button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button>
         </div>
-        <div className="selection-card" aria-live="polite">
-          {shownBet ? (
-            <>
-              <span className="selection-overline">
-                {selectedBet === shownBet ? "SELECTED BET" : "BET AREA"}
-              </span>
-              <strong>
-                {betKindName(shownBet)} <i>{shownBet.label}</i>
-              </strong>
-              <span className="selection-detail">
-                {shownBet.numbers.length} numbers <b>·</b> 配当倍率 {shownBet.multiplier}:1
-              </span>
-              {!dragActive && selectedBet === shownBet && (
-                <button
-                  className="board-place"
-                  disabled={!open}
-                  onClick={() =>
-                    setBets((items) =>
-                      addBetChip(
-                        items,
-                        {
-                          playerId: owner,
-                          betId: shownBet.id,
-                          chipId: `bet-chip-${crypto.randomUUID()}`,
-                          amount: 1,
-                        },
-                        open,
-                      ),
-                    )
-                  }
-                >
-                  {open ? `${CHIP_OWNERS[owner].name}チップを配置` : "受付停止中"}
-                </button>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="selection-overline">BET AREA</span>
-              <strong>{dragActive ? "現在候補なし" : "区画を選択"}</strong>
-              <span className="selection-detail">
-                {dragActive ? "有効なBET位置に合わせてください" : "チップ配置位置を確認できます"}
-              </span>
-            </>
-          )}
-        </div>
-        <div className="board-ledger">
-          <span>このセッションのBET {bets.length} 枚</span>
+        <section className="board-palette" aria-label="チップ色選択">
+          {(Object.keys(CHIP_OWNERS) as ChipOwner[]).map((key) => (
+            <button
+              key={key}
+              className={owner === key ? "active" : ""}
+              style={{ "--chip-color": CHIP_OWNERS[key].color } as React.CSSProperties}
+              onClick={() => setOwner(key)}
+              onPointerDown={(event) => {
+                if (!event.isPrimary || event.button !== 0) return;
+                event.preventDefault();
+                setOwner(key);
+                setDragActive(true);
+                activePointer.current = { id: event.pointerId, owner: key };
+                event.currentTarget.setPointerCapture(event.pointerId);
+                scene.current?.beginDrag(key);
+                if (debugEnabled) setDragDebug(scene.current?.getDragDebug() ?? dragDebug);
+              }}
+              onDragStart={(event) => event.preventDefault()}
+              aria-pressed={owner === key}
+            >
+              <i />
+              {CHIP_OWNERS[key].name}
+            </button>
+          ))}
           <button
-            disabled={!open || !bets.some((chip) => chip.owner === owner)}
-            onClick={() => setBets((all) => undoBetChip(all, owner))}
+            className={`board-lock ${open ? "is-open" : ""}`}
+            onClick={() => setOpen((value) => !value)}
+            aria-pressed={open}
           >
-            自分の1枚を取消
+            {open ? "受付中" : "受付停止"}
           </button>
-          <button
-            disabled={!open || !bets.some((chip) => chip.owner === owner)}
-            onClick={() => setBets((all) => all.filter((chip) => chip.owner !== owner))}
-          >
-            自分のBETを全取消
-          </button>
-        </div>
-      </footer>
+        </section>
+        <footer className="board-controls">
+          <div className="board-hint">
+            <span className="hint-icon">◉</span>
+            チップを盤面へドラッグ。選択後の配置ボタンでも確定できます
+          </div>
+          <div className="selection-card" aria-live="polite">
+            {shownBet ? (
+              <>
+                <span className="selection-overline">
+                  {selectedBet === shownBet ? "SELECTED BET" : "BET AREA"}
+                </span>
+                <strong>
+                  {betKindName(shownBet)} <i>{shownBet.label}</i>
+                </strong>
+                <span className="selection-detail">
+                  {shownBet.numbers.length} numbers <b>·</b> 配当倍率 {shownBet.multiplier}:1
+                </span>
+                {!dragActive && selectedBet === shownBet && (
+                  <button
+                    className="board-place"
+                    disabled={!open}
+                    onClick={() =>
+                      setBets((items) =>
+                        addBetChip(
+                          items,
+                          {
+                            playerId: owner,
+                            betId: shownBet.id,
+                            chipId: `bet-chip-${crypto.randomUUID()}`,
+                            amount: 1,
+                          },
+                          open,
+                        ),
+                      )
+                    }
+                  >
+                    {open ? `${CHIP_OWNERS[owner].name}チップを配置` : "受付停止中"}
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <span className="selection-overline">BET AREA</span>
+                <strong>{dragActive ? "現在候補なし" : "区画を選択"}</strong>
+                <span className="selection-detail">
+                  {dragActive ? "有効なBET位置に合わせてください" : "チップ配置位置を確認できます"}
+                </span>
+              </>
+            )}
+          </div>
+          <div className="board-ledger">
+            <span>このセッションのBET {bets.length} 枚</span>
+            <button
+              disabled={!open || !bets.some((chip) => chip.owner === owner)}
+              onClick={() => setBets((all) => undoBetChip(all, owner))}
+            >
+              自分の1枚を取消
+            </button>
+            <button
+              disabled={!open || !bets.some((chip) => chip.owner === owner)}
+              onClick={() => setBets((all) => all.filter((chip) => chip.owner !== owner))}
+            >
+              自分のBETを全取消
+            </button>
+          </div>
+        </footer>
+      </LabControls>
       {debugEnabled && (
-        <aside className="dev-panel board-dev-panel">
-          <details>
-            <summary>
-              <span className="dev-dot" /> BOARD LAB · DEV
-            </summary>
-            <div className="board-dev-content">
-              <div className="dev-readout">
-                <span>ホバー</span>
-                <b>{hoverBet?.type ?? "—"}</b>
+        <LabControls>
+          <aside className="dev-panel board-dev-panel">
+            <details>
+              <summary>
+                <span className="dev-dot" /> BOARD LAB · DEV
+              </summary>
+              <div className="board-dev-content">
+                <div className="dev-readout">
+                  <span>ホバー</span>
+                  <b>{hoverBet?.type ?? "—"}</b>
+                </div>
+                <div className="dev-readout">
+                  <span>ナンバー</span>
+                  <b>{shownBet?.numbers.join(" · ") ?? "—"}</b>
+                </div>
+                <div className="dev-readout">
+                  <span>配当倍率</span>
+                  <b>{shownBet ? `${shownBet.multiplier}:1` : "—"}</b>
+                </div>
+                <div className="dev-readout">
+                  <span>CSS / px / DPR</span>
+                  <b>
+                    {metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×
+                    {metrics.pixelHeight} / {metrics.dpr}
+                  </b>
+                </div>
+                <div className="dev-readout">
+                  <span>drag s/m/d/c</span>
+                  <b>
+                    {dragDebug.start}/{dragDebug.move}/{dragDebug.drop}/{dragDebug.cancel}
+                  </b>
+                </div>
+                <div className="dev-readout">
+                  <span>preview → final</span>
+                  <b>
+                    {dragDebug.previewId} → {dragDebug.finalId}
+                  </b>
+                </div>
+                <div className="dev-readout">
+                  <span>drop判定</span>
+                  <b>{dragDebug.reject}</b>
+                </div>
+                <div className="dev-readout">
+                  <span>bet / priority</span>
+                  <b>
+                    {diagnostics.bet
+                      ? `${diagnostics.bet.id} · ${diagnostics.bet.type} · p${diagnostics.bet.priority} · ${diagnostics.bet.label}`
+                      : "—"}
+                  </b>
+                </div>
+                <div className="dev-readout">
+                  <span>anchor / 距離 / stack</span>
+                  <b>
+                    {diagnostics.bet
+                      ? `${Math.round(diagnostics.bet.anchor.x)},${Math.round(diagnostics.bet.anchor.y)} / ${Math.round(diagnostics.anchorDistance)}px / ${diagnostics.stackCount}`
+                      : "—"}
+                  </b>
+                </div>
+                <div className="dev-readout">
+                  <span>client / board point</span>
+                  <b>
+                    {diagnostics.clientPoint
+                      ? `${Math.round(diagnostics.clientPoint.x)},${Math.round(diagnostics.clientPoint.y)}`
+                      : "—"}{" "}
+                    /{" "}
+                    {diagnostics.point
+                      ? `${Math.round(diagnostics.point.x)},${Math.round(diagnostics.point.y)}`
+                      : "—"}
+                  </b>
+                </div>
+                <div className="dev-readout">
+                  <span>resolver / FPS</span>
+                  <b>
+                    {diagnostics.resolveMicros.toFixed(1)}µs / {diagnostics.fps}
+                  </b>
+                </div>
+                <div className="dev-readout">
+                  <span>候補</span>
+                  <b>
+                    {diagnostics.candidates
+                      .map((bet) => `${bet.id} p${bet.priority}`)
+                      .join(" · ") || "—"}
+                  </b>
+                </div>
+                <label className="dev-readout">
+                  <span>候補region色</span>
+                  <input
+                    type="checkbox"
+                    checked={debugColors}
+                    onChange={(event) => {
+                      setDebugColors(event.target.checked);
+                      scene.current?.setDebugOverlay(event.target.checked);
+                    }}
+                  />
+                </label>
+                <button onClick={() => scene.current?.captureImage()}>描画を保存</button>
+                <small>canvasTexture · raycast · pixel snap</small>
               </div>
-              <div className="dev-readout">
-                <span>ナンバー</span>
-                <b>{shownBet?.numbers.join(" · ") ?? "—"}</b>
-              </div>
-              <div className="dev-readout">
-                <span>配当倍率</span>
-                <b>{shownBet ? `${shownBet.multiplier}:1` : "—"}</b>
-              </div>
-              <div className="dev-readout">
-                <span>CSS / px / DPR</span>
-                <b>
-                  {metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×
-                  {metrics.pixelHeight} / {metrics.dpr}
-                </b>
-              </div>
-              <div className="dev-readout">
-                <span>drag s/m/d/c</span>
-                <b>
-                  {dragDebug.start}/{dragDebug.move}/{dragDebug.drop}/{dragDebug.cancel}
-                </b>
-              </div>
-              <div className="dev-readout">
-                <span>preview → final</span>
-                <b>
-                  {dragDebug.previewId} → {dragDebug.finalId}
-                </b>
-              </div>
-              <div className="dev-readout">
-                <span>drop判定</span>
-                <b>{dragDebug.reject}</b>
-              </div>
-              <div className="dev-readout">
-                <span>bet / priority</span>
-                <b>
-                  {diagnostics.bet
-                    ? `${diagnostics.bet.id} · ${diagnostics.bet.type} · p${diagnostics.bet.priority} · ${diagnostics.bet.label}`
-                    : "—"}
-                </b>
-              </div>
-              <div className="dev-readout">
-                <span>anchor / 距離 / stack</span>
-                <b>
-                  {diagnostics.bet
-                    ? `${Math.round(diagnostics.bet.anchor.x)},${Math.round(diagnostics.bet.anchor.y)} / ${Math.round(diagnostics.anchorDistance)}px / ${diagnostics.stackCount}`
-                    : "—"}
-                </b>
-              </div>
-              <div className="dev-readout">
-                <span>client / board point</span>
-                <b>
-                  {diagnostics.clientPoint
-                    ? `${Math.round(diagnostics.clientPoint.x)},${Math.round(diagnostics.clientPoint.y)}`
-                    : "—"}{" "}
-                  /{" "}
-                  {diagnostics.point
-                    ? `${Math.round(diagnostics.point.x)},${Math.round(diagnostics.point.y)}`
-                    : "—"}
-                </b>
-              </div>
-              <div className="dev-readout">
-                <span>resolver / FPS</span>
-                <b>
-                  {diagnostics.resolveMicros.toFixed(1)}µs / {diagnostics.fps}
-                </b>
-              </div>
-              <div className="dev-readout">
-                <span>候補</span>
-                <b>
-                  {diagnostics.candidates.map((bet) => `${bet.id} p${bet.priority}`).join(" · ") ||
-                    "—"}
-                </b>
-              </div>
-              <label className="dev-readout">
-                <span>候補region色</span>
-                <input
-                  type="checkbox"
-                  checked={debugColors}
-                  onChange={(event) => {
-                    setDebugColors(event.target.checked);
-                    scene.current?.setDebugOverlay(event.target.checked);
-                  }}
-                />
-              </label>
-              <button onClick={() => scene.current?.captureImage()}>描画を保存</button>
-              <small>canvasTexture · raycast · pixel snap</small>
-            </div>
-          </details>
-        </aside>
+            </details>
+          </aside>
+        </LabControls>
       )}
     </main>
   );

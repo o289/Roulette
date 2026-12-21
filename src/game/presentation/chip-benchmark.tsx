@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChipBenchmarkScene, type ChipBenchmarkMetrics } from "./chip-benchmark-scene.ts";
+import { LabControls } from "./lab-controls.tsx";
 const COUNTS = [1, 50, 100, 500, 1000] as const;
 export function ChipBenchmark() {
   const host = useRef<HTMLDivElement>(null),
@@ -28,23 +29,25 @@ export function ChipBenchmark() {
         <p>GLB共有・積層性能検証</p>
       </header>
       <div className="chip-benchmark-stage" ref={host} aria-label="チップ描画ベンチマーク" />
-      <section className="chip-benchmark-controls">
-        <div>
-          {COUNTS.map((value) => (
-            <button
-              key={value}
-              className={value === count ? "active" : ""}
-              onClick={() => {
-                setCount(value);
-                scene.current?.setCount(value);
-              }}
-            >
-              {value}枚
-            </button>
-          ))}
-        </div>
-        <button onClick={() => scene.current?.resetSamples()}>計測リセット</button>
-      </section>
+      <LabControls>
+        <section className="chip-benchmark-controls">
+          <div>
+            {COUNTS.map((value) => (
+              <button
+                key={value}
+                className={value === count ? "active" : ""}
+                onClick={() => {
+                  setCount(value);
+                  scene.current?.setCount(value);
+                }}
+              >
+                {value}枚
+              </button>
+            ))}
+          </div>
+          <button onClick={() => scene.current?.resetSamples()}>計測リセット</button>
+        </section>
+      </LabControls>
       <section className="chip-benchmark-readout" aria-live="polite">
         <div>
           <span>対象</span>

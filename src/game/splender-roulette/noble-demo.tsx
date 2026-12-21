@@ -10,6 +10,7 @@ import { NobleDemoScene } from "./noble-demo-scene.ts";
 import { loadNobleVisuals } from "./noble-visual.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import type { CardGemKind } from "./card-artwork.ts";
+import { LabControls } from "../presentation/lab-controls.tsx";
 
 const CHOICES: readonly (readonly CardGemKind[])[] = [
   ["sapphire", "ruby"],
@@ -122,6 +123,8 @@ export default function NobleDemo() {
     <main className="splender-card-demo splender-noble-demo">
       <header>
         <h1>貴族タイル</h1>
+      </header>
+      <LabControls>
         <div className="splender-card-tools" role="group" aria-label="貴族タイルの表示">
           <button
             type="button"
@@ -143,7 +146,7 @@ export default function NobleDemo() {
             肖像画を入れ替える
           </button>
         </div>
-      </header>
+      </LabControls>
       <div
         className="splender-card-viewport"
         ref={host}
@@ -159,43 +162,45 @@ export default function NobleDemo() {
           </p>
         )}
       </div>
-      <div className="splender-noble-select" role="group" aria-label="貴族タイルの選択">
-        {tiles.map(({ id, portrait }, index) => (
-          <button
-            type="button"
-            key={id}
-            disabled={status !== "ready"}
-            aria-pressed={selected === id}
-            onClick={() => setSelected(id)}
-          >
-            {back ? `配置枠 ${index + 1}` : NOBLE_PORTRAIT_LABELS[portrait]}
-          </button>
-        ))}
-      </div>
-      {!back && (
-        <div className="splender-noble-details">
-          <p role="status">
-            {highlighted ? (
-              <>
-                {NOBLE_PORTRAIT_LABELS[highlighted.portrait]} · 勝利点 {highlighted.points} ·
-                所有カード{" "}
-                {highlighted.requirements
-                  .map(({ kind, cards }) => `${GEM_CHIP_KINDS[kind].label} ${cards}枚`)
-                  .join("、")}
-              </>
-            ) : (
-              "タイルを選択すると獲得条件を確認できます。"
-            )}
-          </p>
-          <button
-            type="button"
-            disabled={!highlighted || status !== "ready"}
-            onClick={changeRequirements}
-          >
-            サンプルの条件を切替
-          </button>
+      <LabControls>
+        <div className="splender-noble-select" role="group" aria-label="貴族タイルの選択">
+          {tiles.map(({ id, portrait }, index) => (
+            <button
+              type="button"
+              key={id}
+              disabled={status !== "ready"}
+              aria-pressed={selected === id}
+              onClick={() => setSelected(id)}
+            >
+              {back ? `配置枠 ${index + 1}` : NOBLE_PORTRAIT_LABELS[portrait]}
+            </button>
+          ))}
         </div>
-      )}
+        {!back && (
+          <div className="splender-noble-details">
+            <p role="status">
+              {highlighted ? (
+                <>
+                  {NOBLE_PORTRAIT_LABELS[highlighted.portrait]} · 勝利点 {highlighted.points} ·
+                  所有カード{" "}
+                  {highlighted.requirements
+                    .map(({ kind, cards }) => `${GEM_CHIP_KINDS[kind].label} ${cards}枚`)
+                    .join("、")}
+                </>
+              ) : (
+                "タイルを選択すると獲得条件を確認できます。"
+              )}
+            </p>
+            <button
+              type="button"
+              disabled={!highlighted || status !== "ready"}
+              onClick={changeRequirements}
+            >
+              サンプルの条件を切替
+            </button>
+          </div>
+        )}
+      </LabControls>
     </main>
   );
 }

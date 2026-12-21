@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open [/?demo=prod](http://127.0.0.1:5191/?demo=prod) to preview the production flow from the casino entrance through room creation or joining. The preview uses the local room server when run through the development server. Open [the development table](http://127.0.0.1:5191/) for the INTEGRATED LAB panel and individual previews.
+Open [/?demo=prod](http://127.0.0.1:5191/?demo=prod) to preview the production flow from the casino entrance through room creation or joining. The preview uses the local room server when run through the development server. Open [the development panel](http://127.0.0.1:5191/) to choose a game, or go straight to one with `/?demo=roulette` or `/?demo=splender-roulette` (`/?demo=other` lists the shared and not-yet-sorted previews). Pick a preview in the left panel and its play buttons and settings open right below it.
 
 ## Checks
 

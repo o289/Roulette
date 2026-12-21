@@ -54,6 +54,7 @@ import {
   type RoomSnapshot,
 } from "../../shared/protocol.ts";
 import { connectRoom, type EnteredRoom } from "../network/room-client.ts";
+import { LabControls } from "./presentation/lab-controls.tsx";
 
 const ROUND_STATUS: Record<RoomRound["phase"], string> = {
   bluffPreparing: "回転を準備中",
@@ -1154,66 +1155,68 @@ export function IntegratedTableDemo({
           />
         )}
         {debug && !outcome && (
-          <aside className="dev-panel integrated-debug">
-            <div className="dev-title">
-              <span className="dev-dot" /> INTEGRATED LAB · DEV
-            </div>
-            <div className="dev-readout">
-              <span>CSS / px / DPR</span>
-              <b>
-                {metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight}{" "}
-                / {Number(metrics.dpr.toFixed(2))}
-              </b>
-            </div>
-            <div className="dev-readout">
-              <span>draw calls / triangles / FPS</span>
-              <b>
-                {metrics.calls} / {metrics.triangles} / {metrics.fps}
-              </b>
-            </div>
-            <div className="dev-readout">
-              <span>committed chips</span>
-              <b>{bets.length}</b>
-            </div>
-            <div className="dev-readout">
-              <span>wheel / result</span>
-              <b>
-                {status} / {result ?? "—"}
-              </b>
-            </div>
-            <label className="dev-readout">
-              <span>bet overlay</span>
-              <input
-                type="checkbox"
-                checked={debugOverlay}
-                onChange={(e) => {
-                  setDebugOverlay(e.target.checked);
-                  scene.current?.setBoardDebug(e.target.checked);
-                }}
-              />
-            </label>
-            <button type="button" disabled={!open} onClick={() => closeBets(false)}>
-              受付終了演出を試す
-            </button>
-            <button
-              type="button"
-              disabled={!open || !!bets.length || !!selection.length || status !== "静かな卓"}
-              onClick={() => previewSettlement()}
-            >
-              配当演出を試す
-            </button>
-            <button
-              type="button"
-              disabled={!open || !!bets.length || !!selection.length || status !== "静かな卓"}
-              onClick={() => previewSettlement(false)}
-            >
-              コインなしのドリーを試す
-            </button>
-            <button type="button" onClick={() => scene.current?.captureImage()}>
-              描画を保存
-            </button>
-            {debugPreviews}
-          </aside>
+          <LabControls>
+            <aside className="dev-panel integrated-debug">
+              <div className="dev-title">
+                <span className="dev-dot" /> INTEGRATED LAB · DEV
+              </div>
+              <div className="dev-readout">
+                <span>CSS / px / DPR</span>
+                <b>
+                  {metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×
+                  {metrics.pixelHeight} / {Number(metrics.dpr.toFixed(2))}
+                </b>
+              </div>
+              <div className="dev-readout">
+                <span>draw calls / triangles / FPS</span>
+                <b>
+                  {metrics.calls} / {metrics.triangles} / {metrics.fps}
+                </b>
+              </div>
+              <div className="dev-readout">
+                <span>committed chips</span>
+                <b>{bets.length}</b>
+              </div>
+              <div className="dev-readout">
+                <span>wheel / result</span>
+                <b>
+                  {status} / {result ?? "—"}
+                </b>
+              </div>
+              <label className="dev-readout">
+                <span>bet overlay</span>
+                <input
+                  type="checkbox"
+                  checked={debugOverlay}
+                  onChange={(e) => {
+                    setDebugOverlay(e.target.checked);
+                    scene.current?.setBoardDebug(e.target.checked);
+                  }}
+                />
+              </label>
+              <button type="button" disabled={!open} onClick={() => closeBets(false)}>
+                受付終了演出を試す
+              </button>
+              <button
+                type="button"
+                disabled={!open || !!bets.length || !!selection.length || status !== "静かな卓"}
+                onClick={() => previewSettlement()}
+              >
+                配当演出を試す
+              </button>
+              <button
+                type="button"
+                disabled={!open || !!bets.length || !!selection.length || status !== "静かな卓"}
+                onClick={() => previewSettlement(false)}
+              >
+                コインなしのドリーを試す
+              </button>
+              <button type="button" onClick={() => scene.current?.captureImage()}>
+                描画を保存
+              </button>
+              {debugPreviews}
+            </aside>
+          </LabControls>
         )}
         {backgroundDebug && !outcome && (
           <aside className="casino-background-panel">

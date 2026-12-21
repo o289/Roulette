@@ -148,7 +148,7 @@
 .splender-lab-controls button:disabled {
   opacity: 0.5;
 }
-/* 開発パネルの「戻る」ボタンが左上にあるので、共通ルーム操作を下げる。 */
+/* 開発パネルが左上にあるので、共通ルーム操作を右へずらす。 */
 .splender-lab .splender-room-actions {
-  top: 62px;
+  left: 304px;
 }

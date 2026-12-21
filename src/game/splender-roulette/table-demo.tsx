@@ -14,6 +14,7 @@ import {
   type SplenderCommand,
   type SplenderPhase,
 } from "../../../shared/splender-roulette.ts";
+import { LabControls } from "../presentation/lab-controls.tsx";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
 
 const VIEWER = { red: "あなた", blue: "他のプレイヤー" } as const;
@@ -116,37 +117,39 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
         inviteUrl=""
         leaveError={false}
       />
-      <aside className="splender-lab-controls" aria-label="開発用の進行操作">
-        <strong>開発用 · {PHASE_LABELS[state.phase]}</strong>
-        <label>
-          視点{" "}
-          <select value={viewer} onChange={(event) => setViewer(event.target.value as Viewer)}>
-            <option value="red">{VIEWER.red}</option>
-            <option value="blue">{VIEWER.blue}</option>
-          </select>
-        </label>
-        <button type="button" onClick={advance} disabled={state.phase === "spinning"}>
-          次の段階へ進める
-        </button>
-        <label>
-          出目{" "}
-          <input
-            type="number"
-            min={0}
-            max={36}
-            value={pocket}
-            onChange={(event) =>
-              setPocket(Math.min(36, Math.max(0, Number(event.target.value) || 0)))
-            }
-          />
-        </label>
-        <button type="button" onClick={spin} disabled={state.phase !== "spinning"}>
-          この出目で回転を終える
-        </button>
-        <button type="button" onClick={reset}>
-          最初からやり直す
-        </button>
-      </aside>
+      <LabControls>
+        <aside className="splender-lab-controls" aria-label="開発用の進行操作">
+          <strong>開発用 · {PHASE_LABELS[state.phase]}</strong>
+          <label>
+            視点{" "}
+            <select value={viewer} onChange={(event) => setViewer(event.target.value as Viewer)}>
+              <option value="red">{VIEWER.red}</option>
+              <option value="blue">{VIEWER.blue}</option>
+            </select>
+          </label>
+          <button type="button" onClick={advance} disabled={state.phase === "spinning"}>
+            次の段階へ進める
+          </button>
+          <label>
+            出目{" "}
+            <input
+              type="number"
+              min={0}
+              max={36}
+              value={pocket}
+              onChange={(event) =>
+                setPocket(Math.min(36, Math.max(0, Number(event.target.value) || 0)))
+              }
+            />
+          </label>
+          <button type="button" onClick={spin} disabled={state.phase !== "spinning"}>
+            この出目で回転を終える
+          </button>
+          <button type="button" onClick={reset}>
+            最初からやり直す
+          </button>
+        </aside>
+      </LabControls>
     </div>
   );
 }
