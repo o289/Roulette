@@ -2108,6 +2108,11 @@ button {
   gap: 2px;
   padding: 3px 2px;
 }
+.bet-chip-name {
+  font-size: 10px;
+  line-height: 1;
+  color: #efddb6;
+}
 .bet-chip-counts {
   display: grid;
   gap: 1px;

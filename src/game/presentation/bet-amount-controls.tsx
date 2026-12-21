@@ -11,6 +11,8 @@ import { countChips, type ChipCounts } from "../state/player-chip-wallet.ts";
 export type BetChipOption = {
   key: string;
   label: string;
+  /** ボタンに添える名前(宝石の種類など)。 */
+  name?: string;
   ariaLabel: string;
   /** 保有数。`null` は無制限。 */
   held: number | null;
@@ -36,10 +38,14 @@ type Props = {
   extraOptions?: readonly BetChipOption[];
   /** BET予定金額の表示を差し替える(宝石の個数など)。 */
   total?: { label: string; value: string };
+  /** 額面以外(宝石など)も含めて、選択中のチップがあるか。省略すると額面の選択で判定する。 */
+  hasSelection?: boolean;
+  /** 額面ボタンをすべて押せなくする(選択中の資産がコインではないときなど)。 */
+  denominationsDisabled?: boolean;
   onAdd: (value: ChipDenomination) => void;
   onUndo: () => void;
   onClear: () => void;
-  onGuide: () => void;
+  onGuide?: () => void;
   onExchange?: () => void;
 };
 
@@ -56,6 +62,8 @@ export function BetAmountControls({
   denominations = CHIP_DENOMINATIONS,
   extraOptions,
   total,
+  hasSelection,
+  denominationsDisabled = false,
   onAdd,
   onUndo,
   onClear,
@@ -83,7 +91,11 @@ export function BetAmountControls({
           <button
             type="button"
             key={denomination}
-            disabled={disabled || (!unlimited && count[denomination] >= held[denomination])}
+            disabled={
+              disabled ||
+              denominationsDisabled ||
+              (!unlimited && count[denomination] >= held[denomination])
+            }
             onClick={() => onAdd(denomination)}
             aria-label={`${format.format(denomination)}のコインを追加`}
             aria-describedby={`bet-counts-${denomination}`}
@@ -111,6 +123,7 @@ export function BetAmountControls({
             <span className="bet-value-chip" style={option.chipStyle}>
               {option.label}
             </span>
+            {option.name && <span className="bet-chip-name">{option.name}</span>}
             <span className="bet-chip-counts" id={`bet-counts-${option.key}`}>
               <span>保有：{option.held === null ? "∞" : format.format(option.held) + "個"}</span>
               <span>選択：{format.format(option.selected)}個</span>
@@ -134,20 +147,26 @@ export function BetAmountControls({
         <button type="button" disabled={disabled || !canUndo} onClick={onUndo}>
           1つ戻す
         </button>
-        <button type="button" disabled={disabled || !selection.length} onClick={onClear}>
-          クリア
-        </button>
         <button
           type="button"
-          disabled={disabled}
-          aria-haspopup="dialog"
-          onClick={(event) => {
-            event.currentTarget.focus();
-            onGuide();
-          }}
+          disabled={disabled || !(hasSelection ?? selection.length > 0)}
+          onClick={onClear}
         >
-          BETガイド
+          クリア
         </button>
+        {onGuide && (
+          <button
+            type="button"
+            disabled={disabled}
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              event.currentTarget.focus();
+              onGuide();
+            }}
+          >
+            BETガイド
+          </button>
+        )}
       </div>
     </div>
   );

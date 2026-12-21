@@ -9,17 +9,14 @@ import {
 } from "../../../shared/chip-purse.ts";
 import {
   GEM_BET_VALUE,
+  isOutsideBet,
   SPLENDER_ASSETS,
   SPLENDER_GEMS,
   type SplenderAsset,
   type SplenderBalance,
   type SplenderBetPayload,
 } from "../../../shared/splender-roulette.ts";
-import {
-  getBoardBet,
-  type BetKind,
-  type RouletteBet,
-} from "../../../src/game/board/board-model.ts";
+import { getBoardBet, type RouletteBet } from "../../../src/game/board/board-model.ts";
 import {
   isChipDenomination,
   type ChipDenomination,
@@ -38,8 +35,7 @@ export type Bet = {
   /** コインのBETで置いた額面。 */
   values?: readonly ChipDenomination[];
 };
-const OUTSIDE: ReadonlySet<BetKind> = new Set(["outside", "column", "dozen"]);
-export const outsideBet = (bet: RouletteBet) => OUTSIDE.has(bet.type);
+export const outsideBet = isOutsideBet;
 export const emptyBalance = (coins = 0): Balance => ({
   coin: purseFromTotal(coins),
   ruby: 0,

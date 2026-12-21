@@ -6,6 +6,7 @@ import type {
   CardLevel,
 } from "../src/game/splender-roulette/card-artwork.ts";
 import type { NobleFace } from "../src/game/splender-roulette/noble-artwork.ts";
+import type { BetKind, RouletteBet } from "../src/game/board/board-model.ts";
 import type { ChipDenomination, ChipOwner } from "../src/game/state/chip-model.ts";
 import type { ChipPurse } from "./chip-purse.ts";
 
@@ -68,6 +69,10 @@ export const TAKE_GEMS_COINS = 250;
 export const MARKET_COUNTS = [6, 5, 4] as const;
 export const NOBLE_SECONDS = 10;
 export const GEM_BET_VALUE = 25;
+
+const OUTSIDE_BET_KINDS: ReadonlySet<BetKind> = new Set(["outside", "column", "dozen"]);
+/** 赤黒・偶奇・列・ダースなどの外側の賭け。万能宝石は外側の賭けに使えない。 */
+export const isOutsideBet = (bet: RouletteBet) => OUTSIDE_BET_KINDS.has(bet.type);
 
 export type SplenderBet = {
   id: string;

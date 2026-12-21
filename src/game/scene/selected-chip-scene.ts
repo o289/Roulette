@@ -137,6 +137,11 @@ export class SelectedChipScene<V = ChipDenomination> {
     this.root.position.set(0, 0, 0);
   }
 
+  /** 滑って入る動きの途中か。 */
+  get animating() {
+    return this.motion.busy;
+  }
+
   update(now: number) {
     this.motion.update(now);
   }

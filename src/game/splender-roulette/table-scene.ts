@@ -2,10 +2,16 @@ import * as THREE from "three";
 import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
 import { RouletteWheel, type SceneSnapshot } from "../wheel/wheel-component.ts";
 import { loadDealerTray, disposeObjectTree } from "../scene/table-assets.ts";
-import { TABLE_ANCHORS } from "../scene/table-model.ts";
-import { createChipVisualFactory, type StackSpec } from "../scene/chip-scene.ts";
+import { TABLE_ANCHORS, TABLE_SIZE } from "../scene/table-model.ts";
+import {
+  createChipVisualFactory,
+  type ChipLayoutFactory,
+  type StackSpec,
+} from "../scene/chip-scene.ts";
+import { createSelectedChipLayout } from "../scene/selected-chip-layout.ts";
+import { SelectedChipScene } from "../scene/selected-chip-scene.ts";
 import { RouletteBoardComponent } from "../board/board-component.ts";
-import type { RouletteBet } from "../board/board-model.ts";
+import { BOARD_METERS, type RouletteBet } from "../board/board-model.ts";
 import type { PlacedBetChip } from "../state/board-bets.ts";
 import {
   CHIP_DIAMETER_M,
@@ -45,6 +51,7 @@ import {
   type TablePreviewPhase,
 } from "./table-camera.ts";
 import { splenderPixelRatio } from "./room-visibility.ts";
+import type { SelectedChip } from "./splender-chip-selection.ts";
 
 export type TablePlacedChip = PlacedBetChip & { kind: TableChipKind };
 export type TableHit =
@@ -56,6 +63,9 @@ export type TableHit =
   | null;
 
 const layout = SPLENDER_TABLE_LAYOUT;
+const SELECTED_LOCATION = "selected-chips:";
+/** フェルトの手前の縁からテーブルの縁までの幅(ROULETTE と同じ)。 */
+const RAIL_MARGIN = 0.16;
 
 export class SplenderTableScene {
   readonly scene = new THREE.Scene();
@@ -77,6 +87,8 @@ export class SplenderTableScene {
   private gemVisuals: GemChipVisuals | undefined;
   private kinds = new Map<string, TableChipKind>();
   private dragKind: TableChipKind = "emerald";
+  private selected: SelectedChipScene<SelectedChip> | undefined;
+  private pendingSelection: { chips: readonly SelectedChip[]; owner: ChipOwner } | undefined;
   private phase: TablePreviewPhase = "waiting";
   private focus: SplenderView | "result" = "table";
   private latest: SceneSnapshot | null = null;
@@ -224,7 +236,10 @@ export class SplenderTableScene {
     this.nobleVisuals = ownNobles;
     await this.updateMarket(data);
     if (this.disposed) return;
-    const kinds = (chip: ChipRecord) => this.kinds.get(chip.id) ?? this.dragKind;
+    const kinds = (chip: ChipRecord): TableChipKind =>
+      chip.location.startsWith(SELECTED_LOCATION)
+        ? (chip.location.slice(SELECTED_LOCATION.length) as TableChipKind)
+        : (this.kinds.get(chip.id) ?? this.dragKind);
     const gems = createGemBoardVisuals(ownGems, (chip) => {
       const kind = kinds(chip);
       return kind === "coin" ? "wild" : kind;
@@ -268,6 +283,40 @@ export class SplenderTableScene {
     });
     this.board.root.position.set(layout.board.x, 0, layout.board.z);
     this.scene.add(this.board.root);
+    // 選択したチップの置き場。ボードの手前の空きに、コインと宝石チップを並べる。
+    const selectedFactory: ChipLayoutFactory = {
+      createLayout,
+      replaceLayout,
+      createStack: (chips, x, z) => createLayout([{ chips, x, z }]),
+      releaseLayout: (group) => {
+        const [coins] = group.children;
+        if (coins instanceof THREE.Group) this.coins.releaseLayout(coins);
+        group.clear();
+      },
+    };
+    this.selected = new SelectedChipScene(selectedFactory, {
+      layout: createSelectedChipLayout<SelectedChip>(
+        {
+          board: {
+            x: layout.board.x,
+            z: layout.board.z,
+            width: BOARD_METERS.width,
+            depth: BOARD_METERS.height,
+          },
+          feltNearEdge: layout.outline.halfDepth - RAIL_MARGIN,
+        },
+        (chip, id, owner) => ({
+          id,
+          owner,
+          location: SELECTED_LOCATION + chip.kind,
+          ...(chip.kind === "coin" ? { denomination: chip.value } : {}),
+        }),
+      ),
+      feltY: TABLE_SIZE.feltY + 0.001,
+    });
+    this.scene.add(this.selected.root);
+    if (this.pendingSelection)
+      this.selected.show(this.pendingSelection.owner, this.pendingSelection.chips, null);
     this.draw();
   }
 
@@ -328,6 +377,7 @@ export class SplenderTableScene {
   setPhase(phase: TablePreviewPhase) {
     this.phase = phase;
     this.cancelBet();
+    this.cancelSelectedChipDrag();
     if (phase === "spinning" && !this.spinning && !this.online) this.wheel.spin();
     this.moveTo(DEMO_PHASES[phase].focus);
   }
@@ -386,6 +436,60 @@ export class SplenderTableScene {
   cancelBet() {
     this.board?.cancelDrag();
     this.draw();
+  }
+
+  /** 選択したチップを、ボードの手前の置き場へ並べる。増えたときは滑って入る。 */
+  showSelectedChips(
+    chips: readonly SelectedChip[],
+    owner: ChipOwner,
+    audio: AudioContext | null = null,
+  ) {
+    this.pendingSelection = { chips, owner };
+    this.selected?.show(owner, chips, audio);
+    this.draw();
+  }
+
+  /** 置き場の山をつかむ。つかめたらボードへの配置を始める。 */
+  beginSelectedChipDrag(x: number, y: number) {
+    const ray = this.pointRay(x, y);
+    if (!ray || !this.board || !this.canBet() || !this.selected?.beginDrag(ray)) return false;
+    this.board.beginDrag("red", undefined, false);
+    this.draw();
+    return true;
+  }
+
+  previewSelectedChipDrag(x: number, y: number) {
+    const ray = this.pointRay(x, y);
+    if (ray) this.selected?.move(ray);
+    const bet = this.board?.previewAt(x, y) ?? null;
+    this.draw();
+    return bet;
+  }
+
+  dropSelectedChipDrag(x: number, y: number, accepting: boolean) {
+    this.previewSelectedChipDrag(x, y);
+    this.selected?.endDrag();
+    const bet = this.board?.dropAt(x, y, accepting && this.canBet()) ?? null;
+    this.draw();
+    return bet;
+  }
+
+  cancelSelectedChipDrag() {
+    this.selected?.endDrag();
+    this.board?.cancelDrag();
+    this.draw();
+  }
+
+  private pointRay(clientX: number, clientY: number) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    this.pointer.set(
+      ((clientX - rect.left) * 2) / rect.width - 1,
+      1 - ((clientY - rect.top) * 2) / rect.height,
+    );
+    this.scene.updateMatrixWorld(true);
+    this.ray.setFromCamera(this.pointer, this.controls.camera);
+    return this.ray.ray;
   }
 
   selectNoble(id: string | null) {
@@ -456,8 +560,9 @@ export class SplenderTableScene {
       if (this.spinning)
         this.wheel.advance(Math.min(0.08, Math.max(0, (now - this.lastFrame) / 1000)));
       this.lastFrame = now;
+      this.selected?.update(now);
       this.renderer.render(this.scene, this.controls.camera);
-      if (animated || this.spinning) this.draw();
+      if (animated || this.spinning || this.selected?.animating) this.draw();
     });
   }
 
@@ -465,6 +570,7 @@ export class SplenderTableScene {
     this.disposed = true;
     this.observer.disconnect();
     cancelAnimationFrame(this.frame);
+    this.selected?.dispose();
     this.board?.dispose();
     this.wheel.dispose();
     this.coins.dispose();

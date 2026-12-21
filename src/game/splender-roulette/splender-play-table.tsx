@@ -1,7 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type RefObject,
+} from "react";
 import {
   SPLENDER_GEMS,
   SPLENDER_ASSETS,
+  type SplenderBetPayload,
+  type SplenderGemAsset,
   PURCHASE_COINS,
   RESERVE_COINS,
   TAKE_GEMS_COINS,
@@ -11,9 +21,25 @@ import {
   type SplenderPublicState,
   type SplenderSettings,
 } from "../../../shared/splender-roulette.ts";
-import { purseTotal, subtractFromPurse, purseFromValues } from "../../../shared/chip-purse.ts";
+import { purseTotal } from "../../../shared/chip-purse.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
-import { CHIP_DENOMINATIONS, type ChipDenomination } from "../state/chip-model.ts";
+import type { ChipDenomination } from "../state/chip-model.ts";
+import { BetAmountControls, type BetChipOption } from "../presentation/bet-amount-controls.tsx";
+import { ChipExchangeDialog } from "../presentation/chip-exchange-dialog.tsx";
+import { unlockBetCloseAudio } from "../presentation/no-more-bets.tsx";
+import {
+  canDropOn,
+  canSelect,
+  selectChip,
+  selectedCoinValues,
+  selectedGemCount,
+  selectionAmount,
+  selectionAsset,
+  selectionPayload,
+  undoSelection,
+  type ChipSelection,
+  type SelectedChip,
+} from "./splender-chip-selection.ts";
 import { pocketLabel } from "../../../shared/roulette.ts";
 import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
 import type { RouletteBet } from "../board/board-model.ts";
@@ -27,6 +53,7 @@ import type { CardFace, CardGemKind, CardLevel } from "./card-artwork.ts";
 import "../../styles/splender-table-demo.css";
 
 export type Frame = { gameId: string; round: number; state: WheelPhysicsState };
+const GEM_ASSETS = SPLENDER_ASSETS.filter((asset): asset is SplenderGemAsset => asset !== "coin");
 const assetLabel = (asset: SplenderAsset) =>
   asset === "coin" ? "コイン" : GEM_CHIP_KINDS[asset].label;
 const amountLabel = (amount: number | string) => Number(amount).toLocaleString("ja-JP");
@@ -35,28 +62,6 @@ const balanceOf = (
   balance: SplenderPublicState["players"][number]["balance"],
   asset: SplenderAsset,
 ) => (asset === "coin" ? purseTotal(balance.coin) : balance[asset]);
-/** 保有の額面から、ちょうど `amount` になる額面の列を作る(大きい額面から順)。作れなければ null。 */
-function exactCoins(balance: SplenderPublicState["players"][number]["balance"], amount: number) {
-  const values: ChipDenomination[] = [];
-  let rest = amount;
-  for (const value of [...CHIP_DENOMINATIONS].reverse()) {
-    const count = Math.min(balance.coin[value], Math.floor(rest / value));
-    for (let i = 0; i < count; i++) values.push(value);
-    rest -= count * value;
-  }
-  return rest === 0 && values.length > 0 ? values : null;
-}
-const betPayload = (
-  balance: SplenderPublicState["players"][number]["balance"],
-  asset: SplenderAsset,
-  amount: number,
-) => {
-  if (asset !== "coin") return { asset, count: amount } as const;
-  const values = exactCoins(balance, amount);
-  return values && subtractFromPurse(balance.coin, purseFromValues(values))
-    ? ({ asset, values } as const)
-    : null;
-};
 export function SplenderPlayTable({
   state,
   frame,
@@ -107,12 +112,28 @@ export function SplenderPlayTable({
   const host = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
   const scene = useRef<SplenderTableScene | null>(null);
-  const drag = useRef<number | null>(null);
+  const chipPointer = useRef<{
+    id: number;
+    target: HTMLElement;
+    payload: SplenderBetPayload;
+    selection: ChipSelection;
+  } | null>(null);
+  const betAudio = useRef<AudioContext | null>(null);
   const firstFrame = useRef<number | null>(null);
   const [ready, setReady] = useState<"loading" | "ready" | "error">("loading");
   const [marketError, setMarketError] = useState(false);
-  const [asset, setAsset] = useState<SplenderAsset>("coin");
-  const [amount, setAmount] = useState("1");
+  const [chipSelection, setChipSelection] = useState<ChipSelection>([]);
+  const [chipDragging, setChipDragging] = useState(false);
+  const [exchangeOpen, setExchangeOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+  const cancelChipDrag = useCallback(() => {
+    const active = chipPointer.current;
+    if (!active) return;
+    chipPointer.current = null;
+    if (active.target.hasPointerCapture(active.id)) active.target.releasePointerCapture(active.id);
+    setChipDragging(false);
+    scene.current?.cancelSelectedChipDrag();
+  }, []);
   const [selection, setSelection] = useState<TableHit>(null);
   const [currentView, setView] = useState<SplenderView | "result">("table");
   const [bet, setBet] = useState<RouletteBet | null>(null);
@@ -175,6 +196,56 @@ export function SplenderPlayTable({
   }, [onSceneStatus]);
 
   useEffect(() => {
+    if (ready === "ready")
+      scene.current?.showSelectedChips(chipSelection, state.me, betAudio.current);
+  }, [ready, chipSelection, state.me]);
+  useEffect(() => {
+    if (accepting) return;
+    cancelChipDrag();
+    setChipSelection([]);
+    setExchangeOpen(false);
+    setNotice("");
+  }, [accepting, cancelChipDrag]);
+  useEffect(() => {
+    const move = (event: globalThis.PointerEvent) => {
+      const active = chipPointer.current;
+      if (!active || active.id !== event.pointerId) return;
+      scene.current?.previewSelectedChipDrag(event.clientX, event.clientY);
+    };
+    const up = (event: globalThis.PointerEvent) => {
+      const active = chipPointer.current;
+      if (!active || active.id !== event.pointerId) return;
+      chipPointer.current = null;
+      if (active.target.hasPointerCapture(active.id))
+        active.target.releasePointerCapture(active.id);
+      setChipDragging(false);
+      const { clientX, clientY } = event;
+      // パネルなどの上で離したときは、置かずに元へ戻す。
+      const overUi = !host.current?.contains(document.elementFromPoint(clientX, clientY));
+      const target = scene.current?.dropSelectedChipDrag(clientX, clientY, !overUi);
+      if (!target) return;
+      if (!canDropOn(active.selection, target)) {
+        setNotice("万能宝石は外側の賭けに使えません。");
+        return;
+      }
+      setNotice("");
+      if (send({ type: "place", betId: target.id, bet: active.payload })) setChipSelection([]);
+    };
+    const cancel = (event: globalThis.PointerEvent) => {
+      if (chipPointer.current?.id === event.pointerId) cancelChipDrag();
+    };
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", cancel, true);
+    window.addEventListener("lostpointercapture", cancel, true);
+    return () => {
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", cancel, true);
+      window.removeEventListener("lostpointercapture", cancel, true);
+    };
+  }, [cancelChipDrag, send]);
+  useEffect(() => {
     const interval = window.setInterval(() => setClock(Date.now()), 200);
     return () => window.clearInterval(interval);
   }, []);
@@ -193,7 +264,7 @@ export function SplenderPlayTable({
   useEffect(() => {
     const instance = scene.current;
     if (!instance || ready !== "ready") return;
-    drag.current = null;
+    cancelChipDrag();
     setSelection(null);
     setGems([]);
     setPayment({});
@@ -264,39 +335,56 @@ export function SplenderPlayTable({
     );
   }
 
-  function beginDrag(event: PointerEvent<HTMLButtonElement>) {
+  /** 置き場の山をつかむ。つかめたら、ボードへドラッグして置く。 */
+  function startChipDrag(event: PointerEvent<HTMLDivElement>) {
+    const payload = selectionPayload(chipSelection);
     if (
-      event.button !== 0 ||
-      !event.isPrimary ||
       !accepting ||
-      !validStake ||
-      !scene.current?.beginBet(betAsset)
+      !payload ||
+      chipPointer.current ||
+      !event.isPrimary ||
+      !scene.current?.beginSelectedChipDrag(event.clientX, event.clientY)
     )
-      return;
-    event.currentTarget.focus({ preventScroll: true });
+      return false;
+    event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = event.pointerId;
+    chipPointer.current = {
+      id: event.pointerId,
+      target: event.currentTarget,
+      payload,
+      selection: chipSelection,
+    };
+    setChipDragging(true);
+    return true;
   }
 
-  function finishDrag(event: PointerEvent<HTMLButtonElement>) {
-    if (drag.current !== event.pointerId) return;
-    drag.current = null;
-    const target = scene.current?.placeBet(event.clientX, event.clientY, accepting);
-    if (target && payload) send({ type: "place", betId: target.id, bet: payload });
+  function addChip(chip: SelectedChip) {
+    if (!accepting || chipPointer.current) return;
+    betAudio.current = unlockBetCloseAudio(betAudio.current);
+    setChipSelection((current) => selectChip(current, chip, me.balance, assetLock));
   }
 
-  function cancelDrag() {
-    drag.current = null;
-    scene.current?.cancelBet();
+  function undoChip() {
+    if (!accepting || chipPointer.current) return;
+    if (chipSelection.length) setChipSelection(undoSelection(chipSelection));
+    else send({ type: "undo" });
   }
 
   const committed = ownBets.reduce((sum, value) => sum + value.amount, 0);
   const assetLock = ownBets[0]?.asset;
-  const betAsset = assetLock ?? asset;
-  const stake = /^[1-9]\d*$/.test(amount) ? Number(amount) : 0;
-  const payload =
-    Number.isSafeInteger(stake) && stake > 0 ? betPayload(me.balance, betAsset, stake) : null;
-  const validStake = payload !== null;
+  const chipAsset = selectionAsset(chipSelection) ?? assetLock ?? null;
+  const coinSelection = selectedCoinValues(chipSelection);
+  const gemOptions: BetChipOption[] = GEM_ASSETS.map((kind) => ({
+    key: kind,
+    label: "◆",
+    name: GEM_CHIP_KINDS[kind].label,
+    ariaLabel: `${GEM_CHIP_KINDS[kind].label}のチップを追加`,
+    held: me.balance[kind],
+    selected: selectedGemCount(chipSelection, kind),
+    disabled: !canSelect(chipSelection, { kind }, me.balance, assetLock),
+    chipStyle: { background: GEM_CHIP_KINDS[kind].color, borderStyle: "solid" },
+    onAdd: () => addChip({ kind }),
+  }));
   const onBetBoard = currentView === "board" || currentView === "table";
   const card = selection && "card" in selection ? selection.card : undefined;
   const noble = selection && "noble" in selection ? selection.noble : undefined;
@@ -321,7 +409,7 @@ export function SplenderPlayTable({
       className="splender-table-demo splender-live"
       ref={main}
       onKeyDown={(event) => {
-        if (event.key === "Escape") cancelDrag();
+        if (event.key === "Escape") cancelChipDrag();
       }}
     >
       {state.phase !== "waiting" && (
@@ -360,12 +448,62 @@ export function SplenderPlayTable({
           leaveError={leaveError}
         />
       )}
-      <div
-        ref={host}
-        className="splender-table-stage"
-        aria-busy={ready === "loading"}
-        onPointerDown={pick}
-      />
+      <div className="splender-table-stage-wrap">
+        <div
+          ref={host}
+          className="splender-table-stage"
+          aria-busy={ready === "loading"}
+          onPointerDown={(event) => {
+            if (event.button === 0 && startChipDrag(event)) return;
+            pick(event);
+          }}
+        />
+        {accepting && onBetBoard && (
+          <section className="integrated-controls splender-bet-controls" aria-label="BETチップ">
+            {bet && (
+              <div className="integrated-bet">
+                <b>{bet.label}</b>
+                <span>
+                  {bet.numbers.length} numbers · {bet.multiplier}:1
+                </span>
+              </div>
+            )}
+            <BetAmountControls
+              owner={state.me}
+              held={me.balance.coin}
+              selection={coinSelection}
+              locked={false}
+              dragging={chipDragging}
+              canUndo={chipSelection.length > 0 || ownBets.length > 0}
+              hasSelection={chipSelection.length > 0}
+              denominationsDisabled={chipAsset !== null && chipAsset !== "coin"}
+              extraOptions={gemOptions}
+              total={
+                chipAsset !== null && chipAsset !== "coin"
+                  ? { label: "BET予定個数", value: `${selectionAmount(chipSelection)}個` }
+                  : undefined
+              }
+              onAdd={(value: ChipDenomination) => addChip({ kind: "coin", value })}
+              onUndo={undoChip}
+              onClear={() => setChipSelection([])}
+              onExchange={() => {
+                if (!chipDragging) setExchangeOpen(true);
+              }}
+            />
+            <div className="splender-bet-confirm">
+              <span role="status">
+                {notice ||
+                  (assetLock
+                    ? `BET済み ${assetLabel(assetLock)} ${committed.toLocaleString("ja-JP")}`
+                    : "BETなし")}
+              </span>
+              <button type="button" onClick={() => send({ type: "confirm" })}>
+                {ownBets.length ? "BET確定" : "NO BETを確定"}
+              </button>
+            </div>
+          </section>
+        )}
+      </div>
       {ready !== "ready" && (
         <p className="splender-table-load" role="status">
           {ready === "loading" ? "専用室を読み込み中" : "専用室を表示できませんでした。"}
@@ -466,71 +604,6 @@ export function SplenderPlayTable({
               )}
             </p>
           </details>
-          {accepting && (
-            <div className="splender-table-controls">
-              <label>
-                BET資産{" "}
-                <select
-                  value={betAsset}
-                  onChange={(event) => setAsset(event.target.value as SplenderAsset)}
-                  disabled={!!assetLock}
-                >
-                  {SPLENDER_ASSETS.map((kind) => (
-                    <option key={kind} value={kind}>
-                      {assetLabel(kind)} {amountLabel(balanceOf(me.balance, kind))}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                数量{" "}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[1-9][0-9]*"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                disabled={!validStake || !onBetBoard}
-                onPointerDown={beginDrag}
-                onPointerMove={(event) => {
-                  if (drag.current === event.pointerId)
-                    scene.current?.previewBet(event.clientX, event.clientY);
-                }}
-                onPointerUp={finishDrag}
-                onPointerCancel={cancelDrag}
-                onLostPointerCapture={cancelDrag}
-              >
-                チップをドラッグ
-              </button>
-              <button
-                type="button"
-                disabled={!anyTarget() || !validStake}
-                onClick={() => {
-                  const target = selection && "bet" in selection ? selection.bet : bet;
-                  if (target && payload) send({ type: "place", betId: target.id, bet: payload });
-                }}
-              >
-                選択した位置に配置
-              </button>
-              <button
-                type="button"
-                disabled={!ownBets.length}
-                onClick={() => send({ type: "undo" })}
-              >
-                取り消す
-              </button>
-              <button type="button" onClick={() => send({ type: "confirm" })}>
-                {ownBets.length ? "BET確定" : "NO BETを確定"}
-              </button>
-              <span>
-                {assetLabel(assetLock ?? asset)} {committed.toLocaleString("ja-JP")}
-              </span>
-            </div>
-          )}
           {ownAction && (
             <div className="splender-table-controls">
               <label>
@@ -684,12 +757,20 @@ export function SplenderPlayTable({
           )}
         </section>
       )}
+      {exchangeOpen && accepting && (
+        <ChipExchangeDialog
+          key={state.me}
+          owner={state.me}
+          held={me.balance.coin}
+          selection={coinSelection}
+          assets={purseTotal(me.balance.coin) + (assetLock === "coin" ? committed : 0)}
+          pending={false}
+          onDismiss={() => setExchangeOpen(false)}
+          onExchange={(order) => send({ type: "exchange", ...order })}
+        />
+      )}
     </main>
   );
-
-  function anyTarget() {
-    return onBetBoard && (bet !== null || (!!selection && "bet" in selection));
-  }
 }
 
 function CardDetails({

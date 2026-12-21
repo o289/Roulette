@@ -34,6 +34,11 @@ export class ChipSettlementMotion {
     this.context = context;
   }
 
+  /** 動いているチップがあるか。 */
+  get busy() {
+    return this.running.size > 0;
+  }
+
   playContact() {
     this.cue("land");
   }
