@@ -15,7 +15,7 @@ import {
   type ChipOwner,
   type ChipRecord,
 } from "../state/chip-model.ts";
-import type { createChipVisualFactory, StackSpec } from "./chip-scene.ts";
+import type { ChipLayoutFactory, StackSpec } from "./chip-scene.ts";
 import { ChipSettlementMotion, type CoinPoint } from "./chip-settlement-motion.ts";
 import bounds from "./dealer-tray-layout.json" with { type: "json" };
 import {
@@ -72,21 +72,33 @@ const record = (coin: SettlementCoin): ChipRecord => ({
   location: coin.betId,
 });
 
-// 溝は色（グループ）×額面で並び、縦置きのコインは手前の壁から奥へ積まれる。
-function dealerSlot(owner: ChipOwner, amount: ChipDenomination): CoinPoint {
-  return {
-    x: dealerChannelX(DEALER_OWNERS.indexOf(owner), DEALER_VALUES.indexOf(amount)),
-    y: bounds.floorY + RADIUS,
-    z: (DEALER_FRONT_Z + DEALER_BACK_Z) / 2,
+/**
+ * 卓ごとに違う位置と、宝石チップの扱い。既定値は ROULETTE の卓。
+ * SPLENDER ROULETTE のように、ボードとディーラートレイの位置が違う卓は、ここを差し替えて使う。
+ */
+export type SettlementGeometry = {
+  /** ボードの中心(ワールド座標の x, z)。 */
+  board: { x: number; z: number };
+  /** ディーラートレイの、共通のトレイの位置(ROULETTE)からの移動量。 */
+  dealerOffset: { x: number; z: number };
+  /** プレイヤーへ戻すチップの、手前の行き先の z。 */
+  playerExitZ: number;
+  /**
+   * 宝石チップを扱う卓だけが指定する。宝石チップは、ディーラーの在庫(額面別)ではなく、
+   * 宝石トレイの溝から出し入れする。`kindOf` は、宝石チップの id から宝石の種類を返す(コインなら `undefined`)。
+   */
+  gems?: {
+    kindOf: (id: string) => string | undefined;
+    slot: (kind: string) => CoinPoint;
   };
-}
+};
+export const ROULETTE_SETTLEMENT_GEOMETRY: SettlementGeometry = {
+  board: TABLE_ANCHORS.board,
+  dealerOffset: { x: 0, z: 0 },
+  playerExitZ: PLAYER_CHIP_EXIT_Z,
+};
 
-// 縦置きで合計 count 枚になる山の奥端。飛行中のコインの原点として使う。
-function rowEdge(slot: CoinPoint, count: number) {
-  return { ...slot, z: dealerStackBackZ(count) };
-}
-
-type Factory = ReturnType<typeof createChipVisualFactory>;
+type Factory = ChipLayoutFactory;
 type Hosts = {
   boardY: () => number;
   updateBoard: (
@@ -123,16 +135,52 @@ export class ChipSettlementScene {
     return this.disposed || this.signal?.aborted;
   }
 
+  private readonly factory: Factory;
+  private readonly hosts: Hosts;
+  private readonly variant?: RouletteVariant;
+  private readonly geometry: SettlementGeometry;
+
   constructor(
-    private factory: Factory,
-    private hosts: Hosts,
+    factory: Factory,
+    hosts: Hosts,
     scene: THREE.Scene,
-    private readonly variant?: RouletteVariant,
+    variant?: RouletteVariant,
+    geometry: SettlementGeometry = ROULETTE_SETTLEMENT_GEOMETRY,
   ) {
+    this.factory = factory;
+    this.hosts = hosts;
+    this.variant = variant;
+    this.geometry = geometry;
     this.dealer = factory.createLayout([]);
     this.motion = new ChipSettlementMotion(factory);
     scene.add(this.dealer, this.motion.root);
     this.updateStock();
+  }
+
+  /** 演出の再生中か。再生中は、描画を続ける必要がある。 */
+  get active() {
+    return this.running;
+  }
+
+  // 溝は色（グループ）×額面で並び、縦置きのコインは手前の壁から奥へ積まれる。
+  private dealerSlot(owner: ChipOwner, amount: ChipDenomination): CoinPoint {
+    const { dealerOffset } = this.geometry;
+    return {
+      x:
+        dealerChannelX(DEALER_OWNERS.indexOf(owner), DEALER_VALUES.indexOf(amount)) +
+        dealerOffset.x,
+      y: bounds.floorY + RADIUS,
+      z: (DEALER_FRONT_Z + DEALER_BACK_Z) / 2 + dealerOffset.z,
+    };
+  }
+
+  // 縦置きで合計 count 枚になる山の奥端。飛行中のコインの原点として使う。
+  private rowEdge(slot: CoinPoint, count: number) {
+    return { ...slot, z: dealerStackBackZ(count) + this.geometry.dealerOffset.z };
+  }
+
+  private gemKindOf(chip: { id: string }) {
+    return this.geometry.gems?.kindOf(chip.id);
   }
 
   update(now: number) {
@@ -172,9 +220,9 @@ export class ChipSettlementScene {
       const stack = this.currentStacks(winner)[0];
       const spot = stack ?? boardAnchorToLocal(winner.anchor);
       const at = {
-        x: TABLE_ANCHORS.board.x + spot.x,
+        x: this.geometry.board.x + spot.x,
         y: stack ? this.hosts.boardY() + stack.chips.length * CHIP_THICKNESS_M : TABLE_SIZE.feltY,
-        z: TABLE_ANCHORS.board.z + spot.z,
+        z: this.geometry.board.z + spot.z,
       };
       this.hosts.stage("place-dolly");
       await this.hosts.placeDolly(at, this.stepClearance(), Boolean(stack), context);
@@ -241,11 +289,11 @@ export class ChipSettlementScene {
     const slots: StackSpec[] = [];
     for (const owner of DEALER_OWNERS)
       for (const denomination of DEALER_VALUES) {
-        const at = dealerSlot(owner, denomination);
+        const at = this.dealerSlot(owner, denomination);
         const count = this.stock.visibleCount(owner, denomination);
         slots.push({
           x: at.x,
-          z: dealerStackBackZ(count) + (count * CHIP_THICKNESS_M) / 2,
+          z: this.rowEdge(at, count).z + (count * CHIP_THICKNESS_M) / 2,
           uprightY: at.y,
           chips: Array.from({ length: count }, (_, i) => ({
             id: `dealer:${owner}:${denomination}:${i}`,
@@ -271,9 +319,9 @@ export class ChipSettlementScene {
 
   private stackPoint(stack: StackSpec, fromIndex = 0): CoinPoint {
     return {
-      x: TABLE_ANCHORS.board.x + stack.x,
+      x: this.geometry.board.x + stack.x,
       y: this.hosts.boardY() + fromIndex * CHIP_THICKNESS_M,
-      z: TABLE_ANCHORS.board.z + stack.z,
+      z: this.geometry.board.z + stack.z,
     };
   }
 
@@ -305,7 +353,11 @@ export class ChipSettlementScene {
           ...chip,
           denomination: denominations.get(chip.id),
         }));
-        const midpoint = { x: from.x, y: 0.021, z: bounds.centerZ + bounds.depth / 2 + 0.024 };
+        const midpoint = {
+          x: from.x,
+          y: 0.021,
+          z: bounds.centerZ + bounds.depth / 2 + 0.024 + this.geometry.dealerOffset.z,
+        };
         await this.motion.fly({
           chips: records,
           from,
@@ -321,7 +373,8 @@ export class ChipSettlementScene {
           const tail = batches.at(-1);
           if (
             tail?.coins[0].owner === coin.owner &&
-            tail.coins[0].denomination === coin.denomination
+            tail.coins[0].denomination === coin.denomination &&
+            this.gemKindOf(tail.coins[0]) === this.gemKindOf(coin)
           )
             tail.coins.push(coin);
           else batches.push({ coins: [coin], index });
@@ -331,13 +384,26 @@ export class ChipSettlementScene {
             if (order) await this.motion.wait(order * Math.min(56, 400 / batches.length));
             if (this.interrupted) return;
             const { owner, denomination } = coins[0];
+            const gem = this.gemKindOf(coins[0]);
+            if (gem && this.geometry.gems) {
+              // 宝石チップは、ディーラーの在庫には入れず、宝石トレイの溝へ戻す。
+              await this.motion.fly({
+                chips: coins,
+                from: { ...midpoint, y: midpoint.y + index * CHIP_THICKNESS_M },
+                to: this.geometry.gems.slot(gem),
+                duration: TIMING.collect,
+                lift: 0.018,
+                clearance: 0.038,
+              });
+              return;
+            }
             const value = denomination ?? 1;
             const key = `${owner}:${value}`;
             const reserved = this.incoming.get(key) ?? 0;
             this.incoming.set(key, reserved + coins.length);
-            const slot = dealerSlot(owner, value);
+            const slot = this.dealerSlot(owner, value);
             const stocked = this.stock.visibleCount(owner, value) + reserved;
-            const target = rowEdge(slot, stocked + coins.length);
+            const target = this.rowEdge(slot, stocked + coins.length);
             const stowUpright = coins.length <= dealerChannelRoom(stocked);
             await this.motion.fly({
               chips: coins,
@@ -458,9 +524,13 @@ export class ChipSettlementScene {
     const stack = separate
       ? stacks[1]
       : stacks.find((item) => item.chips.some((coin) => coin.owner === owner));
-    const slot = dealerSlot(owner, value);
-    this.stock.take(owner, value, wave.length);
-    this.updateStock();
+    const gem = this.gemKindOf(wave[0]);
+    const gemSlot = gem ? this.geometry.gems?.slot(gem) : undefined;
+    const slot = gemSlot ?? this.dealerSlot(owner, value);
+    if (!gemSlot) {
+      this.stock.take(owner, value, wave.length);
+      this.updateStock();
+    }
     if (!stack) {
       if (!separate) throw new Error("Missing winning stack");
       // 極端に混み合ったボードでは、台帳のコインを保ったまま精算用の山だけ省略できる。
@@ -468,8 +538,8 @@ export class ChipSettlementScene {
       return;
     }
     const remaining = this.stock.visibleCount(owner, value);
-    const exposed = rowEdge(slot, remaining + wave.length);
-    const upright = wave.length <= dealerChannelRoom(remaining);
+    const exposed = this.rowEdge(slot, remaining + wave.length);
+    const upright = !gemSlot && wave.length <= dealerChannelRoom(remaining);
     await this.motion.fly({
       chips: wave.map(record),
       from: upright ? exposed : { ...slot, y: slot.y + RADIUS },
@@ -489,7 +559,7 @@ export class ChipSettlementScene {
         if (this.interrupted) return;
         const count = values.filter((value) => value === denomination).length;
         if (!count) continue;
-        const slot = dealerSlot(owner, denomination);
+        const slot = this.dealerSlot(owner, denomination);
         this.stock.take(owner, denomination, count);
         this.updateStock();
         await this.motion.fly({
@@ -500,7 +570,7 @@ export class ChipSettlementScene {
             location: "dealer",
           })),
           from: { ...slot, y: slot.y + RADIUS },
-          to: { x: slot.x, y: TABLE_SIZE.feltY, z: PLAYER_CHIP_EXIT_Z },
+          to: { x: slot.x, y: TABLE_SIZE.feltY, z: this.geometry.playerExitZ },
           duration: TIMING.return,
           lift: BASIC_LIFT,
           clearance: this.stepClearance(),
@@ -533,7 +603,7 @@ export class ChipSettlementScene {
       const clearance = this.stepClearance();
       this.setBoard(this.live.filter((coin) => coin.owner !== owner));
       if (!moving.length) continue;
-      const distance = PLAYER_CHIP_EXIT_Z - Math.min(...moving.map((stack) => stack.z));
+      const distance = this.geometry.playerExitZ - Math.min(...moving.map((stack) => stack.z));
       await this.motion.returnStacks(
         moving,
         this.hosts.boardY(),

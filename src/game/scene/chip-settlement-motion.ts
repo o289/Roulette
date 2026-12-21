@@ -28,7 +28,10 @@ export class ChipSettlementMotion {
   private glow: THREE.CanvasTexture | null = null;
   readonly root = new THREE.Group();
 
-  constructor(private factory: ChipLayoutFactory) {}
+  private factory: ChipLayoutFactory;
+  constructor(factory: ChipLayoutFactory) {
+    this.factory = factory;
+  }
 
   useAudio(context: AudioContext | null) {
     this.context = context;
