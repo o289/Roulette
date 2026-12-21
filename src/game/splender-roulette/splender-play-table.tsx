@@ -8,12 +8,9 @@ import {
   type RefObject,
 } from "react";
 import {
-  SPLENDER_GEMS,
   SPLENDER_ASSETS,
   type SplenderBetPayload,
   type SplenderGemAsset,
-  PURCHASE_COINS,
-  RESERVE_COINS,
   UPGRADE_COINS,
   type SplenderAsset,
   type SplenderCommand,
@@ -53,7 +50,12 @@ import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 import { SplenderTableScene, type TableHit } from "./table-scene.ts";
 import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import { NOBLE_PORTRAIT_LABELS } from "./noble-artwork.ts";
-import type { CardFace, CardGemKind, CardLevel } from "./card-artwork.ts";
+import type { CardGemKind } from "./card-artwork.ts";
+import {
+  SplenderCardPanel,
+  SplenderDeckPanel,
+  ReservedCardDetails,
+} from "./splender-card-panel.tsx";
 import { SplenderGemPanel } from "./splender-gem-panel.tsx";
 import {
   initialGemTakeSelection,
@@ -427,14 +429,18 @@ export function SplenderPlayTable({
   const noble = selection && "noble" in selection ? selection.noble : undefined;
   const deck = selection && "deck" in selection ? selection.deck : undefined;
 
-  function selectCard(value: CardFace) {
-    setSelection({ card: value });
-    setPayment({});
-  }
+  const reservedCard =
+    card && me.reserved.some((entry) => "card" in entry && entry.card.id === card.id)
+      ? card
+      : undefined;
+  const marketCard = card && state.market.flat().find(({ id }) => id === card.id);
 
-  function reserve(level: CardLevel) {
-    send({ type: "action", action: { type: "reserving", deck: level } });
-  }
+  const clearCard = () => {
+    setSelection(null);
+    setPayment({});
+  };
+  const buyCard = (cardId: string) =>
+    send({ type: "action", action: { type: "buying", cardId, regularGems: payment } });
 
   return (
     <main
@@ -505,6 +511,27 @@ export function SplenderPlayTable({
                 action: { type: "takingGems", colors: [...gemSelection.colors] },
               })
             }
+          />
+        )}
+        {ownAction && marketCard && (
+          <SplenderCardPanel
+            card={marketCard}
+            player={me}
+            payment={payment}
+            setPayment={setPayment}
+            onReturn={clearCard}
+            onBuy={() => buyCard(marketCard.id)}
+            onReserve={() =>
+              send({ type: "action", action: { type: "reserving", cardId: marketCard.id } })
+            }
+          />
+        )}
+        {ownAction && deck !== undefined && (
+          <SplenderDeckPanel
+            level={deck}
+            player={me}
+            onReturn={clearCard}
+            onReserve={() => send({ type: "action", action: { type: "reserving", deck } })}
           />
         )}
         {accepting && onBetBoard && (
@@ -587,19 +614,6 @@ export function SplenderPlayTable({
         <section className="splender-table-tools" aria-label="SPLENDER ROULETTEの操作">
           {ownAction && (
             <div className="splender-table-controls">
-              {[1, 2, 3].map((level) => (
-                <button
-                  type="button"
-                  key={level}
-                  disabled={
-                    me.reserved.length >= 3 ||
-                    purseTotal(me.balance.coin) < RESERVE_COINS[level as CardLevel]
-                  }
-                  onClick={() => reserve(level as CardLevel)}
-                >
-                  Lv{level}の山札を予約
-                </button>
-              ))}
               <button
                 type="button"
                 disabled={
@@ -619,7 +633,10 @@ export function SplenderPlayTable({
                     <button
                       key={entry.card.id}
                       type="button"
-                      onClick={() => selectCard(entry.card)}
+                      onClick={() => {
+                        setSelection({ card: entry.card });
+                        setPayment({});
+                      }}
                     >
                       予約 Lv{entry.card.level} · {entry.card.points}pt
                     </button>
@@ -627,20 +644,14 @@ export function SplenderPlayTable({
               )}
             </div>
           )}
-          {card && (
-            <CardDetails
-              card={card}
-              state={state}
-              ownAction={ownAction}
+          {ownAction && reservedCard && (
+            <ReservedCardDetails
+              card={reservedCard}
+              player={me}
               payment={payment}
               setPayment={setPayment}
-              send={send}
+              onBuy={() => buyCard(reservedCard.id)}
             />
-          )}
-          {deck && (
-            <p>
-              Lv{deck}の山札 · 予約費 {RESERVE_COINS[deck].toLocaleString("ja-JP")}コイン
-            </p>
           )}
           {noble && (
             <p>
@@ -735,118 +746,5 @@ export function SplenderPlayTable({
         />
       )}
     </main>
-  );
-}
-
-function CardDetails({
-  card,
-  state,
-  ownAction,
-  payment,
-  setPayment,
-  send,
-}: {
-  card: CardFace;
-  state: SplenderPublicState;
-  ownAction: boolean;
-  payment: Partial<Record<CardGemKind, number>>;
-  setPayment: (value: Partial<Record<CardGemKind, number>>) => void;
-  send: (command: SplenderCommand) => boolean;
-}) {
-  const me = state.players.find((player) => player.id === state.me)!;
-  const reserved = me.reserved.some((entry) => "card" in entry && entry.card.id === card.id);
-  const live = reserved || state.market.flat().some(({ id }) => id === card.id);
-  const coin = reserved ? 0 : PURCHASE_COINS[card.level];
-  const needs = SPLENDER_GEMS.map((kind) => ({
-    kind,
-    base: card.gemCost[kind] ?? 0,
-    discounted: Math.max(
-      0,
-      (card.gemCost[kind] ?? 0) -
-        me.owned.filter((owned) => owned.discount === kind).length * (me.discountStage + 1),
-    ),
-  }));
-  const regular = needs.map(({ kind, discounted }) => ({
-    kind,
-    count: payment[kind] ?? Math.min(discounted, Number(me.balance[kind])),
-  }));
-  const wild = needs.reduce(
-    (total, { discounted }, index) => total + discounted - regular[index].count,
-    0,
-  );
-  const valid =
-    Number.isSafeInteger(wild) &&
-    wild >= 0 &&
-    wild <= me.balance.wild &&
-    regular.every(
-      ({ kind, count }, index) =>
-        Number.isSafeInteger(count) &&
-        count >= 0 &&
-        count <= needs[index].discounted &&
-        count <= me.balance[kind],
-    );
-  return (
-    <div className="splender-table-controls">
-      <span>
-        Lv{card.level} · {card.points}pt · 割引 {assetLabel(card.discount)} ·{" "}
-        {coin.toLocaleString("ja-JP")}コイン
-      </span>
-      {needs
-        .filter(({ base }) => base > 0)
-        .map(({ kind, base, discounted }) => (
-          <label key={kind}>
-            {assetLabel(kind)} {base} → {discounted}
-            {ownAction && discounted > 0 && (
-              <input
-                type="number"
-                min={0}
-                max={Math.min(discounted, Number(me.balance[kind]))}
-                aria-label={assetLabel(kind) + "で支払う個数"}
-                value={payment[kind] ?? Math.min(discounted, Number(me.balance[kind]))}
-                onChange={(event) => setPayment({ ...payment, [kind]: Number(event.target.value) })}
-              />
-            )}
-          </label>
-        ))}
-      {ownAction && (
-        <>
-          <span>万能宝石 {wild}個</span>
-          <button
-            type="button"
-            disabled={!live || !valid || purseTotal(me.balance.coin) < coin}
-            onClick={() =>
-              send({
-                type: "action",
-                action: {
-                  type: "buying",
-                  cardId: card.id,
-                  regularGems: payment,
-                },
-              })
-            }
-          >
-            購入
-          </button>
-          {!reserved && (
-            <button
-              type="button"
-              disabled={
-                !live ||
-                me.reserved.length >= 3 ||
-                purseTotal(me.balance.coin) < RESERVE_COINS[card.level]
-              }
-              onClick={() =>
-                send({
-                  type: "action",
-                  action: { type: "reserving", cardId: card.id },
-                })
-              }
-            >
-              予約 {RESERVE_COINS[card.level].toLocaleString("ja-JP")}コイン
-            </button>
-          )}
-        </>
-      )}
-    </div>
   );
 }
