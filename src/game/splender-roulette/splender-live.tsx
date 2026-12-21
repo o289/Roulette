@@ -251,19 +251,13 @@ export function SplenderRoomGame({
                   : feedback
                 : "共通ルームで開始を待っています。"}
             </p>
-            <nav className="splender-room-actions" aria-label="共通ルーム操作">
-              <button type="button" onClick={onInvite}>
-                部屋に招待
-              </button>
-              <button type="button" onClick={onLeave}>
-                退出
-              </button>
-              {host && (
+            {host && (
+              <nav className="splender-room-actions" aria-label="共通ルーム操作">
                 <button type="button" onClick={onReturn}>
                   ゲーム選択へ戻る
                 </button>
-              )}
-            </nav>
+              </nav>
+            )}
           </>
         )}
       </main>
