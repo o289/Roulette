@@ -173,6 +173,7 @@ export function SplenderPlayTable({
     scene.current?.cancelSelectedChipDrag();
   }, []);
   const [selection, setSelection] = useState<TableHit>(null);
+  const viewBeforeAction = useRef<SplenderView | null>(null);
   const [currentView, setView] = useState<SplenderView | "result">("table");
   const statusLayout = currentView === "nobles" ? "row" : "column";
   const [bet, setBet] = useState<RouletteBet | null>(null);
@@ -301,17 +302,21 @@ export function SplenderPlayTable({
     setSelection(null);
     setGemSelection(initialGemTakeSelection);
     setPayment({});
-    instance.setPhase(preview);
+    const keepView =
+      viewBeforeAction.current !== null &&
+      (state.phase === "takingGems" || state.phase === "buying" || state.phase === "reserving");
+    instance.setPhase(preview, keepView);
     instance.selectNoble(null);
-    if (state.phase === "choosingNoble") {
-      instance.setManualView("nobles");
-      setView("nobles");
-    } else setView(DEMO_PHASES[preview].focus);
+    if (!keepView) {
+      viewBeforeAction.current = null;
+      if (state.phase === "choosingNoble" && instance.setManualView("nobles")) setView("nobles");
+      else setView(DEMO_PHASES[preview].focus);
+    }
     if (state.phase === "betting" && firstFrame.current !== state.round) {
       firstFrame.current = state.round;
       instance.resetOnlineWheel();
     }
-  }, [ready, state.phase, state.round, preview]);
+  }, [ready, state.phase, state.round, state.active, state.me, preview]);
 
   useEffect(() => {
     if (ready !== "ready") return;
@@ -375,16 +380,33 @@ export function SplenderPlayTable({
         selectNoble(selected.noble);
       return;
     }
-    if (selected && "gem" in selected) {
+    if (!ownAction || !selected) return;
+    if ("gem" in selected && selected.gem !== "wild") {
       const color = selected.gem;
-      if (!ownAction || color === "wild") return;
       setSelection(selected);
       setGemSelection((before) => toggleGemTakeColor(before, color));
-      return;
+      openActionView("gems");
+    } else if ("card" in selected || "deck" in selected) {
+      setSelection(selected);
+      setGemSelection(initialGemTakeSelection);
+      setPayment({});
+      openActionView("market");
     }
-    setSelection(selected);
+  }
+
+  function openActionView(view: SplenderView) {
+    if (!scene.current?.setManualView(view)) return;
+    viewBeforeAction.current ??= currentView === "result" ? "table" : currentView;
+    setView(view);
+  }
+
+  function closeActionPanel() {
+    const previous = viewBeforeAction.current;
+    viewBeforeAction.current = null;
+    setSelection(null);
     setGemSelection(initialGemTakeSelection);
     setPayment({});
+    if (previous && scene.current?.setManualView(previous)) setView(previous);
   }
 
   /** 置き場の山をつかむ。つかめたら、ボードへドラッグして置く。 */
@@ -454,10 +476,6 @@ export function SplenderPlayTable({
       : undefined;
   const marketCard = card && state.market.flat().find(({ id }) => id === card.id);
 
-  const clearCard = () => {
-    setSelection(null);
-    setPayment({});
-  };
   const buyCard = (cardId: string) =>
     send({ type: "action", action: { type: "buying", cardId, regularGems: payment } });
 
@@ -520,10 +538,7 @@ export function SplenderPlayTable({
             balance={me.balance}
             onMode={(mode) => setGemSelection((before) => setGemTakeMode(before, mode))}
             onColor={(color) => setGemSelection((before) => toggleGemTakeColor(before, color))}
-            onReturn={() => {
-              setSelection(null);
-              setGemSelection(initialGemTakeSelection);
-            }}
+            onReturn={closeActionPanel}
             onTake={() =>
               send({
                 type: "action",
@@ -538,7 +553,7 @@ export function SplenderPlayTable({
             player={me}
             payment={payment}
             setPayment={setPayment}
-            onReturn={clearCard}
+            onReturn={closeActionPanel}
             onBuy={() => buyCard(marketCard.id)}
             onReserve={() =>
               send({ type: "action", action: { type: "reserving", cardId: marketCard.id } })
@@ -549,7 +564,7 @@ export function SplenderPlayTable({
           <SplenderDeckPanel
             level={deck}
             player={me}
-            onReturn={clearCard}
+            onReturn={closeActionPanel}
             onReserve={() => send({ type: "action", action: { type: "reserving", deck } })}
           />
         )}
