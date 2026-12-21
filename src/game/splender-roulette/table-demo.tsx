@@ -76,9 +76,18 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
   const frame = useRef<Frame | null>(null);
   const incoming = useRef<(frame: Frame) => void>(() => {});
   const refresh = () => setTick((value) => value + 1);
-  const state = matchView(current, viewer, viewer, Date.now());
+  const [returned, setReturned] = useState(false);
+  // ホストは常に「あなた」(red)。「他のプレイヤー」の視点は、ゲストとして見える。
+  const state = matchView(current, viewer, "red", Date.now());
 
   const send = (command: SplenderCommand) => {
+    if (command.type === "rematch") {
+      // 本番のサーバーと同じ条件(ホストが、試合終了または無効試合のとき)だけ、新しい試合にする。
+      if (viewer !== "red" || (current.phase !== "finished" && current.phase !== "invalid"))
+        return false;
+      setCurrent(newMatch());
+      return true;
+    }
     const accepted = commandMatch(current, viewer, command, Date.now(), Math.random);
     refresh();
     return accepted;
@@ -91,7 +100,28 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
     finishSpin(current, pocket, Date.now());
     refresh();
   };
+  /** 規定点に達した状態にして、本物の進行処理で試合を終える(結果表示の確認用)。 */
+  const finishMatch = () => {
+    const phaseNow = (): SplenderPhase => current.phase;
+    for (let i = 0; i < 12 && phaseNow() !== "choosing"; i++) {
+      if (current.phase === "spinning") finishSpin(current, pocket, Date.now());
+      else if (current.deadline !== null)
+        expireMatch(current, current.deadline, Math.random, splenderNpc);
+      else break;
+    }
+    const active = current.players.find(({ id }) => id === current.active);
+    if (active && phaseNow() === "choosing") {
+      active.points = current.settings.target;
+      // 試合が終わった時刻が「今」になるように、期限を今に早めてから進める(時間の経過の再現)。
+      for (let i = 0; i < 4 && phaseNow() !== "finished" && current.deadline !== null; i++) {
+        current.deadline = Date.now();
+        expireMatch(current, Date.now(), Math.random, splenderNpc);
+      }
+    }
+    refresh();
+  };
   const reset = () => {
+    setReturned(false);
     setCurrent(newMatch());
   };
 
@@ -115,6 +145,11 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
         sendCommon={() => true}
         inviteUrl=""
         leaveError={false}
+        onReturn={() => {
+          // 本番では共通ルームのロビーへ戻る。ここでは、戻る操作が呼ばれたことの確認だけ行う。
+          setReturned(true);
+          setCurrent(newMatch());
+        }}
       />
       <LabControls>
         <aside className="splender-lab-controls" aria-label="開発用の進行操作">
@@ -144,6 +179,10 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
           <button type="button" onClick={spin} disabled={state.phase !== "spinning"}>
             この出目で回転を終える
           </button>
+          <button type="button" onClick={finishMatch} disabled={state.phase === "finished"}>
+            試合を終了させる
+          </button>
+          {returned && <span role="status">ロビーへの遷移を確認しました</span>}
           <button type="button" onClick={reset}>
             最初からやり直す
           </button>
