@@ -103,10 +103,13 @@ function BoardDiagram({
 export function BetGuide({
   onClose,
   actions,
+  extraNote,
   variant = DEFAULT_ROULETTE_VARIANT,
 }: {
   onClose: () => void;
   actions?: import("react").ReactNode;
+  /** ゲーム固有のルールの説明。指定しなければ何も出ない(ROULETTE は指定しない)。 */
+  extraNote?: import("react").ReactNode;
   variant?: RouletteVariant;
 }) {
   const titleId = useId();
@@ -167,6 +170,9 @@ export function BetGuide({
           <p className="bet-guide-variant-note">
             ジュエリー式では、通常BETの集合、1種類の宝石ストレート（同じ枠への追加可）、全宝石BETのいずれか1カテゴリを選びます。カテゴリを切り替えるには、そのプレイヤーのBETをすべて取り消してください。
           </p>
+        )}
+        {extraNote && (
+          <div className="bet-guide-variant-note bet-guide-extra-note">{extraNote}</div>
         )}
         <nav className="bet-guide-nav" aria-label="BET種類">
           {[true, false].map((inside) => (

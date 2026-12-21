@@ -53,6 +53,7 @@ import {
 import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
 import type { RouletteBet } from "../board/board-model.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
+import { SplenderBetGuideNote } from "./splender-bet-guide-note.tsx";
 import { SplenderMatchOutcome } from "./splender-match-result.tsx";
 import { splenderResultRows } from "./splender-result.ts";
 import { DEMO_PHASES, type SplenderView } from "./table-camera.ts";
@@ -772,7 +773,11 @@ export function SplenderPlayTable({
         />
       )}
       {guideOpen && accepting && (
-        <BetGuide variant="jewelry" onClose={() => setGuideOpen(false)} />
+        <BetGuide
+          variant="jewelry"
+          extraNote={<SplenderBetGuideNote />}
+          onClose={() => setGuideOpen(false)}
+        />
       )}
       {exchangeOpen && accepting && (
         <ChipExchangeDialog

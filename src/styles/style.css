@@ -2261,6 +2261,13 @@ button {
   font-size: 0.92rem;
   line-height: 1.45;
 }
+.bet-guide-extra-note strong {
+  color: #f6e6bf;
+}
+.bet-guide-extra-note ul {
+  margin: 6px 0 0;
+  padding-left: 1.3em;
+}
 .bet-guide-nav {
   display: grid;
   align-content: start;
