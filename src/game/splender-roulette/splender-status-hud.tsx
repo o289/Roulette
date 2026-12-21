@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { SplenderPublicState } from "../../../shared/splender-roulette.ts";
 import { splenderHud, type SplenderUiLayout } from "./splender-ui-model.ts";
 
@@ -6,13 +6,24 @@ export function useSplenderHud(state: SplenderPublicState) {
   const [elapsed, setElapsed] = useState(0);
   const hud = splenderHud(state, elapsed);
   const timed = hud.timer !== null;
+  const { deadline, serverTime } = state;
   useEffect(() => {
     setElapsed(0);
-    if (!timed) return;
+    if (!timed || deadline === null) return;
     const start = performance.now();
-    const handle = window.setInterval(() => setElapsed(performance.now() - start), 250);
+    const duration = deadline - serverTime;
+    let remaining = Math.ceil(duration / 1000);
+    if (remaining <= 0) return;
+    const handle = window.setInterval(() => {
+      const elapsed = performance.now() - start;
+      const seconds = Math.max(0, Math.ceil((duration - elapsed) / 1000));
+      if (seconds === remaining) return;
+      remaining = seconds;
+      setElapsed(elapsed);
+      if (seconds === 0) window.clearInterval(handle);
+    }, 250);
     return () => window.clearInterval(handle);
-  }, [state.serverTime, state.deadline, timed]);
+  }, [deadline, serverTime, timed]);
 
   return hud;
 }
@@ -20,9 +31,11 @@ export function useSplenderHud(state: SplenderPublicState) {
 export function SplenderStatusHud({
   state,
   layout,
+  compact,
 }: {
   state: SplenderPublicState;
   layout: SplenderUiLayout;
+  compact: boolean;
 }) {
   const { timer, round, name, detail, compactDetail } = useSplenderHud(state);
   return (
@@ -37,19 +50,20 @@ export function SplenderStatusHud({
           {layout === "column" ? `ROUND ${round}・` : ""}
           {name}
         </span>
-        <strong className="splender-ui-full-detail">{detail}</strong>
-        <strong className="splender-ui-short-detail">{compactDetail}</strong>
+        <strong>{compact ? compactDetail : detail}</strong>
       </div>
       {timer && (
         <div className="splender-ui-timer" data-low={timer.low}>
           <b>{timer.remaining}</b>
-          {timer.total && <span> / {timer.total}</span>}
+          {timer.total && !(compact && layout === "column") && <span> / {timer.total}</span>}
         </div>
       )}
       {timer?.progress != null && (
-        <div className="splender-ui-time-track" data-low={timer.low}>
-          <i style={{ width: `${timer.progress * 100}%` }} />
-        </div>
+        <div
+          className="splender-ui-time-track"
+          data-low={timer.low}
+          style={{ "--splender-ui-progress": `${timer.progress * 100}%` } as CSSProperties}
+        />
       )}
     </section>
   );

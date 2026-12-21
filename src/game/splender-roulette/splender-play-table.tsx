@@ -142,6 +142,7 @@ export function SplenderPlayTable({
     return () => observer.disconnect();
   }, []);
   const density = splenderUiDensity(stageSize.height);
+  const compact = density === "compact";
 
   const scene = useRef<SplenderTableScene | null>(null);
   const showVictory = useCallback(
@@ -513,7 +514,7 @@ export function SplenderPlayTable({
         data-density={density}
         style={
           {
-            "--splender-ui-unit": `${stageSize.width ? stageSize.width / (density === "compact" ? 1280 : 1920) : 1}px`,
+            "--splender-ui-unit": `${stageSize.width ? stageSize.width / (compact ? 1280 : 1920) : 1}px`,
           } as CSSProperties
         }
       >
@@ -528,8 +529,8 @@ export function SplenderPlayTable({
         />
         {state.phase !== "waiting" && state.phase !== "finished" && (
           <>
-            <SplenderStatusHud state={state} layout={statusLayout} />
-            <SplenderPlayerColumn state={state} layout={statusLayout} />
+            <SplenderStatusHud state={state} layout={statusLayout} compact={compact} />
+            <SplenderPlayerColumn state={state} layout={statusLayout} compact={compact} />
           </>
         )}
         {ownAction && selection && "gem" in selection && (

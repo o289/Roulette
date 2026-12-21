@@ -1,12 +1,15 @@
+import type { CSSProperties } from "react";
 import type { SplenderPublicState } from "../../../shared/splender-roulette.ts";
 import { splenderPlayerCards, type SplenderUiLayout } from "./splender-ui-model.ts";
 
 export function SplenderPlayerColumn({
   state,
   layout,
+  compact,
 }: {
   state: SplenderPublicState;
   layout: SplenderUiLayout;
+  compact: boolean;
 }) {
   return (
     <ul
@@ -22,9 +25,8 @@ export function SplenderPlayerColumn({
           data-connected={player.connected}
         >
           <div className="splender-ui-player-title">
-            <i aria-hidden="true" />
             <b title={player.name}>{player.name}</b>
-            {player.personality && (
+            {!compact && player.personality && (
               <span className="splender-ui-player-personality">〈{player.personality}〉</span>
             )}
             {player.rescues !== null && (
@@ -39,22 +41,25 @@ export function SplenderPlayerColumn({
           <div className="splender-ui-player-points">
             <b>{player.points}</b>
             <span>/ {player.target}点</span>
-            <div className="splender-ui-point-track">
-              <i style={{ width: `${player.progress * 100}%` }} />
-            </div>
+            <div
+              className="splender-ui-point-track"
+              style={{ "--splender-ui-progress": `${player.progress * 100}%` } as CSSProperties}
+            />
           </div>
-          <div className="splender-ui-player-meta">
-            <span>カード {player.cards}</span>
-            <span aria-label={`割引 ${player.discount} / 4`}>
-              割引{" "}
-              <span aria-hidden="true">
-                {Array.from({ length: 4 }, (_, i) => (
-                  <i key={i} data-filled={i < player.discount} />
-                ))}
+          {!compact && (
+            <div className="splender-ui-player-meta">
+              <span>カード {player.cards}</span>
+              <span aria-label={`割引 ${player.discount} / 4`}>
+                割引{" "}
+                <span aria-hidden="true">
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <i key={i} data-filled={i < player.discount} />
+                  ))}
+                </span>
               </span>
-            </span>
-            <span>予約 {player.reserved}/3</span>
-          </div>
+              <span>予約 {player.reserved}/3</span>
+            </div>
+          )}
         </li>
       ))}
     </ul>
