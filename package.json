@@ -8,6 +8,7 @@
     "build": "vp build",
     "typecheck": "tsc --noEmit",
     "autofix": "vp check --fix",
+    "prepare": "git config core.hooksPath .githooks || true",
     "test:server": "node --experimental-strip-types --test tests/server/*.test.ts",
     "test:scaffold": "node --experimental-strip-types --test tests/scripts/*.test.ts",
     "scaffold:mode": "node --experimental-strip-types scripts/scaffold-mode.ts",
