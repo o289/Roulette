@@ -27,6 +27,7 @@ import {
   BetAmountControls,
   type BetChipOption,
 } from "../presentation/bet-amount-controls.tsx";
+import { BetGuide } from "../presentation/bet-guide.tsx";
 import { ChipExchangeDialog } from "../presentation/chip-exchange-dialog.tsx";
 import {
   NoMoreBets,
@@ -144,6 +145,7 @@ export function SplenderPlayTable({
   const [chipSelection, setChipSelection] = useState<ChipSelection>([]);
   const [chipDragging, setChipDragging] = useState(false);
   const [exchangeOpen, setExchangeOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const cancelChipDrag = useCallback(() => {
     const active = chipPointer.current;
@@ -232,6 +234,7 @@ export function SplenderPlayTable({
     cancelChipDrag();
     setChipSelection([]);
     setExchangeOpen(false);
+    setGuideOpen(false);
     setNotice("");
   }, [accepting, cancelChipDrag]);
   useEffect(() => {
@@ -528,6 +531,7 @@ export function SplenderPlayTable({
               onExchange={() => {
                 if (!chipDragging) setExchangeOpen(true);
               }}
+              onGuide={() => setGuideOpen(true)}
             />
             <div className="splender-bet-confirm">
               <span role="status">
@@ -766,6 +770,9 @@ export function SplenderPlayTable({
             commonPending || connecting || state.players.length < 2
           }
         />
+      )}
+      {guideOpen && accepting && (
+        <BetGuide variant="jewelry" onClose={() => setGuideOpen(false)} />
       )}
       {exchangeOpen && accepting && (
         <ChipExchangeDialog
