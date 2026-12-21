@@ -122,7 +122,8 @@ export function SplenderPlayTable({
     (elapsed: number) => scene.current?.showVictoryCoins(elapsed),
     [],
   );
-  const resultRows = state.phase === "finished" ? splenderResultRows(state) : null;
+  const resultRows =
+    state.phase === "finished" ? splenderResultRows(state) : null;
   const chipPointer = useRef<{
     id: number;
     target: HTMLElement;
@@ -444,21 +445,6 @@ export function SplenderPlayTable({
         if (event.key === "Escape") cancelChipDrag();
       }}
     >
-      {state.phase !== "waiting" && (
-        <nav className="splender-room-actions" aria-label="共通ルーム操作">
-          {returnAllowed && (
-            <button type="button" onClick={onReturn}>
-              ゲーム選択へ戻る
-            </button>
-          )}
-          {/* <button type="button" onClick={onInvite}>
-            部屋に招待
-          </button> */}
-          {/* <button type="button" onClick={onLeave}>
-            退出
-          </button> */}
-        </nav>
-      )}
       {state.phase === "waiting" && (
         <SplenderWaitingPanel
           room={commonRoom}
@@ -747,7 +733,9 @@ export function SplenderPlayTable({
           returnStatus={commonFeedback || feedback}
           returnPending={commonPending}
           onRematch={
-            state.host === state.me ? () => send({ type: "rematch" }) : undefined
+            state.host === state.me
+              ? () => send({ type: "rematch" })
+              : undefined
           }
           rematchDisabled={
             commonPending || connecting || state.players.length < 2
