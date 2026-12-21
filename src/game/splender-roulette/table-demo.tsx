@@ -169,10 +169,10 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
             <input
               type="number"
               min={0}
-              max={36}
+              max={43}
               value={pocket}
               onChange={(event) =>
-                setPocket(Math.min(36, Math.max(0, Number(event.target.value) || 0)))
+                setPocket(Math.min(43, Math.max(0, Number(event.target.value) || 0)))
               }
             />
           </label>

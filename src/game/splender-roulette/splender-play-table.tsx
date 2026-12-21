@@ -30,6 +30,10 @@ import {
 import { ChipExchangeDialog } from "../presentation/chip-exchange-dialog.tsx";
 import { unlockBetCloseAudio } from "../presentation/no-more-bets.tsx";
 import {
+  ResultReveal,
+  unlockResultAudio,
+} from "../presentation/result-reveal.tsx";
+import {
   canDropOn,
   canSelect,
   selectChip,
@@ -394,9 +398,15 @@ export function SplenderPlayTable({
     return true;
   }
 
+  // ブラウザの自動再生制限のため、BET操作のときに、演出の音声を使えるようにする。
+  function unlockAudio() {
+    betAudio.current = unlockBetCloseAudio(betAudio.current);
+    unlockResultAudio();
+  }
+
   function addChip(chip: SelectedChip) {
     if (!accepting || chipPointer.current) return;
-    betAudio.current = unlockBetCloseAudio(betAudio.current);
+    unlockAudio();
     setChipSelection((current) =>
       selectChip(current, chip, me.balance, assetLock),
     );
@@ -527,7 +537,7 @@ export function SplenderPlayTable({
                 type="button"
                 onClick={() => {
                   // 勝敗の演出の効果音のため、ROULETTE と同じく、BETを確定するときに音声を使えるようにする。
-                  betAudio.current = unlockBetCloseAudio(betAudio.current);
+                  unlockAudio();
                   send({ type: "confirm" });
                 }}
               >
@@ -720,6 +730,12 @@ export function SplenderPlayTable({
             </p>
           )}
         </section>
+      )}
+      {state.phase === "result" && state.pocket !== null && (
+        <ResultReveal
+          key={`${state.gameId}-${state.round}`}
+          number={state.pocket}
+        />
       )}
       {resultRows && (
         <SplenderMatchOutcome
