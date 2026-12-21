@@ -56,6 +56,7 @@ import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import { SplenderBetGuideNote } from "./splender-bet-guide-note.tsx";
 import { SplenderMatchOutcome } from "./splender-match-result.tsx";
 import { splenderResultRows } from "./splender-result.ts";
+import { splenderBoardChips } from "./splender-settlement.ts";
 import { DEMO_PHASES, type SplenderView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 import { SplenderTableScene, type TableHit } from "./table-scene.ts";
@@ -346,18 +347,25 @@ export function SplenderPlayTable({
     const next = shown ? betKey : "";
     if (next === placedMarkers.current) return;
     placedMarkers.current = next;
-    const chips = shown
-      ? state.bets.map(({ id, owner, betId, asset }) => ({
-          id,
-          owner,
-          betId,
-          kind: asset,
-          amount: 1,
-        }))
-      : [];
-    scene.current?.setPlacedChips(chips);
-    // Amounts are shown in the ledger. A 3D marker represents one placement, including large wagers.
+    // 盤には、置いた額面のコインと、宝石1個ごとのチップを、実際の枚数で置く(配当の演出が、これを動かす)。
+    scene.current?.setPlacedChips(shown ? splenderBoardChips(state.bets) : []);
   }, [ready, betKey, state.bets, state.phase]);
+
+  // 配当の段階では、ROULETTE と同じチップの回収と配当の演出を見せる。
+  const latestBets = useRef(state.bets);
+  latestBets.current = state.bets;
+  useEffect(() => {
+    const instance = scene.current;
+    if (!instance || ready !== "ready") return;
+    if (state.phase !== "payout" || state.pocket === null) return;
+    void instance.playSettlement(
+      splenderBoardChips(latestBets.current),
+      state.pocket,
+      betAudio.current,
+    );
+    // 段階が変わる、または画面が閉じられると、演出を止める。
+    return () => instance.cancelSettlement();
+  }, [ready, state.phase, state.pocket, state.gameId, state.round]);
 
   function pick(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;

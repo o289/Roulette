@@ -8,7 +8,9 @@ import {
   type ChipLayoutFactory,
   type StackSpec,
 } from "../scene/chip-scene.ts";
-import { createSelectedChipLayout } from "../scene/selected-chip-layout.ts";
+import { createSelectedChipLayout, PLAYER_CHIP_EXIT_Z } from "../scene/selected-chip-layout.ts";
+import { ChipSettlementScene, type SettlementGeometry } from "../scene/chip-settlement-scene.ts";
+import { DollyScene } from "../scene/dolly-scene.ts";
 import { SelectedChipScene } from "../scene/selected-chip-scene.ts";
 import { loadVictoryCoins, type VictoryCoins } from "../scene/victory-coins.ts";
 import { RouletteBoardComponent } from "../board/board-component.ts";
@@ -17,13 +19,13 @@ import type { PlacedBetChip } from "../state/board-bets.ts";
 import {
   CHIP_DIAMETER_M,
   CHIP_THICKNESS_M,
-  CHIP_OWNERS,
   type ChipOwner,
   type ChipRecord,
 } from "../state/chip-model.ts";
 import {
   createGemBoardVisuals,
   GEM_CHIP_KINDS,
+  GEM_CHIP_ORDER,
   loadGemChipVisuals,
   type GemChipKind,
   type GemChipVisuals,
@@ -42,7 +44,7 @@ import { loadSplenderRoom } from "./splender-room.ts";
 import type { CardFace, CardLevel } from "./card-artwork.ts";
 import type { NobleFace } from "./noble-artwork.ts";
 import dealerTray from "../scene/dealer-tray-layout.json" with { type: "json" };
-import { dealerChannelX, dealerStackBackZ } from "../scene/dealer-tray-layout.ts";
+import { planSplenderSettlement } from "./splender-settlement.ts";
 import {
   canSwitchTableView,
   DEMO_PHASES,
@@ -89,6 +91,10 @@ export class SplenderTableScene {
   private kinds = new Map<string, TableChipKind>();
   private dragKind: TableChipKind = "emerald";
   private selected: SelectedChipScene<SelectedChip> | undefined;
+  private settlement: ChipSettlementScene | undefined;
+  private dolly = new DollyScene();
+  private settleAbort: AbortController | undefined;
+  private settling: Promise<unknown> = Promise.resolve();
   private victoryCoins: VictoryCoins | undefined;
   private pendingSelection: { chips: readonly SelectedChip[]; owner: ChipOwner } | undefined;
   private phase: TablePreviewPhase = "waiting";
@@ -232,16 +238,18 @@ export class SplenderTableScene {
     const trays = buildGemTrays(ownGems);
     this.trays = trays.group;
     this.cleanups.push(trays.dispose);
-    this.scene.add(ownTable.model, ownTray, this.trays, this.buildDealerStock());
+    this.scene.add(ownTable.model, ownTray, this.trays, this.dolly.root);
     void this.coins.ready.then(() => this.draw());
     this.cardVisuals = ownCards;
     this.nobleVisuals = ownNobles;
     await this.updateMarket(data);
     if (this.disposed) return;
     const kinds = (chip: ChipRecord): TableChipKind =>
-      chip.location.startsWith(SELECTED_LOCATION)
-        ? (chip.location.slice(SELECTED_LOCATION.length) as TableChipKind)
-        : (this.kinds.get(chip.id) ?? this.dragKind);
+      chip.location === "dealer"
+        ? "coin"
+        : chip.location.startsWith(SELECTED_LOCATION)
+          ? (chip.location.slice(SELECTED_LOCATION.length) as TableChipKind)
+          : (this.kinds.get(chip.id) ?? this.dragKind);
     const gems = createGemBoardVisuals(ownGems, (chip) => {
       const kind = kinds(chip);
       return kind === "coin" ? "wild" : kind;
@@ -250,6 +258,11 @@ export class SplenderTableScene {
       const coinStacks: StackSpec[] = [],
         gemStacks: StackSpec[] = [];
       for (const stack of stacks) {
+        // ディーラートレイの溝に縦に並べるコインは、山の形のまま、コインとして描く。
+        if (stack.uprightY !== undefined) {
+          coinStacks.push(stack);
+          continue;
+        }
         stack.chips.forEach((chip, index) => {
           const part = {
             ...stack,
@@ -286,7 +299,7 @@ export class SplenderTableScene {
     this.board.root.position.set(layout.board.x, 0, layout.board.z);
     this.scene.add(this.board.root);
     // 選択したチップの置き場。ボードの手前の空きに、コインと宝石チップを並べる。
-    const selectedFactory: ChipLayoutFactory = {
+    const chipLayoutFactory: ChipLayoutFactory = {
       createLayout,
       replaceLayout,
       createStack: (chips, x, z) => createLayout([{ chips, x, z }]),
@@ -296,7 +309,7 @@ export class SplenderTableScene {
         group.clear();
       },
     };
-    this.selected = new SelectedChipScene(selectedFactory, {
+    this.selected = new SelectedChipScene(chipLayoutFactory, {
       layout: createSelectedChipLayout<SelectedChip>(
         {
           board: {
@@ -317,33 +330,98 @@ export class SplenderTableScene {
       feltY: TABLE_SIZE.feltY + 0.001,
     });
     this.scene.add(this.selected.root);
+    this.settlement = this.createSettlement(chipLayoutFactory);
     if (this.pendingSelection)
       this.selected.show(this.pendingSelection.owner, this.pendingSelection.chips, null);
     this.draw();
   }
 
-  private buildDealerStock() {
-    const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
-    // 専用テーブルのトレイは共通モデルを移動して使うため、トレイ中心からの差分で溝に合わせる。
-    const offsetX = layout.dealerTray.x - dealerTray.centerX;
-    const offsetZ = layout.dealerTray.z - dealerTray.centerZ;
-    return this.coins.createLayout(
-      owners.flatMap((owner, col) =>
-        [0, 1].map((row) => {
-          const count = 7 + ((col + row) % 3);
-          return {
-            x: offsetX + dealerChannelX(col, row + 1),
-            z: offsetZ + dealerStackBackZ(count) + (count * CHIP_THICKNESS_M) / 2,
-            uprightY: dealerTray.floorY + CHIP_DIAMETER_M / 2,
-            chips: Array.from({ length: count }, (_, i) => ({
-              id: `dealer-${col}-${row}-${i}`,
-              owner,
-              location: "dealer-preview",
-            })),
-          };
-        }),
-      ),
+  /**
+   * 配当段階の演出(回収と配当)。ROULETTE と同じ `ChipSettlementScene` を、この卓の位置で動かす。
+   * ディーラートレイのコインの在庫の表示も、この演出が持つ。
+   */
+  private createSettlement(factory: ChipLayoutFactory) {
+    const board = this.board;
+    if (!board) return undefined;
+    const geometry: SettlementGeometry = {
+      board: { x: layout.board.x, z: layout.board.z },
+      // 専用卓のトレイは共通モデルを移動して使うため、トレイ中心からの差分で溝に合わせる。
+      dealerOffset: {
+        x: layout.dealerTray.x - dealerTray.centerX,
+        z: layout.dealerTray.z - dealerTray.centerZ,
+      },
+      playerExitZ: PLAYER_CHIP_EXIT_Z,
+      gems: {
+        kindOf: (id) => {
+          const kind = this.kinds.get(id);
+          return kind && kind !== "coin" ? kind : undefined;
+        },
+        slot: (kind) => this.gemSlot(kind),
+      },
+    };
+    return new ChipSettlementScene(
+      factory,
+      {
+        boardY: () => board.boardPlane.position.y + board.root.position.y,
+        updateBoard: (items, hidden, payout) => {
+          board.setCommittedBets(items, hidden, payout);
+          this.draw();
+        },
+        placeDolly: (at, clearance, onCoin, audio) =>
+          this.dolly.place(at, clearance, onCoin, audio),
+        removeDolly: (clearance) => this.dolly.remove(clearance),
+        resetDolly: () => this.dolly.reset(),
+        stage: () => this.draw(),
+      },
+      this.scene,
+      "jewelry",
+      geometry,
     );
+  }
+
+  /** 宝石トレイの、宝石の種類ごとの溝の中(チップを出し入れする位置)。 */
+  private gemSlot(kind: string) {
+    const { gems } = layout;
+    const index = GEM_CHIP_ORDER.indexOf(kind as GemChipKind);
+    const frontZ = gems.z + gems.depth / 2 - gems.frontInset;
+    return {
+      x: kind === "wild" ? gems.wildX : gems.firstX + index * gems.pitch,
+      y: gems.baseY + (gems.chipScale * CHIP_DIAMETER_M) / 2,
+      z: frontZ - 3 * gems.chipScale * CHIP_THICKNESS_M,
+    };
+  }
+
+  /**
+   * 配当段階の演出を再生する。終わる(または、止められる)と、解決する。
+   * 前の演出が残っていれば、止めて、後始末を待ってから始める。
+   */
+  async playSettlement(
+    chips: readonly TablePlacedChip[],
+    pocket: number,
+    audio: AudioContext | null,
+  ) {
+    this.cancelSettlement();
+    await this.settling;
+    const settlement = this.settlement;
+    if (!settlement || this.disposed) return false;
+    const abort = new AbortController();
+    this.settleAbort = abort;
+    const { plan, payoutKinds } = planSplenderSettlement(chips, pocket);
+    for (const [id, kind] of payoutKinds) this.kinds.set(id, kind);
+    this.draw();
+    const task = settlement.run(chips, plan, pocket, audio, false, abort.signal);
+    this.settling = task.catch(() => undefined);
+    try {
+      return await task;
+    } finally {
+      if (this.settleAbort === abort) this.settleAbort = undefined;
+      this.draw();
+    }
+  }
+
+  cancelSettlement() {
+    this.settleAbort?.abort();
+    this.settleAbort = undefined;
   }
 
   async updateMarket(data: TableMarketData) {
@@ -563,6 +641,8 @@ export class SplenderTableScene {
         this.wheel.advance(Math.min(0.08, Math.max(0, (now - this.lastFrame) / 1000)));
       this.lastFrame = now;
       this.selected?.update(now);
+      this.settlement?.update(now);
+      this.dolly.update(now);
       const canvas = this.renderer.domElement;
       if (
         !this.victoryCoins?.render(
@@ -574,7 +654,14 @@ export class SplenderTableScene {
         if (this.victoryCoins) this.clearVictoryCoins();
         this.renderer.render(this.scene, this.controls.camera);
       }
-      if (animated || this.spinning || this.selected?.animating || this.victoryCoins) this.draw();
+      if (
+        animated ||
+        this.spinning ||
+        this.selected?.animating ||
+        this.settlement?.active ||
+        this.victoryCoins
+      )
+        this.draw();
     });
   }
 
@@ -606,6 +693,9 @@ export class SplenderTableScene {
     this.clearVictoryCoins();
     this.observer.disconnect();
     cancelAnimationFrame(this.frame);
+    this.cancelSettlement();
+    this.settlement?.dispose();
+    this.dolly.dispose();
     this.selected?.dispose();
     this.board?.dispose();
     this.wheel.dispose();
