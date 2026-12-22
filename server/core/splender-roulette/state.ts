@@ -64,8 +64,6 @@ export type Match = {
   order: ChipOwner[];
   cardSequence: number;
   betSequence: number;
-  spinStartedAt: number | null;
-  spinCheckpoint: { seed: number; pocket: number } | null;
 };
 
 type Auto = {
@@ -95,8 +93,6 @@ function nextRound(match: Match, now: number, random: () => number, auto: Auto) 
   match.round++;
   match.pocket = null;
   match.active = null;
-  match.spinStartedAt = null;
-  match.spinCheckpoint = null;
   match.order = [];
   phase(match, "betting", now, match.settings.betSeconds * 1000);
   for (const player of match.players) {
@@ -135,8 +131,6 @@ export function createMatch(
     order: [],
     cardSequence: 0,
     betSequence: 0,
-    spinStartedAt: null,
-    spinCheckpoint: null,
     players: seats.map((seat) => ({
       ...seat,
       balance: emptyBalance(settings.initialCoins),
@@ -421,6 +415,18 @@ export function expireMatch(match: Match, now: number, random: () => number, aut
     default:
       return false;
   }
+  match.revision++;
+  return true;
+}
+
+/**
+ * 回転をやり直す(物理演算の失敗、回転中の部屋の再起動)。BETは残して、`locked` へ戻す。
+ * ROULETTE の `failSpin`(`retry`)と同じく、BETを残してやり直す。SPLENDER は、ホストの操作を待たず、
+ * `BET_CLOSE_MS` 後に、自動で回転へ進む。
+ */
+export function restartSpin(match: Match, now: number) {
+  if (match.phase !== "spinning") return false;
+  phase(match, "locked", now, BET_CLOSE_MS);
   match.revision++;
   return true;
 }

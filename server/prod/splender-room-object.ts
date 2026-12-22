@@ -39,8 +39,6 @@ export class SplenderRouletteRoom {
         else void this.context.storage.setAlarm(wake);
       },
       Math.random,
-      undefined,
-      undefined,
       true,
     );
   }

@@ -455,15 +455,7 @@ test("共通ルーム統合では共通席tokenだけを認め、切断後も同
     ],
     settings: { ...defaultSplenderSettings(), npcPreferences: ["random"] },
   });
-  const room = createSplenderRoom(
-    checkpoint,
-    fakeClock,
-    () => {},
-    random,
-    undefined,
-    undefined,
-    true,
-  );
+  const room = createSplenderRoom(checkpoint, fakeClock, () => {}, random, true);
   const outsider: SplenderReply[] = [];
   room
     .connect((reply) => outsider.push(reply))

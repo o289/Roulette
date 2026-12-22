@@ -29,8 +29,6 @@ export function rouletteRoom(): Plugin {
                 nodeScheduler,
                 () => {},
                 Math.random,
-                undefined,
-                undefined,
                 true,
               );
               if (!room.startFromCommon()) {

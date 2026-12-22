@@ -22,12 +22,13 @@ import {
   type ChipOwner,
 } from "../../../src/game/state/chip-model.ts";
 import type { Scheduler } from "../ports/scheduler.ts";
-import { BLUFF_FRAME_MS, prepareBluffSpin } from "../game-modes/bluff/spin.ts";
+import { createWheelSpinner } from "../room/wheel-spinner.ts";
 import {
   createMatch,
   commandMatch,
   expireMatch,
   finishSpin,
+  restartSpin,
   invalidateMatch,
   matchView,
   type Match,
@@ -170,21 +171,53 @@ function readMessage(raw: string): SplenderMessage | null {
   return null;
 }
 
+/** 回転が、この時間を超えて続くときに備えた、保存先の起こす時刻(再起動後に、回転をやり直す)。 */
+const MAX_SPIN_WAIT_MS = 60_000;
+
 export function createSplenderRoom(
   checkpoint: SplenderRoomCheckpoint,
   scheduler: Scheduler,
   save: (data: SplenderRoomCheckpoint, wake: number | null) => void,
   random = Math.random,
-  prepare = () => prepareBluffSpin("jewelry"),
-  restore = (saved: { seed: number; pocket: number }) => prepareBluffSpin("jewelry", saved),
   commonRoomOnly = false,
 ) {
   const clients = new Map<ChipOwner, Send>();
   let cancel: (() => void) | undefined;
-  let cancelFrames: (() => void) | undefined;
   let activeSpin: Match | undefined;
+  /** この部屋が、いま回転を実行している試合。メモリ上だけの印で、保存しない(再起動で消える)。 */
+  const spinMatch = (roundId: number) => {
+    const match = checkpoint.match;
+    return match && match.round === roundId && match.phase === "spinning" ? match : undefined;
+  };
+  // ホイールは、ROULETTE と同じ物理演算の仕組みで、実時間に回す(出目は物理演算が決める)。
+  const spinner = createWheelSpinner(
+    {
+      variant: () => "jewelry",
+      publishWheel(roundId, frame) {
+        const match = spinMatch(roundId);
+        if (!match) return;
+        for (const send of clients.values())
+          send({ type: "wheel", gameId: match.gameId, roundId, frame });
+      },
+      failSpin(roundId) {
+        const match = spinMatch(roundId);
+        if (!match || !restartSpin(match, now())) return;
+        activeSpin = undefined;
+        publish();
+        progress();
+      },
+      finishSpin(roundId, pocket) {
+        const match = spinMatch(roundId);
+        if (match && finishSpin(match, pocket, now())) publish();
+        progress();
+      },
+    },
+    console,
+    scheduler,
+    "splender-roulette",
+  );
   let disposed = false;
-  const now = Date.now;
+  const now = () => scheduler.now();
 
   function connectedMember(id: ChipOwner) {
     return clients.has(id);
@@ -257,9 +290,7 @@ export function createSplenderRoom(
   function publish() {
     const current = checkpoint.match;
     const nextWake =
-      current?.phase === "spinning"
-        ? (current.spinStartedAt ?? now()) + 60_000
-        : (current?.deadline ?? null);
+      current?.phase === "spinning" ? now() + MAX_SPIN_WAIT_MS : (current?.deadline ?? null);
     save(checkpoint, nextWake);
     for (const [id, send] of clients) send({ type: "state", state: view(id) });
   }
@@ -270,8 +301,15 @@ export function createSplenderRoom(
     const match = checkpoint.match;
     if (!match) return;
     if (match.phase === "spinning") {
-      void playSpin(match);
+      if (activeSpin !== match) {
+        activeSpin = match;
+        void spinner.spin(match.round);
+      }
       return;
+    }
+    if (activeSpin) {
+      activeSpin = undefined;
+      spinner.cancel();
     }
     if (match.deadline === null) return;
     cancel = scheduler.after(Math.max(0, match.deadline - now()), () => {
@@ -279,50 +317,6 @@ export function createSplenderRoom(
       if (expireMatch(match, now(), random, splenderNpc)) publish();
       progress();
     });
-  }
-
-  async function playSpin(match: Match) {
-    if (activeSpin === match) return;
-    activeSpin = match;
-    try {
-      const replay = match.spinCheckpoint ? await restore(match.spinCheckpoint) : await prepare();
-      if (disposed || checkpoint.match !== match || match.phase !== "spinning") return;
-      match.spinCheckpoint = { seed: replay.seed, pocket: replay.pocket };
-      match.spinStartedAt ??= now();
-      publish();
-      const start = match.spinStartedAt;
-      function frame() {
-        if (disposed || checkpoint.match !== match || match.phase !== "spinning") {
-          cancelFrames?.();
-          return;
-        }
-        const index = Math.min(
-          replay.frames.length - 1,
-          Math.floor(Math.max(0, now() - start) / BLUFF_FRAME_MS),
-        );
-        const next = replay.frames[index];
-        for (const send of clients.values())
-          send({ type: "wheel", gameId: match.gameId, roundId: match.round, frame: next });
-        if (next.finished) {
-          cancelFrames?.();
-          if (finishSpin(match, replay.pocket, now())) publish();
-          progress();
-        }
-      }
-      cancelFrames = scheduler.every(BLUFF_FRAME_MS, frame);
-      frame();
-    } catch (error) {
-      if (disposed || checkpoint.match !== match || match.phase !== "spinning") return;
-      console.error("[splender-roulette] wheel preparation failed", error);
-      activeSpin = undefined;
-      match.spinCheckpoint = null;
-      match.spinStartedAt = null;
-      match.phase = "locked";
-      match.deadline = now() + 2_000;
-      match.revision++;
-      publish();
-      progress();
-    }
   }
 
   function leave(id: ChipOwner) {
@@ -459,6 +453,8 @@ export function createSplenderRoom(
 
   if (checkpoint.match)
     for (const player of checkpoint.match.players) if (!player.npc) player.connected = false;
+  // 回転中に部屋が復元された(再起動)。実時間の回転は、途中から再開できないので、BETを残してやり直す。
+  if (checkpoint.match && restartSpin(checkpoint.match, now())) publish();
   progress();
   function startFromCommon() {
     if (checkpoint.match) return false;
@@ -485,7 +481,7 @@ export function createSplenderRoom(
     dispose() {
       disposed = true;
       cancel?.();
-      cancelFrames?.();
+      spinner.dispose();
       clients.clear();
     },
   };
