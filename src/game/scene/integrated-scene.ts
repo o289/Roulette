@@ -13,6 +13,7 @@ import { applyBoardPrint } from "../board/board-print.ts";
 import { NpcBetMotion } from "./npc-bet-motion.ts";
 import { ChipSettlementScene, type SettlementStage } from "./chip-settlement-scene.ts";
 import { disposeObjectTree, loadCasinoTable, loadDealerTray } from "./table-assets.ts";
+import { addTableLights } from "./table-lighting.ts";
 import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from "./casino-background.ts";
 import type { PlacedBetChip } from "../state/board-bets.ts";
 import type { SettlementPlan } from "../state/roulette-settlement.ts";
@@ -551,17 +552,9 @@ export class IntegratedTableScene {
     }
   }
   private lighting() {
-    this.scene.add(new THREE.HemisphereLight(0xf0e5ce, 0x16100b, 1.05));
-    const key = new THREE.DirectionalLight(0xffdfaa, 2.4);
-    key.position.set(-2.6, 3.5, 1.8);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    const { key, fill } = addTableLights(this.scene);
     this.tableKeyLight = key;
-    this.scene.add(key);
-    const fill = new THREE.DirectionalLight(0x9fae9e, 0.75);
-    fill.position.set(2.5, 2.2, -2);
     this.tableFillLight = fill;
-    this.scene.add(fill);
     const background = new THREE.PointLight(0xffb968, 1.6 * this.backgroundBrightness, 12, 2);
     background.position.set(0, 1.8, -3);
     background.visible = this.backgroundVisible && this.backgroundLightsEnabled;

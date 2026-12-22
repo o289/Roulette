@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createChipVisualFactory } from "./chip-scene.ts";
 import { createTrayChipLayout, disposeObjectTree, loadCasinoTable } from "./table-assets.ts";
+import { addTableLights } from "./table-lighting.ts";
 
 type CameraMode = "oblique" | "overhead";
 
@@ -84,16 +85,8 @@ export class TableDemoScene {
   }
 
   private lighting() {
-    this.scene.add(new THREE.HemisphereLight(0xf0e5ce, 0x16100b, 1.05));
-    const key = new THREE.DirectionalLight(0xffdfaa, 2.4);
-    key.position.set(-2.6, 3.5, 1.8);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    const { key } = addTableLights(this.scene);
     key.shadow.bias = -0.0001;
-    this.scene.add(key);
-    const fill = new THREE.DirectionalLight(0x9fae9e, 0.75);
-    fill.position.set(2.5, 2.2, -2);
-    this.scene.add(fill);
     const glint = new THREE.PointLight(0xd28a43, 8, 2.8);
     glint.position.set(-1.1, 0.5, 0.45);
     this.scene.add(glint);
