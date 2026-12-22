@@ -46,7 +46,7 @@ import { SplenderMatchOutcome } from "./splender-match-result.tsx";
 import { splenderResultRows } from "./splender-result.ts";
 import { splenderBoardChips } from "./splender-settlement.ts";
 import { DEMO_PHASES, type SplenderView } from "./table-camera.ts";
-import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
+import { LIVE_CAMERA_PHASES, ownTurnView } from "./live-camera-phases.ts";
 import { SplenderTableScene, type TableHit } from "./table-scene.ts";
 import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import type { NobleFace } from "./noble-artwork.ts";
@@ -309,12 +309,13 @@ export function SplenderPlayTable({
     const keepView =
       viewBeforeAction.current !== null &&
       (state.phase === "takingGems" || state.phase === "buying" || state.phase === "reserving");
-    instance.setPhase(preview, keepView);
+    const turnView = ownTurnView(state.phase, state.active === state.me);
+    instance.setPhase(preview, keepView, turnView);
     instance.selectNoble(null);
     if (!keepView) {
       viewBeforeAction.current = null;
       if (state.phase === "choosingNoble" && instance.setManualView("nobles")) setView("nobles");
-      else setView(DEMO_PHASES[preview].focus);
+      else setView(turnView ?? DEMO_PHASES[preview].focus);
     }
     if (state.phase === "betting" && firstFrame.current !== state.round) {
       firstFrame.current = state.round;

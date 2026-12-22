@@ -44,6 +44,7 @@ export const SPLENDER_LAB_VIEWS = [
   ["gems", SPLENDER_VIEWS.gems],
   ["market", SPLENDER_VIEWS.market],
   ["nobles", SPLENDER_VIEWS.nobles],
+  ["splender", SPLENDER_VIEWS.splender],
 ] as const;
 
 const SPLENDER_TABLE_CONTROLS = [

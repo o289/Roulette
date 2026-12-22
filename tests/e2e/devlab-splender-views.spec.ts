@@ -10,6 +10,7 @@ const VIEWS = [
   ["宝石", "gems"],
   ["カード市場", "market"],
   ["貴族", "nobles"],
+  ["SPLENDERエリア", "splender"],
 ] as const;
 
 async function openTable(page: Page) {
@@ -18,7 +19,7 @@ async function openTable(page: Page) {
   await waitForCanvas(page);
 }
 
-test("7つの視点のボタンを順に押すと、卓の視点がその名前に切り替わる", async ({ page }) => {
+test("8つの視点のボタンを順に押すと、卓の視点がその名前に切り替わる", async ({ page }) => {
   const watcher = watchConsole(page);
   await openTable(page);
   for (const [name, view] of VIEWS) {

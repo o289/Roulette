@@ -19,3 +19,8 @@ export const LIVE_CAMERA_PHASES = {
   finished: "waiting",
   invalid: "waiting",
 } as const satisfies Record<SplenderPhase, TablePreviewPhase>;
+
+/** 自分の手番だけ、段階の既定の視点(卓全体)の代わりに使う視点。ほかの場面は `null`。 */
+export function ownTurnView(phase: SplenderPhase, myTurn: boolean) {
+  return phase === "choosing" && myTurn ? "splender" : null;
+}

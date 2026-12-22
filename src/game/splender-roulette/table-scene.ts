@@ -454,12 +454,12 @@ export class SplenderTableScene {
     this.draw();
   }
 
-  setPhase(phase: TablePreviewPhase, keepView = false) {
+  setPhase(phase: TablePreviewPhase, keepView = false, view: SplenderView | null = null) {
     this.phase = phase;
     this.cancelBet();
     this.cancelSelectedChipDrag();
     if (phase === "spinning" && !this.spinning && !this.online) this.wheel.spin();
-    if (!keepView) this.moveTo(DEMO_PHASES[phase].focus);
+    if (!keepView) this.moveTo(view ?? DEMO_PHASES[phase].focus);
   }
 
   setManualView(view: SplenderView | "result") {

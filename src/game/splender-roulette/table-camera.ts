@@ -12,6 +12,7 @@ export const SPLENDER_VIEWS = {
   market: "カード市場",
   gems: "宝石",
   nobles: "貴族",
+  splender: "SPLENDERエリア",
 } as const;
 
 export type SplenderView = keyof typeof SPLENDER_VIEWS;
@@ -81,6 +82,14 @@ const FRAMES: Record<Focus, CameraFrame> = {
     up: top,
     width: 1.48,
     height: 0.27,
+  },
+  // 宝石・貴族・カード市場を、まとめて真上から見る(自分の手番の最初の視点)。
+  splender: {
+    center: [(outline.marketStart + outline.right) / 2, 0, 0.01],
+    offset: [0, 1.9, 0],
+    up: top,
+    width: 1.75,
+    height: 1.42,
   },
   result: {
     center: [wheel.x, wheel.y, wheel.z],
