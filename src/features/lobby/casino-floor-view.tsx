@@ -299,7 +299,9 @@ export function CasinoFloorView({
   useEffect(() => {
     if (floor?.phase !== "transitioning" || !zoomReady || (!sceneReady && !sceneFailure)) return;
     send({ type: sceneFailure ? "gameFailed" : "gameReady", transitionId: floor.transitionId });
-  }, [floor, zoomReady, sceneReady, sceneFailure, send]);
+    // `floor` 全体を依存にすると、状態が届くたびに送り直し、全員へ状態が配信され続ける。
+    // 遷移の番号と段階が変わったときだけ送る。
+  }, [floor?.phase, floor?.transitionId, zoomReady, sceneReady, sceneFailure, send]);
   useEffect(() => {
     if (floor?.phase === "transitioning" && loadError)
       send({ type: "gameFailed", transitionId: floor.transitionId });

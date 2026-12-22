@@ -12,11 +12,6 @@ import {
 
 // 描画が遅い環境でも、BET → 回転 → 結果発表 → 配当 → アクション選択まで待てる長さ。
 test.setTimeout(360_000);
-// 【既知の不安定さ】ホストが `gameReady` を、状態を受け取るたびに送り直すため(casino-floor-view.tsx の
-// useEffect が `floor` を依存に持つ)、テーブルの準備中に、1秒間に100回以上の状態がゲストへ配信される。
-// 描画の遅い環境(ソフトウェア描画)では、ゲストが20秒以内に準備を終えられず、失敗することがある。
-// アプリ側の修正が入るまでの間、再実行で吸収する。
-test.describe.configure({ retries: 2 });
 
 test("SPLENDER ROULETTE: 入口から部屋を作り、2人で1ラウンド(BET・回転・結果発表・配当)が進む", async ({
   page,
