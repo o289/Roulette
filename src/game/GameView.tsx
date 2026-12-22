@@ -748,12 +748,18 @@ export function IntegratedTableDemo({
   );
   // devlab(開発パネル)へ渡す「デバッグ用の入口」。開発時だけ、`onDebugApi` を渡された場合に作る。
   // シーンの操作と状態の読み取りだけを持ち、結果(出目、勝敗、配当額)を指定する関数は持たない。
+  const unlockGameAudio = () => {
+    betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
+    scene.current?.prepareSpinAudio();
+    unlockResultAudio();
+  };
   const debugStore = useMemo(createTableDebugStore, []);
   const debugActions = useRef<{
     previewBetClose(): void;
+    unlockAudio(): void;
     selectFocus(focus: TableFocus): void;
   } | null>(null);
-  debugActions.current = { previewBetClose, selectFocus };
+  debugActions.current = { previewBetClose, unlockAudio: unlockGameAudio, selectFocus };
   useEffect(() => {
     if (!import.meta.env.DEV || !onDebugApi) return;
     const actions = () => debugActions.current;
@@ -762,6 +768,7 @@ export function IntegratedTableDemo({
       getSnapshot: debugStore.getSnapshot,
       getMetrics: () => scene.current?.getMetrics(),
       previewBetClose: () => actions()?.previewBetClose(),
+      unlockAudio: () => actions()?.unlockAudio(),
       captureImage: () => scene.current?.captureImage(),
       setBoardOverlay: (enabled) => scene.current?.setBoardDebug(enabled),
       selectFocus: (next) => actions()?.selectFocus(next),
@@ -782,11 +789,6 @@ export function IntegratedTableDemo({
   useEffect(() => {
     debugStore.publish({ ready: sceneReady, hidden: hasOutcome, open, closing, focus });
   }, [debugStore, sceneReady, hasOutcome, open, closing, focus]);
-  const unlockGameAudio = () => {
-    betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
-    scene.current?.prepareSpinAudio();
-    unlockResultAudio();
-  };
   const roomView =
     room && (waiting || tableReplaced)
       ? renderWaiting?.({

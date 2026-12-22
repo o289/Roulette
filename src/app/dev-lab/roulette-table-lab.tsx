@@ -129,10 +129,24 @@ function TablePanel({ api, room }: { api: TableDebugApi; room: LocalRoom }) {
         >
           受付終了演出を試す
         </button>
-        <button type="button" disabled={!idle} onClick={() => playSampleRound(room)}>
+        <button
+          type="button"
+          disabled={!idle}
+          onClick={() => {
+            api.unlockAudio();
+            playSampleRound(room);
+          }}
+        >
           配当演出を試す
         </button>
-        <button type="button" disabled={!idle} onClick={() => room.send({ type: "start" })}>
+        <button
+          type="button"
+          disabled={!idle}
+          onClick={() => {
+            api.unlockAudio();
+            room.send({ type: "start" });
+          }}
+        >
           コインなしのドリーを試す
         </button>
         <button type="button" onClick={api.captureImage}>
