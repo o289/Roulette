@@ -181,7 +181,7 @@ export class RouletteScene {
   private animate = (timestamp: number) => {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.animate);
-    // 表示中の経過時間をすべて保持する。WheelPhysicsが固定の120Hz刻みに分割する。
+    // 表示中の経過時間をすべて保持する。WheelPhysicsが固定の480Hz刻みに分割する。
     const dt = Math.max((timestamp - this.previousFrameTime) / 1000, 0);
     this.previousFrameTime = timestamp;
     this.wheel.advance(dt);

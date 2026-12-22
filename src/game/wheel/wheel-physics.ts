@@ -12,7 +12,14 @@ import {
 import geometry from "./wheel-geometry.json" with { type: "json" };
 
 const TAU = Math.PI * 2;
-const FIXED_DT = 1 / 120;
+// Rapierは1刻みで回せる角度に上限(π/4 rad)がある。刻みが粗いとボールの自転が削られ、
+// ボールが滑って急に減速するため、発射速度で転がれる細かさにする(480Hzで約3.4m/s)。
+const FIXED_DT = 1 / 480;
+/** 発射速度(m/s)の下限と、乱数で足す幅。 */
+const LAUNCH_SPEED = 3.1;
+const LAUNCH_SPEED_RANGE = 0.2;
+/** レーンを回る間の空気抵抗。大きいほど早く遅くなる。 */
+const BALL_LINEAR_DAMPING = 0.05;
 let rapierInitialization: Promise<void> | null = null;
 
 export type WheelPhysicsState = {
@@ -158,7 +165,7 @@ export class WheelPhysics {
     const ball = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(start.x, start.y, start.z)
-        .setLinearDamping(0.009)
+        .setLinearDamping(BALL_LINEAR_DAMPING)
         .setAngularDamping(0.01)
         .setCcdEnabled(true),
     );
@@ -178,7 +185,7 @@ export class WheelPhysics {
     const direction = this.launchIndex % 2 ? 1 : -1;
     const random = seededRandom(seed ?? Date.now() + this.launchIndex * 7919);
     const angle = random() * TAU;
-    const speed = 2.3 + random() * 0.19;
+    const speed = LAUNCH_SPEED + random() * LAUNCH_SPEED_RANGE;
     this.elapsed = 0;
     this.settlingTime = 0;
     this.settlingPocket = null;
@@ -244,7 +251,7 @@ export class WheelPhysics {
           ballPosition.y <= this.geometry.numberRing.outerHeight + 0.02;
         // 深い金色のポケット受けでボールを段階的に受け止める。減衰は
         // ボールが実際に受け部に入った間だけ適用し、発射時の挙動は変えない。
-        this.ball.setLinearDamping(pocketBand ? 1.8 : 0.009);
+        this.ball.setLinearDamping(pocketBand ? 1.8 : BALL_LINEAR_DAMPING);
         this.ball.setAngularDamping(pocketBand ? 1.2 : 0.01);
         this.elapsed += FIXED_DT;
         const pocket = this.restingPocket();
