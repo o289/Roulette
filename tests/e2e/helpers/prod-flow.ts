@@ -81,8 +81,16 @@ export async function readRoomId(page: Page): Promise<string> {
   return match[1];
 }
 
-/** 招待された参加者として、入口から部屋に入る(部屋のIDは、入力欄に入った状態で開く)。 */
-export async function joinRoomFromEntrance(page: Page, roomId: string): Promise<void> {
+/**
+ * 招待された参加者として、入口から部屋に入る(部屋のIDは、入力欄に入った状態で開く)。
+ * `joined` は、入室が終わった画面で見えるもの。既定は、フロアの「ルーム操作」。
+ * ホストがすでに待機画面にいる部屋へ入ると、フロアを通らず、待機画面が開く。
+ */
+export async function joinRoomFromEntrance(
+  page: Page,
+  roomId: string,
+  joined: Locator = page.getByRole("navigation", { name: "ルーム操作" }),
+): Promise<void> {
   await page.goto(`/?demo=prod&room=${roomId}`);
   const door = page.getByRole("button", { name: "VIP専用扉を開く" });
   await door.focus();
@@ -91,9 +99,7 @@ export async function joinRoomFromEntrance(page: Page, roomId: string): Promise<
   await expect(join).toBeEnabled({ timeout: 60_000 });
   await join.dispatchEvent("click");
   await page.getByRole("button", { name: "参加する" }).dispatchEvent("click");
-  await expect(page.getByRole("navigation", { name: "ルーム操作" })).toBeVisible({
-    timeout: 60_000,
-  });
+  await expect(joined).toBeVisible({ timeout: 60_000 });
 }
 
 /** BET の盤面(1280×720 の画面での位置)。数字の 17 の枠。出目や勝敗には関係しない。 */

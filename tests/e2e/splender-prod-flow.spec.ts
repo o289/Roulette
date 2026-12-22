@@ -24,13 +24,6 @@ test("SPLENDER ROULETTE: 入口から部屋を作り、2人で1ラウンド(BET�
   try {
     await createRoomFromEntrance(page);
     const roomId = await readRoomId(page);
-    const guest = await guestContext.newPage();
-    await joinRoomFromEntrance(guest, roomId);
-    // ゲストのフロアの読み込みが終わってから、ホストがテーブルに入る(準備の負荷が重ならないように)。
-    await expect(guest.getByText("床の金色の矢印を選んでフロアを移動")).toBeVisible({
-      timeout: 120_000,
-    });
-
     await walkToGame(page, "splender-roulette");
     const start = page.getByRole("button", { name: "ゲーム開始" });
     // テーブルの準備は、全員が20秒以内に終える決まり。描画の遅い環境でも間に合うように、
@@ -38,6 +31,11 @@ test("SPLENDER ROULETTE: 入口から部屋を作り、2人で1ラウンド(BET�
     await page.setViewportSize({ width: 640, height: 360 });
     await enterGame(page, start);
     await page.setViewportSize({ width: 1280, height: 720 });
+
+    // ゲストは、ホストが待機画面に入った後、招待された参加者として入る。
+    // 待機画面のある部屋へ入るので、フロアの移動(20秒の準備)はなく、待機画面が直接開く。
+    const guest = await guestContext.newPage();
+    await joinRoomFromEntrance(guest, roomId, guest.getByText("ホストのゲーム開始を待っています"));
     await expect(start).toBeEnabled({ timeout: 120_000 });
     await start.dispatchEvent("click");
 
