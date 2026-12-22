@@ -25,9 +25,7 @@ async function spin(variant: RouletteVariant, seed: number): Promise<Spin> {
 }
 
 // 1回の回転の計算は重いので、全テストで同じ回転を使う。
-const spins = Promise.all(
-  VARIANTS.flatMap((variant) => SEEDS.map((seed) => spin(variant, seed))),
-);
+const spins = Promise.all(VARIANTS.flatMap((variant) => SEEDS.map((seed) => spin(variant, seed))));
 
 async function forEachSpin(check: (frames: WheelPhysicsState[], label: string) => void) {
   for (const { frames, label } of await spins) check(frames, label);
