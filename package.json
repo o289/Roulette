@@ -11,6 +11,7 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "test:server": "node --experimental-strip-types --test tests/server/*.test.ts",
     "test:scaffold": "node --experimental-strip-types --test tests/scripts/*.test.ts",
+    "test:e2e": "playwright test",
     "scaffold:mode": "node --experimental-strip-types scripts/scaffold-mode.ts",
     "scaffold:game": "node --experimental-strip-types scripts/scaffold-game.ts",
     "diagnose:physics": "node --experimental-strip-types scripts/physics-diagnostics.mjs",
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261207.1",
+    "@playwright/test": "1.63.0",
     "@types/node": "22.20.7",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
