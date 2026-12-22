@@ -77,6 +77,12 @@
 - 新しいカジノゲームを追加する場合は、最初に `npm run scaffold:game -- <id>` を実行してひな形を生成すること。
 - 新しいゲームモードを追加する場合は、最初に `npm run scaffold:mode -- <id>` を実行して共通のファイルと登録を生成すること。生成後に既存ルールの内容を実装する。
 
+## 4.2 新しいアセット
+
+- ゲームのアセット(3D、演出、操作UI、状態)を追加する場合は、必ず対象のゲームを決め、最初に `npm run scaffold:asset -- <ゲームID> <種類> <名前>` を実行すること。ゲームIDは `roulette` か `splender-roulette`、種類は `3d` | `effect` | `ui` | `state`。
+- 本体を作った後、登録表(`src/app/dev-lab/asset-registry.ts`)の `source` を本体のファイルに書き換えること。
+- 本番の部品のファイル(`*-scene.ts`、`*-visual.ts`、`*-presentation.tsx`、`*-panel.tsx`、`*-overlay.tsx`)が登録表にも除外の一覧にもないと、`tests/scripts/dev-lab-registry.test.ts` が失敗する。
+
 ## 5. 作業開始条件
 
 以下を満たしてから作業を開始すること。
