@@ -63,11 +63,11 @@ test("実際の物理演算で、BETから結果・精算・次のラウンド�
   const connection = room.connect((message) => messages.push(message), runtime.playRound);
   const send = (request: RoomRequest) => connection.receive(JSON.stringify(request));
   const snapshot = (): RoomSnapshot => {
-    const state = messages.findLast(
-      (message) => message.type === "state" || message.type === "joined",
-    );
-    assert.ok(state && (state.type === "state" || state.type === "joined"));
-    return state.state;
+    for (let index = messages.length - 1; index >= 0; index--) {
+      const message = messages[index];
+      if (message.type === "state" || message.type === "joined") return message.state;
+    }
+    throw new Error("状態を受信していません");
   };
   send({ type: "join" });
   const opening = snapshot();
