@@ -26,7 +26,7 @@ export function App() {
       {import.meta.env.PROD || query.get("demo") === "prod" ? (
         <ProductionFlow invitedRoomId={roomId} />
       ) : roomId === ROOM_ID ? (
-        <IntegratedTableDemo online />
+        <IntegratedTableDemo />
       ) : roomId ? (
         <ProductionFlow invitedRoomId={roomId} />
       ) : (

@@ -67,7 +67,6 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
 
   return (
     <IntegratedTableDemo
-      online
       entry={entry}
       renderWaiting={renderWaiting}
       replaceTable={(state) => casinoGameScreen(state)?.replacesTable === true}

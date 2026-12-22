@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { IntegratedTableDemo } from "../../game/GameView.tsx";
 import { createLocalRoom, type LocalRoom } from "../../network/local-room.ts";
 
-type TableProps = Omit<NonNullable<ComponentProps<typeof IntegratedTableDemo>>, "online" | "entry">;
+type TableProps = Omit<NonNullable<ComponentProps<typeof IntegratedTableDemo>>, "entry">;
 
 /**
  * 開発パネル用の統合テーブル。ブラウザの中だけで動く卓(`createLocalRoom`)につないで開く。
@@ -24,5 +24,5 @@ export function LocalIntegratedTable({
       onRoom?.(null);
     };
   }, [onRoom]);
-  return room ? <IntegratedTableDemo {...props} online entry={room.entry} /> : null;
+  return room ? <IntegratedTableDemo {...props} entry={room.entry} /> : null;
 }

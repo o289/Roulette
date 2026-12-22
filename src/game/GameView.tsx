@@ -106,7 +106,6 @@ export type WaitingTableProps = {
 };
 
 export function IntegratedTableDemo({
-  online = false,
   entry,
   renderWaiting,
   replaceTable,
@@ -120,7 +119,6 @@ export function IntegratedTableDemo({
   onDebugApi?: (api: TableDebugApi | null) => void;
   onSceneReady?: () => void;
   onSceneFailure?: () => void;
-  online?: boolean;
   entry?: EnteredRoom;
   onLeave?: () => void;
   outcomePreview?: MatchPresentation;
@@ -190,8 +188,8 @@ export function IntegratedTableDemo({
   const settlementNumber = room?.round.phase === "settling" ? room.round.number : undefined;
   const presentedSettlement = useRef<number | undefined>(undefined);
   const [revealedRound, setRevealedRound] = useState<number>();
-  const onlineResult = room?.round.phase === "result" ? room.round.number : null;
-  const showOnlineResult = onlineResult !== null && revealedRound !== roomRoundId;
+  const roomResult = room?.round.phase === "result" ? room.round.number : null;
+  const showRoomResult = roomResult !== null && revealedRound !== roomRoundId;
   const sendRoomCommand = useCallback(
     (command: RoomCommand) => {
       if (roomRoundId === undefined || !roomConnection.current?.send(command, roomRoundId))
@@ -221,10 +219,9 @@ export function IntegratedTableDemo({
     [sendRoomCommand],
   );
   const waiting = room?.room?.phase === "waiting" || awaitingRoom;
-  const tableReplaced = online && room && replaceTable?.(room);
-  const floorIdle = online && (room?.floor?.phase === "floor" || tableReplaced);
+  const tableReplaced = room && replaceTable?.(room);
+  const floorIdle = room?.floor?.phase === "floor" || tableReplaced;
   useEffect(() => {
-    if (!online) return;
     if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
       setRoomStatus("共有卓の接続先が設定されていません");
       return;
@@ -321,7 +318,7 @@ export function IntegratedTableDemo({
       roomConnection.current = null;
       connection.close();
     };
-  }, [online, entry, cancelBetPointer, closeGuide, resolveSettings, onLeave]);
+  }, [entry, cancelBetPointer, closeGuide, resolveSettings, onLeave]);
   const practice = room?.practice;
   const practicing = Boolean(practice);
   const practiceConfirmed = Boolean(room && practice?.confirmed.includes(room.owner));
@@ -339,7 +336,7 @@ export function IntegratedTableDemo({
   const bluffView = room?.bluff;
   const bluffOverlay = Boolean(bluffView && bluffView.stage !== "betting");
   const jewels = ranked?.jewels;
-  const showJewel = showOnlineResult && jewels?.reveal?.roundId === roomRoundId;
+  const showJewel = showRoomResult && jewels?.reveal?.roundId === roomRoundId;
   const showJewelCounter =
     jewels &&
     (roomPhase === "open" ||
@@ -378,13 +375,12 @@ export function IntegratedTableDemo({
         }
       : undefined);
   const betInputReady =
-    !online ||
-    (roomPhase === "open" &&
-      !roomPending &&
-      room?.room?.phase !== "waiting" &&
-      !practiceConfirmed &&
-      !matchPlayer?.confirmed &&
-      !matchPlayer?.eliminated);
+    roomPhase === "open" &&
+    !roomPending &&
+    room?.room?.phase !== "waiting" &&
+    !practiceConfirmed &&
+    !matchPlayer?.confirmed &&
+    !matchPlayer?.eliminated;
   const [focus, setFocus] = useState<TableFocus>("table");
   const selectedFocus = useRef<TableFocus>("table");
   const betControlsBlockedByCamera = useRef(false);
@@ -449,7 +445,8 @@ export function IntegratedTableDemo({
     let stale = false;
     setSceneReady(false);
     setSceneFailure(false);
-    const instance = new IntegratedTableScene(host.current, () => {}, setHover, online, variant);
+    // ホイールは、サーバーが送るフレームを再生する(`remoteWheel`)。画面側では、出目を決めない。
+    const instance = new IntegratedTableScene(host.current, () => {}, setHover, true, variant);
     scene.current = instance;
     void instance.ready
       .then(() => {
@@ -485,7 +482,6 @@ export function IntegratedTableDemo({
     awaitingRoom,
     floorIdle,
     variant,
-    online,
     cancelBetPointer,
     chooseFocus,
     sceneRetry,
@@ -513,7 +509,7 @@ export function IntegratedTableDemo({
   useEffect(() => {
     if (startingRanked) scene.current?.reset();
   }, [startingRanked, roomRoundId, variant]);
-  const playingRoomSettlement = online && settling;
+  const playingRoomSettlement = settling;
   const npcRoster = room?.deathmatch?.npcs;
   useEffect(() => {
     if (
@@ -532,7 +528,8 @@ export function IntegratedTableDemo({
       !practiceConfirmed &&
       !matchPlayer?.confirmed &&
       !matchPlayer?.eliminated &&
-      (!online || (roomPhase === "open" && !waiting));
+      roomPhase === "open" &&
+      !waiting;
     scene.current?.showSelectedChips(
       owner,
       visible ? selection : EMPTY_SELECTION,
@@ -545,7 +542,6 @@ export function IntegratedTableDemo({
     practiceConfirmed,
     matchPlayer?.confirmed,
     matchPlayer?.eliminated,
-    online,
     roomPhase,
     waiting,
     variant,
@@ -736,7 +732,7 @@ export function IntegratedTableDemo({
   const undo = () => {
     if (phase.current !== "open" || pointer.current) return;
     if (!betInputReady) return;
-    if (online && !selection.length) sendRoomCommand({ type: "undo" });
+    if (!selection.length) sendRoomCommand({ type: "undo" });
     else updateRound({ type: "undo", owner });
   };
   const hoverChipStack = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -813,7 +809,7 @@ export function IntegratedTableDemo({
         inert={
           bluffOverlay ||
           Boolean(outcome) ||
-          showOnlineResult ||
+          showRoomResult ||
           roomPhase === "closed" ||
           roomPhase === "settling" ||
           roomPhase === "elimination" ||
@@ -861,7 +857,7 @@ export function IntegratedTableDemo({
                 onAdd={(value) => {
                   if (!betInputReady || phase.current !== "open" || pointer.current) return;
                   betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
-                  if (online) scene.current?.prepareSpinAudio();
+                  scene.current?.prepareSpinAudio();
                   updateRound({ type: "select", owner, value, held, unlimited: practicing });
                 }}
                 onUndo={undo}
@@ -886,7 +882,7 @@ export function IntegratedTableDemo({
                   }
                 }}
               />
-              {online && (!room?.room || (roomPhase === "retry" && room.role === "host")) && (
+              {(!room?.room || (roomPhase === "retry" && room.role === "host")) && (
                 <div className="integrated-actions">
                   <button
                     type="button"
@@ -1011,7 +1007,7 @@ export function IntegratedTableDemo({
           actions={endPracticeButton}
         />
       )}
-      {online && !outcome && (
+      {!outcome && (
         <div className="integrated-feedback" role="status">
           卓 {entry?.roomId ?? ROOM_ID} ·{" "}
           {roomStatus || `接続済み · Player ${CHIP_PLAYER_NUMBERS[owner]}`}
@@ -1070,10 +1066,10 @@ export function IntegratedTableDemo({
           onComplete={() => setRevealedRound(roomRoundId)}
         />
       )}
-      {showOnlineResult && !showJewel && (
+      {showRoomResult && !showJewel && (
         <ResultReveal
           key={roomRoundId}
-          number={onlineResult}
+          number={roomResult}
           onComplete={() => setRevealedRound(roomRoundId)}
         />
       )}
