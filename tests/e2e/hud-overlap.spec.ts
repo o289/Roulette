@@ -24,7 +24,7 @@ for (const { mode, npcs, selectors } of CASES) {
     await createRoomFromEntrance(page);
     await walkToGame(page, "roulette");
     await enterGame(page, page.getByRole("button", { name: "NPCを追加" }));
-    await selectGameMode(page, mode);
+    await selectGameMode(page, mode, { longestBetTime: true });
     for (let count = 0; count < npcs; count++) {
       await page.getByRole("button", { name: "NPCを追加" }).dispatchEvent("click");
       await expect(page.getByText(`NPC 0${count + 1}`).first()).toBeVisible({ timeout: 30_000 });

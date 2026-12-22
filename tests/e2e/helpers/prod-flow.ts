@@ -112,9 +112,19 @@ export async function clickBoard(page: Page, point: { x: number; y: number }): P
 }
 
 /** 待機画面で、ゲームモードを選んで確定する(ホストだけ)。 */
-export async function selectGameMode(page: Page, modeName: string): Promise<void> {
+export async function selectGameMode(
+  page: Page,
+  modeName: string,
+  { longestBetTime = false } = {},
+): Promise<void> {
   await page.getByRole("button", { name: "ゲームルール設定" }).dispatchEvent("click");
   await page.getByRole("button", { name: modeName, exact: true }).dispatchEvent("click");
+  if (longestBetTime) {
+    // 描画の遅い環境でも、BET受付中に画面を測り終えられるように、60秒から120秒にする。
+    const next = page.getByRole("button", { name: "BET受付時間を次の候補に変更" });
+    await next.dispatchEvent("click");
+    await next.dispatchEvent("click");
+  }
   await page.getByRole("button", { name: "設定を確定する" }).dispatchEvent("click");
   await expect(page.getByRole("button", { name: "設定を確定する" })).toBeHidden({
     timeout: 30_000,
