@@ -12,6 +12,7 @@
     "test:server": "node --experimental-strip-types --test tests/server/*.test.ts",
     "test:scaffold": "node --experimental-strip-types --test tests/scripts/*.test.ts",
     "test:e2e": "playwright test",
+    "check_app_before_push": "node --experimental-strip-types scripts/check-app-before-push.ts",
     "scaffold:mode": "node --experimental-strip-types scripts/scaffold-mode.ts",
     "scaffold:game": "node --experimental-strip-types scripts/scaffold-game.ts",
     "diagnose:physics": "node --experimental-strip-types scripts/physics-diagnostics.mjs",

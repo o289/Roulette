@@ -19,7 +19,10 @@ Open [/?demo=prod](http://127.0.0.1:5191/?demo=prod) to preview the production f
 npm run typecheck
 npm run build
 npm run diagnose:physics
+npm run check_app_before_push
 ```
+
+`npm run check_app_before_push` runs the type check, the build, the unit tests (`test:scaffold`), the server integration tests (`test:server`) and the browser E2E tests (`test:e2e`, Playwright) in that order. It stops at the first failing step and prints its name. Run it before pushing.
 
 The physics diagnostic runs 50 seeded starts at 30, 60 and 144 FPS, then 50 consecutive launches at 60 FPS. It checks that each ball settles inside the pocket band and that the observed result is one of the 37 European pockets.
 
