@@ -23,15 +23,6 @@ const PENDING: Record<string, string> = {
   "splender-view-gems": "フェーズCで追加する",
   "splender-view-market": "フェーズCで追加する",
   "splender-view-nobles": "フェーズCで追加する",
-  "splender-noble-panel": "フェーズBで、状態のシナリオから表示する",
-  "splender-state-noble-acquired": "フェーズBで追加する",
-  "splender-state-other-turn": "フェーズBで追加する",
-  "splender-state-rescue": "フェーズBで追加する",
-  "splender-state-reserved": "フェーズBで追加する",
-  "splender-state-six-players": "フェーズBで追加する",
-  "splender-state-disconnected": "フェーズBで追加する",
-  "splender-state-invalid": "フェーズBで追加する",
-  "splender-state-finished": "フェーズBで追加する",
 };
 
 /** 登録表に載せない本番の部品のファイルと、その理由。 */

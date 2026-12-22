@@ -16,6 +16,7 @@ import {
 } from "../../../shared/splender-roulette.ts";
 import { LabControls } from "../presentation/lab-controls.tsx";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
+import { SPLENDER_SCENARIOS } from "../../app/dev-lab/splender-scenarios.ts";
 
 const VIEWER = { red: "あなた", blue: "他のプレイヤー" } as const;
 type Viewer = keyof typeof VIEWER;
@@ -120,6 +121,13 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
     }
     refresh();
   };
+  const showScenario = (name: string) => {
+    const scenario = SPLENDER_SCENARIOS.find((entry) => entry.name === name);
+    if (!scenario) return;
+    setReturned(false);
+    setViewer("red");
+    setCurrent(scenario.create());
+  };
   const reset = () => {
     setReturned(false);
     setCurrent(newMatch());
@@ -159,6 +167,19 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
             <select value={viewer} onChange={(event) => setViewer(event.target.value as Viewer)}>
               <option value="red">{VIEWER.red}</option>
               <option value="blue">{VIEWER.blue}</option>
+            </select>
+          </label>
+          <label>
+            状態のシナリオ{" "}
+            <select value="" onChange={(event) => showScenario(event.target.value)}>
+              <option value="" disabled>
+                選ぶ
+              </option>
+              {SPLENDER_SCENARIOS.map(({ name }) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
             </select>
           </label>
           <button type="button" onClick={advance} disabled={state.phase === "spinning"}>

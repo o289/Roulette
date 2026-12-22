@@ -19,6 +19,21 @@ const button = <const Label extends string>(label: Label, controls: readonly str
   controls,
 });
 
+/** 「専用卓」で作れる状態の名前。作り方は `splender-scenarios.ts`。 */
+export const SPLENDER_SCENARIO_NAMES = [
+  "貴族の選択中",
+  "貴族の獲得",
+  "他人の手番",
+  "救済の直前",
+  "予約済み",
+  "6人",
+  "切断中",
+  "無効試合",
+  "試合終了",
+] as const;
+
+export type SplenderScenarioName = (typeof SPLENDER_SCENARIO_NAMES)[number];
+
 export const LAB_CATALOG = [
   {
     id: "roulette",
@@ -38,7 +53,7 @@ export const LAB_CATALOG = [
     label: "SPLENDER ROULETTE",
     buttons: [
       button("専用室"),
-      button("専用卓"),
+      button("専用卓", SPLENDER_SCENARIO_NAMES),
       button("貴族タイル"),
       button("カード"),
       button("宝石チップ"),
