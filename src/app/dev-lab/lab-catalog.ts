@@ -1,4 +1,5 @@
 import type { CasinoGameId } from "../../../shared/casino-games.ts";
+import { SPLENDER_VIEWS } from "../../game/splender-roulette/table-camera.ts";
 
 /**
  * devlab のグループとボタンの一覧。表示の部品は `lab-demos.tsx` で結びつける。
@@ -34,26 +35,45 @@ export const SPLENDER_SCENARIO_NAMES = [
 
 export type SplenderScenarioName = (typeof SPLENDER_SCENARIO_NAMES)[number];
 
+/** 「専用卓」「専用室」で直接選べるカメラ視点。定義は本番の `table-camera.ts` が持つ。 */
+export const SPLENDER_LAB_VIEWS = [
+  ["board", SPLENDER_VIEWS.board],
+  ["wheel", SPLENDER_VIEWS.wheel],
+  ["result", "結果"],
+  ["table", SPLENDER_VIEWS.table],
+  ["gems", SPLENDER_VIEWS.gems],
+  ["market", SPLENDER_VIEWS.market],
+  ["nobles", SPLENDER_VIEWS.nobles],
+] as const;
+
+const SPLENDER_TABLE_CONTROLS = [
+  "待機画面",
+  ...SPLENDER_LAB_VIEWS.map(([, label]) => `視点: ${label}`),
+];
+
 export const LAB_CATALOG = [
   {
     id: "roulette",
     label: "ROULETTE",
     buttons: [
-      button("統合テーブル"),
+      button("統合テーブル", ["両替", "NPCのBET"]),
       button("ホイール"),
       button("BETボード"),
       button("コイン"),
       button("テーブル"),
       button("コイン描画計測"),
       button("当選数字演出"),
+      button("待機画面"),
+      button("観戦パネル"),
+      button("試合の操作"),
     ],
   },
   {
     id: "splender-roulette",
     label: "SPLENDER ROULETTE",
     buttons: [
-      button("専用室"),
-      button("専用卓", SPLENDER_SCENARIO_NAMES),
+      button("専用室", SPLENDER_TABLE_CONTROLS),
+      button("専用卓", [...SPLENDER_SCENARIO_NAMES, ...SPLENDER_TABLE_CONTROLS]),
       button("貴族タイル"),
       button("カード"),
       button("宝石チップ"),

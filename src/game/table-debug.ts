@@ -38,6 +38,8 @@ export type TableDebugApi = {
   getMetrics(): TableMetrics | undefined;
   /** 受付終了の演出だけを再生する。終わると、BET受付の状態へ戻る。 */
   previewBetClose(): void;
+  /** NPC がチップを置く動きだけを再生する(表示だけ。BETの台帳は変わらない)。 */
+  previewNpcBet(): void;
   /** 効果音を鳴らせる状態にする。ブラウザは、ユーザーの操作の中でしか、音を許可しない。 */
   unlockAudio(): void;
   captureImage(): void;

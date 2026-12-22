@@ -9,21 +9,7 @@ import { LAB_CATALOG } from "../../src/app/dev-lab/lab-catalog.ts";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 
 /** まだ devlab に入口がない項目。親Issue #76 のフェーズB〜Dで追加したら、ここから消す。 */
-const PENDING: Record<string, string> = {
-  "roulette-exchange-dialog": "フェーズDで、両替の入口を追加する",
-  "roulette-waiting-room": "フェーズDで追加する",
-  "roulette-spectator-panel": "フェーズDで追加する",
-  "roulette-match-controls": "フェーズDで追加する",
-  "roulette-npc-bet-motion": "フェーズDで追加する",
-  "splender-waiting-panel": "フェーズCで追加する",
-  "splender-view-board": "フェーズCで追加する",
-  "splender-view-wheel": "フェーズCで追加する",
-  "splender-view-result": "フェーズCで追加する",
-  "splender-view-table": "フェーズCで追加する",
-  "splender-view-gems": "フェーズCで追加する",
-  "splender-view-market": "フェーズCで追加する",
-  "splender-view-nobles": "フェーズCで追加する",
-};
+const PENDING: Record<string, string> = {};
 
 /** 登録表に載せない本番の部品のファイルと、その理由。 */
 const EXCLUDED: Record<string, string> = {

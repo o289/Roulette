@@ -109,7 +109,10 @@ export class SplenderTableCamera {
   private toDistance = 1;
   private ballPosition: THREE.Vector3 | undefined;
 
-  constructor(private room = false) {
+  private room: boolean;
+
+  constructor(room = false) {
+    this.room = room;
     this.camera = room
       ? new THREE.PerspectiveCamera(45, 1, 0.01, 35)
       : new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 35);

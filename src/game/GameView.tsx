@@ -1,3 +1,4 @@
+import type { NpcRoster } from "../../shared/game-modes/npc.ts";
 import {
   TargetAssets,
   showTargetAssets,
@@ -757,10 +758,37 @@ export function IntegratedTableDemo({
   const debugStore = useMemo(createTableDebugStore, []);
   const debugActions = useRef<{
     previewBetClose(): void;
+    previewNpcBet(): void;
     unlockAudio(): void;
     selectFocus(focus: TableFocus): void;
   } | null>(null);
-  debugActions.current = { previewBetClose, unlockAudio: unlockGameAudio, selectFocus };
+  const npcPreview = useRef({ round: 0, timer: 0, bets });
+  npcPreview.current.bets = bets;
+  useEffect(() => () => window.clearTimeout(npcPreview.current.timer), []);
+  /** NPC がチップを置く動きを、サンプルのチップで見せて、元の表示へ戻す。 */
+  const previewNpcBet = () => {
+    const preview = npcPreview.current;
+    window.clearTimeout(preview.timer);
+    // 本番のラウンド番号と重ならない番号を使い、毎回、置く前の状態から始める。
+    const roster: NpcRoster = { blue: { number: 1, preference: "random" } };
+    const round = { id: --preview.round, roster };
+    const sample = [17, 0, 32].map((number) => ({
+      id: `npc-preview-${-preview.round}-${number}`,
+      batchId: `npc-preview-${-preview.round}`,
+      owner: "blue" as const,
+      betId: `straight:${number}`,
+      amount: 100 as const,
+    }));
+    scene.current?.setBets([], round);
+    scene.current?.setBets(sample, round);
+    preview.timer = window.setTimeout(() => scene.current?.setBets(preview.bets), 2000);
+  };
+  debugActions.current = {
+    previewBetClose,
+    previewNpcBet,
+    unlockAudio: unlockGameAudio,
+    selectFocus,
+  };
   useEffect(() => {
     if (!import.meta.env.DEV || !onDebugApi) return;
     const actions = () => debugActions.current;
@@ -769,6 +797,7 @@ export function IntegratedTableDemo({
       getSnapshot: debugStore.getSnapshot,
       getMetrics: () => scene.current?.getMetrics(),
       previewBetClose: () => actions()?.previewBetClose(),
+      previewNpcBet: () => actions()?.previewNpcBet(),
       unlockAudio: () => actions()?.unlockAudio(),
       captureImage: () => scene.current?.captureImage(),
       setBoardOverlay: (enabled) => scene.current?.setBoardDebug(enabled),

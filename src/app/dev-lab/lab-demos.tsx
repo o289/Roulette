@@ -4,6 +4,9 @@ import { LAB_CATALOG, type LabButtonLabel, type LabGroupId } from "./lab-catalog
 type LabView = LazyExoticComponent<ComponentType>;
 export type LabDemo = { label: string; View: LabView };
 export type LabGroup = { id: LabGroupId; label: string; demos: readonly LabDemo[] };
+const rouletteScreen = (name: "WaitingRoomLab" | "SpectatorLab" | "MatchControlsLab") =>
+  lazy(async () => ({ default: (await import("./roulette-screens.tsx"))[name] }));
+
 type Views = { [Id in LabGroupId]: Record<LabButtonLabel<Id>, LabView> };
 
 const integratedTable = (background = false) =>
@@ -44,6 +47,9 @@ const VIEWS: Views = {
         default: () => <ResultReveal number={0} demo />,
       })),
     ),
+    待機画面: rouletteScreen("WaitingRoomLab"),
+    観戦パネル: rouletteScreen("SpectatorLab"),
+    試合の操作: rouletteScreen("MatchControlsLab"),
   },
   "splender-roulette": {
     専用室: lazy(() => import("../../game/splender-roulette/splender-room-demo.tsx")),

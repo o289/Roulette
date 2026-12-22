@@ -1,6 +1,10 @@
 import type { Scheduler } from "../../server/core/ports/scheduler.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
-import { createRoomState, type RoomState } from "../../server/core/room/room-state.ts";
+import {
+  createRoomState,
+  createWaitingRoomState,
+  type RoomState,
+} from "../../server/core/room/room-state.ts";
 import { createWheelRuntime } from "../../server/core/room/wheel-runtime.ts";
 import type { RoomCommand, RoomMessage, RoomRequest, RoomSnapshot } from "../../shared/protocol.ts";
 import type { EnteredRoom } from "./room-client.ts";
@@ -46,14 +50,23 @@ function seatedRoomState(): RoomState {
   return state;
 }
 
+/** 本番の部屋を作った直後と同じ、ホストがいて、ルール設定と NPC の追加ができる卓。 */
+function hostedRoomState(hostToken: string): RoomState {
+  return { ...createWaitingRoomState(hostToken), floor: seatedRoomState().floor };
+}
+
 /**
  * ブラウザの中だけで動く卓(開発パネル用)。
  * 本番の卓と同じサーバーコア(`createRoom` と、物理演算でホイールを回す `createWheelRuntime`)を使い、
  * メッセージは WebSocket と同じく JSON にして、非同期で受け渡す。出目はコアの物理演算が決める。
  * 本番のビルドには含めない(開発パネルからだけ読み込む)。
  */
-export function createLocalRoom(scheduler: Scheduler = browserScheduler): LocalRoom {
-  const room = createRoom(seatedRoomState());
+export function createLocalRoom(
+  scheduler: Scheduler = browserScheduler,
+  { hosted = false }: { hosted?: boolean } = {},
+): LocalRoom {
+  const hostToken = hosted ? crypto.randomUUID() : undefined;
+  const room = createRoom(hostToken ? hostedRoomState(hostToken) : seatedRoomState());
   const runtime = createWheelRuntime(room, console, scheduler);
   let subscriber: { onMessage: (message: RoomMessage) => void } | undefined;
   let joined: Extract<RoomMessage, { type: "joined" }> | undefined;
@@ -77,7 +90,7 @@ export function createLocalRoom(scheduler: Scheduler = browserScheduler): LocalR
     deliver(message);
   }, runtime.playRound);
   const request = (value: RoomRequest) => connection.receive(JSON.stringify(value));
-  request({ type: "join" });
+  request({ type: "join", token: hostToken });
 
   const entry: EnteredRoom = {
     roomId: "LOCAL",

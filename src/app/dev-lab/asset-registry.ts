@@ -250,7 +250,7 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
   view("splender-view-result", "結果"),
   view("splender-view-table", "卓全体"),
   view("splender-view-gems", "宝石"),
-  view("splender-view-market", "市場"),
+  view("splender-view-market", "カード市場"),
   view("splender-view-nobles", "貴族"),
   // SPLENDER ROULETTE: 演出
   splender(

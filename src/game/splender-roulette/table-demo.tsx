@@ -17,6 +17,10 @@ import {
 import { LabControls } from "../presentation/lab-controls.tsx";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
 import { SPLENDER_SCENARIOS } from "../../app/dev-lab/splender-scenarios.ts";
+import { SPLENDER_LAB_VIEWS } from "../../app/dev-lab/lab-catalog.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
+import { canSwitchTableView } from "./table-camera.ts";
+import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 
 const VIEWER = { red: "あなた", blue: "他のプレイヤー" } as const;
 type Viewer = keyof typeof VIEWER;
@@ -48,6 +52,23 @@ const NO_ROOM: RoomSnapshot = {
   held: { 1: 0, 10: 0, 100: 0, 1000: 0 },
 };
 
+/** 待機画面の確認用。本番の開始待機の画面に、ホストと NPC 1人の部屋を渡す(表示の確認だけ)。 */
+const WAITING_ROOM: RoomSnapshot = {
+  ...NO_ROOM,
+  role: "host",
+  room: { phase: "waiting", settings: DEFAULT_GAME_SETTINGS },
+  floor: {
+    phase: "game",
+    transitionId: 1,
+    targetGameId: "splender-roulette",
+    status: "ready",
+    required: ["red"],
+    ready: ["red"],
+  },
+  players: ["red", "blue"],
+  npcs: { blue: { number: 1, preference: "random" } },
+};
+
 function newMatch(): Match {
   // 受付時間を長くして、時間切れで勝手に進まないようにする。
   const settings = { ...defaultSplenderSettings(), betSeconds: 600 as never };
@@ -77,6 +98,8 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
   const frame = useRef<Frame | null>(null);
   const incoming = useRef<(frame: Frame) => void>(() => {});
   const refresh = () => setTick((value) => value + 1);
+  const [waiting, setWaiting] = useState(false);
+  const [labView, setLabView] = useState<{ view: (typeof SPLENDER_LAB_VIEWS)[number][0] }>();
   const [returned, setReturned] = useState(false);
   // ホストは常に「あなた」(red)。「他のプレイヤー」の視点は、ゲストとして見える。
   const state = matchView(current, viewer, "red", Date.now());
@@ -126,6 +149,7 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
     if (!scenario) return;
     setReturned(false);
     setViewer("red");
+    setWaiting(false);
     setCurrent(scenario.create());
   };
   const reset = () => {
@@ -138,13 +162,14 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
       <SplenderPlayTable
         key={current.gameId}
         room={room}
-        state={state}
+        state={waiting ? { ...state, phase: "waiting" } : state}
+        labView={labView}
         frame={frame}
         incoming={incoming}
         send={send}
         connecting={false}
         feedback=""
-        commonRoom={NO_ROOM}
+        commonRoom={waiting ? WAITING_ROOM : NO_ROOM}
         commonPending={false}
         npcSettingsSynced
         starting={false}
@@ -169,6 +194,22 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
               <option value="blue">{VIEWER.blue}</option>
             </select>
           </label>
+          <button type="button" aria-pressed={waiting} onClick={() => setWaiting((on) => !on)}>
+            待機画面
+          </button>
+          <div role="group" aria-label="カメラ視点">
+            {SPLENDER_LAB_VIEWS.map(([view, label]) => (
+              <button
+                key={view}
+                type="button"
+                aria-label={`視点: ${label}`}
+                disabled={waiting || !canSwitchTableView(LIVE_CAMERA_PHASES[state.phase])}
+                onClick={() => setLabView({ view })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <label>
             状態のシナリオ{" "}
             <select value="" onChange={(event) => showScenario(event.target.value)}>

@@ -89,6 +89,7 @@ export function SplenderPlayTable({
   onReturn,
   returnAllowed,
   onSceneStatus,
+  labView,
   commonRoom,
   commonPending,
   npcSettingsSynced,
@@ -115,6 +116,8 @@ export function SplenderPlayTable({
   onReturn?: () => void;
   returnAllowed?: boolean;
   onSceneStatus?: (status: "ready" | "error") => void;
+  /** 開発パネルから、カメラ視点を直接選ぶ(段階が視点を固定している間は、変わらない)。 */
+  labView?: { view: SplenderView | "result" };
   commonRoom: RoomSnapshot;
   commonPending: boolean;
   npcSettingsSynced: boolean;
@@ -320,6 +323,11 @@ export function SplenderPlayTable({
   }, [ready, state.phase, state.round, state.active, state.me, preview]);
 
   useEffect(() => {
+    if (ready === "ready" && labView && scene.current?.setManualView(labView.view))
+      setView(labView.view);
+  }, [ready, labView]);
+
+  useEffect(() => {
     if (ready !== "ready") return;
     const update = (message: Frame) => {
       if (message.gameId === state.gameId && message.round === state.round)
@@ -483,6 +491,7 @@ export function SplenderPlayTable({
   return (
     <main
       className="splender-table-demo splender-live"
+      data-view={currentView}
       ref={main}
       onKeyDown={(event) => {
         if (event.key === "Escape") cancelChipDrag();

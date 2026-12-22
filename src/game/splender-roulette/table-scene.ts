@@ -462,7 +462,7 @@ export class SplenderTableScene {
     if (!keepView) this.moveTo(DEMO_PHASES[phase].focus);
   }
 
-  setManualView(view: SplenderView) {
+  setManualView(view: SplenderView | "result") {
     if (!canSwitchTableView(this.phase)) return false;
     if (view !== this.focus) this.moveTo(view);
     return true;

@@ -1,5 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LabControls } from "../../game/presentation/lab-controls.tsx";
+import { ChipExchangeDialog } from "../../game/presentation/chip-exchange-dialog.tsx";
+import { chipValue, quoteExchange } from "../../game/state/chip-exchange.ts";
+import type { ChipCounts } from "../../game/state/player-chip-wallet.ts";
 import type { TableFocus } from "../../game/scene/integrated-scene.ts";
 import type { TableDebugApi, TableMetrics } from "../../game/table-debug.ts";
 import type { LocalRoom } from "../../network/local-room.ts";
@@ -54,6 +57,13 @@ function TablePanel({ api, room }: { api: TableDebugApi; room: LocalRoom }) {
   const state = useSyncExternalStore(room.subscribeState, room.state);
   const [metrics, setMetrics] = useState(NO_METRICS);
   const [overlay, setOverlay] = useState(false);
+  const [exchanging, setExchanging] = useState(false);
+  const [npcBetting, setNpcBetting] = useState(false);
+  useEffect(() => {
+    if (!npcBetting) return;
+    const timer = window.setTimeout(() => setNpcBetting(false), 2200);
+    return () => window.clearTimeout(timer);
+  }, [npcBetting]);
   useEffect(() => {
     const read = () => setMetrics(api.getMetrics() ?? NO_METRICS);
     read();
@@ -149,11 +159,45 @@ function TablePanel({ api, room }: { api: TableDebugApi; room: LocalRoom }) {
         >
           コインなしのドリーを試す
         </button>
+        <button type="button" onClick={() => setExchanging(true)}>
+          両替
+        </button>
+        <button
+          type="button"
+          disabled={!view.ready || !view.open || phase !== "open" || npcBetting}
+          onClick={() => {
+            setNpcBetting(true);
+            api.previewNpcBet();
+          }}
+        >
+          NPCのBET
+        </button>
         <button type="button" onClick={api.captureImage}>
           描画を保存
         </button>
       </aside>
+      {exchanging && <ExchangePreview onClose={() => setExchanging(false)} />}
     </LabControls>
+  );
+}
+
+/** 本番の両替の画面を、サンプルの保有コインで開く(卓の保有コインは変わらない)。 */
+function ExchangePreview({ onClose }: { onClose: () => void }) {
+  const [held, setHeld] = useState<ChipCounts>({ 1: 10, 10: 10, 100: 10, 1000: 5 });
+  return (
+    <ChipExchangeDialog
+      owner="red"
+      held={held}
+      selection={[]}
+      assets={chipValue(held)}
+      pending={false}
+      onExchange={({ from, to, count }) => {
+        const quote = quoteExchange(held, from, to, count);
+        if (quote) setHeld(quote.held);
+        return !!quote;
+      }}
+      onDismiss={onClose}
+    />
   );
 }
 
