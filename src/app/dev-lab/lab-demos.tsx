@@ -4,10 +4,10 @@ import type { CasinoGameId } from "../../../shared/casino-games.ts";
 export type LabDemo = { label: string; View: LazyExoticComponent<ComponentType> };
 export type LabGroup = { id: CasinoGameId | "other"; label: string; demos: readonly LabDemo[] };
 
-const integratedTable = (backgroundDebug = false) =>
+const integratedTable = (background = false) =>
   lazy(() =>
-    import("../../game/GameView.tsx").then(({ IntegratedTableDemo }) => ({
-      default: () => <IntegratedTableDemo backgroundDebug={backgroundDebug} debugPreviews={null} />,
+    import("./roulette-table-lab.tsx").then(({ default: RouletteTableLab }) => ({
+      default: () => <RouletteTableLab background={background} />,
     })),
   );
 

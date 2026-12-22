@@ -217,6 +217,12 @@
   align-items: stretch;
 }
 
+/* 選択中の切り替えボタン(カメラなど)。 */
+.lab-shell .lab-slot button[aria-pressed="true"] {
+  border-color: #c8a96a;
+  color: #f0dfb6;
+}
+
 /* 各デモ固有の見た目(金・グレー)より優先して、パネルの緑のボタンに揃える。 */
 .lab-shell .lab-slot button,
 .lab-shell .lab-slot select,

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import {
   CHIP_DENOMINATIONS,
   CHIP_OWNERS,
@@ -31,7 +31,6 @@ type Props = {
   locked: boolean;
   dragging: boolean;
   canUndo: boolean;
-  debugControls?: ReactNode;
   /** 表示する額面。省略すると全額面。 */
   denominations?: readonly ChipDenomination[];
   /** 額面ボタンの後ろに足すボタン。 */
@@ -58,7 +57,6 @@ export function BetAmountControls({
   locked,
   dragging,
   canUndo,
-  debugControls,
   denominations = CHIP_DENOMINATIONS,
   extraOptions,
   total,
@@ -137,7 +135,6 @@ export function BetAmountControls({
           {total?.value ?? format.format(sum)}
         </output>
       </div>
-      {debugControls}
       <div className="bet-amount-actions">
         {onExchange && (
           <button type="button" disabled={disabled} aria-haspopup="dialog" onClick={onExchange}>

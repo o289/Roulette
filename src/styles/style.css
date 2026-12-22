@@ -2074,9 +2074,6 @@ button {
   font-size: 12px;
   pointer-events: auto;
 }
-.bet-amount-controls:has(.integrated-debug-controls) {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-}
 .bet-amount-controls button,
 .integrated-colors select {
   border: 1px solid #b99b6380;
@@ -2384,13 +2381,6 @@ button {
 @media (max-width: 560px) {
   .bet-chip-counts {
     font-size: 9px;
-  }
-  .bet-amount-controls:has(.integrated-debug-controls) {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .integrated-debug-controls {
-    grid-column: 1/-1;
-    grid-row: 3;
   }
 }
 

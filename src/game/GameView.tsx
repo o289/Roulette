@@ -14,12 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { addBetBatch, type PlacedBetChip } from "./state/board-bets.ts";
-import {
-  CHIP_OWNERS,
-  CHIP_PLAYER_NUMBERS,
-  type ChipDenomination,
-  type ChipOwner,
-} from "./state/chip-model.ts";
+import { CHIP_PLAYER_NUMBERS, type ChipDenomination, type ChipOwner } from "./state/chip-model.ts";
 import { BOARD_BETS, type RouletteBet } from "./board/board-model.ts";
 import { IntegratedTableScene, type TableFocus } from "./scene/integrated-scene.ts";
 import { ResultReveal, unlockResultAudio } from "./presentation/result-reveal.tsx";
@@ -54,7 +49,7 @@ import {
   type RoomSnapshot,
 } from "../../shared/protocol.ts";
 import { connectRoom, type EnteredRoom } from "../network/room-client.ts";
-import { LabControls } from "./presentation/lab-controls.tsx";
+import { createTableDebugStore, type TableDebugApi } from "./table-debug.ts";
 
 const ROUND_STATUS: Record<RoomRound["phase"], string> = {
   bluffPreparing: "回転を準備中",
@@ -111,19 +106,18 @@ export type WaitingTableProps = {
 };
 
 export function IntegratedTableDemo({
-  backgroundDebug = false,
   online = false,
   entry,
   renderWaiting,
   replaceTable,
   onLeave,
   outcomePreview,
-  debugPreviews,
+  onDebugApi,
   onSceneReady,
   onSceneFailure,
 }: {
-  backgroundDebug?: boolean;
-  debugPreviews?: ReactNode;
+  /** devlab(開発パネル)だけが渡す。開発時のみ、シーンを操作する入口を受け取る。 */
+  onDebugApi?: (api: TableDebugApi | null) => void;
   onSceneReady?: () => void;
   onSceneFailure?: () => void;
   online?: boolean;
@@ -432,36 +426,15 @@ export function IntegratedTableDemo({
     [bets, hoveredBetId],
   );
   const [localOwner, setOwner] = useState<ChipOwner>("red"),
-    [hover, setHover] = useState<RouletteBet | null>(null),
-    [debugOverlay, setDebugOverlay] = useState(false);
+    [hover, setHover] = useState<RouletteBet | null>(null);
   const owner = room?.owner ?? localOwner;
   const { selected: selection } = round.wallets[owner];
   const held = online ? (room?.held ?? EMPTY_CHIP_COUNTS) : round.wallets[owner].held;
   const [status, setStatus] = useState("読込中"),
-    [result, setResult] = useState<number | null>(null),
-    [metrics, setMetrics] = useState({
-      cssWidth: 0,
-      cssHeight: 0,
-      pixelWidth: 0,
-      pixelHeight: 0,
-      dpr: 0,
-      calls: 0,
-      triangles: 0,
-      fps: 0,
-    });
+    [result, setResult] = useState<number | null>(null);
   const [reveal, setReveal] = useState<number | null>(null),
     lastResult = useRef<number | null>(null);
-  const [environmentVisible, setEnvironmentVisible] = useState(true),
-    [vipVisible, setVipVisible] = useState(true),
-    [farVisible, setFarVisible] = useState(true);
-  const [backgroundLights, setBackgroundLights] = useState(true),
-    [backgroundBrightness, setBackgroundBrightness] = useState(1),
-    [tableBrightness, setTableBrightness] = useState(1);
-  const [fogEnabled, setFogEnabled] = useState(false),
-    [fogStrength, setFogStrength] = useState(0.04),
-    [wireframe, setWireframe] = useState(false);
   const debug = import.meta.env.DEV && !online;
-  const showMetrics = debug || backgroundDebug;
   const exchangeAvailable =
     open &&
     !hideBetControls &&
@@ -531,15 +504,8 @@ export function IntegratedTableDemo({
         }
       });
     if (lastWheelFrame.current) instance.wheel.receiveRoomFrame(lastWheelFrame.current, true);
-    const resize = () => {
-      if (showMetrics) setMetrics(instance.getMetrics());
-    };
-    window.addEventListener("resize", resize);
-    const timer = showMetrics ? window.setInterval(resize, 500) : 0;
     return () => {
       stale = true;
-      if (timer) clearInterval(timer);
-      window.removeEventListener("resize", resize);
       if (scene.current === instance) {
         instance.dispose();
         scene.current = null;
@@ -552,7 +518,6 @@ export function IntegratedTableDemo({
     floorIdle,
     variant,
     online,
-    showMetrics,
     cancelBetPointer,
     chooseFocus,
     sceneRetry,
@@ -574,27 +539,6 @@ export function IntegratedTableDemo({
     void betCloseAudio.current?.close().catch(() => {});
     betCloseAudio.current = null;
   }, [roomLifecycle, variant]);
-  useEffect(() => {
-    scene.current?.setBackgroundVisible(environmentVisible);
-  }, [environmentVisible]);
-  useEffect(() => {
-    scene.current?.setVipVisible(vipVisible);
-  }, [vipVisible]);
-  useEffect(() => {
-    scene.current?.setCasinoFloorVisible(farVisible);
-  }, [farVisible]);
-  useEffect(() => {
-    scene.current?.setBackgroundLighting(backgroundLights, backgroundBrightness);
-  }, [backgroundLights, backgroundBrightness]);
-  useEffect(() => {
-    scene.current?.setTableLighting(tableBrightness);
-  }, [tableBrightness]);
-  useEffect(() => {
-    scene.current?.setBackgroundFog(fogEnabled, fogStrength);
-  }, [fogEnabled, fogStrength]);
-  useEffect(() => {
-    scene.current?.setBackgroundWireframe(wireframe);
-  }, [wireframe]);
   useEffect(() => {
     if (roomPhase === "open") scene.current?.clearBetHighlight();
   }, [roomPhase, roomRoundId]);
@@ -950,7 +894,89 @@ export function IntegratedTableDemo({
       練習を終了
     </button>
   );
-  const showCameraControls = debugPreviews !== undefined;
+  // devlab(開発パネル)へ渡す「デバッグ用の入口」。開発時だけ、`onDebugApi` を渡された場合に作る。
+  // シーンの操作と状態の読み取りだけを持ち、結果(出目、勝敗、配当額)を指定する関数は持たない。
+  const debugStore = useMemo(createTableDebugStore, []);
+  const debugActions = useRef<{
+    previewBetClose(): void;
+    previewSettlement(): void;
+    previewDolly(): void;
+    spin(): void;
+    reset(): void;
+    setOwner(owner: ChipOwner): void;
+    selectFocus(focus: TableFocus): void;
+  } | null>(null);
+  debugActions.current = {
+    previewBetClose: () => closeBets(false),
+    previewSettlement: () => previewSettlement(),
+    previewDolly: () => previewSettlement(false),
+    spin,
+    reset: resetRound,
+    setOwner: (next) => {
+      closeExchange();
+      setOwner(next);
+    },
+    selectFocus,
+  };
+  useEffect(() => {
+    if (!import.meta.env.DEV || !onDebugApi) return;
+    const actions = () => debugActions.current;
+    onDebugApi({
+      subscribe: debugStore.subscribe,
+      getSnapshot: debugStore.getSnapshot,
+      getMetrics: () => scene.current?.getMetrics(),
+      previewBetClose: () => actions()?.previewBetClose(),
+      previewSettlement: () => actions()?.previewSettlement(),
+      previewDolly: () => actions()?.previewDolly(),
+      captureImage: () => scene.current?.captureImage(),
+      setBoardOverlay: (enabled) => scene.current?.setBoardDebug(enabled),
+      selectFocus: (next) => actions()?.selectFocus(next),
+      environment: {
+        setBackgroundVisible: (enabled) => scene.current?.setBackgroundVisible(enabled),
+        setVipVisible: (enabled) => scene.current?.setVipVisible(enabled),
+        setCasinoFloorVisible: (enabled) => scene.current?.setCasinoFloorVisible(enabled),
+        setBackgroundLighting: (enabled, brightness) =>
+          scene.current?.setBackgroundLighting(enabled, brightness),
+        setTableLighting: (brightness) => scene.current?.setTableLighting(brightness),
+        setBackgroundFog: (enabled, strength) => scene.current?.setBackgroundFog(enabled, strength),
+        setBackgroundWireframe: (enabled) => scene.current?.setBackgroundWireframe(enabled),
+      },
+      local: {
+        spin: () => actions()?.spin(),
+        reset: () => actions()?.reset(),
+        setOwner: (next) => actions()?.setOwner(next),
+      },
+    });
+    return () => onDebugApi(null);
+  }, [onDebugApi, debugStore]);
+  const canPreview = open && !bets.length && !selection.length && status === "静かな卓";
+  const hasOutcome = Boolean(outcome);
+  useEffect(() => {
+    debugStore.publish({
+      hidden: hasOutcome,
+      open,
+      closing,
+      dragging,
+      status,
+      result,
+      committedChips: bets.length,
+      canPreview,
+      focus,
+      owner,
+    });
+  }, [
+    debugStore,
+    hasOutcome,
+    open,
+    closing,
+    dragging,
+    status,
+    result,
+    bets.length,
+    canPreview,
+    focus,
+    owner,
+  ]);
   const unlockGameAudio = () => {
     betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
     scene.current?.prepareSpinAudio();
@@ -999,24 +1025,6 @@ export function IntegratedTableDemo({
         <div className="integrated-shade" />
         {!outcome && (
           <nav className="integrated-focus" aria-label="表示操作">
-            {showCameraControls &&
-              !waiting &&
-              (
-                [
-                  ["table", "卓全体"],
-                  ["wheel", "ルーレット"],
-                  ["board", "ベット盤"],
-                  ["result", "結果"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  className={focus === key ? "active" : ""}
-                  onClick={() => selectFocus(key)}
-                >
-                  {label}
-                </button>
-              ))}
             <button onClick={() => void scene.current?.toggleFullscreen()}>全画面</button>
           </nav>
         )}
@@ -1076,49 +1084,6 @@ export function IntegratedTableDemo({
                     setGuideOpen(true);
                   }
                 }}
-                debugControls={
-                  debug && (
-                    <div className="integrated-debug-controls">
-                      <div className="integrated-colors">
-                        <i
-                          style={
-                            { "--chip-color": CHIP_OWNERS[owner].color } as React.CSSProperties
-                          }
-                        />
-                        <select
-                          aria-label="プレイヤーのチップ色"
-                          value={owner}
-                          disabled={!open || dragging}
-                          onChange={(event) => {
-                            closeExchange();
-                            setOwner(event.target.value as ChipOwner);
-                          }}
-                        >
-                          {(Object.keys(CHIP_OWNERS) as ChipOwner[]).map((key) => (
-                            <option key={key} value={key}>
-                              Player {CHIP_PLAYER_NUMBERS[key]} · {CHIP_OWNERS[key].name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="integrated-actions">
-                        <button
-                          onClick={() => closeBets(false)}
-                          className={open ? "" : "locked"}
-                          disabled={!open}
-                        >
-                          {open ? "受付中" : "受付停止"}
-                        </button>
-                        <button onClick={spin} disabled={closing || status === "回転中"}>
-                          回転
-                        </button>
-                        <button onClick={resetRound} disabled={closing}>
-                          リセット
-                        </button>
-                      </div>
-                    </div>
-                  )
-                }
               />
               {online && (!room?.room || (roomPhase === "retry" && room.role === "host")) && (
                 <div className="integrated-actions">
@@ -1153,171 +1118,6 @@ export function IntegratedTableDemo({
                 : undefined
             }
           />
-        )}
-        {debug && !outcome && (
-          <LabControls>
-            <aside className="dev-panel integrated-debug">
-              <div className="dev-title">
-                <span className="dev-dot" /> INTEGRATED LAB · DEV
-              </div>
-              <div className="dev-readout">
-                <span>CSS / px / DPR</span>
-                <b>
-                  {metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×
-                  {metrics.pixelHeight} / {Number(metrics.dpr.toFixed(2))}
-                </b>
-              </div>
-              <div className="dev-readout">
-                <span>draw calls / triangles / FPS</span>
-                <b>
-                  {metrics.calls} / {metrics.triangles} / {metrics.fps}
-                </b>
-              </div>
-              <div className="dev-readout">
-                <span>committed chips</span>
-                <b>{bets.length}</b>
-              </div>
-              <div className="dev-readout">
-                <span>wheel / result</span>
-                <b>
-                  {status} / {result ?? "—"}
-                </b>
-              </div>
-              <label className="dev-readout">
-                <span>bet overlay</span>
-                <input
-                  type="checkbox"
-                  checked={debugOverlay}
-                  onChange={(e) => {
-                    setDebugOverlay(e.target.checked);
-                    scene.current?.setBoardDebug(e.target.checked);
-                  }}
-                />
-              </label>
-              <button type="button" disabled={!open} onClick={() => closeBets(false)}>
-                受付終了演出を試す
-              </button>
-              <button
-                type="button"
-                disabled={!open || !!bets.length || !!selection.length || status !== "静かな卓"}
-                onClick={() => previewSettlement()}
-              >
-                配当演出を試す
-              </button>
-              <button
-                type="button"
-                disabled={!open || !!bets.length || !!selection.length || status !== "静かな卓"}
-                onClick={() => previewSettlement(false)}
-              >
-                コインなしのドリーを試す
-              </button>
-              <button type="button" onClick={() => scene.current?.captureImage()}>
-                描画を保存
-              </button>
-              {debugPreviews}
-            </aside>
-          </LabControls>
-        )}
-        {backgroundDebug && !outcome && (
-          <aside className="casino-background-panel">
-            <strong>CASINO ENVIRONMENT LAB</strong>
-            <label>
-              <input
-                type="checkbox"
-                checked={environmentVisible}
-                onChange={(e) => setEnvironmentVisible(e.target.checked)}
-              />{" "}
-              背景ON
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={vipVisible}
-                onChange={(e) => setVipVisible(e.target.checked)}
-              />{" "}
-              VIPエリア
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={farVisible}
-                onChange={(e) => setFarVisible(e.target.checked)}
-              />{" "}
-              大型カジノ遠景
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={backgroundLights}
-                onChange={(e) => setBackgroundLights(e.target.checked)}
-              />{" "}
-              背景照明
-            </label>
-            <label>
-              背景明るさ{" "}
-              <input
-                type="range"
-                min="0"
-                max="2"
-                step=".1"
-                value={backgroundBrightness}
-                onChange={(e) => setBackgroundBrightness(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              テーブル明るさ{" "}
-              <input
-                type="range"
-                min=".4"
-                max="1.5"
-                step=".05"
-                value={tableBrightness}
-                onChange={(e) => setTableBrightness(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={fogEnabled}
-                onChange={(e) => setFogEnabled(e.target.checked)}
-              />{" "}
-              Fog
-            </label>
-            <label>
-              Fog濃度{" "}
-              <input
-                type="range"
-                min=".005"
-                max=".1"
-                step=".005"
-                value={fogStrength}
-                onChange={(e) => setFogStrength(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={wireframe}
-                onChange={(e) => setWireframe(e.target.checked)}
-              />{" "}
-              Wireframe
-            </label>
-            <div className="casino-camera-buttons">
-              {(
-                [
-                  ["table", "通常"],
-                  ["board", "BET"],
-                  ["wheel", "ルーレット"],
-                  ["result", "当選ポケット"],
-                  ["background", "背景全体"],
-                ] as const
-              ).map(([mode, label]) => (
-                <button key={mode} onClick={() => selectFocus(mode)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </aside>
         )}
       </div>
       {exchangeOpen && exchangeAvailable && (
