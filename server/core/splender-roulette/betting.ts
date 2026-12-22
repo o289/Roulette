@@ -1,4 +1,4 @@
-import { canPlaceVariantBet } from "../../../shared/game-modes/roulette-rules.ts";
+import { canTargetBet, type BetBook } from "../betting/bet-flow.ts";
 import {
   addToPurse,
   purseFromTotal,
@@ -15,6 +15,7 @@ import {
   type SplenderAsset,
   type SplenderBalance,
   type SplenderBetPayload,
+  type SplenderGemAsset,
 } from "../../../shared/splender-roulette.ts";
 import { getBoardBet, type RouletteBet } from "../../../src/game/board/board-model.ts";
 import {
@@ -46,24 +47,25 @@ export const emptyBalance = (coins = 0): Balance => ({
   wild: 0,
 });
 
-/** 受け取ったBETの内容を検証して、BETの金額と額面に直す。不正な形なら `null`。 */
-export function stakeFromPayload(
-  payload: unknown,
-): Pick<Bet, "asset" | "amount" | "values"> | null {
+/** 受け取ったBETの内容を検証して、共通の `BetStake` に直す。不正な形なら `null`。 */
+export function stakeFromPayload(payload: unknown): SplenderBetPayload | null {
   if (!payload || typeof payload !== "object") return null;
   const { asset } = payload as Partial<SplenderBetPayload>;
   if (asset === "coin") {
     const { values } = payload as { values?: unknown };
     if (!Array.isArray(values) || !values.length || !values.every(isChipDenomination)) return null;
     const amount = values.reduce((sum: number, value: ChipDenomination) => sum + value, 0);
-    return Number.isSafeInteger(amount) ? { asset, amount, values } : null;
+    return Number.isSafeInteger(amount) ? { asset, values: [...values] } : null;
   }
   if (asset !== "wild" && !SPLENDER_GEMS.some((gem) => gem === asset)) return null;
   const { count } = payload as { count?: unknown };
   return typeof count === "number" && Number.isSafeInteger(count) && count > 0
-    ? { asset: asset as SplenderAsset, amount: count }
+    ? { asset: asset as SplenderGemAsset, count }
     : null;
 }
+
+const stakeAmount = (stake: SplenderBetPayload) =>
+  stake.asset === "coin" ? stake.values.reduce((sum, value) => sum + value, 0) : stake.count;
 
 /** 資産ごとの保有量。コインは合計額、宝石は個数。 */
 export function assetAmount(balance: Balance, asset: SplenderAsset): number {
@@ -93,22 +95,63 @@ export function returnStake(balance: Balance, bet: Bet): Balance {
  * コインは置く額面の枚数、宝石は個数が、保有に足りている必要がある。
  */
 export function canAddBet(bets: readonly Bet[], candidate: Bet, balance: Balance) {
-  const { owner, betId, amount, asset } = candidate;
-  if (!Number.isSafeInteger(amount)) return false;
+  const { owner, betId } = candidate;
+  return (
+    canTargetBet(bets, owner, betId, "jewelry") &&
+    !rejectsSplenderBet(bets, candidate) &&
+    takeStake(balance, candidate) !== null
+  );
+}
+
+/** SPLENDER 固有の規則(資産の固定、万能宝石の外側BET禁止、外側BETの排他)で、置けないとき `true`。 */
+function rejectsSplenderBet(bets: readonly Bet[], candidate: Bet) {
+  const { betId, amount, asset } = candidate;
+  if (!Number.isSafeInteger(amount)) return true;
   const definition = getBoardBet(betId, "jewelry");
-  if (!definition || !SPLENDER_ASSETS.includes(asset) || amount <= 0) return false;
+  if (!definition || !SPLENDER_ASSETS.includes(asset) || amount <= 0) return true;
   const outside = outsideBet(definition);
-  if (outside && asset === "wild") return false;
-  if (!canPlaceVariantBet(bets, owner, betId, "jewelry")) return false;
-  if (
-    bets.some(
-      (bet) =>
-        bet.asset !== asset ||
-        (outside && bet.betId !== betId && outsideBet(getBoardBet(bet.betId, "jewelry")!)),
-    )
-  )
-    return false;
-  return takeStake(balance, candidate) !== null;
+  if (outside && asset === "wild") return true;
+  return bets.some(
+    (bet) =>
+      bet.asset !== asset ||
+      (outside && bet.betId !== betId && outsideBet(getBoardBet(bet.betId, "jewelry")!)),
+  );
+}
+
+/** SPLENDER の台帳(`Player` の `bets` と `balance`)。共通のBETの流れ(`bet-flow.ts`)が扱う単位。 */
+export type Wallet = { bets: Bet[]; balance: Balance };
+
+/** SPLENDER の台帳を、共通のBETの流れに渡すアダプター。`nextId` は、新しいBETの識別子を作る。 */
+export function splenderBook(nextId: () => string): BetBook<Wallet, SplenderGemAsset> {
+  return {
+    placed: (wallet) => wallet.bets,
+    rejects: (wallet, owner, betId, stake) =>
+      rejectsSplenderBet(wallet.bets, {
+        id: "",
+        owner,
+        betId,
+        asset: stake.asset,
+        amount: stakeAmount(stake),
+      }),
+    place: (wallet, owner, betId, stake) => {
+      const bet: Bet = {
+        id: nextId(),
+        owner,
+        betId,
+        asset: stake.asset,
+        amount: stakeAmount(stake),
+        ...(stake.asset === "coin" ? { values: stake.values } : {}),
+      };
+      const balance = takeStake(wallet.balance, bet);
+      return balance ? { bets: [...wallet.bets, bet], balance } : null;
+    },
+    undo: (wallet) => {
+      const bet = wallet.bets.at(-1);
+      return bet
+        ? { bets: wallet.bets.slice(0, -1), balance: returnStake(wallet.balance, bet) }
+        : null;
+    },
+  };
 }
 
 export function returnMultiplier(bet: RouletteBet, asset: SplenderAsset) {

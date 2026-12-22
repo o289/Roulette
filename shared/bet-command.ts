@@ -10,7 +10,9 @@ import type { ChipDenomination } from "../src/game/state/chip-model.ts";
 export type ChipStake = { asset: "coin"; values: ChipDenomination[] };
 export type GemStake<Gem extends string> = { asset: Gem; count: number };
 /** `Gem` は、そのゲームで使う宝石の種類。ROULETTE は宝石を持たないので、既定は `never`。 */
-export type BetStake<Gem extends string = never> = ChipStake | GemStake<Gem>;
+export type BetStake<Gem extends string = never> = [Gem] extends [never]
+  ? ChipStake
+  : ChipStake | GemStake<Gem>;
 
 export type BetCommand<Gem extends string = never> =
   | { type: "place"; betId: string; stake: BetStake<Gem> }

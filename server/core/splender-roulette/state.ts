@@ -8,7 +8,9 @@ import {
   NOBLE_SECONDS,
   type SplenderAction,
   type SplenderAsset,
+  type SplenderBetPayload,
   type SplenderCommand,
+  type SplenderGemAsset,
   type SplenderPhase,
   type SplenderPublicPlayer,
   type SplenderPublicState,
@@ -25,15 +27,9 @@ import type { NobleFace } from "../../../src/game/splender-roulette/noble-artwor
 import type { ChipOwner } from "../../../src/game/state/chip-model.ts";
 import type { NpcPersonality } from "../../../shared/game-modes/npc.ts";
 import { availableActions, applyAction, eligibleNobles, type Account } from "./actions.ts";
-import {
-  canAddBet,
-  emptyBalance,
-  evaluateBets,
-  returnStake,
-  stakeFromPayload,
-  takeStake,
-  type Bet,
-} from "./betting.ts";
+import { emptyBalance, evaluateBets, splenderBook, stakeFromPayload, type Bet } from "./betting.ts";
+import type { BetCommand } from "../../../shared/bet-command.ts";
+import { runBetCommand } from "../betting/bet-flow.ts";
 import { quoteExchange } from "../../../src/game/state/chip-exchange.ts";
 import { makeDenominations } from "../../../src/game/state/roulette-settlement.ts";
 import { dealMarket, dealNobles, drawSplenderCard, shuffled } from "./market.ts";
@@ -162,25 +158,30 @@ export function createMatch(
   return match;
 }
 
-function addBet(
-  match: Match,
-  player: Player,
-  betId: string,
-  stake: Pick<Bet, "asset" | "amount" | "values">,
-) {
-  const candidate: Bet = {
-    owner: player.id,
-    betId,
-    ...stake,
-    id: `${match.gameId}-bet-${match.betSequence + 1}`,
-  };
-  if (!canAddBet(player.bets, candidate, player.balance)) return false;
-  // ROULETTE と同じく、BETを置いた時点で保有から引く。
-  player.balance = takeStake(player.balance, candidate)!;
-  match.betSequence++;
-  player.bets.push(candidate);
-  return true;
+/** BETの流れ(置く、取り消す、確定)は、ROULETTE と共通(`server/core/betting/bet-flow.ts`)。ここは、SPLENDER の台帳との接続。 */
+function betBook(match: Match) {
+  return splenderBook(() => `${match.gameId}-bet-${match.betSequence + 1}`);
 }
+
+/** BETの命令を共通の流れで処理して、台帳(`bets` と `balance`)へ反映する。受け付けられなければ `null`。 */
+function runBet(match: Match, player: Player, command: BetCommand<SplenderGemAsset>) {
+  const result = runBetCommand(
+    betBook(match),
+    { bets: player.bets, balance: player.balance },
+    player.id,
+    command,
+    "jewelry",
+  );
+  if (!result) return null;
+  // ROULETTE と同じく、BETを置いた時点で保有から引く(台帳のアダプターが、引いた後の保有を返す)。
+  if (command.type === "place") match.betSequence++;
+  player.bets = result.state.bets;
+  player.balance = result.state.balance;
+  return result;
+}
+
+const addBet = (match: Match, player: Player, betId: string, stake: SplenderBetPayload) =>
+  runBet(match, player, { type: "place", betId, stake }) !== null;
 
 /** NPC は金額を決める。コインは手持ちの額面から払い(おつり付き)、置くチップは大きい額面から順にそろえる。 */
 function addNpcBet(
@@ -189,14 +190,13 @@ function addNpcBet(
   guess: { asset: SplenderAsset; betId: string; amount: number },
 ) {
   if (guess.asset !== "coin")
-    return addBet(match, player, guess.betId, { asset: guess.asset, amount: guess.amount });
+    return addBet(match, player, guess.betId, { asset: guess.asset, count: guess.amount });
   const paid = payFromPurse(player.balance.coin, guess.amount);
   if (!paid) return false;
   const values = makeDenominations(guess.amount);
   const before = player.balance;
   player.balance = { ...before, coin: addToPurse(paid.purse, purseFromValues(values)) };
-  if (addBet(match, player, guess.betId, { asset: "coin", amount: guess.amount, values }))
-    return true;
+  if (addBet(match, player, guess.betId, { asset: "coin", values })) return true;
   player.balance = before;
   return false;
 }
@@ -340,22 +340,26 @@ export function commandMatch(
   const player = match.players.find((record) => record.id === id);
   if (!player || player.npc || match.deadline === null || now >= match.deadline) return false;
   if (match.phase === "betting" && !player.ready) {
-    if (command.type === "place") {
-      const stake = stakeFromPayload(command.bet);
-      if (!stake || typeof command.betId !== "string") return false;
-      if (!addBet(match, player, command.betId, stake)) return false;
-    } else if (command.type === "undo") {
-      const bet = player.bets.pop();
-      if (!bet) return false;
-      player.balance = returnStake(player.balance, bet);
+    if (command.type === "place" || command.type === "undo" || command.type === "confirmBet") {
+      const stake = command.type === "place" ? stakeFromPayload(command.bet) : null;
+      if (command.type === "place" && (!stake || typeof command.betId !== "string")) return false;
+      const result = runBet(
+        match,
+        player,
+        command.type === "place"
+          ? { type: "place", betId: command.betId, stake: stake! }
+          : { type: command.type },
+      );
+      if (!result) return false;
+      if (result.confirmed) {
+        player.ready = true;
+        if (match.players.every(({ ready }) => ready)) closeBets(match, now);
+      }
     } else if (command.type === "exchange") {
       // 両替は、まだ置いていない保有のコインでだけできる(ROULETTE と同じ計算)。
       const quote = quoteExchange(player.balance.coin, command.from, command.to, command.count);
       if (!quote) return false;
       player.balance = { ...player.balance, coin: quote.held };
-    } else if (command.type === "confirmBet") {
-      player.ready = true;
-      if (match.players.every(({ ready }) => ready)) closeBets(match, now);
     } else return false;
   } else if (match.active === id && match.phase === "choosing" && command.type === "action") {
     if (!act(match, player, command.action, now, random)) return false;
