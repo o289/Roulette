@@ -26,6 +26,14 @@ npm run check_app_before_push
 
 The physics diagnostic runs 50 seeded starts at 30, 60 and 144 FPS, then 50 consecutive launches at 60 FPS. It checks that each ball settles inside the pocket band and that the observed result is one of the 37 European pockets.
 
+## Add an asset to the dev lab
+
+```sh
+npm run scaffold:asset -- <game-id> <kind> <name>
+```
+
+`<game-id>` is `roulette` or `splender-roulette`, `<kind>` is `3d`, `effect`, `ui` or `state`, and `<name>` is lowercase kebab-case. The command creates a demo screen under `src/app/dev-lab/demos/` and a test under `tests/scripts/`, and adds the entry to the asset registry, the dev lab catalog and its view list. Then write the asset itself and point the registry `source` at its files.
+
 ## Rebuild the roulette models
 
 The browser loads the prebuilt assets in `public/roulette`. Use Python 3.13 when editing and regenerating them.

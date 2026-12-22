@@ -15,6 +15,7 @@
     "check_app_before_push": "node --experimental-strip-types scripts/check-app-before-push.ts",
     "scaffold:mode": "node --experimental-strip-types scripts/scaffold-mode.ts",
     "scaffold:game": "node --experimental-strip-types scripts/scaffold-game.ts",
+    "scaffold:asset": "node --experimental-strip-types scripts/scaffold-asset.ts",
     "diagnose:physics": "node --experimental-strip-types scripts/physics-diagnostics.mjs",
     "diagnose:board": "node --experimental-strip-types scripts/board-diagnostics.ts",
     "diagnose:chips": "node --experimental-strip-types scripts/chip-diagnostics.mjs"

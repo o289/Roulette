@@ -1,0 +1,15 @@
+import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
+
+/** 「{{name}}」の確認画面。ここに、本番と同じ部品を表示する。 */
+export default function {{Pascal}}Demo() {
+  return (
+    <>
+      <LabControls>
+        <p>{{name}} の再生・設定を、ここに置く。</p>
+      </LabControls>
+      <main>
+        <h2>{{name}}</h2>
+      </main>
+    </>
+  );
+}

@@ -50,6 +50,7 @@ const VIEWS: Views = {
     待機画面: rouletteScreen("WaitingRoomLab"),
     観戦パネル: rouletteScreen("SpectatorLab"),
     試合の操作: rouletteScreen("MatchControlsLab"),
+    // scaffold:asset-view:roulette
   },
   "splender-roulette": {
     専用室: lazy(() => import("../../game/splender-roulette/splender-room-demo.tsx")),
@@ -57,6 +58,7 @@ const VIEWS: Views = {
     貴族タイル: lazy(() => import("../../game/splender-roulette/noble-demo.tsx")),
     カード: lazy(() => import("../../game/splender-roulette/card-demo.tsx")),
     宝石チップ: lazy(() => import("../../game/splender-roulette/gem-demo.tsx")),
+    // scaffold:asset-view:splender-roulette
   },
   // ゲームに属さない共通のデモと、まだゲームごとの形に移していないデモ。
   other: {
