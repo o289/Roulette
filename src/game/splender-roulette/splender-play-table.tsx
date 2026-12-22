@@ -626,7 +626,7 @@ export function SplenderPlayTable({
                 onClick={() => {
                   // 勝敗の演出の効果音のため、ROULETTE と同じく、BETを確定するときに音声を使えるようにする。
                   unlockAudio();
-                  send({ type: "confirm" });
+                  send({ type: "confirmBet" });
                 }}
               >
                 {ownBets.length ? "BET確定" : "NO BETを確定"}

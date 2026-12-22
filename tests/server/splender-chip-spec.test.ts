@@ -217,8 +217,8 @@ test("当たったBETは、賭けた額面と配当が額面の枚数で保有�
   assert(
     commandMatch(game, "red", place("straight:1", { asset: "coin", values: [1000] }), 1000, random),
   );
-  assert(commandMatch(game, "blue", { type: "confirm" }, 1000, random));
-  assert(commandMatch(game, "red", { type: "confirm" }, 1000, random));
+  assert(commandMatch(game, "blue", { type: "confirmBet" }, 1000, random));
+  assert(commandMatch(game, "red", { type: "confirmBet" }, 1000, random));
   for (let step = 0; step < 3 && game.phase !== "spinning"; step++)
     expireMatch(game, game.deadline!, random, splenderNpc);
   assert(finishSpin(game, 1, 50_000));

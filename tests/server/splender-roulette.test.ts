@@ -198,7 +198,7 @@ test("時間切れは配置済みBETのみ確定し、配当と累計を一度�
   assert(commandMatch(game, "red", placeCommand("straight:1", "coin", 25), 1100, random));
   assert(commandMatch(game, "red", { type: "undo" }, 1100, random));
   assert(commandMatch(game, "red", placeCommand("straight:1", "coin", 10), 1100, random));
-  assert(commandMatch(game, "blue", { type: "confirm" }, 1150, random));
+  assert(commandMatch(game, "blue", { type: "confirmBet" }, 1150, random));
   assert(!commandMatch(game, "blue", placeCommand(outside.id, "coin", 5), 1160, random));
   toActions(game);
   assert.equal(coinsOf(game.players[0]), 10350);

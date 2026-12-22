@@ -1,4 +1,5 @@
 import { SIMPLE } from "./game-modes/simple.ts";
+import type { BetStake } from "./bet-command.ts";
 import { isNpcPreference, type NpcPersonality, type NpcPreference } from "./game-modes/npc.ts";
 import type {
   CardFace,
@@ -22,10 +23,8 @@ export type SplenderAsset = (typeof SPLENDER_ASSETS)[number];
 export type SplenderGemAsset = Exclude<SplenderAsset, "coin">;
 /** コインは額面別の枚数(ROULETTE と同じ)、宝石は種類ごとの個数。 */
 export type SplenderBalance = { coin: ChipPurse } & Record<SplenderGemAsset, number>;
-/** BETで置く資産。コインは額面の列、宝石は個数。コインと宝石は混ぜられない。 */
-export type SplenderBetPayload =
-  | { asset: "coin"; values: ChipDenomination[] }
-  | { asset: SplenderGemAsset; count: number };
+/** BETで置く資産。コインは額面の列、宝石は個数。コインと宝石は混ぜられない(ROULETTE と共通の `BetStake`)。 */
+export type SplenderBetPayload = BetStake<SplenderGemAsset>;
 export const SPLENDER_PRESETS = {
   initialCoins: [5000, 10000, 20000, 50000, 100000],
   target: [10, 15, 20, 25, 30],
@@ -162,7 +161,7 @@ export type SplenderCommand =
   | { type: "place"; betId: string; bet: SplenderBetPayload }
   | { type: "exchange"; from: ChipDenomination; to: ChipDenomination; count: number }
   | { type: "undo" }
-  | { type: "confirm" }
+  | { type: "confirmBet" }
   | { type: "action"; action: SplenderAction }
   | { type: "noble"; nobleId: string }
   | { type: "leave" };

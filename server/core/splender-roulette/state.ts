@@ -353,7 +353,7 @@ export function commandMatch(
       const quote = quoteExchange(player.balance.coin, command.from, command.to, command.count);
       if (!quote) return false;
       player.balance = { ...player.balance, coin: quote.held };
-    } else if (command.type === "confirm") {
+    } else if (command.type === "confirmBet") {
       player.ready = true;
       if (match.players.every(({ ready }) => ready)) closeBets(match, now);
     } else return false;

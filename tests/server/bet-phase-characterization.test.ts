@@ -160,17 +160,17 @@ const placeCoin = (betId: string, values: (1 | 10 | 100 | 1000)[]) =>
 const player = (match: ReturnType<typeof open>, id: "red" | "blue") =>
   match.players.find((record) => record.id === id)!;
 
-test("SPLENDER: 確定(confirm)は、本人だけを準備完了にし、全員が確定すると締め切って(locked)、BET_CLOSE_MS 後に回転へ進む", () => {
+test("SPLENDER: 確定(confirmBet)は、本人だけを準備完了にし、全員が確定すると締め切って(locked)、BET_CLOSE_MS 後に回転へ進む", () => {
   const game = open();
   assert.equal(game.phase, "betting");
   assert.ok(game.deadline !== null && game.deadline > 1000);
 
-  assert(commandMatch(game, "red", { type: "confirm" }, 1100, random));
+  assert(commandMatch(game, "red", { type: "confirmBet" }, 1100, random));
   assert.equal(player(game, "red").ready, true);
   assert.equal(player(game, "blue").ready, false);
   assert.equal(game.phase, "betting");
 
-  assert(commandMatch(game, "blue", { type: "confirm" }, 1200, random));
+  assert(commandMatch(game, "blue", { type: "confirmBet" }, 1200, random));
   assert.equal(game.phase, "locked");
   assert.equal(game.deadline, 1200 + BET_CLOSE_MS);
   assert(game.players.every(({ ready }) => ready));
@@ -184,7 +184,7 @@ test("SPLENDER: 確定(confirm)は、本人だけを準備完了にし、全員�
 test("SPLENDER: 確定した人は、置く・取り消す・両替ができず、時間切れの後の命令も拒否される", () => {
   const game = open();
   assert(commandMatch(game, "red", placeCoin("straight:1", [1000]), 1100, random));
-  assert(commandMatch(game, "red", { type: "confirm" }, 1150, random));
+  assert(commandMatch(game, "red", { type: "confirmBet" }, 1150, random));
   const bets = player(game, "red").bets.length;
   assert(!commandMatch(game, "red", placeCoin("straight:2", [1000]), 1200, random));
   assert(!commandMatch(game, "red", { type: "undo" }, 1200, random));

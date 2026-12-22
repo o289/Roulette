@@ -111,7 +111,7 @@ function validCommand(value: unknown): value is SplenderCommand {
     case "start":
     case "rematch":
     case "undo":
-    case "confirm":
+    case "confirmBet":
     case "leave":
       return true;
     case "settings":
