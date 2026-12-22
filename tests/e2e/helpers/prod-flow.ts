@@ -102,8 +102,8 @@ export async function joinRoomFromEntrance(
   await expect(joined).toBeVisible({ timeout: 60_000 });
 }
 
-/** BET の盤面(1280×720 の画面での位置)。数字の 17 の枠。出目や勝敗には関係しない。 */
-export const ROULETTE_BOARD_17 = { x: 719, y: 452 } as const;
+/** BET の盤面(1280×720 の画面での位置)。BET盤に寄った視点での、数字の 17 の枠。出目や勝敗には関係しない。 */
+export const ROULETTE_BOARD_17 = { x: 608, y: 278 } as const;
 export const SPLENDER_BOARD_17 = { x: 608, y: 278 } as const;
 
 /** 3D の盤面の枠を、基準の位置で押す。 */

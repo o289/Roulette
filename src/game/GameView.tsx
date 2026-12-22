@@ -382,7 +382,7 @@ export function IntegratedTableDemo({
     !matchPlayer?.confirmed &&
     !matchPlayer?.eliminated;
   const [focus, setFocus] = useState<TableFocus>("table");
-  const selectedFocus = useRef<TableFocus>("table");
+  const selectedFocus = useRef<TableFocus>("board");
   const betControlsBlockedByCamera = useRef(false);
   const [hideBetControls, setHideBetControls] = useState(false);
   const chooseFocus = useCallback(
@@ -492,10 +492,11 @@ export function IntegratedTableDemo({
     if (roomPhase === "spinning") chooseFocus("wheel");
     else if (roomPhase === "result") chooseFocus("result");
     else if (roomPhase === "retry") chooseFocus("table");
-    else if (roomPhase === "open" && roomRoundId !== undefined && roomRoundId > 1) {
+    else if (roomPhase === "open" && roomRoundId !== undefined) {
+      // BET受付中は、BET盤に寄った視点にする(待機中は卓全体)。
       chooseFocus(waiting ? "table" : selectedFocus.current);
     }
-  }, [roomPhase, roomRoundId, waiting, chooseFocus, variant]);
+  }, [roomPhase, roomRoundId, waiting, sceneReady, chooseFocus, variant]);
   const roomLifecycle = room?.room?.phase;
   useEffect(() => {
     if (roomLifecycle !== "waiting") return;
