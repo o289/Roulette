@@ -5,7 +5,7 @@ import type {
   DeathmatchStatistics,
 } from "../../../../shared/public-room-state.ts";
 import type { ChipOwner } from "../../state/chip-model.ts";
-import { IntegratedTableDemo } from "../../GameView.tsx";
+import { LocalIntegratedTable } from "../../../app/dev-lab/local-table.tsx";
 import { unlockBetCloseAudio } from "../no-more-bets.tsx";
 
 const record = { confirmed: true, stake: 0, autoBet: 0 };
@@ -59,7 +59,7 @@ export default function MatchResultDemo() {
 
   return (
     <>
-      <IntegratedTableDemo
+      <LocalIntegratedTable
         outcomePreview={
           view
             ? {

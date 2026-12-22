@@ -1,9 +1,10 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { IntegratedTableDemo } from "../../game/GameView.tsx";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { LabControls } from "../../game/presentation/lab-controls.tsx";
 import type { TableFocus } from "../../game/scene/integrated-scene.ts";
-import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS, type ChipOwner } from "../../game/state/chip-model.ts";
 import type { TableDebugApi, TableMetrics } from "../../game/table-debug.ts";
+import type { LocalRoom } from "../../network/local-room.ts";
+import { LocalIntegratedTable } from "./local-table.tsx";
+import { playSampleRound } from "./sample-round.ts";
 
 const CAMERA_FOCUS: readonly (readonly [TableFocus, string])[] = [
   ["table", "卓全体"],
@@ -31,23 +32,26 @@ const NO_METRICS: TableMetrics = {
 
 /**
  * ROULETTE の統合テーブルの開発用の画面。
- * 本番と同じ `IntegratedTableDemo` を開き、シーンの操作(演出の再生、描画の調整)は、
- * 卓から渡される「デバッグ用の入口」(`TableDebugApi`)を通して、ここにあるボタンから行う。
+ * ブラウザの中だけで動く卓(本番と同じサーバーコア)につないで、本番と同じ `IntegratedTableDemo` を開く。
+ * 演出の再生は、本番と同じコマンド(BETを置く、ラウンドを始める)を卓へ送って行い、出目はコアが決める。
+ * シーンの操作(描画の調整など)は、卓から渡される「デバッグ用の入口」(`TableDebugApi`)を通す。
  */
 export default function RouletteTableLab({ background = false }: { background?: boolean }) {
   const [api, setApi] = useState<TableDebugApi | null>(null);
+  const [room, setRoom] = useState<LocalRoom | null>(null);
   return (
     <>
-      <IntegratedTableDemo onDebugApi={setApi} />
-      {api && <TablePanel api={api} />}
+      <LocalIntegratedTable onDebugApi={setApi} onRoom={setRoom} />
+      {api && room && <TablePanel api={api} room={room} />}
       {api && background && <BackgroundPanel api={api} />}
     </>
   );
 }
 
 /** 演出の再生と、描画の計測。 */
-function TablePanel({ api }: { api: TableDebugApi }) {
-  const state = useSyncExternalStore(api.subscribe, api.getSnapshot);
+function TablePanel({ api, room }: { api: TableDebugApi; room: LocalRoom }) {
+  const view = useSyncExternalStore(api.subscribe, api.getSnapshot);
+  const state = useSyncExternalStore(room.subscribeState, room.state);
   const [metrics, setMetrics] = useState(NO_METRICS);
   const [overlay, setOverlay] = useState(false);
   useEffect(() => {
@@ -60,7 +64,11 @@ function TablePanel({ api }: { api: TableDebugApi }) {
       window.removeEventListener("resize", read);
     };
   }, [api]);
-  if (state.hidden) return null;
+  if (view.hidden) return null;
+  const phase = state?.round.phase;
+  const number = state && "number" in state.round ? state.round.number : undefined;
+  // ラウンドを始められるのは、BET受付中で、まだ誰もBETを置いていないとき。
+  const idle = view.ready && phase === "open" && state?.bets.length === 0;
 
   return (
     <LabControls>
@@ -83,12 +91,12 @@ function TablePanel({ api }: { api: TableDebugApi }) {
         </div>
         <div className="dev-readout">
           <span>committed chips</span>
-          <b>{state.committedChips}</b>
+          <b>{state?.bets.length ?? 0}</b>
         </div>
         <div className="dev-readout">
-          <span>wheel / result</span>
+          <span>round / result</span>
           <b>
-            {state.status} / {state.result ?? "—"}
+            {phase ?? "—"} / {number ?? "—"}
           </b>
         </div>
         <label className="dev-readout">
@@ -107,64 +115,31 @@ function TablePanel({ api }: { api: TableDebugApi }) {
             <button
               key={focus}
               type="button"
-              aria-pressed={state.focus === focus}
+              aria-pressed={view.focus === focus}
               onClick={() => api.selectFocus(focus)}
             >
               {label}
             </button>
           ))}
         </div>
-        <button type="button" disabled={!state.open} onClick={api.previewBetClose}>
+        <button
+          type="button"
+          disabled={!view.ready || !view.open || phase !== "open"}
+          onClick={api.previewBetClose}
+        >
           受付終了演出を試す
         </button>
-        <button type="button" disabled={!state.canPreview} onClick={api.previewSettlement}>
+        <button type="button" disabled={!idle} onClick={() => playSampleRound(room)}>
           配当演出を試す
         </button>
-        <button type="button" disabled={!state.canPreview} onClick={api.previewDolly}>
+        <button type="button" disabled={!idle} onClick={() => room.send({ type: "start" })}>
           コインなしのドリーを試す
         </button>
         <button type="button" onClick={api.captureImage}>
           描画を保存
         </button>
-        <LocalRound api={api} />
       </aside>
     </LabControls>
-  );
-}
-
-/** 画面側のラウンド(通信なし)の操作。通信なしのラウンドを除去するフェーズで、まとめて削除する。 */
-function LocalRound({ api }: { api: TableDebugApi }) {
-  const state = useSyncExternalStore(api.subscribe, api.getSnapshot);
-  return (
-    <div className="integrated-debug-controls">
-      <div className="integrated-colors">
-        <i style={{ "--chip-color": CHIP_OWNERS[state.owner].color } as CSSProperties} />
-        <select
-          aria-label="プレイヤーのチップ色"
-          value={state.owner}
-          disabled={!state.open || state.dragging}
-          onChange={(event) => api.local.setOwner(event.target.value as ChipOwner)}
-        >
-          {(Object.keys(CHIP_OWNERS) as ChipOwner[]).map((key) => (
-            <option key={key} value={key}>
-              Player {CHIP_PLAYER_NUMBERS[key]} · {CHIP_OWNERS[key].name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="integrated-actions">
-        <button
-          type="button"
-          onClick={api.local.spin}
-          disabled={state.closing || state.status === "回転中"}
-        >
-          回転
-        </button>
-        <button type="button" onClick={api.local.reset} disabled={state.closing}>
-          リセット
-        </button>
-      </div>
-    </div>
   );
 }
 

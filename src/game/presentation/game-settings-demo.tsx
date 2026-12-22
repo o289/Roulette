@@ -7,7 +7,7 @@ import {
   type GameSettings,
 } from "../../../shared/game-modes/settings.ts";
 import type { PublicRoomSettings } from "../../../shared/public-room-state.ts";
-import { IntegratedTableDemo } from "../GameView.tsx";
+import { LocalIntegratedTable } from "../../app/dev-lab/local-table.tsx";
 import { GameSettingsDialog } from "./game-settings.tsx";
 
 const initialRoom: PublicRoomSettings = { phase: "waiting", settings: DEFAULT_GAME_SETTINGS };
@@ -68,7 +68,7 @@ export default function GameSettingsDemo({ participant }: { participant: boolean
 
   return (
     <div className="game-settings-demo" ref={frame}>
-      <IntegratedTableDemo />
+      <LocalIntegratedTable />
       <LabControls>
         <div className="game-settings-demo-tools">
           <button type="button" onClick={() => setOpen(true)} disabled={room.phase !== "waiting"}>

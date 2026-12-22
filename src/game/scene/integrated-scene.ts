@@ -15,7 +15,7 @@ import { ChipSettlementScene, type SettlementStage } from "./chip-settlement-sce
 import { disposeObjectTree, loadCasinoTable, loadDealerTray } from "./table-assets.ts";
 import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from "./casino-background.ts";
 import type { PlacedBetChip } from "../state/board-bets.ts";
-import { type SettlementPlan, planSettlement } from "../state/roulette-settlement.ts";
+import type { SettlementPlan } from "../state/roulette-settlement.ts";
 import { DollyScene } from "./dolly-scene.ts";
 import { ROULETTE_SELECTED_CHIPS, SelectedChipScene } from "./selected-chip-scene.ts";
 import wheelGeometry from "../wheel/wheel-geometry.json" with { type: "json" };
@@ -370,19 +370,6 @@ export class IntegratedTableScene {
   ) {
     this.selectedChips.show(owner, selection, audio);
   }
-  async settleChips(
-    chips: readonly PlacedBetChip[],
-    number: number,
-    audio: AudioContext | null,
-    stage: (stage: SettlementStage) => void,
-    isolatedStock = false,
-  ) {
-    const plan = planSettlement(chips, number, this.variant);
-    return (await this.playSettlement(chips, plan, number, audio, stage, isolatedStock))
-      ? plan
-      : null;
-  }
-
   async playSettlement(
     chips: readonly PlacedBetChip[],
     plan: SettlementPlan,
@@ -425,9 +412,6 @@ export class IntegratedTableScene {
   }
   prepareSpinAudio() {
     this.wheel.prepareAudio();
-  }
-  spin() {
-    this.wheel.spin();
   }
   reset() {
     this.npcBets.setBets([]);

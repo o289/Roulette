@@ -96,11 +96,7 @@ const other: LabGroup = {
   demos: [
     {
       label: "カジノフロア",
-      View: lazy(() =>
-        import("../../features/lobby/casino-floor-view.tsx").then(({ CasinoFloorDemo }) => ({
-          default: CasinoFloorDemo,
-        })),
-      ),
+      View: lazy(() => import("./casino-floor-demo.tsx")),
     },
     { label: "カジノ背景", View: integratedTable(true) },
     {
