@@ -4,7 +4,14 @@ import { disposeMeshes, loadRouletteModel } from "./roulette-model.ts";
 import { WheelPlayback } from "./wheel-playback.ts";
 import { openingWheelState } from "./wheel-launch-pose.ts";
 import type { WheelPhysics, WheelPhysicsState } from "./wheel-physics.ts";
-import { enteredPocketRegion, writeDropSamples, writeRollingSamples } from "./wheel-audio.ts";
+import {
+  createTickCounter,
+  enteredPocketRegion,
+  rollingSoundSettings,
+  writeDropSamples,
+  writeRollingSamples,
+  writeTickSamples,
+} from "./wheel-audio.ts";
 
 const TAU = Math.PI * 2;
 const BALL_SOUND_GAIN_MULTIPLIER = 8;
@@ -33,6 +40,7 @@ export class RouletteWheel {
   private lastReport = 0;
   private audioContext: AudioContext | null = null;
   private rollingAudio: RollingAudio | null = null;
+  private readonly ticks = createTickCounter();
   private previousAudioState: ReturnType<WheelPhysics["state"]> | null = null;
   private visibilityListener: (() => void) | null = null;
   private dropPlayed = false;
@@ -244,14 +252,16 @@ export class RouletteWheel {
         this.rollingAudio = { source, filter, gain };
       }
       const { filter, gain } = this.rollingAudio;
-      const speed = Math.min(1, state.ballSpeed / 2.5);
+      const sound = rollingSoundSettings(state.ballSpeed);
+      const volume = sound.gain * BALL_SOUND_GAIN_MULTIPLIER;
       const now = context.currentTime;
       this.rollingAudio.source.playbackRate.cancelScheduledValues(now);
-      this.rollingAudio.source.playbackRate.setTargetAtTime(0.72 + speed * 0.48, now, 0.08);
+      this.rollingAudio.source.playbackRate.setTargetAtTime(sound.playbackRate, now, 0.08);
       filter.frequency.cancelScheduledValues(now);
-      filter.frequency.setTargetAtTime(1800 + speed * 2200, now, 0.08);
+      filter.frequency.setTargetAtTime(sound.cutoff, now, 0.08);
       gain.gain.cancelScheduledValues(now);
-      gain.gain.setTargetAtTime((0.024 + speed * 0.052) * BALL_SOUND_GAIN_MULTIPLIER, now, 0.09);
+      gain.gain.setTargetAtTime(volume, now, 0.09);
+      if (this.ticks.push(state.ball)) this.playTickSound(context, volume);
     } else this.stopRollingAudio();
 
     if (
@@ -267,6 +277,7 @@ export class RouletteWheel {
   }
 
   private stopRollingAudio() {
+    this.ticks.reset();
     const audio = this.rollingAudio;
     const context = this.audioContext;
     if (!audio) return;
@@ -291,6 +302,30 @@ export class RouletteWheel {
       } catch {
         /* 停止済み */
       }
+    }
+  }
+
+  private playTickSound(context: AudioContext, volume: number) {
+    try {
+      const buffer = context.createBuffer(
+        1,
+        Math.ceil(context.sampleRate * 0.04),
+        context.sampleRate,
+      );
+      writeTickSamples(buffer.getChannelData(0), context.sampleRate);
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      const gain = context.createGain();
+      gain.gain.value = volume;
+      source.connect(gain);
+      gain.connect(context.destination);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start(context.currentTime);
+    } catch {
+      /* 音声エラーで回転を中断しない。 */
     }
   }
 

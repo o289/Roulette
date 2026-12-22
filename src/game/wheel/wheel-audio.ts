@@ -18,41 +18,77 @@ export function enteredPocketRegion(
   return inside && (!previous || previous.localRadius > maxRadius || previous.ball.y > maxHeight);
 }
 
-/** 短い木の響きに、控えめで不規則なボールの接触音を重ねる。 */
+/** ボールが盤の上をこの角度だけ進むたびに、接触音を1回鳴らす(1周に8回)。 */
+const TICK_ANGLE = Math.PI / 4;
+/** 1回の確認でこれより大きく動いた場合は、位置が飛んだとみなして鳴らさない。 */
+const JUMP_ANGLE = Math.PI / 2;
+/** この速さ(m/s)以上は、音の高さと大きさを最大にする。発射速度に合わせる。 */
+const FULL_SOUND_SPEED = 3.3;
+
+/** ボールが進んだ角度を数え、接触音を鳴らす時にtrueを返す。速いほど短い間隔になる。 */
+export function createTickCounter() {
+  let previous: number | null = null;
+  let travelled = 0;
+  return {
+    push(ball: { x: number; z: number }) {
+      const angle = Math.atan2(ball.x, -ball.z);
+      const step =
+        previous === null
+          ? 0
+          : Math.abs(Math.atan2(Math.sin(angle - previous), Math.cos(angle - previous)));
+      previous = angle;
+      if (step > JUMP_ANGLE) {
+        travelled = 0;
+        return false;
+      }
+      travelled += step;
+      if (travelled < TICK_ANGLE) return false;
+      travelled %= TICK_ANGLE;
+      return true;
+    },
+    reset() {
+      previous = null;
+      travelled = 0;
+    },
+  };
+}
+
+/** ボールの速さに応じた、転がる音の高さ・こもり具合と、音量。 */
+export function rollingSoundSettings(ballSpeed: number) {
+  const speed = Math.min(1, ballSpeed / FULL_SOUND_SPEED);
+  return {
+    playbackRate: 0.6 + speed * 0.8,
+    cutoff: 1200 + speed * 3200,
+    gain: 0.012 + speed * 0.064,
+  };
+}
+
+/** ボールが木の上を転がる連続音。接触音は、ボールの動きに合わせて別に鳴らす。 */
 export function writeRollingSamples(
   samples: Float32Array,
   sampleRate: number,
   random = Math.random,
 ) {
-  samples.fill(0);
   const seconds = samples.length / sampleRate;
-  const ticks: { at: number; strength: number; width: number }[] = [];
-  // 疎らで間隔に揺らぎのあるイベント列にして、合成ループ特有の規則的な脈動を避ける。
-  let at = 0.035;
-  while (at < seconds - 0.04) {
-    at += 0.095 + random() * 0.16;
-    ticks.push({ at, strength: 0.35 + random() * 0.65, width: 0.0007 + random() * 0.0013 });
-  }
-  // 接触音の余韻は一度だけ作る。連続する色付きノイズで、各音の間も木の響きを保つ。
-  for (const tick of ticks) {
-    const start = Math.floor(tick.at * sampleRate);
-    const end = Math.min(samples.length, start + Math.ceil(sampleRate * 0.04));
-    for (let i = start; i < end; i++) {
-      const age = (i - start) / sampleRate;
-      const grain = (random() * 2 - 1) * Math.exp(-age / tick.width);
-      const body = Math.sin(2 * Math.PI * 205 * age) * Math.exp(-age / 0.027);
-      samples[i] += tick.strength * (grain * 0.24 + body * 0.16) * Math.exp(-age / 0.012);
-    }
-  }
   let coloredNoise = 0;
   for (let i = 0; i < samples.length; i++) {
     // 柔らかく色付けしたノイズで、ボールが木の上を転がる連続音を表現する。
     coloredNoise += ((random() * 2 - 1) * 0.13 - coloredNoise) * 0.28;
     const t = i / sampleRate;
-    let value = samples[i] + coloredNoise;
     // 短いフェードでループの継ぎ目を抑え、周期的な音量変化が目立たないようにする。
     const edge = Math.min(1, t / 0.025, (seconds - t) / 0.025);
-    samples[i] = Math.max(-0.55, Math.min(0.55, value * Math.max(0, edge)));
+    samples[i] = coloredNoise * Math.max(0, edge);
+  }
+  return samples;
+}
+
+/** 短い木の響きを持つ、ボールの接触音1回分。 */
+export function writeTickSamples(samples: Float32Array, sampleRate: number, random = Math.random) {
+  for (let i = 0; i < samples.length; i++) {
+    const age = i / sampleRate;
+    const grain = (random() * 2 - 1) * Math.exp(-age / 0.0012);
+    const body = Math.sin(2 * Math.PI * 205 * age) * Math.exp(-age / 0.027);
+    samples[i] = (grain * 0.24 + body * 0.16) * Math.exp(-age / 0.012);
   }
   return samples;
 }
