@@ -152,9 +152,9 @@
 }
 .bluff-secret {
   position: absolute;
-  left: 50%;
-  top: 16px;
-  translate: -50% 0;
+  /* 中央の上はヘッダーとチップ置き場があるので、左下に置く。 */
+  left: 3vw;
+  bottom: 16px;
   background: #230f17;
   color: #ffc1c6;
   padding: 10px 18px;

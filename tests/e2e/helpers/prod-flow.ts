@@ -110,3 +110,49 @@ export const SPLENDER_BOARD_17 = { x: 608, y: 278 } as const;
 export async function clickBoard(page: Page, point: { x: number; y: number }): Promise<void> {
   await clickBasePoint(page, point.x, point.y);
 }
+
+/** 待機画面で、ゲームモードを選んで確定する(ホストだけ)。 */
+export async function selectGameMode(page: Page, modeName: string): Promise<void> {
+  await page.getByRole("button", { name: "ゲームルール設定" }).dispatchEvent("click");
+  await page.getByRole("button", { name: modeName, exact: true }).dispatchEvent("click");
+  await page.getByRole("button", { name: "設定を確定する" }).dispatchEvent("click");
+  await expect(page.getByRole("button", { name: "設定を確定する" })).toBeHidden({
+    timeout: 30_000,
+  });
+}
+
+/**
+ * BET盤に寄った視点で、盤面とディーラーのチップ置き場が、画面の上で占める範囲。
+ * 横長の画面では、カメラの縦の見える範囲が固定なので、画面の高さに比例し、横は中央に揃う。
+ * 1280×720 の画面を撮って測った値(x=320〜958、y=63〜478)を、高さに対する割合にしている。
+ */
+export function betBoardArea(size: { width: number; height: number }) {
+  return {
+    left: size.width / 2 - size.height * 0.444,
+    right: size.width / 2 + size.height * 0.442,
+    top: size.height * 0.0875,
+    bottom: size.height * 0.665,
+  };
+}
+
+/** 画面の上に重ねた表示が、BET盤の範囲にかかっていないことを、1280×720 と 1920×1080 で確かめる。 */
+export async function expectClearOfBetBoard(page: Page, selector: string): Promise<void> {
+  const element = page.locator(selector);
+  await expect(element).toBeVisible({ timeout: 90_000 });
+  for (const size of [BASE, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(size);
+    await expect(async () => {
+      const box = await element.boundingBox();
+      if (!box) throw new Error(`${selector} の位置を読み取れませんでした。`);
+      const area = betBoardArea(size);
+      const overlaps =
+        box.x < area.right &&
+        box.x + box.width > area.left &&
+        box.y < area.bottom &&
+        box.y + box.height > area.top;
+      expect(overlaps, `${selector} ${JSON.stringify(box)} が BET盤にかかっている`).toBe(false);
+      // 大きい画面は、ソフトウェア描画では応答が遅いので、長めに待つ。
+    }).toPass({ timeout: 90_000 });
+  }
+  await page.setViewportSize(BASE);
+}

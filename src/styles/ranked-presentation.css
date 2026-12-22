@@ -3,7 +3,8 @@
   left: 3vw;
   top: 16px;
   z-index: 4;
-  width: clamp(15rem, 24vw, 23rem);
+  /* BET盤に寄った視点では、盤面とチップ置き場が、中央の左右 44.5vh に収まる。その左側の幅に収める。 */
+  width: max(11rem, min(clamp(15rem, 24vw, 23rem), calc(50vw - 44.5vh - 3vw - 8px)));
   padding: 12px;
   border: 1px solid #caa46077;
   background: #0d0c09f5;

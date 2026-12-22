@@ -17,6 +17,13 @@
     sans-serif;
   box-shadow: 0 4px 18px #0008;
 }
+/* 中央の上はチップ置き場と重なるので、左下に置く。宝石の出現演出中(is-revealing)は、中央の上のまま。 */
+.ranked-goal-card:not(.is-revealing) {
+  top: auto;
+  bottom: 16px;
+  left: 3vw;
+  transform: none;
+}
 .target-race-goal {
   min-width: 116px;
   padding-inline: 16px;
