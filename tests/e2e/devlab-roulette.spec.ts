@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoConsoleErrors, watchConsole } from "./helpers/console.ts";
-import { openDevLab, selectDemo, waitForCanvas } from "./helpers/dev-lab.ts";
+import { openDevLab, selectDemo, waitForCanvas, reopenPanel } from "./helpers/dev-lab.ts";
 
 // ソフトウェア描画の環境では、3Dシーンの準備と物理演算の回転に時間がかかる。
 test.setTimeout(240_000);
@@ -35,11 +35,16 @@ test("統合テーブルで、受付終了演出と配当演出が最後まで�
   await expect(feedback(page)).toContainText("ラウンド 1 · BET受付中", { timeout: 90_000 });
 
   // 受付終了演出: 始まると押せなくなり、終わるとまた押せる。BETは置かない。
-  const closeDemo = page.getByRole("button", { name: "受付終了演出を試す", exact: true });
+  const closeDemo = page.getByRole("button", {
+    name: "受付終了演出を試す",
+    exact: true,
+    includeHidden: true,
+  });
   await expect(closeDemo).toBeEnabled({ timeout: 90_000 });
   await closeDemo.dispatchEvent("click");
   await expect(closeDemo).toBeDisabled();
   await expect(closeDemo).toBeEnabled({ timeout: 120_000 });
+  await reopenPanel(page);
 
   // 配当演出: 本番と同じ経路で、BET → 締切 → 回転 → 結果 → 精算 → 次のラウンド。
   // 出目は無作為。特定の数字は期待せず、最後まで進むことと、結果が出ることだけを見る。

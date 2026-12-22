@@ -132,7 +132,7 @@ export function RouletteApp({ profile = false }: { profile?: boolean }) {
                 {snapshot.elapsed.toFixed(1)} <i>s</i>
               </b>
             </div>
-            <button onClick={spin} disabled={spinUnavailable}>
+            <button data-lab-play onClick={spin} disabled={spinUnavailable}>
               物理スピン
             </button>
             <button onClick={reset} disabled={unavailable}>

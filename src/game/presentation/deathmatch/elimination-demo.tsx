@@ -79,11 +79,21 @@ export default function EliminationDemo() {
     <main className="elimination-demo">
       <LabControls>
         <div className="elimination-demo-tools" inert={Boolean(event)}>
-          <button onClick={() => preview("blue", ["blue"])}>脱落者本人</button>
-          <button onClick={() => preview("red", ["blue"])}>生存プレイヤー</button>
-          <button onClick={() => preview("red", ["blue", "green"])}>2人同時脱落</button>
-          <button onClick={() => preview("red", ["blue", "green", "black"])}>3人同時脱落</button>
-          <button onClick={() => preview("red", ["red", "blue"], true)}>全員脱落</button>
+          <button data-lab-play onClick={() => preview("blue", ["blue"])}>
+            脱落者本人
+          </button>
+          <button data-lab-play onClick={() => preview("red", ["blue"])}>
+            生存プレイヤー
+          </button>
+          <button data-lab-play onClick={() => preview("red", ["blue", "green"])}>
+            2人同時脱落
+          </button>
+          <button data-lab-play onClick={() => preview("red", ["blue", "green", "black"])}>
+            3人同時脱落
+          </button>
+          <button data-lab-play onClick={() => preview("red", ["red", "blue"], true)}>
+            全員脱落
+          </button>
           <label>
             <input
               type="checkbox"

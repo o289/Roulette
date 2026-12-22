@@ -20,7 +20,7 @@ export default function TargetRaceDemo() {
               ))}
             </select>
           </label>
-          <button type="button" onClick={() => setRound((value) => value + 1)}>
+          <button data-lab-play type="button" onClick={() => setRound((value) => value + 1)}>
             次のラウンド
           </button>
           <button type="button" onClick={() => setRound(1)}>

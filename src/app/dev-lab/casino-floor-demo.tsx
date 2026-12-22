@@ -127,6 +127,7 @@ export default function CasinoFloorDemo() {
       {floor.phase === "game" && (
         <LabControls>
           <button
+            data-lab-play
             type="button"
             className="casino-floor-demo-return"
             onClick={() => send({ type: "returnToFloor", transitionId: floor.transitionId })}

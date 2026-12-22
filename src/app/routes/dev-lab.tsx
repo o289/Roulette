@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { LabSlotContext } from "../../game/presentation/lab-controls.tsx";
 import { LAB_GROUPS, labGroup, type LabGroup } from "../dev-lab/lab-demos.tsx";
 import "../../styles/dev-lab.css";
@@ -37,6 +37,18 @@ function LabShell({ group }: { group: LabGroup }) {
   const [open, setOpen] = useState(true);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const demo = group.demos[selected];
+  const panel = useRef<HTMLElement>(null);
+
+  // 再生のボタン(data-lab-play)を押したら、演出が隠れないようにパネルを閉じる。
+  // デモのボタンは別の場所から差し込まれるため、React の onClick ではなく、パネルの要素で受け取る。
+  useEffect(() => {
+    const element = panel.current;
+    const closeOnPlay = ({ target }: MouseEvent) => {
+      if (target instanceof Element && target.closest("[data-lab-play]")) setOpen(false);
+    };
+    element?.addEventListener("click", closeOnPlay);
+    return () => element?.removeEventListener("click", closeOnPlay);
+  }, []);
   const choose = (index: number) => {
     if (index === selected) return;
     setSlot(null);
@@ -54,6 +66,7 @@ function LabShell({ group }: { group: LabGroup }) {
         {open ? "パネルを閉じる" : "開発パネル"}
       </button>
       <aside
+        ref={panel}
         className={open ? "lab-panel" : "lab-panel lab-panel-closed"}
         aria-label={`${group.label}の開発パネル`}
       >

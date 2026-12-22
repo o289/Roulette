@@ -223,7 +223,12 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
               ))}
             </select>
           </label>
-          <button type="button" onClick={advance} disabled={state.phase === "spinning"}>
+          <button
+            data-lab-play
+            type="button"
+            onClick={advance}
+            disabled={state.phase === "spinning"}
+          >
             次の段階へ進める
           </button>
           <label>
@@ -238,10 +243,15 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
               }
             />
           </label>
-          <button type="button" onClick={spin} disabled={state.phase !== "spinning"}>
+          <button data-lab-play type="button" onClick={spin} disabled={state.phase !== "spinning"}>
             この出目で回転を終える
           </button>
-          <button type="button" onClick={finishMatch} disabled={state.phase === "finished"}>
+          <button
+            data-lab-play
+            type="button"
+            onClick={finishMatch}
+            disabled={state.phase === "finished"}
+          >
             試合を終了させる
           </button>
           {returned && <span role="status">ロビーへの遷移を確認しました</span>}

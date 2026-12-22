@@ -59,7 +59,7 @@ export default function JewelDemo() {
               <option value={3}>FINAL JEWEL</option>
             </select>
           </label>
-          <button type="button" onClick={play}>
+          <button data-lab-play type="button" onClick={play}>
             宝石演出を再生
           </button>
         </nav>

@@ -78,9 +78,15 @@ export default function MatchResultDemo() {
       {!view && (
         <LabControls>
           <div className="match-demo-tools">
-            <button onClick={() => preview("red")}>勝利演出</button>
-            <button onClick={() => preview("blue")}>敗北演出</button>
-            <button onClick={() => preview("red", true)}>引き分け結果</button>
+            <button data-lab-play onClick={() => preview("red")}>
+              勝利演出
+            </button>
+            <button data-lab-play onClick={() => preview("blue")}>
+              敗北演出
+            </button>
+            <button data-lab-play onClick={() => preview("red", true)}>
+              引き分け結果
+            </button>
             <label>
               <input
                 type="checkbox"

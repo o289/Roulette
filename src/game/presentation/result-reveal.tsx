@@ -347,6 +347,7 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
               効果音
             </label>
             <button
+              data-lab-play
               onClick={() => {
                 unlockResultAudio();
                 setActiveDuration(duration);

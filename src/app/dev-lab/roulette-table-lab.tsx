@@ -81,103 +81,110 @@ function TablePanel({ api, room }: { api: TableDebugApi; room: LocalRoom }) {
   const idle = view.ready && phase === "open" && state?.bets.length === 0;
 
   return (
-    <LabControls>
-      <aside className="dev-panel integrated-debug">
-        <div className="dev-title">
-          <span className="dev-dot" /> INTEGRATED LAB · DEV
-        </div>
-        <div className="dev-readout">
-          <span>CSS / px / DPR</span>
-          <b>
-            {metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} /{" "}
-            {Number(metrics.dpr.toFixed(2))}
-          </b>
-        </div>
-        <div className="dev-readout">
-          <span>draw calls / triangles / FPS</span>
-          <b>
-            {metrics.calls} / {metrics.triangles} / {metrics.fps}
-          </b>
-        </div>
-        <div className="dev-readout">
-          <span>committed chips</span>
-          <b>{state?.bets.length ?? 0}</b>
-        </div>
-        <div className="dev-readout">
-          <span>round / result</span>
-          <b>
-            {phase ?? "—"} / {number ?? "—"}
-          </b>
-        </div>
-        <label className="dev-readout">
-          <span>bet overlay</span>
-          <input
-            type="checkbox"
-            checked={overlay}
-            onChange={(event) => {
-              setOverlay(event.target.checked);
-              api.setBoardOverlay(event.target.checked);
+    <>
+      <LabControls>
+        <aside className="dev-panel integrated-debug">
+          <div className="dev-title">
+            <span className="dev-dot" /> INTEGRATED LAB · DEV
+          </div>
+          <div className="dev-readout">
+            <span>CSS / px / DPR</span>
+            <b>
+              {metrics.cssWidth}×{metrics.cssHeight} / {metrics.pixelWidth}×{metrics.pixelHeight} /{" "}
+              {Number(metrics.dpr.toFixed(2))}
+            </b>
+          </div>
+          <div className="dev-readout">
+            <span>draw calls / triangles / FPS</span>
+            <b>
+              {metrics.calls} / {metrics.triangles} / {metrics.fps}
+            </b>
+          </div>
+          <div className="dev-readout">
+            <span>committed chips</span>
+            <b>{state?.bets.length ?? 0}</b>
+          </div>
+          <div className="dev-readout">
+            <span>round / result</span>
+            <b>
+              {phase ?? "—"} / {number ?? "—"}
+            </b>
+          </div>
+          <label className="dev-readout">
+            <span>bet overlay</span>
+            <input
+              type="checkbox"
+              checked={overlay}
+              onChange={(event) => {
+                setOverlay(event.target.checked);
+                api.setBoardOverlay(event.target.checked);
+              }}
+            />
+          </label>
+          <div role="group" aria-label="カメラ">
+            {CAMERA_FOCUS.map(([focus, label]) => (
+              <button
+                key={focus}
+                type="button"
+                aria-pressed={view.focus === focus}
+                onClick={() => api.selectFocus(focus)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            data-lab-play
+            type="button"
+            disabled={!view.ready || !view.open || phase !== "open"}
+            onClick={api.previewBetClose}
+          >
+            受付終了演出を試す
+          </button>
+          <button
+            data-lab-play
+            type="button"
+            disabled={!idle}
+            onClick={() => {
+              api.unlockAudio();
+              playSampleRound(room);
             }}
-          />
-        </label>
-        <div role="group" aria-label="カメラ">
-          {CAMERA_FOCUS.map(([focus, label]) => (
-            <button
-              key={focus}
-              type="button"
-              aria-pressed={view.focus === focus}
-              onClick={() => api.selectFocus(focus)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          disabled={!view.ready || !view.open || phase !== "open"}
-          onClick={api.previewBetClose}
-        >
-          受付終了演出を試す
-        </button>
-        <button
-          type="button"
-          disabled={!idle}
-          onClick={() => {
-            api.unlockAudio();
-            playSampleRound(room);
-          }}
-        >
-          配当演出を試す
-        </button>
-        <button
-          type="button"
-          disabled={!idle}
-          onClick={() => {
-            api.unlockAudio();
-            room.send({ type: "start" });
-          }}
-        >
-          コインなしのドリーを試す
-        </button>
-        <button type="button" onClick={() => setExchanging(true)}>
-          両替
-        </button>
-        <button
-          type="button"
-          disabled={!view.ready || !view.open || phase !== "open" || npcBetting}
-          onClick={() => {
-            setNpcBetting(true);
-            api.previewNpcBet();
-          }}
-        >
-          NPCのBET
-        </button>
-        <button type="button" onClick={api.captureImage}>
-          描画を保存
-        </button>
-      </aside>
+          >
+            配当演出を試す
+          </button>
+          <button
+            data-lab-play
+            type="button"
+            disabled={!idle}
+            onClick={() => {
+              api.unlockAudio();
+              room.send({ type: "start" });
+            }}
+          >
+            コインなしのドリーを試す
+          </button>
+          <button data-lab-play type="button" onClick={() => setExchanging(true)}>
+            両替
+          </button>
+          <button
+            data-lab-play
+            type="button"
+            disabled={!view.ready || !view.open || phase !== "open" || npcBetting}
+            onClick={() => {
+              setNpcBetting(true);
+              api.previewNpcBet();
+            }}
+          >
+            NPCのBET
+          </button>
+          <button type="button" onClick={api.captureImage}>
+            描画を保存
+          </button>
+        </aside>
+      </LabControls>
+      {/* 両替の画面は、パネルを閉じても見えるように、パネルの外に出す。 */}
       {exchanging && <ExchangePreview onClose={() => setExchanging(false)} />}
-    </LabControls>
+    </>
   );
 }
 

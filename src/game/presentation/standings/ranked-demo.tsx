@@ -64,13 +64,13 @@ export default function RankedDemo() {
     <main className="integrated-stage">
       <LabControls>
         <nav className="match-demo-tools" aria-label="SIMPLE演出デモ">
-          <button type="button" onClick={() => change("standings")}>
+          <button data-lab-play type="button" onClick={() => change("standings")}>
             順位変動を再生
           </button>
-          <button type="button" onClick={() => change("finalRound")}>
+          <button data-lab-play type="button" onClick={() => change("finalRound")}>
             FINAL ROUNDを再生
           </button>
-          <button type="button" onClick={() => change("results")}>
+          <button data-lab-play type="button" onClick={() => change("results")}>
             最終結果を表示
           </button>
         </nav>

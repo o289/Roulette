@@ -66,7 +66,7 @@ export default function BluffDemo() {
       <LabControls>
         <nav className="match-demo-tools bluff-demo-tools" aria-label="BLUFFのデモ">
           {display.map(([label, action]) => (
-            <button key={label} type="button" onClick={action}>
+            <button data-lab-play key={label} type="button" onClick={action}>
               {label}
             </button>
           ))}

@@ -71,7 +71,12 @@ export default function GameSettingsDemo({ participant }: { participant: boolean
       <LocalIntegratedTable />
       <LabControls>
         <div className="game-settings-demo-tools">
-          <button type="button" onClick={() => setOpen(true)} disabled={room.phase !== "waiting"}>
+          <button
+            data-lab-play
+            type="button"
+            onClick={() => setOpen(true)}
+            disabled={room.phase !== "waiting"}
+          >
             ゲームルール設定
           </button>
           <button type="button" onClick={toggleFullscreen}>
@@ -79,7 +84,12 @@ export default function GameSettingsDemo({ participant }: { participant: boolean
           </button>
           {!participant && (
             <>
-              <button type="button" onClick={start} disabled={open || room.phase !== "waiting"}>
+              <button
+                data-lab-play
+                type="button"
+                onClick={start}
+                disabled={open || room.phase !== "waiting"}
+              >
                 ゲーム開始を再現
               </button>
               <button type="button" onClick={() => publish(initialRoom)}>
