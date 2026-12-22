@@ -141,18 +141,17 @@ export async function expectClearOfBetBoard(page: Page, selector: string): Promi
   await expect(element).toBeVisible({ timeout: 90_000 });
   for (const size of [BASE, { width: 1920, height: 1080 }]) {
     await page.setViewportSize(size);
-    await expect(async () => {
-      const box = await element.boundingBox();
-      if (!box) throw new Error(`${selector} の位置を読み取れませんでした。`);
-      const area = betBoardArea(size);
-      const overlaps =
-        box.x < area.right &&
-        box.x + box.width > area.left &&
-        box.y < area.bottom &&
-        box.y + box.height > area.top;
-      expect(overlaps, `${selector} ${JSON.stringify(box)} が BET盤にかかっている`).toBe(false);
-      // 大きい画面は、ソフトウェア描画では応答が遅いので、長めに待つ。
-    }).toPass({ timeout: 90_000 });
+    // 大きい画面は、ソフトウェア描画では応答が遅いので、位置の読み取りは長めに待つ。
+    const box = await element.boundingBox({ timeout: 90_000 });
+    if (!box) throw new Error(`${selector} の位置を読み取れませんでした。`);
+    // 重なりの判定は再試行しない(再試行の間に画面が進むと、失敗の理由が分からなくなる)。
+    const area = betBoardArea(size);
+    const overlaps =
+      box.x < area.right &&
+      box.x + box.width > area.left &&
+      box.y < area.bottom &&
+      box.y + box.height > area.top;
+    expect(overlaps, `${selector} ${JSON.stringify(box)} が BET盤にかかっている`).toBe(false);
   }
   await page.setViewportSize(BASE);
 }
