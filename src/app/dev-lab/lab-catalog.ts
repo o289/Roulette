@@ -80,6 +80,8 @@ export const LAB_CATALOG = [
       button("カード"),
       button("宝石チップ"),
       button("フェーズ切り替えの案内"),
+      button("予約カードの欄"),
+      button("割引強化"),
       // scaffold:asset-catalog:splender-roulette
     ],
   },

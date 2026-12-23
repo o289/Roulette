@@ -59,6 +59,8 @@ const VIEWS: Views = {
     カード: lazy(() => import("../../game/splender-roulette/card-demo.tsx")),
     宝石チップ: lazy(() => import("../../game/splender-roulette/gem-demo.tsx")),
     フェーズ切り替えの案内: lazy(() => import("./demos/splender-roulette/phase-announce.tsx")),
+    予約カードの欄: lazy(() => import("./demos/splender-roulette/reserved-hand.tsx")),
+    割引強化: lazy(() => import("./demos/splender-roulette/discount-upgrade.tsx")),
     // scaffold:asset-view:splender-roulette
   },
   // ゲームに属さない共通のデモと、まだゲームごとの形に移していないデモ。

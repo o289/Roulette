@@ -356,5 +356,19 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     [`${SPLENDER}/splender-phase-announce.tsx`, `${SPLENDER}/phase-announce.ts`],
     "フェーズ切り替えの案内",
   ),
+  splender(
+    "reserved-hand",
+    "ui",
+    "予約カードの欄",
+    ["src/app/dev-lab/demos/splender-roulette/reserved-hand.tsx"],
+    "予約カードの欄",
+  ),
+  splender(
+    "discount-upgrade",
+    "ui",
+    "割引強化",
+    ["src/app/dev-lab/demos/splender-roulette/discount-upgrade.tsx"],
+    "割引強化",
+  ),
   // scaffold:asset-registry
 ];
