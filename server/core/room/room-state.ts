@@ -14,7 +14,8 @@ import {
 import type { SettlementPlan } from "../../../src/game/state/roulette-settlement.ts";
 import type { WheelPhysicsState } from "../../../src/game/wheel/wheel-physics.ts";
 import { publicBluff, type BluffRound } from "../game-modes/bluff/round.ts";
-import type { BetLedger } from "./bets.ts";
+import { purseTotal } from "../../../shared/chip-purse.ts";
+import { settleBets, type BetLedger } from "./bets.ts";
 
 export type CasinoFloorState = CasinoFloorSnapshot;
 
@@ -84,6 +85,21 @@ export function resetGameToWaiting(
   state.room = { phase: "waiting", settings };
 }
 
+/** 配当を受け取った後の手持ち。台帳は変えずに、精算表のために先に計算する。 */
+function holdingsAfter(
+  ledger: RoomState["ledger"],
+  settlement: SettlementPlan,
+  players: readonly ChipOwner[],
+): Partial<Record<ChipOwner, number>> {
+  const settled = settleBets(ledger, settlement);
+  return Object.fromEntries(
+    [...new Set([...players, ...ledger.bets.map((chip) => chip.owner)])].map((owner) => [
+      owner,
+      purseTotal(settled.wallets[owner].held),
+    ]),
+  );
+}
+
 export function roomSnapshot(
   state: RoomState,
   owner: ChipOwner,
@@ -104,6 +120,8 @@ export function roomSnapshot(
     round,
     wheel,
     settlement,
+    ...(round.phase === "settling" &&
+      settlement && { holdings: holdingsAfter(ledger, settlement, players) }),
     bets: ledger.bets,
     owner,
     held: state.room?.phase === "waiting" ? EMPTY_CHIP_COUNTS : ledger.wallets[owner].held,

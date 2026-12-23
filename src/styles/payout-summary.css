@@ -1,0 +1,240 @@
+/* 配当の後の精算表。寸法は 1920×1080 の時の値で、画面の小さい方の比率で伸び縮みする。 */
+.payout-summary,
+.payout-summary-tag {
+  --u: min(100vw / 1920, 100dvh / 1080);
+  font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  color: #efddb6;
+}
+.payout-summary {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, rgb(8 6 4 / 0.78), rgb(8 6 4 / 0.55));
+  animation: payout-summary-veil 0.45s ease-out backwards;
+}
+.payout-summary-stage {
+  width: calc(1140 * var(--u));
+  animation: payout-summary-stage 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.payout-summary-ring {
+  position: absolute;
+  top: 8%;
+  left: calc(50% - 90 * var(--u));
+  width: calc(180 * var(--u));
+  height: calc(180 * var(--u));
+  border: 3px solid #f4d68f;
+  border-radius: 50%;
+  opacity: 0;
+  animation: payout-summary-ring 1s 0.6s ease-out;
+  pointer-events: none;
+}
+.payout-summary-pocket {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(132 * var(--u));
+  height: calc(132 * var(--u));
+  margin: 0 auto;
+  border: calc(4 * var(--u)) solid #f4d68f;
+  border-radius: 50%;
+  background: #14120f;
+  color: #fff6dd;
+  font-size: calc(56 * var(--u));
+  font-weight: 700;
+  box-shadow: 0 0 calc(34 * var(--u)) rgb(244 214 143 / 0.55);
+  animation: payout-summary-pocket 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.payout-summary-plate {
+  margin-top: calc(-40 * var(--u));
+  padding: calc(52 * var(--u)) calc(28 * var(--u)) calc(20 * var(--u));
+  border: 2px solid #b99b63;
+  border-radius: calc(10 * var(--u));
+  background: linear-gradient(rgb(34 27 18 / 0.98), rgb(18 14 9 / 0.98));
+  box-shadow:
+    0 24px 60px rgb(0 0 0 / 0.6),
+    inset 0 0 0 4px rgb(185 155 99 / 0.18);
+}
+.payout-summary h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(20 * var(--u));
+  margin: 0 0 calc(6 * var(--u));
+  color: #f4d68f;
+  font-size: calc(34 * var(--u));
+  font-weight: 400;
+  letter-spacing: 0.3em;
+}
+.payout-summary h2::before,
+.payout-summary h2::after {
+  width: calc(200 * var(--u));
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b99b63);
+  content: "";
+}
+.payout-summary h2::after {
+  transform: scaleX(-1);
+}
+.payout-summary table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: calc(25 * var(--u));
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.payout-summary th:first-child {
+  width: 30%;
+  text-align: left;
+}
+.payout-summary th:nth-child(4) {
+  width: 26%;
+}
+.payout-summary th,
+.payout-summary td {
+  overflow: hidden;
+  padding: 0 calc(12 * var(--u));
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.payout-summary thead th {
+  height: calc(44 * var(--u));
+  color: #c4b187;
+  font-size: max(11px, calc(16 * var(--u)));
+  text-align: right;
+}
+.payout-summary thead th:first-child {
+  text-align: left;
+}
+.payout-summary tbody tr {
+  height: calc(70 * var(--u));
+  border-bottom: 1px solid rgb(185 155 99 / 0.22);
+}
+.payout-summary.is-playing tbody tr {
+  animation: payout-summary-row 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.payout-summary tbody tr.is-self {
+  height: calc(92 * var(--u));
+  outline: 2px solid #f4d68f;
+  outline-offset: -2px;
+  background: linear-gradient(90deg, rgb(244 214 143 / 0.28), rgb(244 214 143 / 0.08));
+  font-size: calc(30 * var(--u));
+}
+.payout-summary tbody tr.is-self > * {
+  font-weight: 700;
+}
+.payout-summary i {
+  display: inline-block;
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  margin-right: calc(12 * var(--u));
+  border: 1px solid #efddb6;
+  border-radius: 50%;
+}
+.payout-summary img {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  margin-right: calc(6 * var(--u));
+  object-fit: contain;
+  vertical-align: middle;
+}
+.payout-summary-change {
+  font-size: calc(36 * var(--u));
+}
+.payout-summary tbody td.payout-summary-change {
+  font-weight: 700;
+}
+.payout-summary .is-self .payout-summary-change {
+  font-size: calc(48 * var(--u));
+}
+.payout-summary .is-win,
+.payout-summary-tag .is-win {
+  color: #9fe0ad;
+}
+.payout-summary .is-lose,
+.payout-summary-tag .is-lose {
+  color: #ffab7a;
+}
+.payout-summary .is-none,
+.payout-summary-tag .is-none {
+  color: #c4b187;
+}
+/* 「全画面」ボタンと、下の操作にかからないように、右の端の少し上に置く。 */
+.payout-summary-tag {
+  position: fixed;
+  z-index: 31;
+  right: 12px;
+  bottom: 64px;
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid rgb(185 155 99 / 0.85);
+  border-radius: 6px;
+  background: rgb(22 18 13 / 0.95);
+  font-size: max(13px, calc(17 * var(--u)));
+  cursor: pointer;
+}
+/* 見せる時間(4秒)の最後に、右下の札へたたむ。 */
+.payout-summary.is-playing {
+  animation:
+    payout-summary-veil 0.45s ease-out backwards,
+    payout-summary-veil 0.5s 3.5s ease-in reverse forwards;
+}
+.payout-summary.is-playing .payout-summary-stage {
+  animation:
+    payout-summary-stage 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+    payout-summary-leave 0.5s 3.5s ease-in forwards;
+}
+@keyframes payout-summary-veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes payout-summary-stage {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.9);
+  }
+}
+@keyframes payout-summary-leave {
+  to {
+    opacity: 0;
+    transform: translate(30vw, 40dvh) scale(0.2);
+  }
+}
+@keyframes payout-summary-pocket {
+  from {
+    transform: rotateY(180deg) scale(0.4);
+  }
+}
+@keyframes payout-summary-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes payout-summary-row {
+  from {
+    opacity: 0;
+    transform: translateX(-44px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .payout-summary,
+  .payout-summary.is-playing,
+  .payout-summary *,
+  .payout-summary.is-playing .payout-summary-stage,
+  .payout-summary.is-playing tbody tr {
+    animation: none;
+  }
+}

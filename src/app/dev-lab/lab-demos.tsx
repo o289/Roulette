@@ -50,7 +50,7 @@ const VIEWS: Views = {
     待機画面: rouletteScreen("WaitingRoomLab"),
     観戦パネル: rouletteScreen("SpectatorLab"),
     試合の操作: rouletteScreen("MatchControlsLab"),
-    "roulette-payout-summary": lazy(() => import("./demos/roulette/roulette-payout-summary.tsx")),
+    精算表: lazy(() => import("./demos/roulette/roulette-payout-summary.tsx")),
     // scaffold:asset-view:roulette
   },
   "splender-roulette": {
@@ -62,7 +62,7 @@ const VIEWS: Views = {
     フェーズ切り替えの案内: lazy(() => import("./demos/splender-roulette/phase-announce.tsx")),
     予約カードの欄: lazy(() => import("./demos/splender-roulette/reserved-hand.tsx")),
     割引強化: lazy(() => import("./demos/splender-roulette/discount-upgrade.tsx")),
-    "splender-payout-summary": lazy(() => import("./demos/splender-roulette/splender-payout-summary.tsx")),
+    精算表: lazy(() => import("./demos/splender-roulette/splender-payout-summary.tsx")),
     // scaffold:asset-view:splender-roulette
   },
   // ゲームに属さない共通のデモと、まだゲームごとの形に移していないデモ。

@@ -370,7 +370,29 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     [`${SPLENDER}/splender-discount-upgrade-panel.tsx`],
     "割引強化",
   ),
-  roulette("roulette-payout-summary", "effect", "roulette-payout-summary", ["src/app/dev-lab/demos/roulette/roulette-payout-summary.tsx"], "roulette-payout-summary"),
-  splender("splender-payout-summary", "effect", "splender-payout-summary", ["src/app/dev-lab/demos/splender-roulette/splender-payout-summary.tsx"], "splender-payout-summary"),
+  roulette(
+    "roulette-payout-summary",
+    "effect",
+    "精算表",
+    [
+      "src/game/presentation/payout-summary/payout-summary-presentation.tsx",
+      "src/game/presentation/payout-summary/payout-summary-model.ts",
+      "src/game/presentation/payout-summary/payout-summary-flow.ts",
+      "src/game/presentation/payout-summary/use-payout-summary.ts",
+    ],
+    "精算表",
+  ),
+  splender(
+    "splender-payout-summary",
+    "effect",
+    "精算表",
+    [
+      "src/game/presentation/payout-summary/payout-summary-presentation.tsx",
+      "src/game/presentation/payout-summary/payout-summary-model.ts",
+      "src/game/presentation/payout-summary/payout-summary-flow.ts",
+      "src/game/presentation/payout-summary/use-payout-summary.ts",
+    ],
+    "精算表",
+  ),
   // scaffold:asset-registry
 ];

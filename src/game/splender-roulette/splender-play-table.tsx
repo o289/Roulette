@@ -44,6 +44,11 @@ import { SplenderBetGuideNote } from "./splender-bet-guide-note.tsx";
 import { SplenderMatchOutcome } from "./splender-match-result.tsx";
 import { splenderResultRows } from "./splender-result.ts";
 import { presentPayout } from "./payout-report.ts";
+import { pocketLabel } from "../../../shared/roulette.ts";
+import { withPayoutSummary } from "../presentation/payout-summary/payout-summary-flow.ts";
+import { splenderPayoutRows } from "../presentation/payout-summary/payout-summary-model.ts";
+import { PayoutSummaryPresentation } from "../presentation/payout-summary/payout-summary-presentation.tsx";
+import { usePayoutSummary } from "../presentation/payout-summary/use-payout-summary.ts";
 import { splenderBoardChips } from "./splender-settlement.ts";
 import { DEMO_PHASES, type SplenderView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES, ownTurnView } from "./live-camera-phases.ts";
@@ -75,7 +80,6 @@ export type Frame = { gameId: string; round: number; state: WheelPhysicsState };
 const GEM_ASSETS = SPLENDER_ASSETS.filter((asset): asset is SplenderGemAsset => asset !== "coin");
 const assetLabel = (asset: SplenderAsset) =>
   asset === "coin" ? "コイン" : GEM_CHIP_KINDS[asset].label;
-const amountLabel = (amount: number | string) => Number(amount).toLocaleString("ja-JP");
 export function SplenderPlayTable({
   state,
   room = true,
@@ -372,11 +376,28 @@ export function SplenderPlayTable({
   latestSend.current = send;
   const reportedPayout = useRef("");
   const payoutKey = `${state.gameId}:${state.round}`;
+  const payoutSummary = usePayoutSummary();
+  const latestState = useRef(state);
+  latestState.current = state;
   useEffect(() => {
     const instance = scene.current;
     if (!instance || ready === "loading") return;
     if (state.phase !== "payout" || state.pocket === null) return;
     const pocket = state.pocket;
+    const current = latestState.current;
+    const summary = {
+      id: payoutKey,
+      pocket: pocketLabel(pocket),
+      rows: splenderPayoutRows({
+        settlements: current.settlements,
+        players: current.players,
+        self: current.me,
+      }),
+    };
+    // 裏のタブと3Dを表示できない画面では表を出さず、後から札で開けるようにする。
+    if (ready === "error" || document.hidden) payoutSummary.remember(summary);
+    else payoutSummary.forget();
+    let cancelled = false;
     // 段階が変わる、または画面が閉じられると、演出を止める。
     return presentPayout({
       status: ready,
@@ -386,8 +407,24 @@ export function SplenderPlayTable({
         return () => document.removeEventListener("visibilitychange", listener);
       },
       play: () =>
-        instance.playSettlement(splenderBoardChips(latestBets.current), pocket, betAudio.current),
-      cancel: () => instance.cancelSettlement(),
+        withPayoutSummary(
+          () =>
+            instance.playSettlement(
+              splenderBoardChips(latestBets.current),
+              pocket,
+              betAudio.current,
+            ),
+          () => (cancelled ? Promise.resolve() : payoutSummary.show(summary)),
+        )().catch((error: unknown) => {
+          payoutSummary.remember(summary);
+          throw error;
+        }),
+      cancel: () => {
+        cancelled = true;
+        instance.cancelSettlement();
+        if (document.hidden) payoutSummary.remember(summary);
+        else payoutSummary.stop();
+      },
       report: () => {
         reportedPayout.current = payoutKey;
         latestSend.current({ type: "settlementDone" });
@@ -740,20 +777,6 @@ export function SplenderPlayTable({
       </nav>
       {state.phase !== "waiting" && (
         <section className="splender-table-tools" aria-label="SPLENDER ROULETTEの操作">
-          {state.settlements.length > 0 && (
-            <details open>
-              <summary>今回のBETと配当</summary>
-              <ul>
-                {state.settlements.map((item) => (
-                  <li key={item.owner}>
-                    {state.players.find(({ id }) => id === item.owner)?.name} ·{" "}
-                    {assetLabel(item.asset)} · BET {amountLabel(item.stake)} · 配当{" "}
-                    {amountLabel(item.payout)}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
           {state.phase === "invalid" && <p>プレイヤーが退出したため、対戦は無効になりました。</p>}
           {(connecting || feedback || marketError) && (
             <p role="status">
@@ -781,6 +804,13 @@ export function SplenderPlayTable({
           returnPending={commonPending}
           onRematch={state.host === state.me ? () => send({ type: "rematch" }) : undefined}
           rematchDisabled={commonPending || connecting || state.players.length < 2}
+        />
+      )}
+      {state.phase !== "waiting" && state.phase !== "finished" && (
+        <PayoutSummaryPresentation
+          data={payoutSummary.data?.id.startsWith(`${state.gameId}:`) ? payoutSummary.data : null}
+          view={payoutSummary.view}
+          onToggle={payoutSummary.toggle}
         />
       )}
       {guideOpen && accepting && (

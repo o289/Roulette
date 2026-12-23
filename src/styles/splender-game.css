@@ -9,10 +9,6 @@
 .splender-live input {
   width: 6rem;
 }
-.splender-live .splender-table-tools {
-  max-height: 38dvh;
-  overflow: auto;
-}
 .splender-room-actions {
   position: absolute;
   z-index: 8;

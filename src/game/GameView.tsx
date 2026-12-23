@@ -23,8 +23,15 @@ import { NoMoreBets, unlockBetCloseAudio } from "./presentation/no-more-bets.tsx
 import { ChipExchangeDialog } from "./presentation/chip-exchange-dialog.tsx";
 import { chipValue } from "./state/chip-exchange.ts";
 import { BetAmountControls } from "./presentation/bet-amount-controls.tsx";
-import { EliminationOverlay, SpectatorPanel } from "./presentation/deathmatch/elimination.tsx";
+import { EliminationOverlay, playerLabel, SpectatorPanel } from "./presentation/deathmatch/elimination.tsx";
 import { MatchOutcome, type MatchPresentation } from "./presentation/deathmatch/match-results.tsx";
+import { withPayoutSummary } from "./presentation/payout-summary/payout-summary-flow.ts";
+import {
+  roulettePayoutRows,
+  showsPayoutSummary,
+} from "./presentation/payout-summary/payout-summary-model.ts";
+import { PayoutSummaryPresentation } from "./presentation/payout-summary/payout-summary-presentation.tsx";
+import { usePayoutSummary } from "./presentation/payout-summary/use-payout-summary.ts";
 import { JewelCounter, JewelReveal } from "./presentation/jewel-race/jewel-presentation.tsx";
 import {
   FinalRoundBanner,
@@ -548,6 +555,30 @@ export function IntegratedTableDemo({
     waiting,
     variant,
   ]);
+  const payoutSummary = usePayoutSummary();
+  /** 今回の精算表。出さないモードと、手持ちが届いていない時は null。 */
+  const roundSummary = () => {
+    const mode = room?.room?.settings.mode;
+    if (
+      !room?.holdings ||
+      !settlementPlan ||
+      settlementNumber === undefined ||
+      !showsPayoutSummary({ mode, practicing })
+    )
+      return null;
+    const npcs = room.npcs ?? room.deathmatch?.npcs;
+    return {
+      id: String(room.round.id),
+      pocket: pocketLabel(settlementNumber),
+      rows: roulettePayoutRows({
+        plan: settlementPlan,
+        players: room.players ?? [],
+        self: room.owner,
+        holdings: room.holdings,
+        name: (seat) => playerLabel(seat, npcs?.[seat], false),
+      }),
+    };
+  };
   const playRoomSettlement = useEffectEvent(() => {
     const current = scene.current;
     if (
@@ -559,7 +590,10 @@ export function IntegratedTableDemo({
     )
       return;
     const connection = roomConnection.current;
+    const summary = roundSummary();
     if (document.hidden || presentedSettlement.current === roomRoundId) {
+      // 裏のタブでは表を出さず、後から札で開けるようにする。
+      if (summary && presentedSettlement.current !== roomRoundId) payoutSummary.remember(summary);
       connection?.completeSettlement(roomRoundId);
       return;
     }
@@ -569,24 +603,29 @@ export function IntegratedTableDemo({
     const { signal } = controller;
     setSettling(true);
     setSettlementStatus("精算準備中");
+    payoutSummary.forget();
     chooseFocus("board", () => {
       if (signal.aborted) return;
-      void current
-        .playSettlement(
-          bets,
-          settlementPlan,
-          settlementNumber,
-          betCloseAudio.current,
-          (stage) => {
-            setSettlementStatus(SETTLEMENT_STATUS[stage]);
-          },
-          practicing,
-          signal,
-        )
+      void withPayoutSummary(
+        () =>
+          current.playSettlement(
+            bets,
+            settlementPlan,
+            settlementNumber,
+            betCloseAudio.current,
+            (stage) => {
+              setSettlementStatus(SETTLEMENT_STATUS[stage]);
+            },
+            practicing,
+            signal,
+          ),
+        () => (signal.aborted || !summary ? Promise.resolve() : payoutSummary.show(summary)),
+      )()
         .catch((error: unknown) => {
           if (signal.aborted) return;
           console.error("Roulette settlement playback failed", error);
           setSettlementError("コイン演出を再生できませんでした");
+          if (summary) payoutSummary.remember(summary);
         })
         .finally(() => {
           if (signal.aborted) return;
@@ -598,6 +637,7 @@ export function IntegratedTableDemo({
     const stopWhenHidden = () => {
       if (!document.hidden) return;
       controller.abort();
+      if (summary) payoutSummary.remember(summary);
       setSettling(false);
       setSettlementStatus("");
       connection?.completeSettlement(roomRoundId);
@@ -606,6 +646,7 @@ export function IntegratedTableDemo({
     return () => {
       document.removeEventListener("visibilitychange", stopWhenHidden);
       controller.abort();
+      payoutSummary.stop();
       setSettling(false);
       setSettlementStatus("");
     };
@@ -615,6 +656,11 @@ export function IntegratedTableDemo({
     () => playRoomSettlement(),
     [roomPhase, roomRoundId, hasSettlementPlan, settlementNumber, practicing, variant],
   );
+  const waitingRoom = room?.room?.phase === "waiting";
+  const { forget: forgetSummary } = payoutSummary;
+  useEffect(() => {
+    if (waitingRoom) forgetSummary();
+  }, [waitingRoom, forgetSummary]);
   useEffect(() => {
     const move = (event: PointerEvent) => {
       const active = pointer.current;
@@ -1059,6 +1105,13 @@ export function IntegratedTableDemo({
       )}
       {chipHover && hoveredChips.length > 0 && !dragging && !closing && !settling && (
         <BetStackTooltip hover={chipHover} chips={hoveredChips} />
+      )}
+      {!outcome && !waitingRoom && (
+        <PayoutSummaryPresentation
+          data={payoutSummary.data}
+          view={payoutSummary.view}
+          onToggle={payoutSummary.toggle}
+        />
       )}
       {outcome && (
         <MatchOutcome
