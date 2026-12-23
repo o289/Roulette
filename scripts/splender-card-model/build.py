@@ -158,12 +158,8 @@ def render_icons():
     scene.camera.data.ortho_scale = 2.63
     output = ROOT / "gems"
     output.mkdir(parents=True, exist_ok=True)
+    # 緑・白・青・黒・赤の画像は、`assets/splender*.png` から作ったものを使う。ここでは上書きしない。
     specs = [
-        ("emerald", (.008, .29, .038), 4.0, .70, 1.57, .80, -.30),
-        ("diamond", (.98, .99, 1), 2.0, .94, 2.42, .91, .05),
-        ("sapphire", (.006, .052, .57), 2.0, .73, 1.77, .83, .39),
-        ("onyx", (.010, .008, .006), 4.7, .67, 1.54, .16, -.29),
-        ("ruby", (.55, .008, .036), 3.0, .85, 1.77, .78, .29),
         ("wild", (.89, .43, .007), 2.25, .84, 1.56, .83, -.35),
     ]
     for spec in specs:
