@@ -21,6 +21,7 @@ export type MatchPresentation = {
   returnPending?: boolean;
   onRematch?: () => void;
   rematchDisabled?: boolean;
+  onReturnToSettings?: () => void;
 };
 
 export function MatchOutcome({
@@ -39,6 +40,7 @@ export function MatchOutcome({
   returnPending,
   onRematch,
   rematchDisabled,
+  onReturnToSettings,
   onVictory,
 }: MatchPresentation & {
   onVictory(elapsed: number): (() => void) | undefined;
@@ -73,6 +75,7 @@ export function MatchOutcome({
           returnPending={returnPending}
           onRematch={onRematch}
           rematchDisabled={rematchDisabled}
+          onReturnToSettings={onReturnToSettings}
         />
       )}
     </MatchOutcomeFlow>
@@ -89,6 +92,7 @@ function MatchResults({
   returnPending,
   onRematch,
   rematchDisabled,
+  onReturnToSettings,
 }: {
   match: DeathmatchState;
   statistics?: DeathmatchStatistics;
@@ -99,6 +103,7 @@ function MatchResults({
   returnPending?: boolean;
   onRematch?: () => void;
   rematchDisabled?: boolean;
+  onReturnToSettings?: () => void;
 }) {
   const draw = match.result?.kind === "draw";
   const winners = match.result?.winners ?? [];
@@ -120,6 +125,7 @@ function MatchResults({
       returnPending={returnPending}
       onRematch={onRematch}
       rematchDisabled={rematchDisabled}
+      onReturnToSettings={onReturnToSettings}
     >
       {match.competition ? (
         <RankedResultDetails match={match} statistics={statistics} />

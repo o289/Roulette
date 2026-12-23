@@ -49,9 +49,7 @@ function startedRoom() {
     state.statistics = { maxPayout: 500, series: {} };
     state.ledger = {
       ...state.ledger,
-      bets: [
-        { id: "final-bet", owner: "red", betId: "straight:1", amount: 100 },
-      ],
+      bets: [{ id: "final-bet", owner: "red", betId: "straight:1", amount: 100 }],
     };
   };
   return { state, host, guest, settings, finish };

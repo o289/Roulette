@@ -381,6 +381,10 @@ export function IntegratedTableDemo({
           returnPending: roomPending,
           onRematch:
             ranked && room.role === "host" ? () => sendRoomCommand({ type: "rematch" }) : undefined,
+          onReturnToSettings:
+            room.role === "host" && room.floor?.phase === "game"
+              ? () => sendRoomCommand({ type: "returnToSettings" })
+              : undefined,
           rematchDisabled:
             roomPending ||
             (room.players?.length ?? 0) < (room.room?.settings.mode === "bluff" ? 3 : 2),
@@ -702,7 +706,11 @@ export function IntegratedTableDemo({
           : scene.current?.tapBoardAt(clientX, clientY, active.tap.betId)
         : scene.current?.dropBoardAt(clientX, clientY, !onUi);
       if (!bet) return;
-      sendRoomCommand({ type: "place", betId: bet.id, values: active.denominations });
+      sendRoomCommand({
+        type: "place",
+        betId: bet.id,
+        values: active.denominations,
+      });
     };
     const cancel = (event: PointerEvent) => {
       if (pointer.current?.id === event.pointerId) cancelBetPointer();
@@ -864,7 +872,13 @@ export function IntegratedTableDemo({
   }, [onDebugApi, debugStore]);
   const hasOutcome = Boolean(outcome);
   useEffect(() => {
-    debugStore.publish({ ready: sceneReady, hidden: hasOutcome, open, closing, focus });
+    debugStore.publish({
+      ready: sceneReady,
+      hidden: hasOutcome,
+      open,
+      closing,
+      focus,
+    });
   }, [debugStore, sceneReady, hasOutcome, open, closing, focus]);
   const roomView =
     room && (waiting || tableReplaced)
@@ -937,7 +951,13 @@ export function IntegratedTableDemo({
                   if (!betInputReady || phase.current !== "open" || pointer.current) return;
                   betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
                   scene.current?.prepareSpinAudio();
-                  updateRound({ type: "select", owner, value, held, unlimited: practicing });
+                  updateRound({
+                    type: "select",
+                    owner,
+                    value,
+                    held,
+                    unlimited: practicing,
+                  });
                 }}
                 onUndo={undo}
                 onClear={() => updateRound({ type: "clear", owner })}

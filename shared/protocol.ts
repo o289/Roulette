@@ -30,17 +30,35 @@ export type RoomCommand =
   | { type: "place"; betId: string; values: readonly ChipDenomination[] }
   | { type: "enterGame"; gameId: CasinoGameId; transitionId: number }
   | { type: "startSelectedGame"; gameId: CasinoGameId }
-  | { type: "updateSelectedGameSettings"; gameId: CasinoGameId; settings: unknown }
+  | {
+      type: "updateSelectedGameSettings";
+      gameId: CasinoGameId;
+      settings: unknown;
+    }
   | { type: "gameReady" | "gameFailed"; transitionId: number }
   | { type: "returnToFloor"; transitionId: number }
-  | { type: "undo" | "start" | "confirmBet" | "startGame" | "rematch" | "returnToWaiting" }
+  | {
+      type:
+        | "undo"
+        | "start"
+        | "confirmBet"
+        | "startGame"
+        | "rematch"
+        | "returnToWaiting"
+        | "returnToSettings";
+    }
   | { type: "selectBluffVote"; choice: BluffVote }
   | { type: "confirmBluffVote" | "closeBluffVote" }
   | { type: "addNpc" }
   | { type: "removeNpc"; owner: ChipOwner }
   | { type: "configureNpc"; owner: ChipOwner; preference: NpcPreference }
   | { type: "updateSettings"; settings: GameSettings }
-  | { type: "exchange"; from: ChipDenomination; to: ChipDenomination; count?: number };
+  | {
+      type: "exchange";
+      from: ChipDenomination;
+      to: ChipDenomination;
+      count?: number;
+    };
 
 export type RoomRequest =
   | (RoomCommand & { roundId: number })
@@ -50,7 +68,10 @@ export type RoomRequest =
   | { type: "endPractice" };
 
 export type RoomRound =
-  | { id: number; phase: "open" | "closed" | "spinning" | "retry" | "bluffPreparing" | "bluffRole" }
+  | {
+      id: number;
+      phase: "open" | "closed" | "spinning" | "retry" | "bluffPreparing" | "bluffRole";
+    }
   | {
       id: number;
       phase:
@@ -93,7 +114,11 @@ export type RoomSnapshot = {
   players?: readonly ChipOwner[];
   npcs?: NpcRoster;
   deathmatch?: DeathmatchState;
-  practice?: { confirmed: readonly ChipOwner[]; roundNumber: number; playerCount: number };
+  practice?: {
+    confirmed: readonly ChipOwner[];
+    roundNumber: number;
+    playerCount: number;
+  };
   statistics?: DeathmatchStatistics;
   bluff?: BluffView;
 };
@@ -101,7 +126,11 @@ export type RoomSnapshot = {
 export type RoomMessage =
   | { type: "wheel"; roundId: number; frame: WheelPhysicsState }
   | { type: "joined"; token: string; state: RoomSnapshot }
-  | { type: "state"; state: RoomSnapshot; accepted?: RoomCommand["type"] | "endPractice" }
+  | {
+      type: "state";
+      state: RoomSnapshot;
+      accepted?: RoomCommand["type"] | "endPractice";
+    }
   | { type: "left" }
   | { type: "roomClosed" }
   | { type: "error"; code: "invalid" | "rejected" | "full" | "not_found" };

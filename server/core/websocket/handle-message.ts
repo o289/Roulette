@@ -97,7 +97,11 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
       if (roundId === null || !("choice" in message)) return null;
       return message.choice === null ||
         (typeof message.choice === "string" && Object.hasOwn(CHIP_OWNERS, message.choice))
-        ? { type: "selectBluffVote", roundId, choice: message.choice as ChipOwner | null }
+        ? {
+            type: "selectBluffVote",
+            roundId,
+            choice: message.choice as ChipOwner | null,
+          }
         : null;
     case "confirmBluffVote":
     case "closeBluffVote":
@@ -115,7 +119,12 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
       const owner = message.owner as ChipOwner;
       if (message.type === "removeNpc") return { type: "removeNpc", roundId, owner };
       return "preference" in message && isNpcPreference(message.preference)
-        ? { type: "configureNpc", roundId, owner, preference: message.preference }
+        ? {
+            type: "configureNpc",
+            roundId,
+            owner,
+            preference: message.preference,
+          }
         : null;
     }
     case "updateSettings": {
@@ -126,6 +135,7 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
     case "startGame":
     case "rematch":
     case "returnToWaiting":
+    case "returnToSettings":
       return roundId !== null && !("settings" in message) ? { type: message.type, roundId } : null;
     case "exchange": {
       if (roundId === null || !("from" in message) || !("to" in message)) return null;

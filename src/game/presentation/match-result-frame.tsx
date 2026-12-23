@@ -100,7 +100,7 @@ export function MatchOutcomeFlow({
 }
 
 /**
- * 最終結果の外枠: 見出し(勝者)、結果の中身、下の帯(残り秒数、再対戦、ロビーへ戻る、自動で戻る)。
+ * 最終結果の外枠: 見出し(勝者)、結果の中身、下の帯(残り秒数、再対戦、ゲーム設定へ戻る、ロビーへ戻る、自動で戻る)。
  * 結果の中身(表など)は、ゲームごとに `children` で渡す。
  */
 export function MatchResultsShell({
@@ -114,6 +114,7 @@ export function MatchResultsShell({
   returnPending,
   onRematch,
   rematchDisabled,
+  onReturnToSettings,
   children,
 }: {
   className: string;
@@ -127,6 +128,8 @@ export function MatchResultsShell({
   returnPending?: boolean;
   onRematch?: () => void;
   rematchDisabled?: boolean;
+  /** 渡したときだけ「ゲーム設定へ戻る」を出す。 */
+  onReturnToSettings?: () => void;
   children: ReactNode;
 }) {
   const remaining = () =>
@@ -175,6 +178,15 @@ export function MatchResultsShell({
           {onRematch && (
             <button type="button" disabled={rematchDisabled || seconds === 0} onClick={onRematch}>
               再対戦
+            </button>
+          )}
+          {onReturnToSettings && (
+            <button
+              type="button"
+              disabled={returnPending || seconds === 0}
+              onClick={onReturnToSettings}
+            >
+              ゲーム設定へ戻る
             </button>
           )}
           <button type="button" disabled={returnPending} onClick={onReturnToWaiting}>

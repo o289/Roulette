@@ -93,6 +93,7 @@ export default function RankedDemo() {
           statistics={{ maxPayout: 7500, series: {} }}
           onReturnToWaiting={() => setView("standings")}
           onRematch={() => change("standings")}
+          onReturnToSettings={() => setView("standings")}
           onVictory={() => undefined}
         />
       )}

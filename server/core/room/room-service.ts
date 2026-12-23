@@ -292,7 +292,8 @@ export function createRoom(
     publishState(seat, "endPractice");
   }
 
-  function returnToWaiting(seat: Seat) {
+  /** 試合後の片付け。参加者・NPC・ルール設定を残して、待機状態にする。 */
+  function resetFinishedMatch() {
     if (state.room?.phase !== "finished" || state.round.phase !== "finished") return false;
     driver?.cancelRound?.();
     cancelDeadline?.();
@@ -301,7 +302,23 @@ export function createRoom(
     cancelBluff?.();
     awaitingPlayback.clear();
     resetGameToWaiting(state, state.room.settings);
+    return true;
+  }
+
+  function returnToWaiting(seat: Seat) {
+    if (!resetFinishedMatch()) return false;
     publishState(seat, "returnToWaiting");
+    return true;
+  }
+
+  /** フロアに戻らず、遊んでいたゲームの待機画面(ルール設定)を開く。ホストだけが使える。 */
+  function returnToSettings(seat: Seat) {
+    const { floor } = state;
+    if (seat.token !== state.hostToken || floor.phase !== "game" || floorReturnPending)
+      return false;
+    if (!resetFinishedMatch()) return false;
+    state.floor = floor;
+    publishState(seat, "returnToSettings");
     return true;
   }
 
@@ -1164,6 +1181,10 @@ export function createRoom(
           }
           if (command.type === "returnToWaiting") {
             if (command.roundId !== state.round.id || !returnToWaiting(seat)) return reject();
+            return;
+          }
+          if (command.type === "returnToSettings") {
+            if (command.roundId !== state.round.id || !returnToSettings(seat)) return reject();
             return;
           }
           if (command.roundId !== state.round.id) return reject();
