@@ -339,8 +339,7 @@ export function SplenderPlayTable({
     instance.selectNoble(null);
     if (!keepView) {
       viewBeforeAction.current = null;
-      if (state.phase === "choosingNoble" && instance.setManualView("nobles")) setView("nobles");
-      else setView(turnView ?? DEMO_PHASES[preview].focus);
+      setView(turnView ?? DEMO_PHASES[preview].focus);
     }
     if (state.phase === "betting" && firstFrame.current !== state.round) {
       firstFrame.current = state.round;

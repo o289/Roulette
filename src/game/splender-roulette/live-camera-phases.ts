@@ -20,7 +20,22 @@ export const LIVE_CAMERA_PHASES = {
   invalid: "waiting",
 } as const satisfies Record<SplenderPhase, TablePreviewPhase>;
 
-/** 自分の手番だけ、段階の既定の視点(卓全体)の代わりに使う視点。ほかの場面は `null`。 */
+/** 手番の人が行動や選択をしている間の段階。 */
+const ACTION_PHASES: ReadonlySet<SplenderPhase> = new Set([
+  "takingGems",
+  "buying",
+  "reserving",
+  "takingNoble",
+  "choosingNoble",
+]);
+
+/**
+ * 段階の既定の視点の代わりに使う視点。`null` なら段階の既定を使う。
+ * SPLENDERフェーズでは、自分の行動の時だけSPLENDERエリアから視点を動かす。
+ */
 export function ownTurnView(phase: SplenderPhase, myTurn: boolean) {
-  return phase === "choosing" && myTurn ? "splender" : null;
+  if (phase === "choosing" || phase === "upgrading" || phase === "betweenRounds") return "splender";
+  if (!ACTION_PHASES.has(phase)) return null;
+  if (!myTurn) return "splender";
+  return phase === "choosingNoble" ? "nobles" : null;
 }
