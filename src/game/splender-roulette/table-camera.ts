@@ -52,6 +52,14 @@ const top: Placement = [0, 0, -1];
 const { wheel, board, market, gems, outline } = SPLENDER_TABLE_LAYOUT;
 const nobleCenter = market.nobles.firstX + ((market.nobles.count - 1) * market.nobles.pitch) / 2;
 
+/** 山札(左端)から、いちばん長い列の右端まで。 */
+const cardsCenter = {
+  x: market.deckX + (Math.max(...market.rows.map((row) => row.count)) * market.cardPitch) / 2,
+  z:
+    (Math.min(...market.rows.map((row) => row.z)) + Math.max(...market.rows.map((row) => row.z))) /
+    2,
+};
+
 const FRAMES: Record<Focus, CameraFrame> = {
   table: { center: [0, -0.11, 0.03], offset: [0, 3.9, 3.05], width: 5.36, height: 2.08 },
   wheel: {
@@ -68,12 +76,13 @@ const FRAMES: Record<Focus, CameraFrame> = {
     width: 1.69,
     height: 1.55,
   },
+  // カードと山札を大きく見せる。右の購入パネルに隠れないように、中心を右へずらす。
   market: {
-    center: [(outline.marketStart + outline.right) / 2 - 0.05, 0.0, 0.01],
+    center: [cardsCenter.x + 0.232, 0, cardsCenter.z],
     offset: [0, 1.9, 0],
     up: top,
-    width: 1.62,
-    height: 1.37,
+    width: 1.5,
+    height: 0.98,
   },
   gems: { center: [1.7, 0.012, gems.z], offset: [0, 0.83, 0.53], width: 1.55, height: 0.34 },
   nobles: {

@@ -109,3 +109,6 @@ export function splenderPlayerCards(state: SplenderPublicState) {
       };
     });
 }
+
+/** 参加者の一覧を出すか。カード市場の視点では、カードを大きく見せるために隠す。 */
+export const showsPlayerList = (view: string) => view !== "market";

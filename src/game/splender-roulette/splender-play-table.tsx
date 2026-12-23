@@ -65,7 +65,7 @@ import {
 } from "./splender-gem-selection.ts";
 import { SplenderStatusHud } from "./splender-status-hud.tsx";
 import { SplenderPlayerColumn } from "./splender-player-column.tsx";
-import { splenderUiDensity } from "./splender-ui-model.ts";
+import { showsPlayerList, splenderUiDensity } from "./splender-ui-model.ts";
 import "../../styles/splender-ui.css";
 import "../../styles/splender-game.css";
 import "../../styles/splender-table-demo.css";
@@ -540,7 +540,9 @@ export function SplenderPlayTable({
         {state.phase !== "waiting" && state.phase !== "finished" && (
           <>
             <SplenderStatusHud state={state} layout={statusLayout} compact={compact} />
-            <SplenderPlayerColumn state={state} layout={statusLayout} compact={compact} />
+            {showsPlayerList(currentView) && (
+              <SplenderPlayerColumn state={state} layout={statusLayout} compact={compact} />
+            )}
           </>
         )}
         {ownAction && selection && "gem" in selection && (
