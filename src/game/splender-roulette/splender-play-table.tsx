@@ -329,6 +329,10 @@ export function SplenderPlayTable({
   }, [ready, labView]);
 
   useEffect(() => {
+    if (ready === "ready" && connecting) scene.current?.pauseOnlineWheel();
+  }, [ready, connecting]);
+
+  useEffect(() => {
     if (ready !== "ready") return;
     const update = (message: Frame) => {
       if (message.gameId === state.gameId && message.round === state.round)
@@ -444,6 +448,7 @@ export function SplenderPlayTable({
 
   // ブラウザの自動再生制限のため、BET操作のときに、演出の音声を使えるようにする。
   function unlockAudio() {
+    scene.current?.prepareSpinAudio();
     betAudio.current = unlockBetCloseAudio(betAudio.current);
     unlockResultAudio();
   }
@@ -494,6 +499,7 @@ export function SplenderPlayTable({
       className="splender-table-demo splender-live"
       data-view={currentView}
       ref={main}
+      onPointerDown={unlockAudio}
       onKeyDown={(event) => {
         if (event.key === "Escape") cancelChipDrag();
       }}

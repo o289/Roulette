@@ -8,6 +8,7 @@ import { tableCameraEase } from "./table-camera-ease.ts";
 import type { ChipDenomination, ChipOwner } from "../state/chip-model.ts";
 import { createChipVisualFactory } from "./chip-scene.ts";
 import { RouletteWheel, type SceneSnapshot } from "../wheel/wheel-component.ts";
+import { createWheelFlow, snapAtStart } from "../wheel/wheel-flow.ts";
 import { RouletteBoardComponent } from "../board/board-component.ts";
 import { applyBoardPrint } from "../board/board-print.ts";
 import { NpcBetMotion } from "./npc-bet-motion.ts";
@@ -33,6 +34,7 @@ export class IntegratedTableScene {
   private readonly wheelCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
   private activeCamera: THREE.Camera = this.camera;
   readonly wheel: RouletteWheel;
+  readonly wheelFlow: ReturnType<typeof createWheelFlow>;
   readonly board: RouletteBoardComponent;
   readonly chipFactory = createChipVisualFactory();
   readonly snapshot: { current: SceneSnapshot | null } = { current: null };
@@ -117,6 +119,7 @@ export class IntegratedTableScene {
       remoteWheel,
       variant,
     );
+    this.wheelFlow = createWheelFlow(this.wheel, snapAtStart);
     this.wheel.root.position.set(TABLE_ANCHORS.wheel.x, 0.074, TABLE_ANCHORS.wheel.z);
     this.scene.add(this.wheel.root);
     this.board = new RouletteBoardComponent({
@@ -412,12 +415,12 @@ export class IntegratedTableScene {
     return this.board.pickCommittedStack(x, y);
   }
   prepareSpinAudio() {
-    this.wheel.prepareAudio();
+    this.wheelFlow.prepareAudio();
   }
   reset() {
     this.npcBets.setBets([]);
     this.dolly.reset();
-    this.wheel.reset();
+    this.wheelFlow.newRound();
   }
   async toggleFullscreen() {
     const target = this.host.closest(".integrated-demo") as HTMLElement | null;

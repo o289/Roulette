@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
 import { RouletteWheel, type SceneSnapshot } from "../wheel/wheel-component.ts";
+import { createWheelFlow, snapFirstAndStopped } from "../wheel/wheel-flow.ts";
 import { loadDealerTray, disposeObjectTree } from "../scene/table-assets.ts";
 import { TABLE_ANCHORS, TABLE_SIZE } from "../scene/table-model.ts";
 import {
@@ -78,6 +79,7 @@ export class SplenderTableScene {
   });
   readonly ready: Promise<void>;
   readonly wheel: RouletteWheel;
+  private readonly wheelFlow: ReturnType<typeof createWheelFlow>;
   private controls: SplenderTableCamera;
   private coins = createChipVisualFactory();
   private board: RouletteBoardComponent | undefined;
@@ -85,7 +87,6 @@ export class SplenderTableScene {
   private cardVisuals: CardVisuals | undefined;
   private nobleVisuals: NobleVisuals | undefined;
   private marketGeneration = 0;
-  private firstFrame = true;
   private trays: THREE.Group | undefined;
   private gemVisuals: GemChipVisuals | undefined;
   private kinds = new Map<string, TableChipKind>();
@@ -157,6 +158,7 @@ export class SplenderTableScene {
       online,
       "jewelry",
     );
+    this.wheelFlow = createWheelFlow(this.wheel, snapFirstAndStopped);
     this.wheel.root.position.set(layout.wheel.x, layout.wheel.y, layout.wheel.z);
     this.scene.add(this.wheel.root);
     this.observer.observe(host);
@@ -441,17 +443,25 @@ export class SplenderTableScene {
 
   receiveWheel(frame: WheelPhysicsState) {
     if (!this.online) return;
-    this.wheel.receiveRoomFrame(frame, this.firstFrame || frame.finished);
-    this.firstFrame = false;
+    this.wheelFlow.receive(frame);
     if (frame.finished && this.focus === "result") this.moveTo("result");
     this.draw();
   }
 
   resetOnlineWheel() {
     if (!this.online) return;
-    this.firstFrame = true;
-    this.wheel.reset();
+    this.wheelFlow.newRound();
     this.draw();
+  }
+
+  /** 画面の操作で、ホイールの音を使えるようにする。 */
+  prepareSpinAudio() {
+    this.wheelFlow.prepareAudio();
+  }
+
+  /** 通信が切れた時に、回転の再生と音を止める。 */
+  pauseOnlineWheel() {
+    this.wheelFlow.pause();
   }
 
   setPhase(phase: TablePreviewPhase, keepView = false, view: SplenderView | null = null) {

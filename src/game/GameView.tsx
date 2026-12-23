@@ -238,7 +238,7 @@ export function IntegratedTableDemo({
       }
       if (message.type === "wheel") {
         lastWheelFrame.current = message.frame;
-        scene.current?.wheel.receiveRoomFrame(message.frame, message.frame.elapsed === 0);
+        scene.current?.wheelFlow.receive(message.frame);
         if (message.frame.finished) {
           setRoom((current) =>
             current?.round.id === message.roundId ? { ...current, wheel: message.frame } : current,
@@ -254,7 +254,7 @@ export function IntegratedTableDemo({
         return;
       }
       lastWheelFrame.current = message.state.wheel;
-      if (message.state.wheel) scene.current?.wheel.receiveRoomFrame(message.state.wheel, true);
+      if (message.state.wheel) scene.current?.wheelFlow.show(message.state.wheel);
       setRoom((current) =>
         current && current.round.id > message.state.round.id ? current : message.state,
       );
@@ -298,7 +298,7 @@ export function IntegratedTableDemo({
     const disconnect = () => {
       returnToWaitingPending.current = false;
       resolveSettings(false);
-      scene.current?.wheel.pauseRoomPlayback();
+      scene.current?.wheelFlow.pause();
       setRoom((current) => (current?.round.phase === "finished" ? current : undefined));
       setRoomPending(false);
       setRoomStatus("再接続中");
@@ -469,7 +469,7 @@ export function IntegratedTableDemo({
           }
         }
       });
-    if (lastWheelFrame.current) instance.wheel.receiveRoomFrame(lastWheelFrame.current, true);
+    if (lastWheelFrame.current) instance.wheelFlow.show(lastWheelFrame.current);
     return () => {
       stale = true;
       if (scene.current === instance) {
