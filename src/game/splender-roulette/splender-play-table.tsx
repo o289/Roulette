@@ -244,6 +244,10 @@ export function SplenderPlayTable({
     if (ready === "ready")
       scene.current?.showSelectedChips(chipSelection, state.me, betAudio.current);
   }, [ready, chipSelection, state.me]);
+  // 手番が終わる、または切断した時は、右の壁から開いたパネルを閉じる(つながり直しても開き直さない)。
+  useEffect(() => {
+    if (!ownAction) setHandPanel(null);
+  }, [ownAction]);
   useEffect(() => {
     if (accepting) return;
     cancelChipDrag();

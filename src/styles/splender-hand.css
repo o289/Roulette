@@ -243,3 +243,9 @@ button.splender-hand-slot:hover .splender-hand-card,
 .splender-hand-change b[data-changed="true"] {
   color: #8fd19c;
 }
+.splender-hand-upgrade .splender-hand-line > span:first-child:not(:only-child) {
+  font-size: calc((var(--text) + 2) * var(--u));
+}
+.splender-hand-upgrade .splender-hand-line > strong {
+  font-size: calc(var(--title) * var(--u));
+}
