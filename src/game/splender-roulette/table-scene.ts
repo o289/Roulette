@@ -539,6 +539,21 @@ export class SplenderTableScene {
     this.draw();
   }
 
+  /** 置けないマスを盤で暗くする。 */
+  setBetAvailability(
+    owner: ChipOwner,
+    bets: readonly { owner: ChipOwner; betId: string }[],
+    dimmed: readonly RouletteBet[],
+  ) {
+    this.board?.setBetAvailability(owner, bets, dimmed);
+    this.draw();
+  }
+
+  /** 直前の位置にあった、暗くて置けないマス。 */
+  get blockedBet() {
+    return this.board?.blockedBet ?? null;
+  }
+
   /** 置き場の山をつかむ。つかめたらボードへの配置を始める。 */
   beginSelectedChipDrag(x: number, y: number) {
     const ray = this.pointRay(x, y);

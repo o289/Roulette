@@ -8,6 +8,7 @@ import {
   type ChipPurse,
 } from "../../../shared/chip-purse.ts";
 import {
+  blocksOutsideBet,
   GEM_BET_VALUE,
   isOutsideBet,
   SPLENDER_ASSETS,
@@ -109,13 +110,8 @@ function rejectsSplenderBet(bets: readonly Bet[], candidate: Bet) {
   if (!Number.isSafeInteger(amount)) return true;
   const definition = getBoardBet(betId, "jewelry");
   if (!definition || !SPLENDER_ASSETS.includes(asset) || amount <= 0) return true;
-  const outside = outsideBet(definition);
-  if (outside && asset === "wild") return true;
-  return bets.some(
-    (bet) =>
-      bet.asset !== asset ||
-      (outside && bet.betId !== betId && outsideBet(getBoardBet(bet.betId, "jewelry")!)),
-  );
+  const placed = bets.map((bet) => getBoardBet(bet.betId, "jewelry")!);
+  return blocksOutsideBet(definition, asset, placed) || bets.some((bet) => bet.asset !== asset);
 }
 
 /** SPLENDER の台帳(`Player` の `bets` と `balance`)。共通のBETの流れ(`bet-flow.ts`)が扱う単位。 */

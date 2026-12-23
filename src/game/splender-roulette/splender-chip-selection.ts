@@ -1,11 +1,12 @@
 import {
+  blocksOutsideBet,
   isOutsideBet,
   type SplenderAsset,
   type SplenderBalance,
   type SplenderBetPayload,
   type SplenderGemAsset,
 } from "../../../shared/splender-roulette.ts";
-import type { RouletteBet } from "../board/board-model.ts";
+import { boardBets, getBoardBet, type RouletteBet } from "../board/board-model.ts";
 import type { ChipDenomination } from "../state/chip-model.ts";
 
 /** 選択した1枚。コインは額面、宝石は種類(1個を1単位とする)。 */
@@ -75,3 +76,13 @@ export function selectionPayload(selection: ChipSelection): SplenderBetPayload |
 /** 選択をこのBETの場所へ置けるか。万能宝石は外側の賭けに使えない。 */
 export const canDropOn = (selection: ChipSelection, bet: RouletteBet): boolean =>
   selection.length > 0 && !(selectionAsset(selection) === "wild" && isOutsideBet(bet));
+
+/** 盤で暗くする外側のマス。置いたBETと、選んでいる資産で決まる。 */
+export function dimmedOutsideBets(
+  ownBets: readonly { betId: string; asset: SplenderAsset }[],
+  selected: SplenderAsset | null,
+): readonly RouletteBet[] {
+  const asset = selected ?? ownBets[0]?.asset ?? null;
+  const placed = ownBets.map(({ betId }) => getBoardBet(betId, "jewelry")!);
+  return boardBets("jewelry").filter((bet) => blocksOutsideBet(bet, asset, placed));
+}

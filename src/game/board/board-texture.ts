@@ -3,6 +3,7 @@ import {
   BOARD,
   boardBets,
   BOARD_TEXTURE_SIZE,
+  COURTESY_ZONE,
   JEWELRY_FRAME_BOTTOM,
   type Rect,
   type RouletteBet,
@@ -79,10 +80,11 @@ export function drawBoardAvailability(
   canvas: HTMLCanvasElement,
   disabled: readonly JewelryBetCategory[],
   variant: RouletteVariant,
+  dimmed: readonly RouletteBet[] = [],
 ) {
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, BOARD_TEXTURE_SIZE.width, BOARD_TEXTURE_SIZE.height);
-  if (variant !== "jewelry" || !disabled.length) return;
+  if (variant !== "jewelry" || (!disabled.length && !dimmed.length)) return;
   const blocked = new Set(disabled);
   ctx.save();
   ctx.fillStyle = "rgba(4, 5, 4, .70)";
@@ -117,6 +119,12 @@ export function drawBoardAvailability(
       ALL_JEWELS_ZONE.width,
       ALL_JEWELS_ZONE.height,
     );
+  }
+  // すでに種類で暗くしたマスは、二重に重ねない。
+  if (!blocked.has("regular") && dimmed.length) {
+    for (const { zone } of dimmed) if (zone) ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
+    // 0/00 はダースの帯に重なるが外側の賭けではないので、暗さを外す。
+    ctx.clearRect(COURTESY_ZONE.x, COURTESY_ZONE.y, COURTESY_ZONE.width, COURTESY_ZONE.height);
   }
   ctx.restore();
 }

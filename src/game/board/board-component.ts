@@ -72,6 +72,9 @@ export class RouletteBoardComponent {
   private previewOwner: ChipOwner = "red";
   private previewDenominations: readonly ChipDenomination[] | null = null;
   private betRestrictions: readonly JewelryBetCategory[] = [];
+  private dimmedBets: readonly RouletteBet[] = [];
+  /** 直前の位置にあった、暗くて置けないマス。注意文を出す時に使う。 */
+  blockedBet: RouletteBet | null = null;
   private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   private readonly dragPoint = new THREE.Vector3();
   private previewBet: RouletteBet | null = null;
@@ -242,16 +245,23 @@ export class RouletteBoardComponent {
       this.positionSnappedPreview(this.previewBet);
   }
 
-  setBetAvailability(owner: ChipOwner, items: readonly PlacedBetChip[]) {
+  setBetAvailability(
+    owner: ChipOwner,
+    items: readonly { owner: ChipOwner; betId: string }[],
+    dimmed: readonly RouletteBet[] = [],
+  ) {
     if (this.options.variant !== "jewelry") return;
     const owned = items.filter((item) => item.owner === owner);
     const next = blockedJewelryBetCategories(owned);
     if (
       next.length === this.betRestrictions.length &&
-      next.every((category, index) => category === this.betRestrictions[index])
+      next.every((category, index) => category === this.betRestrictions[index]) &&
+      dimmed.length === this.dimmedBets.length &&
+      dimmed.every((bet, index) => bet.id === this.dimmedBets[index]?.id)
     )
       return;
     this.betRestrictions = next;
+    this.dimmedBets = dimmed;
     this.updateHighlight(this.hoveredBet ?? this.activeBet);
   }
 
@@ -473,6 +483,7 @@ export class RouletteBoardComponent {
   }
 
   hitAt(clientX: number, clientY: number, previousId?: string | null): RouletteBet | null {
+    this.blockedBet = null;
     if (this.diagnosticsEnabled) this.lastClientPoint = { x: clientX, y: clientY };
     if (!this.setPointerRay(clientX, clientY)) return null;
     const hit = this.raycaster.intersectObject(this.boardPlane, false)[0];
@@ -492,8 +503,10 @@ export class RouletteBoardComponent {
     const blocked =
       result.bet &&
       this.options.variant === "jewelry" &&
-      this.betRestrictions.includes(jewelryBetCategory(result.bet.id));
+      (this.betRestrictions.includes(jewelryBetCategory(result.bet.id)) ||
+        this.dimmedBets.some(({ id }) => id === result.bet?.id));
     const bet = blocked ? null : result.bet;
+    this.blockedBet = blocked ? result.bet : null;
     this.lastPoint = point;
     this.lastCandidates = result.candidates;
     this.lastResolvedBet = bet;
@@ -505,6 +518,7 @@ export class RouletteBoardComponent {
       this.overlayCanvas,
       this.betRestrictions,
       this.options.variant ?? "european",
+      this.dimmedBets,
     );
     drawBoardHighlight(this.overlayCanvas, bet, false, this.options.variant);
     this.overlayTexture.needsUpdate = true;

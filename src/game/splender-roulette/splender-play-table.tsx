@@ -26,6 +26,7 @@ import { NoMoreBets, unlockBetCloseAudio } from "../presentation/no-more-bets.ts
 import { ResultReveal, unlockResultAudio } from "../presentation/result-reveal.tsx";
 import {
   canDropOn,
+  dimmedOutsideBets,
   canSelect,
   selectChip,
   selectedCoinValues,
@@ -248,6 +249,16 @@ export function SplenderPlayTable({
     if (ready === "ready")
       scene.current?.showSelectedChips(chipSelection, state.me, betAudio.current);
   }, [ready, chipSelection, state.me]);
+  // 置けないマスは、盤を暗くして伝える。
+  useEffect(() => {
+    if (ready !== "ready") return;
+    const own = state.bets.filter((value) => value.owner === state.me);
+    scene.current?.setBetAvailability(
+      state.me,
+      own,
+      dimmedOutsideBets(own, selectionAsset(chipSelection)),
+    );
+  }, [ready, state.bets, state.me, chipSelection]);
   // 手番が終わる、または切断した時は、右の壁から開いたパネルを閉じる(つながり直しても開き直さない)。
   useEffect(() => {
     if (!ownAction) setHandPanel(null);
@@ -277,11 +288,12 @@ export function SplenderPlayTable({
       // パネルなどの上で離したときは、置かずに元へ戻す。
       const overUi = !host.current?.contains(document.elementFromPoint(clientX, clientY));
       const target = scene.current?.dropSelectedChipDrag(clientX, clientY, !overUi);
-      if (!target) return;
-      if (!canDropOn(active.selection, target)) {
+      const aimed = target ?? (overUi ? null : scene.current?.blockedBet);
+      if (aimed && !canDropOn(active.selection, aimed)) {
         setNotice("万能宝石は外側の賭けに使えません。");
         return;
       }
+      if (!target) return;
       setNotice("");
       if (send({ type: "place", betId: target.id, bet: active.payload })) setChipSelection([]);
     };
