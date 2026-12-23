@@ -4,7 +4,7 @@ import type { TablePreviewPhase } from "./table-camera.ts";
 export const LIVE_CAMERA_PHASES = {
   waiting: "waiting",
   betting: "betting",
-  locked: "spinning",
+  locked: "noMoreBet",
   spinning: "spinning",
   result: "result",
   payout: "payout",

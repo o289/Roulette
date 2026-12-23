@@ -29,6 +29,7 @@ type CameraFrame = Readonly<{
 export const DEMO_PHASES = {
   waiting: { label: "待機", focus: "table" },
   betting: { label: "BET受付", focus: "board" },
+  noMoreBet: { label: "BET締め切り", focus: "board", locked: true },
   spinning: { label: "ルーレット回転・落下", focus: "wheel", locked: true },
   result: { label: "結果発表", focus: "result", locked: true },
   payout: { label: "回収・配当", focus: "board", locked: true },
