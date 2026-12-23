@@ -54,7 +54,14 @@ export function splenderHud(state: SplenderPublicState, elapsedMs = 0) {
   const remaining =
     deadline === null || (inTurn && player?.npc)
       ? null
-      : Math.max(0, Math.ceil((deadline - state.serverTime - Math.max(0, elapsedMs)) / 1000));
+      : Math.max(
+          0,
+          // 案内の時間だけ締切が延びる手番でも、持ち時間より大きい数は出さない。
+          Math.min(
+            total ?? Infinity,
+            Math.ceil((deadline - state.serverTime - Math.max(0, elapsedMs)) / 1000),
+          ),
+        );
   return {
     round,
     name,

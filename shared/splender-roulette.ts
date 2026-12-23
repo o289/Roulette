@@ -67,6 +67,8 @@ export const UPGRADE_COINS = [7500, 15000, 22500, 30000] as const;
 export const TAKE_GEMS_COINS = 250;
 export const MARKET_COUNTS = [6, 5, 4] as const;
 export const NOBLE_SECONDS = 10;
+/** フェーズ切り替えの案内を出している時間。サーバーはこの分だけ最初の手番を延ばし、画面は同じ長さで表示する。 */
+export const PHASE_ANNOUNCE_MS = 1600;
 export const GEM_BET_VALUE = 25;
 
 const OUTSIDE_BET_KINDS: ReadonlySet<BetKind> = new Set(["outside", "column", "dozen"]);

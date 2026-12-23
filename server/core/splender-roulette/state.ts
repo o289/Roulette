@@ -6,6 +6,7 @@ import {
 } from "../../../shared/chip-purse.ts";
 import {
   NOBLE_SECONDS,
+  PHASE_ANNOUNCE_MS,
   type SplenderAction,
   type SplenderAsset,
   type SplenderBetPayload,
@@ -244,7 +245,8 @@ function endRound(match: Match, now: number) {
   phase(match, "betweenRounds", now, NEXT_ROUND_MS);
 }
 
-function chooseNext(match: Match, now: number) {
+/** `extra` は、この手番の締切を延ばす時間(フェーズ切り替えの案内の分)。 */
+function chooseNext(match: Match, now: number, extra = 0) {
   const eligible = new Set<ChipOwner>();
   for (const player of match.players) {
     if (player.acted || !availableActions(player, match.market).length) continue;
@@ -258,7 +260,8 @@ function chooseNext(match: Match, now: number) {
     return;
   }
   match.active = next.id;
-  phase(match, "choosing", now, next.npc ? NPC_THINK_MS : match.settings.actionSeconds * 1000);
+  const wait = next.npc ? NPC_THINK_MS : match.settings.actionSeconds * 1000;
+  phase(match, "choosing", now, wait + extra);
 }
 
 function finishTurn(match: Match, player: Player, now: number) {
@@ -382,7 +385,7 @@ export function expireMatch(match: Match, now: number, random: () => number, aut
       settle(match, now, random);
       break;
     case "payout":
-      chooseNext(match, now);
+      chooseNext(match, now, PHASE_ANNOUNCE_MS);
       break;
     case "choosing": {
       const action = active && auto.action(match, active, active.npc ?? "balanced");

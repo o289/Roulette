@@ -58,6 +58,7 @@ const VIEWS: Views = {
     貴族タイル: lazy(() => import("../../game/splender-roulette/noble-demo.tsx")),
     カード: lazy(() => import("../../game/splender-roulette/card-demo.tsx")),
     宝石チップ: lazy(() => import("../../game/splender-roulette/gem-demo.tsx")),
+    フェーズ切り替えの案内: lazy(() => import("./demos/splender-roulette/phase-announce.tsx")),
     // scaffold:asset-view:splender-roulette
   },
   // ゲームに属さない共通のデモと、まだゲームごとの形に移していないデモ。

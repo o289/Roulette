@@ -79,6 +79,7 @@ export const LAB_CATALOG = [
       button("貴族タイル"),
       button("カード"),
       button("宝石チップ"),
+      button("フェーズ切り替えの案内"),
       // scaffold:asset-catalog:splender-roulette
     ],
   },

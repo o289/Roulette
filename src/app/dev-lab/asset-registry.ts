@@ -349,5 +349,12 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
   state("splender-state-disconnected", "切断中"),
   state("splender-state-invalid", "無効試合"),
   state("splender-state-finished", "試合終了"),
+  splender(
+    "phase-announce",
+    "effect",
+    "フェーズ切り替えの案内",
+    [`${SPLENDER}/splender-phase-announce.tsx`, `${SPLENDER}/phase-announce.ts`],
+    "フェーズ切り替えの案内",
+  ),
   // scaffold:asset-registry
 ];

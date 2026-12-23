@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SPLENDER_PAYOUT_MS } from "../../shared/round-timing.ts";
+import { PHASE_ANNOUNCE_MS } from "../../shared/splender-roulette.ts";
 import {
   createMatch,
   commandMatch,
@@ -581,4 +582,42 @@ test("NPC のコインのBETは、手持ちの額面から払い、置いた金�
     }
   }
   assert(placed > 0, "少なくとも1人の NPC がBETを置く");
+});
+
+function toFirstTurn() {
+  const match = open();
+  toActions(match);
+  assert.equal(match.phase, "choosing");
+  return match;
+}
+
+test("SPLENDER: 配当の後の最初の手番は、案内の時間だけ締切が延びる", () => {
+  const match = open();
+  assert(expireMatch(match, match.deadline!, random, splenderNpc));
+  if (match.phase === "locked") assert(expireMatch(match, match.deadline!, random, splenderNpc));
+  assert(finishSpin(match, 1, 40_000));
+  assert(expireMatch(match, match.deadline!, random, splenderNpc));
+  const paid = match.deadline!;
+  assert(expireMatch(match, paid, random, splenderNpc));
+  assert.equal(match.phase, "choosing");
+  assert.equal(match.deadline! - paid, match.settings.actionSeconds * 1000 + PHASE_ANNOUNCE_MS);
+});
+
+test("SPLENDER: 2人目以降の手番の締切は、延びない", () => {
+  const match = toFirstTurn();
+  const first = match.active!;
+  assert(
+    commandMatch(
+      match,
+      first,
+      { type: "action", action: { type: "takingGems", colors: ["ruby", "sapphire", "emerald"] } },
+      match.deadline! - 1000,
+      random,
+    ),
+  );
+  const shown = match.deadline!;
+  assert(expireMatch(match, shown, random, splenderNpc));
+  assert.equal(match.phase, "choosing");
+  assert.notEqual(match.active, first);
+  assert.equal(match.deadline! - shown, match.settings.actionSeconds * 1000);
 });
