@@ -233,3 +233,35 @@
 .bluff-loss {
   color: #e8999e;
 }
+.bluff-wide {
+  h2 {
+    margin: 8px 0 0;
+    font-size: 36px;
+  }
+  .bluff-card-body {
+    padding: 4px 0;
+  }
+  header {
+    padding-bottom: 8px;
+  }
+  .bluff-breakdown {
+    margin-top: 8px;
+  }
+  .bluff-breakdown :is(th, td) {
+    padding: 6px 8px;
+    white-space: nowrap;
+  }
+  .bluff-breakdown td:nth-child(2) {
+    white-space: normal;
+  }
+  .bluff-breakdown p {
+    margin: 4px 0 0;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 12px;
+    margin: 2px 0;
+  }
+}
