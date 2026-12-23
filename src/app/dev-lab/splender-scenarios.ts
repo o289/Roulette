@@ -25,6 +25,7 @@ import { SPLENDER_SCENARIO_NAMES, type SplenderScenarioName } from "./lab-catalo
 
 /** 状態を見ている間に、時間切れで進まないようにする長さ。 */
 const HOLD_MS = 600_000;
+const RESCUE_WAIT_MS = 5000;
 
 const TWO_SEATS: readonly SplenderSeat[] = [
   { id: "red", name: "あなた", connected: true },
@@ -98,7 +99,8 @@ const SCENARIOS: Record<SplenderScenarioName, () => Match> = {
     match.order = match.players.map(({ id }) => id);
     match.pocket = 17;
     match.phase = "payout";
-    match.deadline = Date.now() + HOLD_MS;
+    // 配当の後に救済が起きるところを見るので、すぐに進む長さにする。
+    match.deadline = Date.now() + RESCUE_WAIT_MS;
     return match;
   },
   予約済み: () => {

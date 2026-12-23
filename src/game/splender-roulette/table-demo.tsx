@@ -1,19 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  commandMatch,
-  createMatch,
-  expireMatch,
-  finishSpin,
-  matchView,
-  type Match,
-} from "../../../server/core/splender-roulette/state.ts";
-import { splenderNpc } from "../../../server/core/splender-roulette/npc.ts";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
-import {
-  defaultSplenderSettings,
-  type SplenderCommand,
-  type SplenderPhase,
-} from "../../../shared/splender-roulette.ts";
+import { type SplenderCommand, type SplenderPhase } from "../../../shared/splender-roulette.ts";
 import { LabControls } from "../presentation/lab-controls.tsx";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
 import { SPLENDER_SCENARIOS } from "../../app/dev-lab/splender-scenarios.ts";
@@ -21,13 +8,16 @@ import { SPLENDER_LAB_VIEWS } from "../../app/dev-lab/lab-catalog.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
 import { canSwitchTableView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
-import { createSplenderLabSpin } from "../../app/dev-lab/splender-lab-spin.ts";
+import {
+  createLocalSplenderRoom,
+  SPLENDER_LAB_PLAYERS,
+  type LocalSplenderRoom,
+  type SplenderLabViewer,
+} from "../../network/local-splender-room.ts";
 import { browserScheduler } from "../../network/local-room.ts";
 
-const VIEWER = { red: "あなた", blue: "他のプレイヤー" } as const;
-/** 「試合を終了させる」は待たずに試合を終えるので、回転中ならこの出目にする。 */
-const FINISH_POCKET = 17;
-type Viewer = keyof typeof VIEWER;
+/** 一時停止中に残り時間の表示を描き直す間隔。表示の更新(250ms)より短くする。 */
+const PAUSED_REDRAW_MS = 100;
 const PHASE_LABELS: Record<SplenderPhase, string> = {
   waiting: "参加待ち",
   betting: "BET受付",
@@ -73,91 +63,61 @@ const WAITING_ROOM: RoomSnapshot = {
   npcs: { blue: { number: 1, preference: "random" } },
 };
 
-function newMatch(): Match {
-  // 受付時間を長くして、時間切れで勝手に進まないようにする。
-  const settings = { ...defaultSplenderSettings(), betSeconds: 600 as never };
-  return createMatch(
-    `lab-${Date.now()}`,
-    settings,
-    [
-      { id: "red", name: VIEWER.red, connected: true },
-      { id: "blue", name: VIEWER.blue, connected: true, npc: "balanced" },
-    ],
-    Date.now(),
-    Math.random,
-    splenderNpc,
-  );
-}
-
 /**
  * 開発パネル用のSPLENDER ROULETTE専用卓/専用室。
- * 本番と同じ `SplenderPlayTable` を、ブラウザ内のサーバーコアに接続して動かす。
- * 段階を進める操作は、ここだけにある開発用のもの。
+ * 本番と同じ `SplenderPlayTable` を、ブラウザ内で動かす本番の部屋の処理に接続する。
+ * 一時停止と状態のシナリオは、ここだけにある開発用のもの。
  */
 export default function SplenderTableDemo({ room = false }: { room?: boolean }) {
-  const [current, setCurrent] = useState(newMatch);
-  const [viewer, setViewer] = useState<Viewer>("red");
-  const [, setTick] = useState(0);
+  const [local, setLocal] = useState<LocalSplenderRoom | null>(null);
+  useEffect(() => {
+    const created = createLocalSplenderRoom(browserScheduler);
+    setLocal(created);
+    return () => created.dispose();
+  }, []);
+  return local && <SplenderLabTable local={local} room={room} />;
+}
+
+function SplenderLabTable({ local, room }: { local: LocalSplenderRoom; room: boolean }) {
+  const [viewer, setViewer] = useState<SplenderLabViewer>("red");
+  const [version, setVersion] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [redraw, setRedraw] = useState(0);
   const frame = useRef<Frame | null>(null);
   const incoming = useRef<(frame: Frame) => void>(() => {});
-  const refresh = () => setTick((value) => value + 1);
-  const wheel = useRef<ReturnType<typeof createSplenderLabSpin>>(null);
+  const refresh = () => setVersion((value) => value + 1);
   useEffect(() => {
-    const created = createSplenderLabSpin(browserScheduler, {
-      frame(next) {
-        frame.current = next;
-        incoming.current(next);
-      },
-      settled: () => setTick((value) => value + 1),
+    const offState = local.subscribe(() => setVersion((value) => value + 1));
+    const offWheel = local.subscribeWheel(({ gameId, roundId, frame: state }) => {
+      const next = { gameId, round: roundId, state };
+      frame.current = next;
+      incoming.current(next);
     });
-    wheel.current = created;
+    setVersion((value) => value + 1);
     return () => {
-      wheel.current = null;
-      created.dispose();
+      offState();
+      offWheel();
     };
-  }, []);
-  // 試合は書き換えて使うので、描き直しのたびに段階を確かめる。
-  useEffect(() => wheel.current?.sync(current));
+  }, [local]);
+  // 画面の残り時間は画面側の時計で減るので、一時停止中は描き直して、数え直させる。
+  useEffect(() => {
+    if (!paused) return;
+    const timer = setInterval(() => setRedraw((value) => value + 1), PAUSED_REDRAW_MS);
+    return () => clearInterval(timer);
+  }, [paused]);
   const [waiting, setWaiting] = useState(false);
   const [labView, setLabView] = useState<{ view: (typeof SPLENDER_LAB_VIEWS)[number][0] }>();
   const [returned, setReturned] = useState(false);
   // ホストは常に「あなた」(red)。「他のプレイヤー」の視点は、ゲストとして見える。
-  const state = matchView(current, viewer, "red", Date.now());
+  const view = useMemo(() => local.view(viewer), [local, viewer, version]);
+  const state = paused ? { ...view, serverTime: view.serverTime + (redraw % 2) / 1000 } : view;
 
-  const send = (command: SplenderCommand) => {
-    if (command.type === "rematch") {
-      // 本番のサーバーと同じ条件(ホストが、試合終了または無効試合のとき)だけ、新しい試合にする。
-      if (viewer !== "red" || (current.phase !== "finished" && current.phase !== "invalid"))
-        return false;
-      setCurrent(newMatch());
-      return true;
-    }
-    const accepted = commandMatch(current, viewer, command, Date.now(), Math.random);
-    refresh();
-    return accepted;
-  };
-  const advance = () => {
-    if (current.deadline !== null) expireMatch(current, current.deadline, Math.random, splenderNpc);
-    refresh();
-  };
-  /** 規定点に達した状態にして、本物の進行処理で試合を終える(結果表示の確認用)。 */
-  const finishMatch = () => {
-    const phaseNow = (): SplenderPhase => current.phase;
-    for (let i = 0; i < 12 && phaseNow() !== "choosing"; i++) {
-      if (current.phase === "spinning") finishSpin(current, FINISH_POCKET, Date.now());
-      else if (current.deadline !== null)
-        expireMatch(current, current.deadline, Math.random, splenderNpc);
-      else break;
-    }
-    const active = current.players.find(({ id }) => id === current.active);
-    if (active && phaseNow() === "choosing") {
-      active.points = current.settings.target;
-      // 試合が終わった時刻が「今」になるように、期限を今に早めてから進める(時間の経過の再現)。
-      for (let i = 0; i < 4 && phaseNow() !== "finished" && current.deadline !== null; i++) {
-        current.deadline = Date.now();
-        expireMatch(current, Date.now(), Math.random, splenderNpc);
-      }
-    }
+  const send = (command: SplenderCommand) => local.send(viewer, command);
+  const togglePause = () => {
+    if (paused) local.resume();
+    else local.pause();
+    setPaused(!paused);
+    // 止めた(再開した)時点の時刻で、状態を取り直す。
     refresh();
   };
   const showScenario = (name: string) => {
@@ -166,17 +126,17 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
     setReturned(false);
     setViewer("red");
     setWaiting(false);
-    setCurrent(scenario.create());
+    local.load(scenario.create());
   };
   const reset = () => {
     setReturned(false);
-    setCurrent(newMatch());
+    local.restart();
   };
 
   return (
     <div className="splender-lab">
       <SplenderPlayTable
-        key={current.gameId}
+        key={state.gameId}
         room={room}
         state={waiting ? { ...state, phase: "waiting" } : state}
         labView={labView}
@@ -197,7 +157,7 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
         onReturn={() => {
           // 本番では共通ルームのロビーへ戻る。ここでは、戻る操作が呼ばれたことの確認だけ行う。
           setReturned(true);
-          setCurrent(newMatch());
+          local.restart();
         }}
       />
       <LabControls>
@@ -205,9 +165,12 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
           <strong>開発用 · {PHASE_LABELS[state.phase]}</strong>
           <label>
             視点{" "}
-            <select value={viewer} onChange={(event) => setViewer(event.target.value as Viewer)}>
-              <option value="red">{VIEWER.red}</option>
-              <option value="blue">{VIEWER.blue}</option>
+            <select
+              value={viewer}
+              onChange={(event) => setViewer(event.target.value as SplenderLabViewer)}
+            >
+              <option value="red">{SPLENDER_LAB_PLAYERS.red}</option>
+              <option value="blue">{SPLENDER_LAB_PLAYERS.blue}</option>
             </select>
           </label>
           <button type="button" aria-pressed={waiting} onClick={() => setWaiting((on) => !on)}>
@@ -239,18 +202,13 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
               ))}
             </select>
           </label>
-          <button
-            data-lab-play
-            type="button"
-            onClick={advance}
-            disabled={state.phase === "spinning"}
-          >
-            次の段階へ進める
+          <button type="button" aria-pressed={paused} onClick={togglePause}>
+            {paused ? "再開" : "一時停止"}
           </button>
           <button
             data-lab-play
             type="button"
-            onClick={finishMatch}
+            onClick={() => local.finishMatch()}
             disabled={state.phase === "finished"}
           >
             試合を終了させる
