@@ -85,6 +85,8 @@ export type RoomSnapshot = {
   bets: readonly PlacedBetChip[];
   owner: ChipOwner;
   held: ChipCounts;
+  /** 精算中だけ送る、全員の配当を受け取った後の手持ち(コインの合計)。 */
+  holdings?: Partial<Record<ChipOwner, number>>;
   role?: RoomRole;
   host?: ChipOwner;
   room?: PublicRoomSettings;

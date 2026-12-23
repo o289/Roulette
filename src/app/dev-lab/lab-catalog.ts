@@ -67,6 +67,7 @@ export const LAB_CATALOG = [
       button("待機画面"),
       button("観戦パネル"),
       button("試合の操作"),
+      button("roulette-payout-summary"),
       // scaffold:asset-catalog:roulette
     ],
   },
@@ -82,6 +83,7 @@ export const LAB_CATALOG = [
       button("フェーズ切り替えの案内"),
       button("予約カードの欄"),
       button("割引強化"),
+      button("splender-payout-summary"),
       // scaffold:asset-catalog:splender-roulette
     ],
   },
