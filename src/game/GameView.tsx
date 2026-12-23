@@ -4,6 +4,7 @@ import {
   showTargetAssets,
 } from "./presentation/target-race/target-race-presentation.tsx";
 import { BluffPresentation } from "./presentation/bluff/bluff-presentation.tsx";
+import { secretPocket } from "./state/secret-pocket.ts";
 import {
   useCallback,
   useEffect,
@@ -527,6 +528,11 @@ export function IntegratedTableDemo({
   useEffect(() => {
     if (startingRanked) scene.current?.reset();
   }, [startingRanked, roomRoundId, variant]);
+  const liarPocket = secretPocket(room?.bluff);
+  useEffect(() => {
+    // 3Dの画面が作り直された時も、光らせ直す。
+    scene.current?.setSecretPocket(liarPocket);
+  }, [liarPocket, variant, sceneReady]);
   const playingRoomSettlement = settling;
   const npcRoster = room?.deathmatch?.npcs;
   useEffect(() => {

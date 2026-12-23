@@ -61,6 +61,7 @@ const VIEWS: Views = {
     精算表: lazy(() => import("./demos/roulette/roulette-payout-summary.tsx")),
     BLUFFの収支の内訳: lazy(() => import("./demos/roulette/bluff-breakdown.tsx")),
     当たり目: lazy(() => import("./demos/roulette/bet-outcome.tsx")),
+    当選番号の光: lazy(() => import("./demos/roulette/liar-glow.tsx")),
     // scaffold:asset-view:roulette
   },
   "splender-roulette": {

@@ -303,6 +303,9 @@ export class IntegratedTableScene {
   setBetAvailability(owner: ChipOwner, bets: readonly PlacedBetChip[]) {
     this.board.setBetAvailability(owner, bets);
   }
+  setSecretPocket(pocket: number | null) {
+    this.board.setSecretPocket(pocket);
+  }
   clearBetHighlight() {
     this.board.showPayoutHighlights([]);
   }

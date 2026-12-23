@@ -422,5 +422,6 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     [`${PRESENTATION}/bet-outcome/bet-outcome-panel.tsx`],
     "当たり目",
   ),
+  roulette("liar-glow", "effect", "当選番号の光", ["src/game/board/liar-glow.ts"], "当選番号の光"),
   // scaffold:asset-registry
 ];
