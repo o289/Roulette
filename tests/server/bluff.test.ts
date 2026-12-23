@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BLUFF, BLUFF_TIMING } from "../../shared/game-modes/bluff.ts";
-import { getGameMode, selectGameMode, readGameSettings } from "../../shared/game-modes/settings.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import { ELIMINATION_MS, FINAL_ROUND_MS, STANDINGS_MS } from "../../shared/round-timing.ts";
+import {
+  getGameMode,
+  selectGameMode,
+  readGameSettings,
+} from "../../shared/game-modes/settings.ts";
+import type {
+  RoomCommand,
+  RoomMessage,
+  RoomRequest,
+} from "../../shared/protocol.ts";
+import {
+  ELIMINATION_MS,
+  FINAL_ROUND_MS,
+  STANDINGS_MS,
+} from "../../shared/round-timing.ts";
 import { SERVER_GAME_MODES } from "../../server/core/game-modes/registry.ts";
 import {
   collectEvidence,
@@ -14,19 +26,31 @@ import {
 import { simulateBluffSpin } from "../../server/core/game-modes/bluff/spin.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
-import { createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
+import {
+  createPlayerRound,
+  updatePlayerRound,
+} from "../../src/game/state/player-chip-wallet.ts";
 import { chipValue } from "../../src/game/state/chip-exchange.ts";
 import { pocketOrder } from "../../shared/roulette.ts";
+import type { ChipOwner } from "../../src/game/state/chip-model.ts";
+import type { BluffVote } from "../../shared/game-modes/bluff.ts";
+import { inferBluffVote } from "../../server/core/game-modes/bluff/npc-strategy.ts";
 
 const settings = selectGameMode(undefined, BLUFF);
 const roster = ["red", "blue", "green"] as const;
+const amounts = (rows: readonly { owner: ChipOwner; amount: number }[] = []) =>
+  Object.fromEntries(rows.map(({ owner, amount }) => [owner, amount]));
 
 function setup(random = () => 0) {
   const token = crypto.randomUUID();
   const state = createWaitingRoomState(token);
   let now = 1000;
   const pending = new Map<() => void, number>();
-  const room = createRoom(state, undefined, { now: () => now, random, npcRandom: () => 0.2 });
+  const room = createRoom(state, undefined, {
+    now: () => now,
+    random,
+    npcRandom: () => 0.2,
+  });
   room.bindRoundDriver({
     after(delay, callback) {
       pending.set(callback, now + delay);
@@ -36,7 +60,10 @@ function setup(random = () => 0) {
     },
     playRound() {},
     prepareBluff(id) {
-      pending.set(() => room.acceptBluffSpin(id, { seed: 456789, pocket: 1 }), now);
+      pending.set(
+        () => room.acceptBluffSpin(id, { seed: 456789, pocket: 1 }),
+        now,
+      );
     },
   });
   function tick(duration: number) {
@@ -53,7 +80,8 @@ function setup(random = () => 0) {
   function connect(token?: string) {
     const log: RoomMessage[] = [];
     const connection = room.connect((message) => log.push(message));
-    const request = (message: RoomRequest) => connection.receive(JSON.stringify(message));
+    const request = (message: RoomRequest) =>
+      connection.receive(JSON.stringify(message));
     request({ type: "join", token });
     const joined = log[0];
     assert.equal(joined?.type, "joined");
@@ -61,7 +89,8 @@ function setup(random = () => 0) {
       token: joined.token,
       request,
       disconnect: connection.disconnect,
-      send: (command: RoomCommand) => request({ ...command, roundId: state.round.id }),
+      send: (command: RoomCommand) =>
+        request({ ...command, roundId: state.round.id }),
       last: () => log.at(-1),
       view: () => {
         const message = log
@@ -115,10 +144,16 @@ test("3方式、SIMPLEのプリセット、RANDOMの既定値を登録する", (
   assert.equal(settings.values.liarFrequency, 0);
   assert.equal(settings.values.rounds, 10);
   for (const variant of ["european", "american", "jewelry"] as const) {
-    assert.deepEqual(readGameSettings({ ...settings, variant }), { ...settings, variant });
+    assert.deepEqual(readGameSettings({ ...settings, variant }), {
+      ...settings,
+      variant,
+    });
   }
   assert.equal(
-    readGameSettings({ ...settings, values: { ...settings.values, liarFrequency: 2 } }),
+    readGameSettings({
+      ...settings,
+      values: { ...settings.values, liarFrequency: 2 },
+    }),
     null,
   );
   assert.equal(
@@ -179,16 +214,45 @@ test("役職・事前出目・投票先を本人にだけ渡し、全員確定�
   assert.doesNotMatch(JSON.stringify(host.view()?.bluff), /"liar"|"correct"/);
   tick(BLUFF_TIMING.votes);
   assert.equal(host.view()?.bluff?.stage, "identity");
+  const identity = host.view()?.bluff;
+  assert.deepEqual(identity?.stage === "identity" && identity.results, [
+    {
+      owner: "red",
+      stake: 100,
+      payout: 3600,
+      adjustment: -3550,
+      transfer: 50,
+      net: -50,
+    },
+    {
+      owner: "blue",
+      stake: 100,
+      payout: 3600,
+      adjustment: 50,
+      transfer: 3650,
+      net: 3550,
+    },
+    {
+      owner: "green",
+      stake: 100,
+      payout: 0,
+      adjustment: -50,
+      transfer: -50,
+      net: -150,
+    },
+  ]);
   assert.equal(state.deathmatch?.players.blue?.assets, 5000);
   tick(BLUFF_TIMING.identity);
   const id = state.round.id;
   const plan = state.settlement;
-  assert.equal(plan?.directPayouts?.[0]?.amount, 7200);
+  assert.deepEqual(amounts(plan?.directPayouts), { red: 50, blue: 3650 });
+  assert.deepEqual(amounts(plan?.directCharges), { green: 50 });
   room.expireSettlement(id);
   room.expireSettlement(id);
-  assert.equal(state.deathmatch?.players.blue?.assets, 12100);
-  assert.equal(chipValue(state.ledger.wallets.blue.held), 12100);
-  assert.equal(state.deathmatch?.players.red?.assets, 4900);
+  assert.equal(state.deathmatch?.players.blue?.assets, 8550);
+  assert.equal(chipValue(state.ledger.wallets.blue.held), 8550);
+  assert.equal(state.deathmatch?.players.red?.assets, 4950);
+  assert.equal(state.deathmatch?.players.green?.assets, 4850);
   assert.equal(state.deathmatch?.players.blue?.totalBet, 100);
   tick(STANDINGS_MS);
   assert.equal(state.deathmatch?.roundNumber, 2);
@@ -217,7 +281,7 @@ test("60秒で終了せず、ホストの操作だけが未確定票を補完す
   assert.equal(host.view()?.bluff?.stage, "votes");
 });
 
-test("配当は元金込みで分配し、端数と正解者ゼロを処理する", () => {
+test("当選した場所へのBETは、配当に元金を含めて記録する", () => {
   const evidence = collectEvidence(
     roster,
     [
@@ -235,60 +299,193 @@ test("配当は元金込みで分配し、端数と正解者ゼロを処理す�
     {},
   );
   assert.equal(evidence[0].payout, 362);
-  const examples = [
-    {
-      liar: "red",
-      picks: ["blue", "red", "red"],
-      received: [
-        ["blue", 181],
-        ["green", 181],
-      ],
-    },
-    { liar: null, picks: ["blue", "red", "red"], received: [] },
-    {
-      liar: null,
-      picks: ["blue", null, null],
-      received: [
-        ["blue", 181],
-        ["green", 181],
-      ],
-    },
-    { liar: "red", picks: ["green", null, null], received: [["red", 362]] },
-  ] as const;
-  for (const sample of examples) {
-    const round: BluffRound = {
-      since: 0,
-      liar: sample.liar,
-      edits: {},
-      evidence,
-      history: [],
-      votes: Object.fromEntries(
-        roster.map((owner, index) => [owner, { choice: sample.picks[index], confirmed: true }]),
-      ),
-    };
-    const result = distributeBluff(round, { winning: [], losing: [] });
-    assert.deepEqual(
-      result.directPayouts?.map(({ owner, amount }) => [owner, amount]),
-      sample.received,
-    );
-    assert.ok(
-      result.directPayouts?.every(
-        ({ amount, values }) => amount === values.reduce((sum, value) => sum + value, 0),
-      ),
-    );
-  }
-  const odd = { ...evidence[0], payout: 361 };
-  const split: BluffRound = {
+});
+
+/** red をうそつき役にした1ラウンドを精算する。`seats` は [賭け金, 配当, 投票先]。 */
+function payout(
+  liar: "red" | null,
+  seats: Partial<Record<ChipOwner, readonly [number, number, BluffVote]>>,
+  available: Partial<Record<ChipOwner, number>> = {},
+) {
+  const entries = Object.entries(seats) as [
+    ChipOwner,
+    readonly [number, number, BluffVote],
+  ][];
+  const round: BluffRound = {
     since: 0,
-    liar: "red",
+    liar,
     edits: {},
-    evidence: [odd, ...evidence.slice(1)],
     history: [],
-    votes: { blue: { choice: "red", confirmed: true }, green: { choice: "red", confirmed: true } },
+    evidence: entries.map(([owner, [stake, gross]]) => ({
+      owner,
+      bets: [],
+      stake,
+      payout: gross,
+      edits: 0,
+    })),
+    votes: Object.fromEntries(
+      entries.map(([owner, [, , choice]]) => [
+        owner,
+        { choice, confirmed: true },
+      ]),
+    ),
   };
-  assert.deepEqual(
-    distributeBluff(split, { losing: [], winning: [] }).directPayouts?.map(({ amount }) => amount),
-    [180, 180],
+  const funds = Object.fromEntries(
+    entries.map(([owner]) => [owner, available[owner] ?? 10_000]),
+  );
+  const plan = distributeBluff(round, { winning: [], losing: [] }, funds);
+  for (const { amount, values } of [
+    ...(plan.directPayouts ?? []),
+    ...(plan.directCharges ?? []),
+  ])
+    assert.equal(
+      values.reduce((sum, value) => sum + value, 0),
+      amount,
+    );
+  return {
+    paid: amounts(plan.directPayouts),
+    charged: amounts(plan.directCharges),
+  };
+}
+
+test("BETが当たり見破りに成功すると、配当に賭け金の半分が上乗せされる", () => {
+  const result = payout("red", {
+    red: [1000, 0, null],
+    blue: [1000, 2000, "red"],
+  });
+  assert.deepEqual(result, { paid: { blue: 2500 }, charged: {} });
+});
+
+test("BETが当たり見破りに失敗すると、配当の半分がうそつきに渡る", () => {
+  const result = payout("red", {
+    red: [1000, 0, null],
+    blue: [1000, 2000, null],
+  });
+  assert.deepEqual(result, { paid: { red: 1000, blue: 1000 }, charged: {} });
+});
+
+test("BETが外れ見破りに成功すると、賭け金の半分が戻る", () => {
+  const result = payout("red", {
+    red: [1000, 0, null],
+    blue: [1000, 0, "red"],
+  });
+  assert.deepEqual(result, { paid: { blue: 500 }, charged: {} });
+});
+
+test("BETが外れ見破りに失敗すると、賭け金の半分を追加で払い、うそつきが受け取る", () => {
+  const result = payout("red", { red: [1000, 0, null], blue: [1000, 0, null] });
+  assert.deepEqual(result, { paid: { red: 500 }, charged: { blue: 500 } });
+});
+
+test("配当が賭け金より少ないBETで見破りに失敗すると、賭け金の半分を失う", () => {
+  // 1,000のうち10だけが当たり、20戻る。失うのは500で、配当で足りない480を資産から払う。
+  const result = payout("red", {
+    red: [1000, 0, null],
+    blue: [1000, 20, null],
+  });
+  assert.deepEqual(result, { paid: { red: 500 }, charged: { blue: 480 } });
+});
+
+test("うそつきが1人にでも見破られると、当たり配当はなく、失敗した人の分だけを受け取る", () => {
+  const result = payout("red", {
+    red: [1000, 2000, null],
+    blue: [1000, 0, "red"],
+    green: [1000, 0, null],
+  });
+  assert.deepEqual(result, {
+    paid: { red: 500, blue: 500 },
+    charged: { green: 500 },
+  });
+});
+
+test("うそつきが誰にも見破られないと、当たり配当と失敗した人の分を受け取る", () => {
+  const result = payout("red", {
+    red: [1000, 2000, null],
+    blue: [1000, 2000, null],
+    green: [1000, 0, "blue"],
+  });
+  assert.deepEqual(result, {
+    paid: { red: 3500, blue: 1000 },
+    charged: { green: 500 },
+  });
+});
+
+test("うそつきがいない回は、失敗した人の分を成功した人で等分する", () => {
+  const result = payout(null, {
+    red: [1000, 0, null],
+    blue: [1000, 0, null],
+    green: [1000, 0, "red"],
+  });
+  // 成功した2人は、賭け金の半分の500と、失敗した1人の500の半分を受け取る。
+  assert.deepEqual(result, {
+    paid: { red: 750, blue: 750 },
+    charged: { green: 500 },
+  });
+});
+
+test("うそつきがいない回に全員が失敗すると、失った分はディーラーが回収する", () => {
+  const result = payout(null, {
+    red: [1000, 2000, "blue"],
+    blue: [1000, 0, "red"],
+  });
+  assert.deepEqual(result, { paid: { red: 1000 }, charged: { blue: 500 } });
+});
+
+test("追加の支払いは残っている資産までで、うそつきは実際に払われた分だけを受け取る", () => {
+  const seats = { red: [1000, 0, null], blue: [1000, 0, null] } as const;
+  assert.deepEqual(payout("red", seats, { blue: 200 }), {
+    paid: { red: 200 },
+    charged: { blue: 200 },
+  });
+  assert.deepEqual(payout("red", seats, { blue: 0 }), {
+    paid: {},
+    charged: {},
+  });
+});
+
+test("賭け金の半分に端数が出ると、切り捨てる", () => {
+  const result = payout("red", {
+    red: [101, 0, null],
+    blue: [101, 0, "red"],
+    green: [101, 0, null],
+  });
+  assert.deepEqual(result, {
+    paid: { red: 50, blue: 50 },
+    charged: { green: 50 },
+  });
+});
+
+test("追加の支払いは、大きいチップを両替して資産から引く", () => {
+  const round = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 0, 1000: 1 }));
+  const settled = updatePlayerRound(round, {
+    type: "settle",
+    bets: round.bets,
+    winning: [],
+    directCharges: [
+      { owner: "blue", amount: 50, values: [10, 10, 10, 10, 10] },
+    ],
+  });
+  assert.equal(chipValue(settled.wallets.blue.held), 950);
+  assert.equal(chipValue(settled.wallets.red.held), 1000);
+});
+
+test("NPCは、他より極端に少ない額を外した人を、うそつきと疑う", () => {
+  const row = (owner: ChipOwner, stake: number) => ({
+    owner,
+    stake,
+    payout: 0,
+    edits: 0,
+    bets: [{ id: "straight:2", label: "2", stake, payout: 0, chance: 1 / 37 }],
+  });
+  const evidence = [row("red", 2000), row("blue", 100), row("green", 2000)];
+  assert.equal(
+    inferBluffVote("red", "balanced", evidence, [], false, () => 0.5),
+    "blue",
+  );
+  const even = [row("red", 2000), row("blue", 2000), row("green", 2000)];
+  assert.equal(
+    inferBluffVote("red", "balanced", even, [], false, () => 0.5),
+    null,
   );
 });
 
@@ -300,10 +497,15 @@ test("NPCの投票を自動確定し、生存者2人以下で終了、ホスト�
   const match = state.deathmatch!;
   state.deathmatch = {
     ...match,
-    players: { ...match.players, blue: { ...match.players.blue!, assets: 100 } },
+    players: {
+      ...match.players,
+      blue: { ...match.players.blue!, assets: 100 },
+    },
   };
   state.ledger = createPlayerRound((owner) =>
-    owner === "blue" ? { 1: 0, 10: 0, 100: 1, 1000: 0 } : state.ledger.wallets[owner].held,
+    owner === "blue"
+      ? { 1: 0, 10: 0, 100: 1, 1000: 0 }
+      : state.ledger.wallets[owner].held,
   );
   tick(BLUFF_TIMING.role);
   host.send({ type: "place", betId: "straight:1", values: [100] });
@@ -336,7 +538,10 @@ test("規定数精算で終了し、同資産・同累計なら引き分ける",
   const started = SERVER_GAME_MODES.bluff.start(settings, roster, 0);
   assert.equal(started.kind, "match");
   const rules = SERVER_GAME_MODES.bluff;
-  assert.equal(rules.settle(settings, started.match, started.ledger, 1, 0).result, null);
+  assert.equal(
+    rules.settle(settings, started.match, started.ledger, 1, 0).result,
+    null,
+  );
   const final = rules.settle(
     settings,
     { ...started.match, roundNumber: settings.values.rounds },
