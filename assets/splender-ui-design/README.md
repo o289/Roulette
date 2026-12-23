@@ -17,3 +17,12 @@ Claude Design のキャンバス「SPLENDER ROULETTE 操作UI・状態表示」�
 | `07-noble-1920.jpg` / `07-noble-1280.jpg`             | 貴族の選択                           |
 | `layout-notes.jpg`                                    | 視点ごとの配置の説明                 |
 | `parts-states-colors.jpg`                             | 部品の状態と色                       |
+
+## フェーズ切り替え演出(B案: 紋章が裏返る)
+
+Claude Design のキャンバス「SPLENDER ROULETTE フェーズ切り替え演出の案」から、B案の表示し切った瞬間を書き出した画像です。
+
+| ファイル                        | 内容                       |
+| ------------------------------- | -------------------------- |
+| `phase-announce-b-bet.jpg`      | BETフェーズへ移った時      |
+| `phase-announce-b-splender.jpg` | SPLENDERフェーズへ移った時 |
