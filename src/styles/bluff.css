@@ -180,3 +180,56 @@
 .bluff-demo-tools {
   z-index: 40;
 }
+.bluff-card.bluff-wide {
+  width: min(100%, 1120px);
+}
+.bluff-wide .bluff-card-body {
+  padding: 16px 0;
+}
+.bluff-breakdown {
+  overflow-x: auto;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.bluff-breakdown table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+}
+.bluff-breakdown th,
+.bluff-breakdown td {
+  padding: 8px;
+  text-align: right;
+}
+.bluff-breakdown thead th {
+  color: #b9a98c;
+  font-weight: normal;
+  border-bottom: 1px solid var(--bluff-line);
+}
+.bluff-breakdown th:first-child,
+.bluff-breakdown th:nth-child(2),
+.bluff-breakdown td:nth-child(2),
+.bluff-breakdown th:nth-child(3),
+.bluff-breakdown td:nth-child(3) {
+  text-align: left;
+}
+.bluff-breakdown tbody tr {
+  background: #211a11;
+}
+.bluff-breakdown tbody tr.bluff-self {
+  background: #2c2213;
+  outline: 1px solid #d8b95d;
+}
+.bluff-breakdown small {
+  color: #b9a98c;
+}
+.bluff-breakdown .bluff-net {
+  font-size: 20px;
+  font-weight: bold;
+}
+.bluff-gain {
+  color: #94d4b5;
+}
+.bluff-loss {
+  color: #e8999e;
+}

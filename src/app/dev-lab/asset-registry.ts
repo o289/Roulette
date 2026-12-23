@@ -27,7 +27,14 @@ const entry =
     source: readonly string[],
     button: string,
     { group = game, control }: { group?: LabGroupId; control?: string } = {},
-  ): AssetEntry => ({ id, game, kind, label, source, demo: { group, button, control } });
+  ): AssetEntry => ({
+    id,
+    game,
+    kind,
+    label,
+    source,
+    demo: { group, button, control },
+  });
 
 const roulette = entry("roulette");
 const splender = entry("splender-roulette");
@@ -40,9 +47,16 @@ const PLAY_TABLE = `${SPLENDER}/splender-play-table.tsx`;
 const TABLE_SCENE = `${SPLENDER}/table-scene.ts`;
 
 const view = (id: string, label: string) =>
-  splender(id, "3d", `カメラ視点: ${label}`, [`${SPLENDER}/table-camera.ts`], "専用卓", {
-    control: `視点: ${label}`,
-  });
+  splender(
+    id,
+    "3d",
+    `カメラ視点: ${label}`,
+    [`${SPLENDER}/table-camera.ts`],
+    "専用卓",
+    {
+      control: `視点: ${label}`,
+    },
+  );
 const state = (id: string, scenario: string) =>
   splender(
     id,
@@ -71,7 +85,13 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     ["src/game/board/board-component.ts", "src/game/board/board-scene.ts"],
     "BETボード",
   ),
-  roulette("roulette-chips", "3d", "コイン", [`${SCENE}/chip-scene.ts`], "コイン"),
+  roulette(
+    "roulette-chips",
+    "3d",
+    "コイン",
+    [`${SCENE}/chip-scene.ts`],
+    "コイン",
+  ),
   roulette(
     "roulette-table",
     "3d",
@@ -86,9 +106,16 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     [`${SCENE}/table-assets.ts`],
     "統合テーブル",
   ),
-  roulette("roulette-background", "3d", "背景", [`${SCENE}/casino-background.ts`], "カジノ背景", {
-    group: "other",
-  }),
+  roulette(
+    "roulette-background",
+    "3d",
+    "背景",
+    [`${SCENE}/casino-background.ts`],
+    "カジノ背景",
+    {
+      group: "other",
+    },
+  ),
   roulette(
     "roulette-casino-floor",
     "3d",
@@ -116,7 +143,11 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "roulette-settlement",
     "effect",
     "配当",
-    [`${SCENE}/chip-settlement-scene.ts`, `${SCENE}/dolly-scene.ts`, ...INTEGRATED],
+    [
+      `${SCENE}/chip-settlement-scene.ts`,
+      `${SCENE}/dolly-scene.ts`,
+      ...INTEGRATED,
+    ],
     "統合テーブル",
   ),
   roulette(
@@ -172,7 +203,10 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "roulette-chip-controls",
     "ui",
     "チップ操作",
-    [`${PRESENTATION}/bet-amount-controls.tsx`, `${SCENE}/selected-chip-scene.ts`],
+    [
+      `${PRESENTATION}/bet-amount-controls.tsx`,
+      `${SCENE}/selected-chip-scene.ts`,
+    ],
     "統合テーブル",
   ),
   roulette(
@@ -198,7 +232,13 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "ルール設定（ホスト）",
     { group: "other" },
   ),
-  roulette("roulette-waiting-room", "ui", "待機画面", ["src/game/roulette-room.tsx"], "待機画面"),
+  roulette(
+    "roulette-waiting-room",
+    "ui",
+    "待機画面",
+    ["src/game/roulette-room.tsx"],
+    "待機画面",
+  ),
   roulette(
     "roulette-spectator-panel",
     "ui",
@@ -244,7 +284,13 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     [`${SPLENDER}/gem-chip.ts`, `${SPLENDER}/gem-demo-scene.ts`],
     "宝石チップ",
   ),
-  splender("splender-market", "3d", "市場", [`${SPLENDER}/table-market.ts`], "専用卓"),
+  splender(
+    "splender-market",
+    "3d",
+    "市場",
+    [`${SPLENDER}/table-market.ts`],
+    "専用卓",
+  ),
   view("splender-view-board", "ベット盤"),
   view("splender-view-wheel", "ルーレット"),
   view("splender-view-result", "結果"),
@@ -286,14 +332,20 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "splender-status-hud",
     "ui",
     "状態表示",
-    [`${SPLENDER}/splender-status-hud.tsx`, `${SPLENDER}/splender-player-column.tsx`],
+    [
+      `${SPLENDER}/splender-status-hud.tsx`,
+      `${SPLENDER}/splender-player-column.tsx`,
+    ],
     "専用卓",
   ),
   splender(
     "splender-chip-controls",
     "ui",
     "札とチップ操作",
-    [`${SPLENDER}/splender-action-panel.tsx`, `${PRESENTATION}/bet-amount-controls.tsx`],
+    [
+      `${SPLENDER}/splender-action-panel.tsx`,
+      `${PRESENTATION}/bet-amount-controls.tsx`,
+    ],
     "専用卓",
   ),
   splender(
@@ -353,14 +405,20 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "phase-announce",
     "effect",
     "フェーズ切り替えの案内",
-    [`${SPLENDER}/splender-phase-announce.tsx`, `${SPLENDER}/phase-announce.ts`],
+    [
+      `${SPLENDER}/splender-phase-announce.tsx`,
+      `${SPLENDER}/phase-announce.ts`,
+    ],
     "フェーズ切り替えの案内",
   ),
   splender(
     "reserved-hand",
     "ui",
     "予約カードの欄",
-    [`${SPLENDER}/splender-reserved-hand.tsx`, `${SPLENDER}/splender-reserved-purchase-panel.tsx`],
+    [
+      `${SPLENDER}/splender-reserved-hand.tsx`,
+      `${SPLENDER}/splender-reserved-purchase-panel.tsx`,
+    ],
     "予約カードの欄",
   ),
   splender(
@@ -398,8 +456,19 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "action-sounds",
     "effect",
     "行動の効果音",
-    [`${SPLENDER}/action-sound.ts`, `${SPLENDER}/action-sound-audio.ts`, PLAY_TABLE],
+    [
+      `${SPLENDER}/action-sound.ts`,
+      `${SPLENDER}/action-sound-audio.ts`,
+      PLAY_TABLE,
+    ],
     "行動の効果音",
+  ),
+  roulette(
+    "bluff-breakdown",
+    "ui",
+    "BLUFFの収支の内訳",
+    [`${PRESENTATION}/bluff/bluff-breakdown-panel.tsx`],
+    "BLUFFの収支の内訳",
   ),
   // scaffold:asset-registry
 ];

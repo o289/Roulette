@@ -15,7 +15,7 @@ export const BLUFF = {
     {
       title: "投票と配当",
       text: [
-        "当選結果の発表後に投票します。正解者はうそつきの配当を分け合い、不正解者の配当はうそつきが受け取ります。うそつきがいなければ、不正解者の配当は正解者が分け、正解者もいなければディーラーが回収します。",
+        "当選結果の発表後に投票します。成功した人は、配当に加えて賭け金の半分を受け取ります。失敗した人は、配当と賭け金の大きい方の半分を失い、うそつきが受け取ります。うそつきは1人にでも見破られると当たり配当がなくなります。うそつきがいなければ、失敗した人の分は成功した人が分け、成功者もいなければディーラーが回収します。",
       ],
     },
     {
@@ -27,7 +27,11 @@ export const BLUFF = {
   ],
   presets: {
     ...SIMPLE.presets,
-    liarFrequency: { label: "うそつきの出現方式", options: [0, 1], defaultValue: 0 },
+    liarFrequency: {
+      label: "うそつきの出現方式",
+      options: [0, 1],
+      defaultValue: 0,
+    },
   },
 } as const;
 
@@ -39,9 +43,16 @@ export const BLUFF_TIMING = {
   hostClose: 60_000,
 } as const;
 
-export const bluffFrequencyLabel = (value: number) => (value === 1 ? "ALWAYS" : "RANDOM");
+export const bluffFrequencyLabel = (value: number) =>
+  value === 1 ? "ALWAYS" : "RANDOM";
 export type BluffVote = ChipOwner | null;
-export type BluffBet = { id: string; label: string; stake: number; payout: number; chance: number };
+export type BluffBet = {
+  id: string;
+  label: string;
+  stake: number;
+  payout: number;
+  chance: number;
+};
 export type BluffEvidence = {
   owner: ChipOwner;
   bets: readonly BluffBet[];
@@ -50,8 +61,23 @@ export type BluffEvidence = {
   edits: number;
 };
 
+/** 1人分の収支。`adjustment` は推理による増減、`transfer` は受け取る額(負なら払う額)。 */
+export type BluffResult = {
+  owner: ChipOwner;
+  stake: number;
+  payout: number;
+  adjustment: number;
+  transfer: number;
+  net: number;
+};
+
 export type BluffView =
-  | { stage: "role"; since: number; role?: "innocent" | "liar"; pocket?: number }
+  | {
+      stage: "role";
+      since: number;
+      role?: "innocent" | "liar";
+      pocket?: number;
+    }
   | { stage: "betting"; pocket: number }
   | { stage: "discussion"; since: number }
   | {
@@ -61,11 +87,17 @@ export type BluffView =
       confirmed: readonly ChipOwner[];
       choice?: BluffVote;
     }
-  | { stage: "votes"; since: number; votes: readonly { owner: ChipOwner; choice: BluffVote }[] }
+  | {
+      stage: "votes";
+      since: number;
+      votes: readonly { owner: ChipOwner; choice: BluffVote }[];
+    }
   | {
       stage: "identity";
       since: number;
       liar: ChipOwner | null;
       correct: readonly ChipOwner[];
       wrong: readonly ChipOwner[];
+      evidence: readonly BluffEvidence[];
+      results: readonly BluffResult[];
     };

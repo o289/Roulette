@@ -1,6 +1,7 @@
 import type { RouletteVariant } from "../../../shared/roulette.ts";
 import { addBetBatch, undoBetChip, type PlacedBetChip } from "./board-bets.ts";
 import {
+  CHIP_DENOMINATIONS,
   CHIP_OWNERS,
   isChipDenomination,
   type ChipDenomination,
@@ -43,6 +44,7 @@ type WalletAction =
       bets: readonly PlacedBetChip[];
       winning: readonly WinningBet[];
       directPayouts?: readonly DirectPayout[];
+      directCharges?: readonly DirectPayout[];
     };
 
 export const EMPTY_CHIP_COUNTS: ChipCounts = { 1: 0, 10: 0, 100: 0, 1000: 0 };
@@ -56,11 +58,39 @@ export function countChips(values: readonly ChipDenomination[]): ChipCounts {
   return counts;
 }
 
+/** 手持ちから額を引く。ちょうど出せない時は、大きいチップを1枚崩しておつりを戻す。 */
+function takeValue(counts: ChipCounts, amount: number): ChipCounts {
+  const held = { ...counts };
+  const ascending = [...CHIP_DENOMINATIONS].sort((a, b) => a - b);
+  let rest = amount;
+  while (rest > 0) {
+    const fit = ascending
+      .filter((value) => value <= rest && held[value] > 0)
+      .at(-1);
+    const value =
+      fit ?? ascending.find((coin) => coin > rest && held[coin] > 0);
+    if (value === undefined) throw new RangeError("Not enough chips to pay");
+    held[value]--;
+    rest -= value;
+  }
+  // 払いすぎた分(rest が負)を、おつりとして戻す。
+  for (const value of [...ascending].reverse()) {
+    while (-rest >= value) {
+      held[value]++;
+      rest += value;
+    }
+  }
+  return held;
+}
+
 export function createPlayerRound(
   openingWallet: (owner: ChipOwner) => ChipCounts = () => OPENING_CHIP_COUNTS,
 ): Round {
   const wallets = Object.fromEntries(
-    owners.map((owner) => [owner, { held: openingWallet(owner), selected: [] }]),
+    owners.map((owner) => [
+      owner,
+      { held: openingWallet(owner), selected: [] },
+    ]),
   ) as unknown as Wallets;
   return { wallets, bets: [] };
 }
@@ -69,7 +99,8 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
   if (action.type === "clearSelections") {
     const wallets = { ...round.wallets };
     for (const owner of owners) {
-      if (wallets[owner].selected.length) wallets[owner] = { ...wallets[owner], selected: [] };
+      if (wallets[owner].selected.length)
+        wallets[owner] = { ...wallets[owner], selected: [] };
     }
     return { ...round, wallets };
   }
@@ -77,11 +108,13 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
     // 完了通知の重複や古いラウンドによる二重払いを防ぐ。
     if (round.bets !== action.bets) return round;
     const wallets = { ...round.wallets };
-    for (const owner of owners) wallets[owner] = { held: wallets[owner].held, selected: [] };
+    for (const owner of owners)
+      wallets[owner] = { held: wallets[owner].held, selected: [] };
     for (const { players } of action.winning) {
       for (const player of players) {
         const held = { ...wallets[player.owner].held };
-        for (const coin of [...player.stake, ...player.payout]) held[coin.amount]++;
+        for (const coin of [...player.stake, ...player.payout])
+          held[coin.amount]++;
         wallets[player.owner] = { held, selected: [] };
       }
     }
@@ -89,6 +122,12 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
       const held = { ...wallets[owner].held };
       for (const value of values) held[value]++;
       wallets[owner] = { held, selected: [] };
+    }
+    for (const { owner, amount } of action.directCharges ?? []) {
+      wallets[owner] = {
+        held: takeValue(wallets[owner].held, amount),
+        selected: [],
+      };
     }
     return { bets: [], wallets };
   }
@@ -112,11 +151,14 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
     }
     case "select":
       return !action.unlimited &&
-        countChips(wallet.selected)[action.value] >= (action.held ?? wallet.held)[action.value]
+        countChips(wallet.selected)[action.value] >=
+          (action.held ?? wallet.held)[action.value]
         ? round
         : update({ ...wallet, selected: [...wallet.selected, action.value] });
     case "clear":
-      return wallet.selected.length ? update({ ...wallet, selected: [] }) : round;
+      return wallet.selected.length
+        ? update({ ...wallet, selected: [] })
+        : round;
     case "undo": {
       if (wallet.selected.length)
         return update({ ...wallet, selected: wallet.selected.slice(0, -1) });
@@ -126,7 +168,8 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
       const kept = new Set(bets);
       const held = { ...wallet.held };
       for (const chip of round.bets) {
-        if (!kept.has(chip) && isChipDenomination(chip.amount)) held[chip.amount]++;
+        if (!kept.has(chip) && isChipDenomination(chip.amount))
+          held[chip.amount]++;
       }
       return update({ ...wallet, held }, bets);
     }

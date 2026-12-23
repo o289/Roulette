@@ -1,9 +1,15 @@
-import type { BluffEvidence, BluffVote } from "../../../../shared/game-modes/bluff.ts";
+import type {
+  BluffEvidence,
+  BluffVote,
+} from "../../../../shared/game-modes/bluff.ts";
 import { compatibleAutoBetTargets } from "../../../../shared/game-modes/roulette-rules.ts";
 import type { NpcPersonality } from "../../../../shared/game-modes/npc.ts";
 import { boardBets } from "../../../../src/game/board/board-model.ts";
 import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
-import { aggregateNpcBets, type NpcDecision } from "../deathmatch/npc-strategy.ts";
+import {
+  aggregateNpcBets,
+  type NpcDecision,
+} from "../deathmatch/npc-strategy.ts";
 import { chooseSimplePlan } from "../simple/npc-strategy.ts";
 
 const profile = {
@@ -22,7 +28,13 @@ export function chooseInnocentPlan(
 ) {
   // 誤投票のときは的中配当を保持できないため、通常のSIMPLEより元手を守る。
   const expectedPayoutRetention = 0.65 + profile[input.personality].risk * 0.25;
-  return chooseSimplePlan(input, random, limit, hasTime, expectedPayoutRetention);
+  return chooseSimplePlan(
+    input,
+    random,
+    limit,
+    hasTime,
+    expectedPayoutRetention,
+  );
 }
 
 export function chooseLiarPlan(
@@ -32,7 +44,8 @@ export function chooseLiarPlan(
   random: () => number,
 ) {
   const player = input.match.players[input.owner];
-  if (!player || player.eliminated || player.confirmed || player.assets <= 0) return;
+  if (!player || player.eliminated || player.confirmed || player.assets <= 0)
+    return;
   const { owner, variant, personality, bets, match } = input;
   const traits = profile[personality];
   const minimum = Math.min(match.minimumBet, player.assets);
@@ -41,20 +54,30 @@ export function chooseLiarPlan(
     ...Object.values(match.players).map((rival) => rival.assets),
   );
   const distance = (lead - player.assets) / lead;
-  const remaining = Math.max(1, (match.competition?.roundLimit ?? 1) - match.roundNumber + 1);
+  const remaining = Math.max(
+    1,
+    (match.competition?.roundLimit ?? 1) - match.roundNumber + 1,
+  );
   const wagers = aggregateNpcBets(bets).get(owner) ?? [];
   const valid = compatibleAutoBetTargets(boardBets(variant), [], variant);
-  const previous = history.flatMap((round) => round.find((row) => row.owner === owner)?.bets ?? []);
+  const previous = history.flatMap(
+    (round) => round.find((row) => row.owner === owner)?.bets ?? [],
+  );
   const typical = new Set(previous.map(({ id }) => id));
-  const observed = new Set(bets.filter((bet) => bet.owner !== owner).map(({ betId }) => betId));
+  const observed = new Set(
+    bets.filter((bet) => bet.owner !== owner).map(({ betId }) => betId),
+  );
   const disguise = random() < traits.concealment;
   const pool = valid.filter((bet) => bet.numbers.includes(pocket) !== disguise);
   const graded = pool
     .map((bet) => {
-      const risk = bet.numbers.length === 1 ? 1 : 1 / Math.sqrt(bet.numbers.length);
+      const risk =
+        bet.numbers.length === 1 ? 1 : 1 / Math.sqrt(bet.numbers.length);
       const suspicion = risk * (1 - traits.risk) * 2;
       const payoff = Math.log1p(bet.multiplier) * traits.risk;
-      const familiarity = Number(typical.has(bet.id)) * 0.65 + Number(observed.has(bet.id)) * 0.22;
+      const familiarity =
+        Number(typical.has(bet.id)) * 0.65 +
+        Number(observed.has(bet.id)) * 0.22;
       return { bet, score: payoff - suspicion + familiarity + random() * 0.7 };
     })
     .sort((a, b) => b.score - a.score);
@@ -64,13 +87,21 @@ export function chooseLiarPlan(
     minimum,
     Math.min(
       player.assets,
-      Math.floor(player.assets * (traits.stake + distance * 0.3 + (distance / remaining) * 0.2)),
+      Math.floor(
+        player.assets *
+          (traits.stake + distance * 0.3 + (distance / remaining) * 0.2),
+      ),
     ),
   );
   const current =
-    wagers.length && player.stake >= minimum ? { wagers, score: candidate.score } : undefined;
+    wagers.length && player.stake >= minimum
+      ? { wagers, score: candidate.score }
+      : undefined;
   return {
-    best: { wagers: [{ betId: candidate.bet.id, amount }], score: candidate.score },
+    best: {
+      wagers: [{ betId: candidate.bet.id, amount }],
+      score: candidate.score,
+    },
     current,
   };
 }
@@ -83,10 +114,14 @@ export function inferBluffVote(
   always: boolean,
   random: () => number,
 ): BluffVote {
+  const stakes = evidence.map((row) => row.stake).sort((a, b) => a - b);
+  const median = stakes[Math.floor(stakes.length / 2)] ?? 0;
   const ranked = evidence
     .filter((row) => row.owner !== owner)
     .map((row) => {
-      const past = history.flatMap((round) => round.filter((sample) => sample.owner === row.owner));
+      const past = history.flatMap((round) =>
+        round.filter((sample) => sample.owner === row.owner),
+      );
       const baseline = past.length
         ? past.reduce((total, sample) => total + sample.stake, 0) / past.length
         : row.stake;
@@ -99,11 +134,20 @@ export function inferBluffVote(
         : 0;
       const hit = row.bets.reduce(
         (score, bet) =>
-          score + (bet.payout ? ((1 - bet.chance) * bet.stake) / Math.max(1, row.stake) : 0),
+          score +
+          (bet.payout
+            ? ((1 - bet.chance) * bet.stake) / Math.max(1, row.stake)
+            : 0),
         0,
       );
-      const change = Math.min(1, Math.abs(row.stake - baseline) / Math.max(1, baseline));
+      const change = Math.min(
+        1,
+        Math.abs(row.stake - baseline) / Math.max(1, baseline),
+      );
+      // 周りより極端に少ない額を外した人は、わざと外したうそつきかもしれない。
+      const tinyMiss = row.payout === 0 && row.stake * 4 <= median ? 0.52 : 0;
       const score =
+        tinyMiss +
         hit * 0.64 +
         change * 0.15 +
         unusual * 0.12 +
@@ -114,7 +158,8 @@ export function inferBluffVote(
     })
     .sort((a, b) => b.score - a.score);
   const candidate = ranked[0];
-  return candidate && (always || candidate.score >= profile[personality].suspicion)
+  return candidate &&
+    (always || candidate.score >= profile[personality].suspicion)
     ? candidate.owner
     : null;
 }

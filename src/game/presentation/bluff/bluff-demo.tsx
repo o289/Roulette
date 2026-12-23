@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LabControls } from "../lab-controls.tsx";
 import type { BluffView } from "../../../../shared/game-modes/bluff.ts";
+import { sampleIdentity } from "./bluff-sample.ts";
 import { BluffPresentation } from "./bluff-presentation.tsx";
 
 export default function BluffDemo() {
@@ -22,8 +23,15 @@ export default function BluffDemo() {
     setView(next);
   }
   const display = [
-    ["通常プレイヤー", () => show({ stage: "role", since: Date.now(), role: "innocent" })],
-    ["うそつきの役職", () => show({ stage: "role", since: Date.now(), role: "liar", pocket: 17 })],
+    [
+      "通常プレイヤー",
+      () => show({ stage: "role", since: Date.now(), role: "innocent" }),
+    ],
+    [
+      "うそつきの役職",
+      () =>
+        show({ stage: "role", since: Date.now(), role: "liar", pocket: 17 }),
+    ],
     ["投票開始演出", () => show({ stage: "discussion", since: Date.now() })],
     [
       "投票結果",
@@ -40,31 +48,20 @@ export default function BluffDemo() {
     ],
     [
       "うそつきあり",
-      () =>
-        show({
-          stage: "identity",
-          since: Date.now(),
-          liar: "blue",
-          correct: ["red"],
-          wrong: ["green"],
-        }),
+      () => show({ ...sampleIdentity(true), since: Date.now() }),
     ],
     [
       "うそつきなし",
-      () =>
-        show({
-          stage: "identity",
-          since: Date.now(),
-          liar: null,
-          correct: ["red", "blue"],
-          wrong: ["green"],
-        }),
+      () => show({ ...sampleIdentity(false), since: Date.now() }),
     ],
   ] as const;
   return (
     <main className="integrated-stage">
       <LabControls>
-        <nav className="match-demo-tools bluff-demo-tools" aria-label="BLUFFのデモ">
+        <nav
+          className="match-demo-tools bluff-demo-tools"
+          aria-label="BLUFFのデモ"
+        >
           {display.map(([label, action]) => (
             <button data-lab-play key={label} type="button" onClick={action}>
               {label}

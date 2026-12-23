@@ -16,7 +16,10 @@ import {
   type ChipRecord,
 } from "../state/chip-model.ts";
 import type { ChipLayoutFactory, StackSpec } from "./chip-scene.ts";
-import { ChipSettlementMotion, type CoinPoint } from "./chip-settlement-motion.ts";
+import {
+  ChipSettlementMotion,
+  type CoinPoint,
+} from "./chip-settlement-motion.ts";
 import bounds from "./dealer-tray-layout.json" with { type: "json" };
 import {
   DEALER_BACK_Z,
@@ -167,8 +170,10 @@ export class ChipSettlementScene {
     const { dealerOffset } = this.geometry;
     return {
       x:
-        dealerChannelX(DEALER_OWNERS.indexOf(owner), DEALER_VALUES.indexOf(amount)) +
-        dealerOffset.x,
+        dealerChannelX(
+          DEALER_OWNERS.indexOf(owner),
+          DEALER_VALUES.indexOf(amount),
+        ) + dealerOffset.x,
       y: bounds.floorY + RADIUS,
       z: (DEALER_FRONT_Z + DEALER_BACK_Z) / 2 + dealerOffset.z,
     };
@@ -176,7 +181,10 @@ export class ChipSettlementScene {
 
   // 縦置きで合計 count 枚になる山の奥端。飛行中のコインの原点として使う。
   private rowEdge(slot: CoinPoint, count: number) {
-    return { ...slot, z: dealerStackBackZ(count) + this.geometry.dealerOffset.z };
+    return {
+      ...slot,
+      z: dealerStackBackZ(count) + this.geometry.dealerOffset.z,
+    };
   }
 
   private gemKindOf(chip: { id: string }) {
@@ -193,7 +201,7 @@ export class ChipSettlementScene {
 
   async run(
     chips: readonly PlacedBetChip[],
-    { winning, losing, directPayouts }: SettlementPlan,
+    { winning, losing, directPayouts, directCharges }: SettlementPlan,
     number: number,
     context: AudioContext | null,
     isolatedStock = false,
@@ -221,16 +229,29 @@ export class ChipSettlementScene {
       const spot = stack ?? boardAnchorToLocal(winner.anchor);
       const at = {
         x: this.geometry.board.x + spot.x,
-        y: stack ? this.hosts.boardY() + stack.chips.length * CHIP_THICKNESS_M : TABLE_SIZE.feltY,
+        y: stack
+          ? this.hosts.boardY() + stack.chips.length * CHIP_THICKNESS_M
+          : TABLE_SIZE.feltY,
         z: this.geometry.board.z + spot.z,
       };
       this.hosts.stage("place-dolly");
-      await this.hosts.placeDolly(at, this.stepClearance(), Boolean(stack), context);
+      await this.hosts.placeDolly(
+        at,
+        this.stepClearance(),
+        Boolean(stack),
+        context,
+      );
       this.dollyTop = at.y + 0.084;
       if (losing.length && !this.interrupted) {
         this.hosts.stage("collect");
         const gap = Math.min(TIMING.pickupGap, 800 / losing.length);
-        await Promise.all(losing.map((group, index) => this.collect(group, index * gap)));
+        await Promise.all(
+          losing.map((group, index) => this.collect(group, index * gap)),
+        );
+      }
+      if (directCharges?.length && !this.interrupted) {
+        this.hosts.stage("collect");
+        await this.collectCharges(directCharges);
       }
       if (this.interrupted) return false;
       if (winning.some(({ bet }) => bet.id === winner.id)) {
@@ -314,7 +335,10 @@ export class ChipSettlementScene {
       tallest = Math.max(tallest, count);
       counts.set(chip.betId, count);
     }
-    return Math.max(this.dollyTop, this.hosts.boardY() + tallest * CHIP_THICKNESS_M);
+    return Math.max(
+      this.dollyTop,
+      this.hosts.boardY() + tallest * CHIP_THICKNESS_M,
+    );
   }
 
   private stackPoint(stack: StackSpec, fromIndex = 0): CoinPoint {
@@ -343,7 +367,9 @@ export class ChipSettlementScene {
     if (delay) await this.motion.wait(delay);
     if (this.interrupted) return;
     const stacks = this.currentStacks(group.bet);
-    const denominations = new Map(group.coins.map((coin) => [coin.id, coin.amount]));
+    const denominations = new Map(
+      group.coins.map((coin) => [coin.id, coin.amount]),
+    );
     this.setBoard(this.live.filter((coin) => coin.betId !== group.bet.id));
     const clearance = this.stepClearance();
     await Promise.all(
@@ -356,7 +382,11 @@ export class ChipSettlementScene {
         const midpoint = {
           x: from.x,
           y: 0.021,
-          z: bounds.centerZ + bounds.depth / 2 + 0.024 + this.geometry.dealerOffset.z,
+          z:
+            bounds.centerZ +
+            bounds.depth / 2 +
+            0.024 +
+            this.geometry.dealerOffset.z,
         };
         await this.motion.fly({
           chips: records,
@@ -381,7 +411,10 @@ export class ChipSettlementScene {
         }
         await Promise.all(
           batches.reverse().map(async ({ coins, index }, order) => {
-            if (order) await this.motion.wait(order * Math.min(56, 400 / batches.length));
+            if (order)
+              await this.motion.wait(
+                order * Math.min(56, 400 / batches.length),
+              );
             if (this.interrupted) return;
             const { owner, denomination } = coins[0];
             const gem = this.gemKindOf(coins[0]);
@@ -415,7 +448,10 @@ export class ChipSettlementScene {
               toAngle: stowUpright ? UPRIGHT : 0,
             });
             if (this.interrupted) return;
-            this.incoming.set(key, (this.incoming.get(key) ?? 0) - coins.length);
+            this.incoming.set(
+              key,
+              (this.incoming.get(key) ?? 0) - coins.length,
+            );
             this.stock.add(owner, value, coins.length);
             this.stockDirty = true;
           }),
@@ -424,7 +460,10 @@ export class ChipSettlementScene {
     );
   }
 
-  private async distribute(groups: readonly WinningBet[], stage: "pay-outside" | "pay-inside") {
+  private async distribute(
+    groups: readonly WinningBet[],
+    stage: "pay-outside" | "pay-inside",
+  ) {
     if (!groups.length || this.interrupted) return;
     this.hosts.stage(stage);
     for (const group of groups) {
@@ -443,9 +482,16 @@ export class ChipSettlementScene {
       const separate = this.straightPayout?.betId === group.bet.id;
       const upper = separate
         ? []
-        : stack.chips.slice(stack.chips.findIndex((coin) => coin.owner === owner) + stake.length);
+        : stack.chips.slice(
+            stack.chips.findIndex((coin) => coin.owner === owner) +
+              stake.length,
+          );
       const from = this.stackPoint(stack, stack.chips.length - upper.length);
-      const park = { ...from, x: from.x + 0.065, y: this.stepClearance() + BASIC_LIFT };
+      const park = {
+        ...from,
+        x: from.x + 0.065,
+        y: this.stepClearance() + BASIC_LIFT,
+      };
       let parked: THREE.Group | undefined;
       try {
         if (upper.length) {
@@ -482,8 +528,14 @@ export class ChipSettlementScene {
             );
             remaining = batch.slice(1);
           }
-          const waveSize = Math.ceil(remaining.length / TIMING.maxFollowingWaves);
-          for (let offset = 0; offset < remaining.length && !this.interrupted; offset += waveSize) {
+          const waveSize = Math.ceil(
+            remaining.length / TIMING.maxFollowingWaves,
+          );
+          for (
+            let offset = 0;
+            offset < remaining.length && !this.interrupted;
+            offset += waveSize
+          ) {
             await this.payWave(
               group.bet,
               owner,
@@ -579,6 +631,38 @@ export class ChipSettlementScene {
     }
   }
 
+  /** 追加の支払い。プレイヤー側(手前)から、ディーラーのトレイへ運ぶ。 */
+  private async collectCharges(charges: readonly DirectPayout[]) {
+    for (const { owner, values } of charges) {
+      for (const denomination of DEALER_VALUES) {
+        if (this.interrupted) return;
+        const count = values.filter((value) => value === denomination).length;
+        if (!count) continue;
+        const slot = this.dealerSlot(owner, denomination);
+        await this.motion.fly({
+          chips: Array.from({ length: count }, (_, index) => ({
+            id: `charge:${owner}:${denomination}:${index}`,
+            owner,
+            denomination,
+            location: "dealer",
+          })),
+          from: {
+            x: slot.x,
+            y: TABLE_SIZE.feltY,
+            z: this.geometry.playerExitZ,
+          },
+          to: { ...slot, y: slot.y + RADIUS },
+          duration: TIMING.return,
+          lift: BASIC_LIFT,
+          clearance: this.stepClearance(),
+        });
+        if (this.interrupted) return;
+        this.stock.add(owner, denomination, count);
+        this.updateStock();
+      }
+    }
+  }
+
   private async returnToPlayers(winning: readonly WinningBet[]) {
     const byPosition = new Map(winning.map(({ bet }) => [bet.id, bet]));
     for (const [owner, coins] of chipsByPlayer(this.live)) {
@@ -603,7 +687,8 @@ export class ChipSettlementScene {
       const clearance = this.stepClearance();
       this.setBoard(this.live.filter((coin) => coin.owner !== owner));
       if (!moving.length) continue;
-      const distance = this.geometry.playerExitZ - Math.min(...moving.map((stack) => stack.z));
+      const distance =
+        this.geometry.playerExitZ - Math.min(...moving.map((stack) => stack.z));
       await this.motion.returnStacks(
         moving,
         this.hosts.boardY(),
