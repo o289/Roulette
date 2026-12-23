@@ -44,6 +44,7 @@ import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import { SplenderBetGuideNote } from "./splender-bet-guide-note.tsx";
 import { SplenderMatchOutcome } from "./splender-match-result.tsx";
 import { splenderResultRows } from "./splender-result.ts";
+import { presentPayout } from "./payout-report.ts";
 import { splenderBoardChips } from "./splender-settlement.ts";
 import { DEMO_PHASES, type SplenderView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES, ownTurnView } from "./live-camera-phases.ts";
@@ -361,18 +362,38 @@ export function SplenderPlayTable({
   // 配当の段階では、ROULETTE と同じチップの回収と配当の演出を見せる。
   const latestBets = useRef(state.bets);
   latestBets.current = state.bets;
+  const latestSend = useRef(send);
+  latestSend.current = send;
+  const reportedPayout = useRef("");
+  const payoutKey = `${state.gameId}:${state.round}`;
   useEffect(() => {
     const instance = scene.current;
-    if (!instance || ready !== "ready") return;
+    if (!instance || ready === "loading") return;
     if (state.phase !== "payout" || state.pocket === null) return;
-    void instance.playSettlement(
-      splenderBoardChips(latestBets.current),
-      state.pocket,
-      betAudio.current,
-    );
+    const pocket = state.pocket;
     // 段階が変わる、または画面が閉じられると、演出を止める。
-    return () => instance.cancelSettlement();
-  }, [ready, state.phase, state.pocket, state.gameId, state.round]);
+    return presentPayout({
+      status: ready,
+      hidden: () => document.hidden,
+      watchHidden: (listener) => {
+        document.addEventListener("visibilitychange", listener);
+        return () => document.removeEventListener("visibilitychange", listener);
+      },
+      play: () =>
+        instance.playSettlement(splenderBoardChips(latestBets.current), pocket, betAudio.current),
+      cancel: () => instance.cancelSettlement(),
+      report: () => {
+        reportedPayout.current = payoutKey;
+        latestSend.current({ type: "settlementDone" });
+      },
+    });
+  }, [ready, state.phase, state.pocket, state.gameId, state.round, payoutKey]);
+
+  // 切断中に送った知らせは届かないので、つながり直した時に、もう一度送る。
+  useEffect(() => {
+    if (!connecting && state.phase === "payout" && reportedPayout.current === payoutKey)
+      latestSend.current({ type: "settlementDone" });
+  }, [connecting, state.phase, payoutKey]);
 
   const nobleChoices = ownNoble
     ? state.nobles.filter(

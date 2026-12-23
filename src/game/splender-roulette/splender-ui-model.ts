@@ -52,7 +52,7 @@ export function splenderHud(state: SplenderPublicState, elapsedMs = 0) {
           ? NOBLE_SECONDS
           : null;
   const remaining =
-    deadline === null || (inTurn && player?.npc)
+    deadline === null || phase === "payout" || (inTurn && player?.npc)
       ? null
       : Math.max(
           0,

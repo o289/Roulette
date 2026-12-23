@@ -62,6 +62,10 @@ test("BETの未確定人数・残り10秒・進捗を公開状態から表示す
   assert.equal(splenderHud({ ...match, deadline: 12001 }).timer?.low, false);
 });
 
+test("配当中は、残り時間を表示しない", () => {
+  assert.equal(splenderHud({ ...match, phase: "payout" }).timer, null);
+});
+
 test("人間の手番では時間、NPCの手番では性格と考え中を表示する", () => {
   const choosing: SplenderPublicState = { ...match, phase: "choosing", active: "red" };
   assert.equal(splenderHud(choosing).detail, "あなたの手番");

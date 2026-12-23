@@ -21,7 +21,7 @@ import {
 import {
   BET_CLOSE_MS,
   RESULT_REVEAL_MS,
-  SPLENDER_PAYOUT_MS,
+  MAX_SETTLEMENT_WAIT_MS,
 } from "../../../shared/round-timing.ts";
 import type { CardFace, CardLevel } from "../../../src/game/splender-roulette/card-artwork.ts";
 import type { NobleFace } from "../../../src/game/splender-roulette/noble-artwork.ts";
@@ -48,6 +48,8 @@ export type Player = SplenderSeat &
   };
 
 export type Match = {
+  /** 配当の演出を見終わった人。以前の保存データには、ない。 */
+  settled?: ChipOwner[];
   gameId: string;
   revision: number;
   round: number;
@@ -223,7 +225,25 @@ function settle(match: Match, now: number, random: () => number) {
         : compareAmount(a.player.totalBet, b.player.totalBet)),
   );
   match.order = order.map(({ player }) => player.id);
-  phase(match, "payout", now, SPLENDER_PAYOUT_MS);
+  match.settled = [];
+  phase(match, "payout", now, MAX_SETTLEMENT_WAIT_MS);
+}
+
+/** 配当の演出を、接続中の人が全員見終わっていれば、次の手番へ進む。 */
+export function finishPayout(match: Match, now: number) {
+  if (match.phase !== "payout") return false;
+  const watching = match.players.filter((player) => !player.npc && player.connected);
+  if (!watching.length || watching.some(({ id }) => !match.settled?.includes(id))) return false;
+  chooseNext(match, now, PHASE_ANNOUNCE_MS);
+  match.revision++;
+  return true;
+}
+
+/** 配当の演出を見終わった人(または、途中で入り直して、待たなくてよい人)を記録する。 */
+export function markSettled(match: Match, id: ChipOwner) {
+  if (match.phase !== "payout" || match.settled?.includes(id)) return false;
+  match.settled = [...(match.settled ?? []), id];
+  return true;
 }
 
 function endRound(match: Match, now: number) {

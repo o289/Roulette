@@ -163,6 +163,8 @@ export type SplenderCommand =
   | { type: "place"; betId: string; bet: SplenderBetPayload }
   | { type: "exchange"; from: ChipDenomination; to: ChipDenomination; count: number }
   | { type: "undo" }
+  /** この画面の、配当の演出が終わった。 */
+  | { type: "settlementDone" }
   | { type: "confirmBet" }
   | { type: "action"; action: SplenderAction }
   | { type: "noble"; nobleId: string }

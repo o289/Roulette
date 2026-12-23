@@ -1,6 +1,6 @@
 import type { Scheduler } from "../core/ports/scheduler.ts";
 import { BET_CLOSE_MS, RESULT_REVEAL_MS } from "../../shared/round-timing.ts";
-import { MAX_SETTLEMENT_WAIT_MS } from "../core/room/wheel-runtime.ts";
+import { MAX_SETTLEMENT_WAIT_MS } from "../../shared/round-timing.ts";
 import type { RoomRound } from "../../shared/protocol.ts";
 
 export const workerScheduler: Scheduler = {

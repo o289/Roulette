@@ -4,11 +4,13 @@ import {
   type simulateBluffSpin,
 } from "../game-modes/bluff/spin.ts";
 import type { CancelTimer, Scheduler } from "../ports/scheduler.ts";
-import { BET_CLOSE_MS, RESULT_REVEAL_MS } from "../../../shared/round-timing.ts";
+import {
+  BET_CLOSE_MS,
+  MAX_SETTLEMENT_WAIT_MS,
+  RESULT_REVEAL_MS,
+} from "../../../shared/round-timing.ts";
 import { createWheelSpinner } from "./wheel-spinner.ts";
 import type { createRoom } from "./room-service.ts";
-
-export const MAX_SETTLEMENT_WAIT_MS = 60_000;
 
 export function createWheelRuntime(
   room: ReturnType<typeof createRoom>,

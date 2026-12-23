@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SPLENDER_PAYOUT_MS } from "../../shared/round-timing.ts";
 import { PHASE_ANNOUNCE_MS } from "../../shared/splender-roulette.ts";
 import {
   createMatch,
@@ -91,7 +90,7 @@ function toActions(match: ReturnType<typeof open>, pocket = 1) {
   assert(expireMatch(match, match.deadline!, random, splenderNpc));
 }
 
-test("SPLENDERの配当段階は、配当演出の実測最大(約12.7秒)を収める長さになる", () => {
+test("SPLENDERの配当は、演出の終わりが届かなければ、60秒で次の手番へ進む", () => {
   const game = open();
   assert(expireMatch(game, game.deadline!, random, splenderNpc));
   if (game.phase === "locked") assert(expireMatch(game, game.deadline!, random, splenderNpc));
@@ -99,8 +98,7 @@ test("SPLENDERの配当段階は、配当演出の実測最大(約12.7秒)を収
   const resultDeadline = game.deadline!;
   assert(expireMatch(game, resultDeadline, random, splenderNpc));
   assert.equal(game.phase, "payout");
-  assert.equal(game.deadline! - resultDeadline, SPLENDER_PAYOUT_MS);
-  assert(SPLENDER_PAYOUT_MS >= 12_700);
+  assert.equal(game.deadline! - resultDeadline, 60_000);
 });
 
 test("SPLENDERは専用の初期資産、全レベルの生成確率、15枚の市場、重複なしの貴族を持つ", () => {

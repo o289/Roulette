@@ -27,7 +27,9 @@ import {
   createMatch,
   commandMatch,
   expireMatch,
+  finishPayout,
   finishSpin,
+  markSettled,
   restartSpin,
   invalidateMatch,
   matchView,
@@ -113,6 +115,7 @@ function validCommand(value: unknown): value is SplenderCommand {
     case "rematch":
     case "undo":
     case "confirmBet":
+    case "settlementDone":
     case "leave":
       return true;
     case "settings":
@@ -378,6 +381,8 @@ export function createSplenderRoom(
           const player = checkpoint.match?.players.find((seat) => seat.id === id);
           if (player) player.connected = true;
           send({ type: "joined", token: member.token });
+          // 配当の途中で入り直した人の演出は、待たない。ここでは、次の手番へは進めない。
+          if (checkpoint.match) markSettled(checkpoint.match, id);
           publish();
           return;
         }
@@ -387,6 +392,16 @@ export function createSplenderRoom(
         if (request.gameId !== (match?.gameId ?? "") || request.round !== (match?.round ?? 0)) {
           send({ type: "error", code: "rejected" });
           send({ type: "state", state: view(id) });
+          return;
+        }
+        if (command.type === "settlementDone") {
+          // 遅れて届いた知らせや、同じ人の2回目は、エラーにせず無視する。
+          if (match?.phase === "payout") {
+            markSettled(match, id);
+            finishPayout(match, now());
+            publish();
+            progress();
+          }
           return;
         }
         if (command.type === "leave") {
@@ -446,7 +461,9 @@ export function createSplenderRoom(
         clients.delete(id);
         const player = checkpoint.match?.players.find((seat) => seat.id === id);
         if (player) player.connected = false;
+        const advanced = !!checkpoint.match && finishPayout(checkpoint.match, now());
         publish();
+        if (advanced) progress();
       },
     };
   }

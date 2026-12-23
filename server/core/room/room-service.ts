@@ -6,6 +6,7 @@ import {
   FINAL_ROUND_MS,
   SHOWDOWN_MS,
   STANDINGS_MS,
+  MAX_SETTLEMENT_WAIT_MS,
 } from "../../../shared/round-timing.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
 import { requiredStake, type DeathmatchState } from "../../../shared/public-room-state.ts";
@@ -26,7 +27,6 @@ import {
   pickLiar,
   type PreparedSpin,
 } from "../game-modes/bluff/round.ts";
-import { MAX_SETTLEMENT_WAIT_MS } from "./wheel-runtime.ts";
 import { createNpcDirector } from "../game-modes/deathmatch/npc-director.ts";
 import { chooseNpcPlan, type NpcWager } from "../game-modes/deathmatch/npc-strategy.ts";
 import { openRankedRound } from "../game-modes/ranked/rules.ts";
