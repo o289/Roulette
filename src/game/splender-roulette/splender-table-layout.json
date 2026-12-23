@@ -10,6 +10,7 @@
   "wheel": { "x": -1.67, "z": 0.1, "y": 0.074 },
   "board": { "x": 0, "z": 0 },
   "dealerTray": { "x": 0, "z": -0.51 },
+  "dolly": { "x": 0.45, "z": -0.66 },
   "market": {
     "deckX": 1.025,
     "cardPitch": 0.176,

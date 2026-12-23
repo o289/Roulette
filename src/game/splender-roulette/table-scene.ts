@@ -93,7 +93,8 @@ export class SplenderTableScene {
   private dragKind: TableChipKind = "emerald";
   private selected: SelectedChipScene<SelectedChip> | undefined;
   private settlement: ChipSettlementScene | undefined;
-  private dolly = new DollyScene();
+  // 使っていない間は隠し、ディーラー側の奥から出して、奥へ戻す。
+  private dolly = new DollyScene({ ...layout.dolly, y: TABLE_SIZE.feltY });
   private settleAbort: AbortController | undefined;
   private settling: Promise<unknown> = Promise.resolve();
   private victoryCoins: VictoryCoins | undefined;

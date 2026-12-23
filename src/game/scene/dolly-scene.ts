@@ -27,8 +27,14 @@ export class DollyScene {
   private placement?: { destination: CoinPoint; upper: CoinPoint };
   private generation = 0;
   private disposed = false;
+  private readonly home?: CoinPoint;
 
-  constructor() {
+  /**
+   * `home` を渡すと、そこを出発点と戻り先にして、使っていない間は隠す。
+   * 渡さない場合は、盤の右の待機場所に置いたままにする。
+   */
+  constructor(home?: CoinPoint) {
+    this.home = home;
     this.root.name = "Winning number dolly";
     this.reset();
     this.ready = new GLTFLoader()
@@ -67,10 +73,11 @@ export class DollyScene {
       return;
     const y = Math.max(destination.y, boardPeak) + CLEARANCE;
     const upper = { ...destination, y };
-    const aboveRest = { ...REST_POSITION, y };
+    const rest = this.rest;
+    const aboveRest = { ...rest, y };
     this.placement = { destination, upper };
-    if (!(await this.move(REST_POSITION, aboveRest, TIMING.lift)) || generation !== this.generation)
-      return;
+    this.root.visible = true;
+    if (!(await this.move(rest, aboveRest, TIMING.lift)) || generation !== this.generation) return;
     if (!(await this.move(aboveRest, upper, TIMING.approach)) || generation !== this.generation)
       return;
     if ((await this.move(upper, destination, TIMING.lower)) && generation === this.generation) {
@@ -89,13 +96,14 @@ export class DollyScene {
       generation !== this.generation
     )
       return;
-    const aboveRest = { ...REST_POSITION, y };
+    const rest = this.rest;
+    const aboveRest = { ...rest, y };
     if (
       !(await this.move({ ...upper, y }, aboveRest, TIMING.retreat)) ||
       generation !== this.generation
     )
       return;
-    if ((await this.move(aboveRest, REST_POSITION, TIMING.lower)) && generation === this.generation)
+    if ((await this.move(aboveRest, rest, TIMING.lower)) && generation === this.generation)
       this.reset();
   }
 
@@ -107,7 +115,12 @@ export class DollyScene {
     this.generation++;
     this.complete(false);
     this.placement = undefined;
-    this.root.position.set(REST_POSITION.x, REST_POSITION.y, REST_POSITION.z);
+    this.root.position.set(this.rest.x, this.rest.y, this.rest.z);
+    this.root.visible = !this.home;
+  }
+
+  private get rest(): CoinPoint {
+    return this.home ?? REST_POSITION;
   }
 
   dispose() {
