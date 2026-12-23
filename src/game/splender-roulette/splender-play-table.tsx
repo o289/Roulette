@@ -53,6 +53,8 @@ import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import type { NobleFace } from "./noble-artwork.ts";
 import { SplenderNoblePanel } from "./splender-noble-panel.tsx";
 import type { CardGemKind } from "./card-artwork.ts";
+import { SplenderReservedHand } from "./splender-reserved-hand.tsx";
+import { splenderDiscountUpgrade, splenderReservedHand } from "./splender-hand-model.ts";
 import {
   SplenderCardPanel,
   SplenderDeckPanel,
@@ -180,6 +182,8 @@ export function SplenderPlayTable({
     scene.current?.cancelSelectedChipDrag();
   }, []);
   const [selection, setSelection] = useState<TableHit>(null);
+  // 右の壁の欄から開いているパネル。予約カードの購入か、割引強化。
+  const [handPanel, setHandPanel] = useState<{ cardId: string } | "upgrade" | null>(null);
   const viewBeforeAction = useRef<SplenderView | null>(null);
   const [currentView, setView] = useState<SplenderView | "result">("table");
   const statusLayout = currentView === "nobles" ? "row" : "column";
@@ -307,6 +311,7 @@ export function SplenderPlayTable({
     if (!instance || ready !== "ready") return;
     cancelChipDrag();
     setSelection(null);
+    setHandPanel(null);
     setGemSelection(initialGemTakeSelection);
     setPayment({});
     const keepView =
@@ -418,6 +423,7 @@ export function SplenderPlayTable({
       return;
     }
     if (!ownAction || !selected) return;
+    setHandPanel(null);
     if ("gem" in selected && selected.gem !== "wild") {
       const color = selected.gem;
       setSelection(selected);
@@ -514,6 +520,12 @@ export function SplenderPlayTable({
       : undefined;
   const marketCard = card && state.market.flat().find(({ id }) => id === card.id);
 
+  const hand = splenderReservedHand(state, connecting);
+  const openHandPanel = (next: { cardId: string } | "upgrade") => {
+    setPayment({});
+    setHandPanel(next);
+  };
+
   const buyCard = (cardId: string) =>
     send({ type: "action", action: { type: "buying", cardId, regularGems: payment } });
 
@@ -573,6 +585,14 @@ export function SplenderPlayTable({
               <SplenderPlayerColumn state={state} layout={statusLayout} compact={compact} />
             )}
           </>
+        )}
+        {hand && !selection && !handPanel && (
+          <SplenderReservedHand
+            hand={hand}
+            upgrade={splenderDiscountUpgrade(me)}
+            onOpenCard={(cardId) => openHandPanel({ cardId })}
+            onOpenUpgrade={() => openHandPanel("upgrade")}
+          />
         )}
         {ownAction && selection && "gem" in selection && (
           <SplenderGemPanel

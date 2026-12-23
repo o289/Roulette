@@ -1,0 +1,138 @@
+/* 手番の画面の右の壁。寸法は 1920×1080(狭い画面は 1280×720)の設計値で、
+   画面が横長の時も下がはみ出ないように、幅と高さの小さい方の比率で縮める。 */
+.splender-ui {
+  --splender-hand-unit: min(var(--splender-ui-unit), calc(100cqh / 1080));
+}
+.splender-ui[data-density="compact"] {
+  --splender-hand-unit: min(var(--splender-ui-unit), calc(100cqh / 720));
+}
+.splender-table-stage-wrap.splender-ui {
+  container-type: size;
+}
+.splender-hand {
+  --u: var(--splender-hand-unit);
+  position: absolute;
+  inset: calc(60 * var(--u)) calc(20 * var(--u)) auto auto;
+  z-index: 3;
+  width: calc(320 * var(--u));
+  height: calc(850 * var(--u));
+  color: var(--splender-ui-ink);
+  font-family: "Yu Mincho", YuMincho, "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  --card-width: 150;
+  --text: 13;
+  --title: 18;
+  --gem: 26;
+  --pad: 14;
+}
+.splender-ui[data-density="compact"] .splender-hand {
+  /* 「全画面」ボタンに重ならないように、下げる。 */
+  inset-block-start: max(52px, calc(40 * var(--u)));
+  inset-inline-end: calc(10 * var(--u));
+  width: calc(228 * var(--u));
+  height: calc(560 * var(--u));
+  --card-width: 92;
+  --text: 11;
+  --title: 14;
+  --gem: 18;
+  --pad: 8;
+}
+.splender-hand-box {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  width: 100%;
+  padding: calc(var(--pad) * var(--u));
+  border: 1px solid rgb(185 155 99 / 80%);
+  border-radius: 4px;
+  background: rgb(22 18 13 / 95%);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+}
+.splender-hand header,
+.splender-hand-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(6 * var(--u));
+}
+.splender-hand header span,
+.splender-hand small {
+  color: #b8a57d;
+  font-size: calc(var(--text) * var(--u));
+}
+.splender-hand h2,
+.splender-hand strong {
+  margin: 0;
+  color: var(--splender-ui-selection);
+  font-size: calc(var(--title) * var(--u));
+}
+.splender-hand-slot {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.splender-hand-slot,
+.splender-hand-upgrade {
+  cursor: pointer;
+}
+button.splender-hand-slot:hover .splender-hand-card,
+.splender-hand-upgrade:hover {
+  border-color: var(--splender-ui-selection);
+  box-shadow: 0 0 0 2px var(--splender-ui-selection);
+}
+.splender-hand-card {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--card-width) * var(--u));
+  aspect-ratio: 504 / 704;
+  border-radius: 8px;
+}
+.splender-hand-card[data-empty="true"] {
+  border: 1px dashed rgb(185 155 99 / 60%);
+  color: #b8a57d;
+  font-size: calc(var(--text) * var(--u));
+}
+.splender-hand-need {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  min-width: 0;
+}
+.splender-hand-need b {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  font-size: calc(var(--title) * var(--u));
+}
+.splender-hand em {
+  color: #ff9a63;
+  font-size: calc(var(--text) * var(--u));
+  font-style: normal;
+}
+.splender-hand em[data-buyable="true"] {
+  color: #8fd19c;
+}
+.splender-hand-gem {
+  flex: none;
+  width: calc(var(--gem, 26) * var(--u, var(--splender-ui-unit)));
+  height: calc(var(--gem, 26) * var(--u, var(--splender-ui-unit)));
+  object-fit: contain;
+}
+.splender-hand-upgrade {
+  position: absolute;
+  inset-block-end: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.splender-hand-dots {
+  color: var(--splender-ui-selection);
+  font-size: calc(var(--title) * var(--u, var(--splender-ui-unit)));
+}

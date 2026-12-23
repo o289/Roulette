@@ -360,7 +360,7 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "reserved-hand",
     "ui",
     "予約カードの欄",
-    ["src/app/dev-lab/demos/splender-roulette/reserved-hand.tsx"],
+    [`${SPLENDER}/splender-reserved-hand.tsx`],
     "予約カードの欄",
   ),
   splender(
