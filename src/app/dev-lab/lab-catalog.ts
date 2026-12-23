@@ -7,9 +7,7 @@ import { SPLENDER_VIEWS } from "../../game/splender-roulette/table-camera.ts";
  * テスト(Node)からも読むので、`.tsx` は読み込まない。
  */
 /** devlab に画面があるゲームと、ゲームに属さない「その他」。 */
-export type LabGroupId =
-  | Extract<CasinoGameId, "roulette" | "splender-roulette">
-  | "other";
+export type LabGroupId = Extract<CasinoGameId, "roulette" | "splender-roulette"> | "other";
 
 type CatalogGroup = {
   readonly id: LabGroupId;
@@ -20,10 +18,7 @@ type CatalogGroup = {
   }[];
 };
 
-const button = <const Label extends string>(
-  label: Label,
-  controls: readonly string[] = [],
-) => ({
+const button = <const Label extends string>(label: Label, controls: readonly string[] = []) => ({
   label,
   controls,
 });
@@ -85,10 +80,7 @@ export const LAB_CATALOG = [
     label: "SPLENDER ROULETTE",
     buttons: [
       button("専用室", SPLENDER_TABLE_CONTROLS),
-      button("専用卓", [
-        ...SPLENDER_SCENARIO_NAMES,
-        ...SPLENDER_TABLE_CONTROLS,
-      ]),
+      button("専用卓", [...SPLENDER_SCENARIO_NAMES, ...SPLENDER_TABLE_CONTROLS]),
       button("貴族タイル"),
       button("カード"),
       button("宝石チップ"),

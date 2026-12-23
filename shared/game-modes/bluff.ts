@@ -43,8 +43,7 @@ export const BLUFF_TIMING = {
   hostClose: 60_000,
 } as const;
 
-export const bluffFrequencyLabel = (value: number) =>
-  value === 1 ? "ALWAYS" : "RANDOM";
+export const bluffFrequencyLabel = (value: number) => (value === 1 ? "ALWAYS" : "RANDOM");
 export type BluffVote = ChipOwner | null;
 export type BluffBet = {
   id: string;

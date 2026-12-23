@@ -67,8 +67,7 @@ export function planSettlement(
   number: number,
   variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT,
 ): SettlementPlan {
-  if (!pocketOrder(variant).includes(number))
-    throw new RangeError("Invalid winning pocket");
+  if (!pocketOrder(variant).includes(number)) throw new RangeError("Invalid winning pocket");
   const stakes = new Map<string, SettlementCoin[]>();
   const ids = new Set(items.map((item) => item.id));
   for (const item of items) {
@@ -90,8 +89,7 @@ export function planSettlement(
       continue;
     }
     const players = chipsByPlayer(stake).map(([owner, group]) => {
-      const amount =
-        group.reduce((sum, coin) => sum + coin.amount, 0) * bet.multiplier;
+      const amount = group.reduce((sum, coin) => sum + coin.amount, 0) * bet.multiplier;
       const payout = makeDenominations(amount).map((value) => {
         let coinId: string;
         do {
@@ -121,8 +119,7 @@ export class DealerStock {
   private readonly counts = new Map<string, number>();
   constructor() {
     for (const owner of DEALER_OWNERS) {
-      for (const amount of DEALER_VALUES)
-        this.write(owner, amount, DEALER_STOCK_LIMITS.initial);
+      for (const amount of DEALER_VALUES) this.write(owner, amount, DEALER_STOCK_LIMITS.initial);
     }
   }
 
@@ -148,10 +145,7 @@ export class DealerStock {
     for (const owner of DEALER_OWNERS)
       for (const amount of DEALER_VALUES) {
         const count = this.count(owner, amount);
-        if (
-          count < DEALER_STOCK_LIMITS.refillBelow ||
-          count > DEALER_STOCK_LIMITS.visibleMax
-        ) {
+        if (count < DEALER_STOCK_LIMITS.refillBelow || count > DEALER_STOCK_LIMITS.visibleMax) {
           this.write(owner, amount, DEALER_STOCK_LIMITS.refillTo);
         }
       }

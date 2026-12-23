@@ -6,13 +6,8 @@ import "../../../styles/bluff.css";
 
 const number = new Intl.NumberFormat("ja-JP");
 const signed = (value: number) =>
-  value > 0
-    ? "+" + number.format(value)
-    : value < 0
-      ? "−" + number.format(-value)
-      : "±0";
-const tone = (value: number) =>
-  value > 0 ? "bluff-gain" : value < 0 ? "bluff-loss" : "";
+  value > 0 ? "+" + number.format(value) : value < 0 ? "−" + number.format(-value) : "±0";
+const tone = (value: number) => (value > 0 ? "bluff-gain" : value < 0 ? "bluff-loss" : "");
 
 type Props = {
   view: Extract<BluffView, { stage: "identity" }>;
@@ -41,14 +36,9 @@ export function BluffBreakdown({ view, owner, npcs }: Props) {
             const liar = row.owner === view.liar;
             const success = view.correct.includes(row.owner);
             const caught = liar && view.correct.length > 0;
-            const bets =
-              view.evidence.find((item) => item.owner === row.owner)?.bets ??
-              [];
+            const bets = view.evidence.find((item) => item.owner === row.owner)?.bets ?? [];
             return (
-              <tr
-                key={row.owner}
-                className={row.owner === owner ? "bluff-self" : undefined}
-              >
+              <tr key={row.owner} className={row.owner === owner ? "bluff-self" : undefined}>
                 <th scope="row">
                   <span className="bluff-player">
                     <i style={{ background: CHIP_OWNERS[row.owner].color }} />
@@ -58,47 +48,30 @@ export function BluffBreakdown({ view, owner, npcs }: Props) {
                   </span>
                 </th>
                 <td>
-                  {bets
-                    .map((bet) => bet.label + " " + number.format(bet.stake))
-                    .join("、")}
+                  {bets.map((bet) => bet.label + " " + number.format(bet.stake)).join("、")}
                   <small>（{row.payout > 0 ? "当たり" : "外れ"}）</small>
                 </td>
-                <td
-                  className={
-                    (liar ? !caught : success) ? "bluff-gain" : "bluff-loss"
-                  }
-                >
-                  {liar
-                    ? caught
-                      ? "見破られた"
-                      : "逃げ切り"
-                    : success
-                      ? "成功"
-                      : "失敗"}
+                <td className={(liar ? !caught : success) ? "bluff-gain" : "bluff-loss"}>
+                  {liar ? (caught ? "見破られた" : "逃げ切り") : success ? "成功" : "失敗"}
                 </td>
                 <td>{number.format(row.payout)}</td>
                 <td>
                   {caught && row.payout > 0
-                    ? signed(-row.payout) +
-                      " ／ " +
-                      signed(row.adjustment + row.payout)
+                    ? signed(-row.payout) + " ／ " + signed(row.adjustment + row.payout)
                     : signed(row.adjustment)}
                 </td>
                 <td>
                   {row.transfer < 0 ? "支払い " : "受取 "}
                   {number.format(Math.abs(row.transfer))}
                 </td>
-                <td className={"bluff-net " + tone(row.net)}>
-                  {signed(row.net)}
-                </td>
+                <td className={"bluff-net " + tone(row.net)}>{signed(row.net)}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
       <p>
-        見破り成功：BET額の半分を追加で受け取る ／
-        失敗：配当かBET額の大きい方の半分を失う
+        見破り成功：BET額の半分を追加で受け取る ／ 失敗：配当かBET額の大きい方の半分を失う
         <br />
         うそつきは見破られると配当なし。失敗した人の分は受け取れる。
       </p>

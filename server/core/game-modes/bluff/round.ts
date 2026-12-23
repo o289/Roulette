@@ -4,10 +4,7 @@ import type {
   BluffView,
   BluffVote,
 } from "../../../../shared/game-modes/bluff.ts";
-import {
-  pocketOrder,
-  type RouletteVariant,
-} from "../../../../shared/roulette.ts";
+import { pocketOrder, type RouletteVariant } from "../../../../shared/roulette.ts";
 import { getBoardBet } from "../../../../src/game/board/board-model.ts";
 import type { PlacedBetChip } from "../../../../src/game/state/board-bets.ts";
 import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
@@ -46,14 +43,10 @@ export function judgeBluff(round: BluffRound) {
     choice: round.votes[owner]?.choice ?? null,
   }));
   const correct = votes
-    .filter(
-      ({ owner, choice }) => owner !== round.liar && choice === round.liar,
-    )
+    .filter(({ owner, choice }) => owner !== round.liar && choice === round.liar)
     .map(({ owner }) => owner);
   const wrong = votes
-    .filter(
-      ({ owner, choice }) => owner !== round.liar && choice !== round.liar,
-    )
+    .filter(({ owner, choice }) => owner !== round.liar && choice !== round.liar)
     .map(({ owner }) => owner);
   return { votes, correct, wrong };
 }
@@ -87,8 +80,7 @@ export function publicBluff(
         .map(({ owner: seat }) => seat),
       ...(active && votes[owner] && { choice: votes[owner].choice }),
     };
-  if (phase === "bluffVotes")
-    return { stage: "votes", since, votes: judgeBluff(round).votes };
+  if (phase === "bluffVotes") return { stage: "votes", since, votes: judgeBluff(round).votes };
   if (phase === "bluffIdentity") {
     const { correct, wrong } = judgeBluff(round);
     const { results = [] } = round;
@@ -121,9 +113,7 @@ export function collectEvidence(
         label: bet.label,
         stake: amount,
         chance: bet.numbers.length / size,
-        payout: bet.numbers.includes(pocket)
-          ? amount * (bet.multiplier + 1)
-          : 0,
+        payout: bet.numbers.includes(pocket) ? amount * (bet.multiplier + 1) : 0,
       };
     });
     return {
@@ -146,27 +136,18 @@ export type BluffFunds = Partial<Record<ChipOwner, number>>;
  * - うそつき: 失敗した人が失った分を受け取る。当たり配当は、誰にも見破られない時だけ。
  * - うそつきがいない回: 失敗した人が失った分を、成功した人で等分する。
  */
-export function settleBluff(
-  round: BluffRound,
-  available: BluffFunds,
-): readonly BluffResult[] {
+export function settleBluff(round: BluffRound, available: BluffFunds): readonly BluffResult[] {
   const { correct, wrong } = judgeBluff(round);
   const lost = new Map(
     round.evidence
       .filter(({ owner }) => wrong.includes(owner))
       .map(({ owner, stake, payout }) => [
         owner,
-        Math.min(
-          Math.floor(Math.max(stake, payout) / 2),
-          payout + (available[owner] ?? 0),
-        ),
+        Math.min(Math.floor(Math.max(stake, payout) / 2), payout + (available[owner] ?? 0)),
       ]),
   );
   const collected = [...lost.values()].reduce((sum, amount) => sum + amount, 0);
-  const share =
-    round.liar === null && correct.length
-      ? Math.floor(collected / correct.length)
-      : 0;
+  const share = round.liar === null && correct.length ? Math.floor(collected / correct.length) : 0;
   return round.evidence.map(({ owner, stake, payout }) => {
     const transfer =
       owner === round.liar
@@ -190,9 +171,7 @@ export function distributeBluff(
   normal: SettlementPlan,
   available: BluffFunds,
 ): SettlementPlan {
-  const groups = new Map(
-    normal.losing.map(({ bet, coins }) => [bet.id, { bet, coins }]),
-  );
+  const groups = new Map(normal.losing.map(({ bet, coins }) => [bet.id, { bet, coins }]));
   for (const { bet, players } of normal.winning) {
     groups.set(bet.id, { bet, coins: players.flatMap(({ stake }) => stake) });
   }

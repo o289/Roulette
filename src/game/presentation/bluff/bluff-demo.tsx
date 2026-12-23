@@ -23,15 +23,8 @@ export default function BluffDemo() {
     setView(next);
   }
   const display = [
-    [
-      "通常プレイヤー",
-      () => show({ stage: "role", since: Date.now(), role: "innocent" }),
-    ],
-    [
-      "うそつきの役職",
-      () =>
-        show({ stage: "role", since: Date.now(), role: "liar", pocket: 17 }),
-    ],
+    ["通常プレイヤー", () => show({ stage: "role", since: Date.now(), role: "innocent" })],
+    ["うそつきの役職", () => show({ stage: "role", since: Date.now(), role: "liar", pocket: 17 })],
     ["投票開始演出", () => show({ stage: "discussion", since: Date.now() })],
     [
       "投票結果",
@@ -46,22 +39,13 @@ export default function BluffDemo() {
           ],
         }),
     ],
-    [
-      "うそつきあり",
-      () => show({ ...sampleIdentity(true), since: Date.now() }),
-    ],
-    [
-      "うそつきなし",
-      () => show({ ...sampleIdentity(false), since: Date.now() }),
-    ],
+    ["うそつきあり", () => show({ ...sampleIdentity(true), since: Date.now() })],
+    ["うそつきなし", () => show({ ...sampleIdentity(false), since: Date.now() })],
   ] as const;
   return (
     <main className="integrated-stage">
       <LabControls>
-        <nav
-          className="match-demo-tools bluff-demo-tools"
-          aria-label="BLUFFのデモ"
-        >
+        <nav className="match-demo-tools bluff-demo-tools" aria-label="BLUFFのデモ">
           {display.map(([label, action]) => (
             <button data-lab-play key={label} type="button" onClick={action}>
               {label}

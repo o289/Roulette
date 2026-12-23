@@ -17,12 +17,7 @@ export default function BluffBreakdownDemo() {
         </button>
       </LabControls>
       <main className="integrated-stage">
-        <BluffPresentation
-          view={sampleIdentity(withLiar)}
-          owner="red"
-          round={3}
-          pocket={14}
-        />
+        <BluffPresentation view={sampleIdentity(withLiar)} owner="red" round={3} pocket={14} />
       </main>
     </>
   );

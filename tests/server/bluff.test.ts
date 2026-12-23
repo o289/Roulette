@@ -1,21 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BLUFF, BLUFF_TIMING } from "../../shared/game-modes/bluff.ts";
-import {
-  getGameMode,
-  selectGameMode,
-  readGameSettings,
-} from "../../shared/game-modes/settings.ts";
-import type {
-  RoomCommand,
-  RoomMessage,
-  RoomRequest,
-} from "../../shared/protocol.ts";
-import {
-  ELIMINATION_MS,
-  FINAL_ROUND_MS,
-  STANDINGS_MS,
-} from "../../shared/round-timing.ts";
+import { getGameMode, selectGameMode, readGameSettings } from "../../shared/game-modes/settings.ts";
+import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
+import { ELIMINATION_MS, FINAL_ROUND_MS, STANDINGS_MS } from "../../shared/round-timing.ts";
 import { SERVER_GAME_MODES } from "../../server/core/game-modes/registry.ts";
 import {
   collectEvidence,
@@ -26,10 +14,7 @@ import {
 import { simulateBluffSpin } from "../../server/core/game-modes/bluff/spin.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
-import {
-  createPlayerRound,
-  updatePlayerRound,
-} from "../../src/game/state/player-chip-wallet.ts";
+import { createPlayerRound, updatePlayerRound } from "../../src/game/state/player-chip-wallet.ts";
 import { chipValue } from "../../src/game/state/chip-exchange.ts";
 import { pocketOrder } from "../../shared/roulette.ts";
 import type { ChipOwner } from "../../src/game/state/chip-model.ts";
@@ -60,10 +45,7 @@ function setup(random = () => 0) {
     },
     playRound() {},
     prepareBluff(id) {
-      pending.set(
-        () => room.acceptBluffSpin(id, { seed: 456789, pocket: 1 }),
-        now,
-      );
+      pending.set(() => room.acceptBluffSpin(id, { seed: 456789, pocket: 1 }), now);
     },
   });
   function tick(duration: number) {
@@ -80,8 +62,7 @@ function setup(random = () => 0) {
   function connect(token?: string) {
     const log: RoomMessage[] = [];
     const connection = room.connect((message) => log.push(message));
-    const request = (message: RoomRequest) =>
-      connection.receive(JSON.stringify(message));
+    const request = (message: RoomRequest) => connection.receive(JSON.stringify(message));
     request({ type: "join", token });
     const joined = log[0];
     assert.equal(joined?.type, "joined");
@@ -89,8 +70,7 @@ function setup(random = () => 0) {
       token: joined.token,
       request,
       disconnect: connection.disconnect,
-      send: (command: RoomCommand) =>
-        request({ ...command, roundId: state.round.id }),
+      send: (command: RoomCommand) => request({ ...command, roundId: state.round.id }),
       last: () => log.at(-1),
       view: () => {
         const message = log
@@ -307,10 +287,7 @@ function payout(
   seats: Partial<Record<ChipOwner, readonly [number, number, BluffVote]>>,
   available: Partial<Record<ChipOwner, number>> = {},
 ) {
-  const entries = Object.entries(seats) as [
-    ChipOwner,
-    readonly [number, number, BluffVote],
-  ][];
+  const entries = Object.entries(seats) as [ChipOwner, readonly [number, number, BluffVote]][];
   const round: BluffRound = {
     since: 0,
     liar,
@@ -324,20 +301,12 @@ function payout(
       edits: 0,
     })),
     votes: Object.fromEntries(
-      entries.map(([owner, [, , choice]]) => [
-        owner,
-        { choice, confirmed: true },
-      ]),
+      entries.map(([owner, [, , choice]]) => [owner, { choice, confirmed: true }]),
     ),
   };
-  const funds = Object.fromEntries(
-    entries.map(([owner]) => [owner, available[owner] ?? 10_000]),
-  );
+  const funds = Object.fromEntries(entries.map(([owner]) => [owner, available[owner] ?? 10_000]));
   const plan = distributeBluff(round, { winning: [], losing: [] }, funds);
-  for (const { amount, values } of [
-    ...(plan.directPayouts ?? []),
-    ...(plan.directCharges ?? []),
-  ])
+  for (const { amount, values } of [...(plan.directPayouts ?? []), ...(plan.directCharges ?? [])])
     assert.equal(
       values.reduce((sum, value) => sum + value, 0),
       amount,
@@ -461,9 +430,7 @@ test("追加の支払いは、大きいチップを両替して資産から引�
     type: "settle",
     bets: round.bets,
     winning: [],
-    directCharges: [
-      { owner: "blue", amount: 50, values: [10, 10, 10, 10, 10] },
-    ],
+    directCharges: [{ owner: "blue", amount: 50, values: [10, 10, 10, 10, 10] }],
   });
   assert.equal(chipValue(settled.wallets.blue.held), 950);
   assert.equal(chipValue(settled.wallets.red.held), 1000);
@@ -503,9 +470,7 @@ test("NPCの投票を自動確定し、生存者2人以下で終了、ホスト�
     },
   };
   state.ledger = createPlayerRound((owner) =>
-    owner === "blue"
-      ? { 1: 0, 10: 0, 100: 1, 1000: 0 }
-      : state.ledger.wallets[owner].held,
+    owner === "blue" ? { 1: 0, 10: 0, 100: 1, 1000: 0 } : state.ledger.wallets[owner].held,
   );
   tick(BLUFF_TIMING.role);
   host.send({ type: "place", betId: "straight:1", values: [100] });
@@ -538,10 +503,7 @@ test("規定数精算で終了し、同資産・同累計なら引き分ける",
   const started = SERVER_GAME_MODES.bluff.start(settings, roster, 0);
   assert.equal(started.kind, "match");
   const rules = SERVER_GAME_MODES.bluff;
-  assert.equal(
-    rules.settle(settings, started.match, started.ledger, 1, 0).result,
-    null,
-  );
+  assert.equal(rules.settle(settings, started.match, started.ledger, 1, 0).result, null);
   const final = rules.settle(
     settings,
     { ...started.match, roundNumber: settings.values.rounds },

@@ -4,9 +4,7 @@ import type { ChipOwner } from "../../state/chip-model.ts";
 type Row = readonly [ChipOwner, string, number, number, number];
 
 /** 確認画面用の見本。[席, 賭け先, 賭け金, 配当, 受け取る額(負なら払う額)]。 */
-export function sampleIdentity(
-  withLiar: boolean,
-): Extract<BluffView, { stage: "identity" }> {
+export function sampleIdentity(withLiar: boolean): Extract<BluffView, { stage: "identity" }> {
   const rows: readonly Row[] = withLiar
     ? [
         ["red", "赤", 1000, 2000, 2500],

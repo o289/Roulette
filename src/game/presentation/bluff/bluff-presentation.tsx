@@ -50,8 +50,7 @@ function Cue({
 }) {
   useEffect(() => {
     if (!audio || audio.state !== "running") return;
-    const delay =
-      (stage === "votes" ? voteRevealDelay : 0) - (Date.now() - since);
+    const delay = (stage === "votes" ? voteRevealDelay : 0) - (Date.now() - since);
     if (delay < -350) return;
     const voices: OscillatorNode[] = [];
     const timer = window.setTimeout(
@@ -124,10 +123,7 @@ function Card({
   footer?: ReactNode;
 }) {
   return (
-    <section
-      className={"bluff-overlay" + (crimson ? " bluff-crimson" : "")}
-      aria-label={title}
-    >
+    <section className={"bluff-overlay" + (crimson ? " bluff-crimson" : "")} aria-label={title}>
       <div className={"bluff-card" + (wide ? " bluff-wide" : "")}>
         <header>{header}</header>
         <div className="bluff-card-body">
@@ -157,19 +153,16 @@ function VotePanel({
   const elapsed = Math.floor(useClock(view.since, 250) / 1000);
   const confirmed = view.confirmed.includes(owner);
   const canVote = Boolean(active) && !confirmed && !pending;
-  const select = (choice: BluffVote) =>
-    send?.({ type: "selectBluffVote", choice });
+  const select = (choice: BluffVote) => send?.({ type: "selectBluffVote", choice });
   return (
     <section className="bluff-overlay" aria-label="BLUFF 投票">
       <div className="bluff-card bluff-voting">
         <header>
-          ROUND {round} · 当選{" "}
-          {pocket === undefined ? "—" : pocketLabel(pocket)}
+          ROUND {round} · 当選 {pocket === undefined ? "—" : pocketLabel(pocket)}
         </header>
         <h2>WHO IS THE LIAR?</h2>
         <p>
-          {view.confirmed.length} / {view.evidence.length} 人が投票確定 ·{" "}
-          {elapsed}秒
+          {view.confirmed.length} / {view.evidence.length} 人が投票確定 · {elapsed}秒
         </p>
         <div className="bluff-evidence">
           {view.evidence.map((row) => (
@@ -177,20 +170,14 @@ function VotePanel({
               <div>
                 <Player owner={row.owner} npcs={npcs} />
                 {row.owner === owner && "（自分）"}
-                <small>
-                  {view.confirmed.includes(row.owner) ? "確定済み" : "未確定"}
-                </small>
+                <small>{view.confirmed.includes(row.owner) ? "確定済み" : "未確定"}</small>
               </div>
               <p>
-                BET {amount.format(row.stake)} · 通常配当{" "}
-                {amount.format(row.payout)}
+                BET {amount.format(row.stake)} · 通常配当 {amount.format(row.payout)}
               </p>
               <ul>
                 {row.bets.map((bet) => (
-                  <li
-                    key={bet.id}
-                    className={bet.payout ? "bluff-hit" : undefined}
-                  >
+                  <li key={bet.id} className={bet.payout ? "bluff-hit" : undefined}>
                     {bet.label} · {amount.format(bet.stake)}
                     {bet.payout > 0 && " → " + amount.format(bet.payout)}
                   </li>
@@ -244,13 +231,7 @@ function VotePanel({
     </section>
   );
 }
-function Votes({
-  view,
-  npcs,
-}: {
-  view: Extract<BluffView, { stage: "votes" }>;
-  npcs?: NpcRoster;
-}) {
+function Votes({ view, npcs }: { view: Extract<BluffView, { stage: "votes" }>; npcs?: NpcRoster }) {
   const revealed = useClock(view.since, 80) >= voteRevealDelay;
   return (
     <Card title="VOTING RESULTS" header="BLUFF">
@@ -260,13 +241,7 @@ function Votes({
             <Player owner={owner} npcs={npcs} />
             <span aria-hidden="true">→</span>
             <b className={revealed ? "bluff-vote-visible" : ""}>
-              {!revealed ? (
-                "?"
-              ) : choice ? (
-                <Player owner={choice} npcs={npcs} />
-              ) : (
-                "うそつきなし"
-              )}
+              {!revealed ? "?" : choice ? <Player owner={choice} npcs={npcs} /> : "うそつきなし"}
             </b>
           </li>
         ))}
@@ -278,42 +253,22 @@ function Votes({
 export function BluffPresentation(props: Props) {
   const { view, npcs, audio } = props;
   if (view.stage === "betting")
-    return (
-      <aside className="bluff-secret">
-        THE LIAR · 当選 {pocketLabel(view.pocket)}
-      </aside>
-    );
+    return <aside className="bluff-secret">THE LIAR · 当選 {pocketLabel(view.pocket)}</aside>;
   const cue =
     view.stage !== "voting" && (view.stage !== "role" || view.role) ? (
-      <Cue
-        key={view.stage + view.since}
-        audio={audio}
-        since={view.since}
-        stage={view.stage}
-      />
+      <Cue key={view.stage + view.since} audio={audio} since={view.since} stage={view.stage} />
     ) : null;
   let content;
   switch (view.stage) {
     case "role":
       content =
         view.role === "liar" ? (
-          <Card
-            header="YOUR ROLE"
-            title="THE LIAR"
-            crimson
-            footer="正体を隠してBETしてください"
-          >
+          <Card header="YOUR ROLE" title="THE LIAR" crimson footer="正体を隠してBETしてください">
             <p>うそつき</p>
-            {view.pocket !== undefined && (
-              <strong>今回の当選 {pocketLabel(view.pocket)}</strong>
-            )}
+            {view.pocket !== undefined && <strong>今回の当選 {pocketLabel(view.pocket)}</strong>}
           </Card>
         ) : view.role === "innocent" ? (
-          <Card
-            header="YOUR ROLE"
-            title="INNOCENT"
-            footer="うそつきの正体を見抜け"
-          >
+          <Card header="YOUR ROLE" title="INNOCENT" footer="うそつきの正体を見抜け">
             <p>通常プレイヤー</p>
           </Card>
         ) : (
@@ -341,9 +296,7 @@ export function BluffPresentation(props: Props) {
       content = (
         <Card
           header={
-            props.pocket === undefined
-              ? "BLUFF"
-              : "BLUFF · 当選 " + pocketLabel(props.pocket)
+            props.pocket === undefined ? "BLUFF" : "BLUFF · 当選 " + pocketLabel(props.pocket)
           }
           title={view.liar ? "THE LIAR" : "NO LIAR"}
           wide
