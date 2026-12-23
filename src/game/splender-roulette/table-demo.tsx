@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   commandMatch,
   createMatch,
@@ -21,8 +21,12 @@ import { SPLENDER_LAB_VIEWS } from "../../app/dev-lab/lab-catalog.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
 import { canSwitchTableView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
+import { createSplenderLabSpin } from "../../app/dev-lab/splender-lab-spin.ts";
+import { browserScheduler } from "../../network/local-room.ts";
 
 const VIEWER = { red: "あなた", blue: "他のプレイヤー" } as const;
+/** 「試合を終了させる」は待たずに試合を終えるので、回転中ならこの出目にする。 */
+const FINISH_POCKET = 17;
 type Viewer = keyof typeof VIEWER;
 const PHASE_LABELS: Record<SplenderPhase, string> = {
   waiting: "参加待ち",
@@ -93,11 +97,27 @@ function newMatch(): Match {
 export default function SplenderTableDemo({ room = false }: { room?: boolean }) {
   const [current, setCurrent] = useState(newMatch);
   const [viewer, setViewer] = useState<Viewer>("red");
-  const [pocket, setPocket] = useState(17);
   const [, setTick] = useState(0);
   const frame = useRef<Frame | null>(null);
   const incoming = useRef<(frame: Frame) => void>(() => {});
   const refresh = () => setTick((value) => value + 1);
+  const wheel = useRef<ReturnType<typeof createSplenderLabSpin>>(null);
+  useEffect(() => {
+    const created = createSplenderLabSpin(browserScheduler, {
+      frame(next) {
+        frame.current = next;
+        incoming.current(next);
+      },
+      settled: () => setTick((value) => value + 1),
+    });
+    wheel.current = created;
+    return () => {
+      wheel.current = null;
+      created.dispose();
+    };
+  }, []);
+  // 試合は書き換えて使うので、描き直しのたびに段階を確かめる。
+  useEffect(() => wheel.current?.sync(current));
   const [waiting, setWaiting] = useState(false);
   const [labView, setLabView] = useState<{ view: (typeof SPLENDER_LAB_VIEWS)[number][0] }>();
   const [returned, setReturned] = useState(false);
@@ -120,15 +140,11 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
     if (current.deadline !== null) expireMatch(current, current.deadline, Math.random, splenderNpc);
     refresh();
   };
-  const spin = () => {
-    finishSpin(current, pocket, Date.now());
-    refresh();
-  };
   /** 規定点に達した状態にして、本物の進行処理で試合を終える(結果表示の確認用)。 */
   const finishMatch = () => {
     const phaseNow = (): SplenderPhase => current.phase;
     for (let i = 0; i < 12 && phaseNow() !== "choosing"; i++) {
-      if (current.phase === "spinning") finishSpin(current, pocket, Date.now());
+      if (current.phase === "spinning") finishSpin(current, FINISH_POCKET, Date.now());
       else if (current.deadline !== null)
         expireMatch(current, current.deadline, Math.random, splenderNpc);
       else break;
@@ -230,21 +246,6 @@ export default function SplenderTableDemo({ room = false }: { room?: boolean }) 
             disabled={state.phase === "spinning"}
           >
             次の段階へ進める
-          </button>
-          <label>
-            出目{" "}
-            <input
-              type="number"
-              min={0}
-              max={43}
-              value={pocket}
-              onChange={(event) =>
-                setPocket(Math.min(43, Math.max(0, Number(event.target.value) || 0)))
-              }
-            />
-          </label>
-          <button data-lab-play type="button" onClick={spin} disabled={state.phase !== "spinning"}>
-            この出目で回転を終える
           </button>
           <button
             data-lab-play
