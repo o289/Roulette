@@ -50,7 +50,12 @@ import { withPayoutSummary } from "../presentation/payout-summary/payout-summary
 import { splenderPayoutRows } from "../presentation/payout-summary/payout-summary-model.ts";
 import { PayoutSummaryPresentation } from "../presentation/payout-summary/payout-summary-presentation.tsx";
 import { usePayoutSummary } from "../presentation/payout-summary/use-payout-summary.ts";
-import { splenderBoardChips } from "./splender-settlement.ts";
+import {
+  splenderBoardChips,
+  planSplenderSettlement,
+  type SplenderPlacedChip,
+} from "./splender-settlement.ts";
+import { BetOutcomePanel } from "../presentation/bet-outcome/bet-outcome-panel.tsx";
 import { DEMO_PHASES, type SplenderView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES, ownTurnView } from "./live-camera-phases.ts";
 import { SplenderTableScene, type TableHit } from "./table-scene.ts";
@@ -82,6 +87,9 @@ export type Frame = { gameId: string; round: number; state: WheelPhysicsState };
 const GEM_ASSETS = SPLENDER_ASSETS.filter((asset): asset is SplenderGemAsset => asset !== "coin");
 const assetLabel = (asset: SplenderAsset) =>
   asset === "coin" ? "コイン" : GEM_CHIP_KINDS[asset].label;
+const splenderPlan = (own: readonly SplenderPlacedChip[], pocket: number) =>
+  planSplenderSettlement(own, pocket).plan;
+
 export function SplenderPlayTable({
   state,
   room = true,
@@ -767,6 +775,16 @@ export function SplenderPlayTable({
         <p className="splender-table-load" role="status">
           {ready === "loading" ? "専用室を読み込み中" : "専用室を表示できませんでした。"}
         </p>
+      )}
+      {currentView === "wheel" && (
+        <BetOutcomePanel
+          bets={splenderBoardChips(ownBets)}
+          owner={state.me}
+          variant="jewelry"
+          plan={splenderPlan}
+          asset={assetLock && assetLock !== "coin" ? assetLabel(assetLock) : undefined}
+          unit={assetLock && assetLock !== "coin" ? "個" : ""}
+        />
       )}
       <nav className="integrated-focus" aria-label="表示操作">
         <button

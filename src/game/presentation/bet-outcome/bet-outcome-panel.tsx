@@ -10,7 +10,8 @@ import { getBoardBet } from "../../board/board-model.ts";
 import { betOutcomes, type BetOutcome } from "../../state/bet-outcome.ts";
 import type { PlacedBetChip } from "../../state/board-bets.ts";
 import type { ChipOwner } from "../../state/chip-model.ts";
-import { BET_GUIDE, grossBetMultiplier } from "../bet-guide-data.ts";
+import type { SettlementPlan } from "../../state/roulette-settlement.ts";
+import { BET_GUIDE } from "../bet-guide-data.ts";
 import "../../../styles/bet-outcome.css";
 
 const number = new Intl.NumberFormat("ja-JP");
@@ -24,17 +25,31 @@ const color = (pocket: number) =>
       ? "#b3202a"
       : "#17151a");
 
-type Props = {
-  bets: readonly PlacedBetChip[];
+type Props<T extends PlacedBetChip> = {
+  bets: readonly T[];
   owner: ChipOwner;
   variant: RouletteVariant;
   /** 一覧の下に添える注意書き。 */
   note?: string;
+  /** 配当のルールが違うゲームの精算。省くと ROULETTE の精算を使う。 */
+  plan?: (own: readonly T[], pocket: number) => SettlementPlan;
+  /** 合計の前に添える、賭けている資産の名前。 */
+  asset?: string;
+  /** 数の後ろに添える単位(宝石なら「個」)。 */
+  unit?: string;
 };
 
 /** ルーレット視点で出す「当たり目」の一覧。自分のBETがなければ何も出さない。 */
-export function BetOutcomePanel({ bets, owner, variant, note }: Props) {
-  const view = useMemo(() => betOutcomes(bets, owner, variant), [bets, owner, variant]);
+export function BetOutcomePanel<T extends PlacedBetChip>({
+  bets,
+  owner,
+  variant,
+  note,
+  plan,
+  asset,
+  unit = "",
+}: Props<T>) {
+  const view = useMemo(() => betOutcomes(bets, owner, variant, plan), [bets, owner, variant, plan]);
   if (!view) return null;
   const at = new Map(view.outcomes.map((outcome) => [outcome.pocket, outcome]));
   const zeros = [0, DOUBLE_ZERO].filter((pocket) => at.has(pocket));
@@ -50,7 +65,7 @@ export function BetOutcomePanel({ bets, owner, variant, note }: Props) {
         <i style={{ background: color(outcome.pocket) }} />
         <b>{pocketLabel(outcome.pocket)}</b>
       </span>
-      <span>{outcome.result === "lose" ? "" : signed(outcome.net)}</span>
+      <span>{outcome.result === "lose" ? "" : signed(outcome.net) + unit}</span>
     </li>
   );
   const count = (result: BetOutcome["result"]) =>
@@ -59,18 +74,24 @@ export function BetOutcomePanel({ bets, owner, variant, note }: Props) {
     <section className="bet-outcome" aria-label="当たり目">
       <header>
         <h2>当たり目</h2>
-        <span>BET合計 {number.format(view.total)}</span>
+        <span>
+          BET合計 {asset} {number.format(view.total)}
+          {unit}
+        </span>
       </header>
       <ul className="bet-outcome-bets">
-        {view.bets.map(({ betId, amount }) => {
+        {view.bets.map(({ betId, amount, multiplier }) => {
           const bet = getBoardBet(betId, variant)!;
           const name = BET_GUIDE.find((entry) => entry.id === bet.type)?.name ?? "";
           return (
             <li key={betId}>
               <span>
-                {bet.label} {name} <small>({grossBetMultiplier(bet)}倍)</small>
+                {bet.label} {name} <small>({multiplier}倍)</small>
               </span>
-              <span>{number.format(amount)}</span>
+              <span>
+                {number.format(amount)}
+                {unit}
+              </span>
             </li>
           );
         })}
@@ -83,7 +104,11 @@ export function BetOutcomePanel({ bets, owner, variant, note }: Props) {
           </b>
         </span>
         <span>
-          最大 <b>{signed(view.maxNet)}</b>
+          最大{" "}
+          <b>
+            {signed(view.maxNet)}
+            {unit}
+          </b>
         </span>
       </p>
       <ul className="bet-outcome-grid">
