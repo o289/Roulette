@@ -27,9 +27,13 @@ test("万能宝石を置いた後は、選んでいなくても外側のマス�
   assert.deepEqual(dimmed([own("straight:5", "wild")], null), ids(outside));
 });
 
-test("外側に1か所置くと、ほかの外側のマスが暗くなり、置いたマスは暗くならない", () => {
+test("コインは外側に1か所置いても、ほかの外側のマスが暗くならない", () => {
+  assert.deepEqual(dimmed([own(red.id, "coin")], null), []);
+});
+
+test("宝石は外側に1か所置くと、ほかの外側のマスが暗くなり、置いたマスは暗くならない", () => {
   assert.deepEqual(
-    dimmed([own(red.id, "coin")], null),
+    dimmed([own(red.id, "ruby")], null),
     ids(outside.filter(({ id }) => id !== red.id)),
   );
 });

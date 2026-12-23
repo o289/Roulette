@@ -74,14 +74,15 @@ export const GEM_BET_VALUE = 25;
 const OUTSIDE_BET_KINDS: ReadonlySet<BetKind> = new Set(["outside", "column", "dozen"]);
 /** 赤黒・偶奇・列・ダースなどの外側の賭け。万能宝石は外側の賭けに使えない。 */
 export const isOutsideBet = (bet: RouletteBet) => OUTSIDE_BET_KINDS.has(bet.type);
-/** 外側のマスに置けないとき `true`。万能宝石は置けず、外側は1か所だけ。画面とサーバーで使う。 */
+/** 外側のマスに置けないとき `true`。万能宝石は置けず、宝石は外側に1か所だけ(コインは何か所でも置ける)。画面とサーバーで使う。 */
 export const blocksOutsideBet = (
   candidate: RouletteBet,
   asset: SplenderAsset | null,
   placed: readonly RouletteBet[],
 ) =>
   isOutsideBet(candidate) &&
-  (asset === "wild" || placed.some((bet) => bet.id !== candidate.id && isOutsideBet(bet)));
+  (asset === "wild" ||
+    (asset !== "coin" && placed.some((bet) => bet.id !== candidate.id && isOutsideBet(bet))));
 
 export type SplenderBet = {
   id: string;

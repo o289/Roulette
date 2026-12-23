@@ -211,6 +211,30 @@ test("1ラウンドで使える資産は1種類だけで、万能宝石は外側
   assert(commandMatch(game, "red", place("straight:2", { asset: "wild", count: 1 }), 1000, random));
 });
 
+test("コインは、外側の別のマスにも続けて置ける", () => {
+  const game = open();
+  const coin = { asset: "coin", values: [1000] } as const;
+  assert(
+    commandMatch(
+      game,
+      "red",
+      place("outside:1-3-5-7-9-12-14-16-18-19-21-23-25-27-30-32-34-36", coin),
+      1000,
+      random,
+    ),
+  );
+  assert(
+    commandMatch(
+      game,
+      "red",
+      place("outside:2-4-6-8-10-11-13-15-17-20-22-24-26-28-29-31-33-35", coin),
+      1000,
+      random,
+    ),
+  );
+  assert.equal(total(mine(game).balance.coin as unknown as Purse), 8000);
+});
+
 test("当たったBETは、賭けた額面と配当が額面の枚数で保有へ戻る", () => {
   const game = open();
   // straight:1 は元の賭け金を含めて 36 倍が戻る。1000 を賭けて 1 が出たとき。
