@@ -45,48 +45,6 @@
   display: none;
 }
 
-.splender-table-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem 0.65rem;
-}
-
-.splender-table-controls + .splender-table-controls {
-  margin-top: 0.45rem;
-}
-
-.splender-table-controls button,
-.splender-table-controls select {
-  padding: 0.3rem 0.55rem;
-  min-height: 2rem;
-  border: 1px solid #886b42;
-  border-radius: 3px;
-  background: #34271b;
-  color: inherit;
-  font: inherit;
-  touch-action: none;
-}
-
-.splender-table-controls button[aria-pressed="true"] {
-  border-color: #e3b772;
-  background: #4a3824;
-}
-
-.splender-table-controls button:disabled {
-  opacity: 0.5;
-}
-
-.splender-table-controls i {
-  display: inline-block;
-  width: 0.62rem;
-  height: 0.62rem;
-  margin-right: 0.35rem;
-  border-radius: 50%;
-  border: 1px solid #bc955c;
-  background: var(--table-chip-color);
-}
-
 .splender-table-readout {
   margin: 0.5rem 0 0;
 }

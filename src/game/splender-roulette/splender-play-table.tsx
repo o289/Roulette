@@ -11,7 +11,6 @@ import {
   SPLENDER_ASSETS,
   type SplenderBetPayload,
   type SplenderGemAsset,
-  UPGRADE_COINS,
   type SplenderAsset,
   type SplenderCommand,
   type SplenderPublicState,
@@ -57,11 +56,7 @@ import { SplenderDiscountUpgradePanel } from "./splender-discount-upgrade-panel.
 import { SplenderReservedPurchasePanel } from "./splender-reserved-purchase-panel.tsx";
 import { SplenderReservedHand } from "./splender-reserved-hand.tsx";
 import { splenderDiscountUpgrade, splenderReservedHand } from "./splender-hand-model.ts";
-import {
-  SplenderCardPanel,
-  SplenderDeckPanel,
-  ReservedCardDetails,
-} from "./splender-card-panel.tsx";
+import { SplenderCardPanel, SplenderDeckPanel } from "./splender-card-panel.tsx";
 import { SplenderGemPanel } from "./splender-gem-panel.tsx";
 import {
   initialGemTakeSelection,
@@ -516,10 +511,6 @@ export function SplenderPlayTable({
   const noble = selection && "noble" in selection ? selection.noble : undefined;
   const deck = selection && "deck" in selection ? selection.deck : undefined;
 
-  const reservedCard =
-    card && me.reserved.some((entry) => "card" in entry && entry.card.id === card.id)
-      ? card
-      : undefined;
   const marketCard = card && state.market.flat().find(({ id }) => id === card.id);
 
   const hand = splenderReservedHand(state, connecting);
@@ -745,47 +736,6 @@ export function SplenderPlayTable({
       </nav>
       {state.phase !== "waiting" && (
         <section className="splender-table-tools" aria-label="SPLENDER ROULETTEの操作">
-          {ownAction && (
-            <div className="splender-table-controls">
-              <button
-                type="button"
-                disabled={
-                  UPGRADE_COINS[me.discountStage] === undefined ||
-                  purseTotal(me.balance.coin) < UPGRADE_COINS[me.discountStage]
-                }
-                onClick={() => send({ type: "action", action: { type: "upgrading" } })}
-              >
-                割引強化
-                {UPGRADE_COINS[me.discountStage]
-                  ? ` ${UPGRADE_COINS[me.discountStage].toLocaleString("ja-JP")}コイン`
-                  : ""}
-              </button>
-              {me.reserved.map(
-                (entry) =>
-                  "card" in entry && (
-                    <button
-                      key={entry.card.id}
-                      type="button"
-                      onClick={() => {
-                        setSelection({ card: entry.card });
-                        setPayment({});
-                      }}
-                    >
-                      予約 Lv{entry.card.level} · {entry.card.points}pt
-                    </button>
-                  ),
-              )}
-            </div>
-          )}
-          {ownAction && reservedCard && (
-            <ReservedCardDetails
-              card={reservedCard}
-              player={me}
-              payment={payment}
-              setPayment={setPayment}
-              onBuy={() => buyCard(reservedCard.id)}
-            />
-          )}
           {state.settlements.length > 0 && (
             <details open>
               <summary>今回のBETと配当</summary>
