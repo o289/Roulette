@@ -53,6 +53,7 @@ import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import type { NobleFace } from "./noble-artwork.ts";
 import { SplenderNoblePanel } from "./splender-noble-panel.tsx";
 import type { CardGemKind } from "./card-artwork.ts";
+import { SplenderReservedPurchasePanel } from "./splender-reserved-purchase-panel.tsx";
 import { SplenderReservedHand } from "./splender-reserved-hand.tsx";
 import { splenderDiscountUpgrade, splenderReservedHand } from "./splender-hand-model.ts";
 import {
@@ -521,6 +522,14 @@ export function SplenderPlayTable({
   const marketCard = card && state.market.flat().find(({ id }) => id === card.id);
 
   const hand = splenderReservedHand(state, connecting);
+  const openedSlot =
+    handPanel && handPanel !== "upgrade"
+      ? hand?.slots.find((slot) => slot?.card.id === handPanel.cardId)
+      : undefined;
+  const closeHandPanel = () => {
+    setHandPanel(null);
+    setPayment({});
+  };
   const openHandPanel = (next: { cardId: string } | "upgrade") => {
     setPayment({});
     setHandPanel(next);
@@ -592,6 +601,16 @@ export function SplenderPlayTable({
             upgrade={splenderDiscountUpgrade(me)}
             onOpenCard={(cardId) => openHandPanel({ cardId })}
             onOpenUpgrade={() => openHandPanel("upgrade")}
+          />
+        )}
+        {openedSlot && (
+          <SplenderReservedPurchasePanel
+            card={openedSlot.card}
+            player={me}
+            payment={payment}
+            setPayment={setPayment}
+            onBuy={() => buyCard(openedSlot.card.id)}
+            onReturn={closeHandPanel}
           />
         )}
         {ownAction && selection && "gem" in selection && (

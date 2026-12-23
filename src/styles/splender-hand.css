@@ -136,3 +136,47 @@ button.splender-hand-slot:hover .splender-hand-card,
   color: var(--splender-ui-selection);
   font-size: calc(var(--title) * var(--u, var(--splender-ui-unit)));
 }
+
+/* 右側で開く、予約カードの購入と割引強化のパネル。 */
+.splender-ui .splender-ui-panel.splender-ui-panel-hand {
+  --splender-ui-panel-top: 60;
+  --splender-ui-panel-right: 16;
+  --splender-ui-panel-width: 440;
+  --u: var(--splender-ui-unit);
+  --gem: 28;
+}
+.splender-ui[data-density="compact"] .splender-ui-panel.splender-ui-panel-hand {
+  --splender-ui-panel-top: 56;
+  --splender-ui-panel-right: 10;
+  --splender-ui-panel-width: 296;
+  --gem: 24;
+}
+.splender-hand-preview {
+  --card-width: 220;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(8 * var(--u));
+}
+.splender-ui[data-density="compact"] .splender-hand-preview {
+  --card-width: 130;
+}
+.splender-hand-preview > span:last-child,
+.splender-hand-pay {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+}
+.splender-hand-pay > span {
+  flex: 1;
+}
+.splender-hand-pay small,
+.splender-hand-note {
+  color: #b8a57d;
+}
+.splender-hand-pay small {
+  margin-inline-start: calc(10 * var(--u));
+}
+.splender-ui-panel p.splender-hand-note[data-tone="ok"] {
+  color: #8fd19c;
+}

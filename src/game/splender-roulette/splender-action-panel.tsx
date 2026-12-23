@@ -10,20 +10,22 @@ export function SplenderActionPanel({
   onReturn,
   children,
   headingEnd,
+  returnLabel = "← 戻る",
 }: {
-  name: "gems" | "market" | "nobles";
+  name: "gems" | "market" | "nobles" | "hand";
   title: string;
   subtitle: string;
   onReturn?: () => void;
   children: ReactNode;
   headingEnd?: ReactNode;
+  returnLabel?: string;
 }) {
   return (
     <section className={`splender-ui-panel splender-ui-panel-${name}`} aria-label={title}>
       <header className="splender-ui-panel-head">
         {onReturn && (
           <button type="button" className="splender-ui-button" onClick={onReturn}>
-            ← 戻る
+            {returnLabel}
           </button>
         )}
         <div>
