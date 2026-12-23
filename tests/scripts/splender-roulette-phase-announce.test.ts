@@ -26,6 +26,10 @@ test("フェーズ案内: 配当の後の最初の手番では、SPLENDERの案�
   assert.equal(phaseAnnouncement("payout", "choosing"), "splender");
 });
 
+test("フェーズ案内: 全員がBETせず、BET受付から手番になった時も、SPLENDERの案内を返す", () => {
+  assert.equal(phaseAnnouncement("betting", "choosing"), "splender");
+});
+
 test("フェーズ案内: 2人目以降の手番では、案内を返さない", () => {
   assert.equal(phaseAnnouncement("takingGems", "choosing"), null);
   assert.equal(phaseAnnouncement("takingNoble", "choosing"), null);

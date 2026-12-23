@@ -128,6 +128,7 @@ test("SPLENDER: BET → 確定 → 締め切り → 実時間の物理演算の�
 
   // 2ラウンド目も、回転する(結果の後の配当、行動、次のラウンドのBETを経て)。
   await stepUntil(scheduler, () => red.state().round === 2 && red.state().phase === "betting");
+  red.command({ type: "place", betId: "straight:1", bet: { asset: "coin", values: [1000] } });
   red.command({ type: "confirmBet" });
   blue.command({ type: "confirmBet" });
   await stepUntil(scheduler, () => red.state().round === 2 && red.state().phase === "result");

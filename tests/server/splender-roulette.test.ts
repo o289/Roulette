@@ -81,6 +81,11 @@ const dozen = boardBets("jewelry").find((target) => target.type === "dozen")!;
 
 function toActions(match: ReturnType<typeof open>, pocket = 1) {
   assert(expireMatch(match, match.deadline!, random, splenderNpc));
+  // 誰もBETしていないラウンドは、回転と配当を飛ばす。
+  if (match.players.every(({ bets }) => !bets.length)) {
+    assert(["choosing", "betweenRounds"].includes(match.phase), match.phase);
+    return;
+  }
   if (match.phase === "locked") assert(expireMatch(match, match.deadline!, random, splenderNpc));
   assert.equal(match.phase, "spinning");
   assert(finishSpin(match, pocket, 40_000 + match.round * 100_000));
@@ -92,6 +97,7 @@ function toActions(match: ReturnType<typeof open>, pocket = 1) {
 
 test("SPLENDERの配当は、演出の終わりが届かなければ、60秒で次の手番へ進む", () => {
   const game = open();
+  assert(commandMatch(game, "red", placeCommand("straight:1", "coin", 1000), 1100, random));
   assert(expireMatch(game, game.deadline!, random, splenderNpc));
   if (game.phase === "locked") assert(expireMatch(game, game.deadline!, random, splenderNpc));
   assert(finishSpin(game, 1, 40_000));
@@ -591,6 +597,7 @@ function toFirstTurn() {
 
 test("SPLENDER: 配当の後の最初の手番は、案内の時間だけ締切が延びる", () => {
   const match = open();
+  assert(commandMatch(match, "red", placeCommand("straight:1", "coin", 1000), 1100, random));
   assert(expireMatch(match, match.deadline!, random, splenderNpc));
   if (match.phase === "locked") assert(expireMatch(match, match.deadline!, random, splenderNpc));
   assert(finishSpin(match, 1, 40_000));

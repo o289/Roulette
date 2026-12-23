@@ -165,6 +165,7 @@ test("SPLENDER: 確定(confirmBet)は、本人だけを準備完了にし、全�
   assert.equal(game.phase, "betting");
   assert.ok(game.deadline !== null && game.deadline > 1000);
 
+  assert(commandMatch(game, "red", placeCoin("straight:1", [1000]), 1050, random));
   assert(commandMatch(game, "red", { type: "confirmBet" }, 1100, random));
   assert.equal(player(game, "red").ready, true);
   assert.equal(player(game, "blue").ready, false);

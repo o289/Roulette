@@ -4,7 +4,7 @@ export type PhaseAnnouncement = "bet" | "splender";
 
 /**
  * 段階の移り変わりから、出す案内を決める。
- * SPLENDER の案内は、配当の後の最初の手番だけ。前の段階がない時(画面を開いた直後、再接続の直後)は出さない。
+ * SPLENDER の案内は、配当の後(誰も賭けずに配当がない時は、BET受付の後)の最初の手番だけ。前の段階がない時(画面を開いた直後、再接続の直後)は出さない。
  */
 export function phaseAnnouncement(
   previous: SplenderPhase | null,
@@ -12,7 +12,8 @@ export function phaseAnnouncement(
 ): PhaseAnnouncement | null {
   if (previous === null) return null;
   if (current === "betting") return previous === "betting" ? null : "bet";
-  return previous === "payout" && current === "choosing" ? "splender" : null;
+  const afterBets = previous === "payout" || previous === "betting";
+  return afterBets && current === "choosing" ? "splender" : null;
 }
 
 /** 案内のベルの音。`at` は演出の開始からの秒数、`freq` は高さ(Hz)。 */

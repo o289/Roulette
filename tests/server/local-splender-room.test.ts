@@ -41,8 +41,12 @@ function setup() {
   return { virtual, room, phases, elapsed, phase };
 }
 
-const confirmBet = (room: ReturnType<typeof createLocalSplenderRoom>) =>
+// 誰もBETしないと回転しないので、1枚置いてから確定する。
+const confirmBet = (room: ReturnType<typeof createLocalSplenderRoom>) => {
+  const bet = { asset: "coin" as const, values: [1000 as const] };
+  assert.equal(room.send("red", { type: "place", betId: "straight:1", bet }), true);
   assert.equal(room.send("red", { type: "confirmBet" }), true);
+};
 
 test("開発パネル: SPLENDERのBETを確定すると、2秒後に自動で回転が始まる", async () => {
   const { virtual, room, phase } = setup();
@@ -59,7 +63,7 @@ test("開発パネル: SPLENDERの球が止まると、結果発表と配当を�
   const { virtual, room, phases, phase } = setup();
   confirmBet(room);
   await stepUntil(virtual, () => phase() === "choosing");
-  assert.deepEqual(phases, ["locked", "spinning", "result", "payout", "choosing"]);
+  assert.deepEqual(phases, ["betting", "locked", "spinning", "result", "payout", "choosing"]);
   room.dispose();
 });
 

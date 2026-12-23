@@ -198,9 +198,22 @@ function addNpcBet(
   return false;
 }
 
-function closeBets(match: Match, now: number) {
+/**
+ * BETを締め切る。誰も賭けていないラウンドは、回転と配当を飛ばして、SPLENDERの手番へ進む。
+ * 画面は配当を経ずに手番になるので、配当の後と同じく、案内の時間だけ締切を延ばす。
+ */
+function closeBets(match: Match, now: number, random: () => number) {
   for (const player of match.players) player.ready = true;
-  phase(match, "locked", now, BET_CLOSE_MS);
+  if (match.players.some(({ bets }) => bets.length)) {
+    phase(match, "locked", now, BET_CLOSE_MS);
+    return;
+  }
+  setTurnOrder(
+    match,
+    match.players.map((player) => ({ player, gain: evaluateBets([], 0) })),
+    random,
+  );
+  chooseNext(match, now, PHASE_ANNOUNCE_MS);
 }
 
 function compareAmount(a: number, b: number) {
@@ -208,7 +221,7 @@ function compareAmount(a: number, b: number) {
 }
 
 function settle(match: Match, now: number, random: () => number) {
-  const order = shuffled(match.players, random).map((player) => {
+  const results = match.players.map((player) => {
     const gain = evaluateBets(player.bets, match.pocket!);
     // 賭けた分はBETを置いたときに引かれている。当たった分(賭け金を含む)を保有へ戻す。
     if (gain.asset === "coin")
@@ -217,7 +230,18 @@ function settle(match: Match, now: number, random: () => number) {
     player.totalBet += gain.converted;
     return { player, gain };
   });
-  order.sort(
+  setTurnOrder(match, results, random);
+  match.settled = [];
+  phase(match, "payout", now, MAX_SETTLEMENT_WAIT_MS);
+}
+
+/** 手番の順を決める。結果の種類、当たった量、累計BETの順で、同じなら抽選。 */
+function setTurnOrder(
+  match: Match,
+  results: { player: Player; gain: ReturnType<typeof evaluateBets> }[],
+  random: () => number,
+) {
+  const order = shuffled(results, random).sort(
     (a, b) =>
       a.gain.priority - b.gain.priority ||
       (a.gain.priority <= 2
@@ -225,8 +249,6 @@ function settle(match: Match, now: number, random: () => number) {
         : compareAmount(a.player.totalBet, b.player.totalBet)),
   );
   match.order = order.map(({ player }) => player.id);
-  match.settled = [];
-  phase(match, "payout", now, MAX_SETTLEMENT_WAIT_MS);
 }
 
 /** 配当の演出を、接続中の人が全員見終わっていれば、次の手番へ進む。 */
@@ -370,7 +392,7 @@ export function commandMatch(
       if (!result) return false;
       if (result.confirmed) {
         player.ready = true;
-        if (match.players.every(({ ready }) => ready)) closeBets(match, now);
+        if (match.players.every(({ ready }) => ready)) closeBets(match, now, random);
       }
     } else if (command.type === "exchange") {
       // 両替は、まだ置いていない保有のコインでだけできる(ROULETTE と同じ計算)。
@@ -396,7 +418,7 @@ export function expireMatch(match: Match, now: number, random: () => number, aut
   const active = match.players.find(({ id }) => id === match.active);
   switch (match.phase) {
     case "betting":
-      closeBets(match, now);
+      closeBets(match, now, random);
       break;
     case "locked":
       phase(match, "spinning", now, null);
