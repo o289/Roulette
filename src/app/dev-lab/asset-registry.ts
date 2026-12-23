@@ -367,7 +367,7 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "discount-upgrade",
     "ui",
     "割引強化",
-    ["src/app/dev-lab/demos/splender-roulette/discount-upgrade.tsx"],
+    [`${SPLENDER}/splender-discount-upgrade-panel.tsx`],
     "割引強化",
   ),
   // scaffold:asset-registry

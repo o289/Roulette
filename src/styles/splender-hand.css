@@ -180,3 +180,66 @@ button.splender-hand-slot:hover .splender-hand-card,
 .splender-ui-panel p.splender-hand-note[data-tone="ok"] {
   color: #8fd19c;
 }
+.splender-hand-stages {
+  display: flex;
+  gap: calc(6 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.splender-hand-stages li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  padding-block: calc(8 * var(--u));
+  border: 1px dashed rgb(185 155 99 / 60%);
+  border-radius: 4px;
+  color: #b8a57d;
+}
+.splender-hand-stages li[data-state="done"] {
+  border-style: solid;
+  opacity: 0.6;
+}
+.splender-hand-stages li[data-state="next"] {
+  border: 2px solid var(--splender-ui-selection);
+  background: #3a2d18;
+  color: var(--splender-ui-ink);
+}
+.splender-hand-rate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(10 * var(--u));
+  border: 1px solid rgb(185 155 99 / 80%);
+  border-radius: 4px;
+}
+.splender-hand-rate strong {
+  color: var(--splender-ui-selection);
+  font-size: calc(26 * var(--u));
+}
+.splender-hand-change {
+  --card-width: 56;
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+}
+.splender-ui[data-density="compact"] .splender-hand-change {
+  --card-width: 40;
+}
+.splender-hand-change ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6 * var(--u)) calc(16 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.splender-hand-change li {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+}
+.splender-hand-change b[data-changed="true"] {
+  color: #8fd19c;
+}

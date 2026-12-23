@@ -53,6 +53,7 @@ import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import type { NobleFace } from "./noble-artwork.ts";
 import { SplenderNoblePanel } from "./splender-noble-panel.tsx";
 import type { CardGemKind } from "./card-artwork.ts";
+import { SplenderDiscountUpgradePanel } from "./splender-discount-upgrade-panel.tsx";
 import { SplenderReservedPurchasePanel } from "./splender-reserved-purchase-panel.tsx";
 import { SplenderReservedHand } from "./splender-reserved-hand.tsx";
 import { splenderDiscountUpgrade, splenderReservedHand } from "./splender-hand-model.ts";
@@ -610,6 +611,14 @@ export function SplenderPlayTable({
             payment={payment}
             setPayment={setPayment}
             onBuy={() => buyCard(openedSlot.card.id)}
+            onReturn={closeHandPanel}
+          />
+        )}
+        {hand && handPanel === "upgrade" && (
+          <SplenderDiscountUpgradePanel
+            upgrade={splenderDiscountUpgrade(me)}
+            player={me}
+            onUpgrade={() => send({ type: "action", action: { type: "upgrading" } })}
             onReturn={closeHandPanel}
           />
         )}

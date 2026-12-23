@@ -1,15 +1,45 @@
+import { useState } from "react";
 import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
+import { SplenderDiscountUpgradePanel } from "../../../../game/splender-roulette/splender-discount-upgrade-panel.tsx";
+import { splenderDiscountUpgrade } from "../../../../game/splender-roulette/splender-hand-model.ts";
+import { sampleHandState } from "./hand-sample.ts";
+import "../../../../styles/splender-ui.css";
 
-/** 「discount-upgrade」の確認画面。ここに、本番と同じ部品を表示する。 */
+/** 「割引強化」の確認画面。本番と同じパネルを、段階を変えて表示する。 */
 export default function DiscountUpgradeDemo() {
+  const [stage, setStage] = useState(1);
+  const [result, setResult] = useState("");
+  const me = { ...sampleHandState(3).players[0], discountStage: stage };
   return (
     <>
       <LabControls>
-        {/* 再生のボタンには data-lab-play を付ける(押すと開発パネルが閉じる)。 */}
-        <p>discount-upgrade の再生・設定を、ここに置く。</p>
+        {[0, 1, 2, 3, 4].map((value) => (
+          <button key={value} type="button" onClick={() => setStage(value)}>
+            {value}段階
+          </button>
+        ))}
       </LabControls>
-      <main>
-        <h2>discount-upgrade</h2>
+      <main
+        className="splender-table-stage-wrap splender-ui"
+        data-density="regular"
+        style={
+          {
+            position: "relative",
+            height: "100dvh",
+            background: "#3a2a20",
+            "--splender-ui-unit": "calc(100vw / 1920)",
+          } as React.CSSProperties
+        }
+      >
+        <SplenderDiscountUpgradePanel
+          upgrade={splenderDiscountUpgrade(me)}
+          player={me}
+          onUpgrade={() => setResult("強化の命令を送ります")}
+          onReturn={() => setResult("手元にもどります")}
+        />
+        <p role="status" style={{ color: "#efddb6", padding: 24 }}>
+          {result}
+        </p>
       </main>
     </>
   );
