@@ -415,5 +415,12 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     [`${PRESENTATION}/bluff/bluff-breakdown-panel.tsx`],
     "BLUFFの収支の内訳",
   ),
+  roulette(
+    "bet-outcome",
+    "ui",
+    "当たり目",
+    [`${PRESENTATION}/bet-outcome/bet-outcome-panel.tsx`],
+    "当たり目",
+  ),
   // scaffold:asset-registry
 ];

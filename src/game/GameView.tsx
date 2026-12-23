@@ -42,6 +42,7 @@ import {
   RankedLeaderboard,
 } from "./presentation/standings/ranked-presentation.tsx";
 import { MatchControls } from "./presentation/deathmatch/match-controls.tsx";
+import { BetOutcomePanel } from "./presentation/bet-outcome/bet-outcome-panel.tsx";
 import { BetGuide } from "./presentation/bet-guide.tsx";
 import { BetStackTooltip, type BetStackHover } from "./presentation/bet-stack-tooltip.tsx";
 import type { SettlementStage } from "./scene/chip-settlement-scene.ts";
@@ -1035,6 +1036,16 @@ export function IntegratedTableDemo({
         />
       )}
       {roomView}
+      {focus === "wheel" && !outcome && !waiting && !bluffOverlay && (
+        <BetOutcomePanel
+          bets={bets}
+          owner={owner}
+          variant={variant}
+          note={
+            room?.room?.settings.mode === "bluff" ? "推理の投票による増減は含みません。" : undefined
+          }
+        />
+      )}
       {practice && (
         <aside className="match-controls practice-controls" aria-label="プラクティスモード">
           <h2>PRACTICE MODE</h2>

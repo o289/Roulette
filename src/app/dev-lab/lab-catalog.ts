@@ -72,6 +72,7 @@ export const LAB_CATALOG = [
       button("試合の操作"),
       button("精算表"),
       button("BLUFFの収支の内訳"),
+      button("当たり目"),
       // scaffold:asset-catalog:roulette
     ],
   },
