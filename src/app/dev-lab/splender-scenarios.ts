@@ -26,6 +26,7 @@ import { SPLENDER_SCENARIO_NAMES, type SplenderScenarioName } from "./lab-catalo
 /** 状態を見ている間に、時間切れで進まないようにする長さ。 */
 const HOLD_MS = 600_000;
 const RESCUE_WAIT_MS = 5000;
+const RESERVED_GEMS = 60;
 
 const TWO_SEATS: readonly SplenderSeat[] = [
   { id: "red", name: "あなた", connected: true },
@@ -105,6 +106,8 @@ const SCENARIOS: Record<SplenderScenarioName, () => Match> = {
   },
   予約済み: () => {
     const { match, me, random } = start();
+    // 予約カードの購入を試せるように、どの予約札も買える数の宝石を持たせる。
+    for (const gem of SPLENDER_GEMS) me.balance[gem] = RESERVED_GEMS;
     me.reserved = Array.from({ length: 3 }, (_, index) => ({
       card: drawSplenderCard(`lab-reserved-${index}`, 1, random),
       hidden: false,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
-import { expireMatch, matchView } from "../../server/core/splender-roulette/state.ts";
+import { commandMatch, expireMatch, matchView } from "../../server/core/splender-roulette/state.ts";
 import { SPLENDER_SCENARIOS } from "../../src/app/dev-lab/splender-scenarios.ts";
 
 const create = (name: string) => {
@@ -51,6 +51,21 @@ test("「救済の直前」は、そのラウンドが終わると、あなた�
 test("「予約済み」は、あなたの予約札が3枚ある状態になる", () => {
   const me = view("予約済み").players.find(({ id }) => id === "red")!;
   assert.equal(me.reserved.length, 3);
+});
+
+test("「予約済み」は、予約札を宝石で購入できる", () => {
+  const match = create("予約済み");
+  const me = () => match.players.find(({ id }) => id === "red")!;
+  const cardId = me().reserved[0].card.id;
+  const cost = me().reserved[0].card.gemCost;
+  commandMatch(
+    match,
+    "red",
+    { type: "action", action: { type: "buying", cardId, regularGems: cost } },
+    Date.now(),
+    Math.random,
+  );
+  assert.ok(me().owned.some(({ id }) => id === cardId));
 });
 
 test("「6人」は、6人の対戦になる", () => {
