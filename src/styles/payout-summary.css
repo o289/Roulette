@@ -1,22 +1,24 @@
 /* 配当の後の精算表。寸法は 1920×1080 の時の値で、画面の小さい方の比率で伸び縮みする。 */
-.payout-summary,
-.payout-summary-tag {
+.payout-summary {
   --u: min(100vw / 1920, 100dvh / 1080);
   font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
   color: #efddb6;
-}
-.payout-summary {
   position: fixed;
   z-index: 30;
   inset: 0;
   display: grid;
   place-items: center;
   background: radial-gradient(ellipse at center, rgb(8 6 4 / 0.78), rgb(8 6 4 / 0.55));
-  animation: payout-summary-veil 0.45s ease-out backwards;
+  /* 見せる時間(4秒)の最後に、薄くなって消える。 */
+  animation:
+    payout-summary-veil 0.45s ease-out backwards,
+    payout-summary-veil 0.5s 3.5s ease-in reverse forwards;
 }
 .payout-summary-stage {
   width: calc(1140 * var(--u));
-  animation: payout-summary-stage 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation:
+    payout-summary-stage 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+    payout-summary-leave 0.5s 3.5s ease-in forwards;
 }
 .payout-summary-ring {
   position: absolute;
@@ -114,8 +116,6 @@
 .payout-summary tbody tr {
   height: calc(70 * var(--u));
   border-bottom: 1px solid rgb(185 155 99 / 0.22);
-}
-.payout-summary.is-playing tbody tr {
   animation: payout-summary-row 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .payout-summary tbody tr.is-self {
@@ -152,44 +152,14 @@
 .payout-summary .is-self .payout-summary-change {
   font-size: calc(48 * var(--u));
 }
-.payout-summary .is-win,
-.payout-summary-tag .is-win {
+.payout-summary .is-win {
   color: #9fe0ad;
 }
-.payout-summary .is-lose,
-.payout-summary-tag .is-lose {
+.payout-summary .is-lose {
   color: #ffab7a;
 }
-.payout-summary .is-none,
-.payout-summary-tag .is-none {
+.payout-summary .is-none {
   color: #c4b187;
-}
-/* 「全画面」ボタンと、下の操作にかからないように、右の端の少し上に置く。 */
-.payout-summary-tag {
-  position: fixed;
-  z-index: 31;
-  right: 12px;
-  bottom: 64px;
-  display: flex;
-  gap: 0.6em;
-  align-items: center;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid rgb(185 155 99 / 0.85);
-  border-radius: 6px;
-  background: rgb(22 18 13 / 0.95);
-  font-size: max(13px, calc(17 * var(--u)));
-  cursor: pointer;
-}
-/* 見せる時間(4秒)の最後に、右下の札へたたむ。 */
-.payout-summary.is-playing {
-  animation:
-    payout-summary-veil 0.45s ease-out backwards,
-    payout-summary-veil 0.5s 3.5s ease-in reverse forwards;
-}
-.payout-summary.is-playing .payout-summary-stage {
-  animation:
-    payout-summary-stage 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
-    payout-summary-leave 0.5s 3.5s ease-in forwards;
 }
 @keyframes payout-summary-veil {
   from {
@@ -205,7 +175,6 @@
 @keyframes payout-summary-leave {
   to {
     opacity: 0;
-    transform: translate(30vw, 40dvh) scale(0.2);
   }
 }
 @keyframes payout-summary-pocket {
@@ -231,10 +200,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .payout-summary,
-  .payout-summary.is-playing,
   .payout-summary *,
-  .payout-summary.is-playing .payout-summary-stage,
-  .payout-summary.is-playing tbody tr {
+  .payout-summary .payout-summary-stage,
+  .payout-summary tbody tr {
     animation: none;
   }
 }

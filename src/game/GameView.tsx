@@ -596,8 +596,7 @@ export function IntegratedTableDemo({
     const connection = roomConnection.current;
     const summary = roundSummary();
     if (document.hidden || presentedSettlement.current === roomRoundId) {
-      // 裏のタブでは表を出さず、後から札で開けるようにする。
-      if (summary && presentedSettlement.current !== roomRoundId) payoutSummary.remember(summary);
+      // 裏のタブでは表を出さない。
       connection?.completeSettlement(roomRoundId);
       return;
     }
@@ -607,7 +606,7 @@ export function IntegratedTableDemo({
     const { signal } = controller;
     setSettling(true);
     setSettlementStatus("精算準備中");
-    payoutSummary.forget();
+    payoutSummary.stop();
     chooseFocus("board", () => {
       if (signal.aborted) return;
       void withPayoutSummary(
@@ -629,7 +628,6 @@ export function IntegratedTableDemo({
           if (signal.aborted) return;
           console.error("Roulette settlement playback failed", error);
           setSettlementError("コイン演出を再生できませんでした");
-          if (summary) payoutSummary.remember(summary);
         })
         .finally(() => {
           if (signal.aborted) return;
@@ -641,7 +639,6 @@ export function IntegratedTableDemo({
     const stopWhenHidden = () => {
       if (!document.hidden) return;
       controller.abort();
-      if (summary) payoutSummary.remember(summary);
       setSettling(false);
       setSettlementStatus("");
       connection?.completeSettlement(roomRoundId);
@@ -661,10 +658,10 @@ export function IntegratedTableDemo({
     [roomPhase, roomRoundId, hasSettlementPlan, settlementNumber, practicing, variant],
   );
   const waitingRoom = room?.room?.phase === "waiting";
-  const { forget: forgetSummary } = payoutSummary;
+  const { stop: stopSummary } = payoutSummary;
   useEffect(() => {
-    if (waitingRoom) forgetSummary();
-  }, [waitingRoom, forgetSummary]);
+    if (waitingRoom) stopSummary();
+  }, [waitingRoom, stopSummary]);
   useEffect(() => {
     const move = (event: PointerEvent) => {
       const active = pointer.current;
@@ -1110,13 +1107,7 @@ export function IntegratedTableDemo({
       {chipHover && hoveredChips.length > 0 && !dragging && !closing && !settling && (
         <BetStackTooltip hover={chipHover} chips={hoveredChips} />
       )}
-      {!outcome && !waitingRoom && (
-        <PayoutSummaryPresentation
-          data={payoutSummary.data}
-          view={payoutSummary.view}
-          onToggle={payoutSummary.toggle}
-        />
-      )}
+      {!outcome && !waitingRoom && <PayoutSummaryPresentation data={payoutSummary.data} />}
       {outcome && (
         <MatchOutcome
           key={outcome.match.finishedAt ?? roomRoundId}

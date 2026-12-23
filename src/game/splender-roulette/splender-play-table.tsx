@@ -405,9 +405,7 @@ export function SplenderPlayTable({
         self: current.me,
       }),
     };
-    // 裏のタブと3Dを表示できない画面では表を出さず、後から札で開けるようにする。
-    if (ready === "error" || document.hidden) payoutSummary.remember(summary);
-    else payoutSummary.forget();
+    payoutSummary.stop();
     let cancelled = false;
     // 段階が変わる、または画面が閉じられると、演出を止める。
     return presentPayout({
@@ -426,15 +424,11 @@ export function SplenderPlayTable({
               betAudio.current,
             ),
           () => (cancelled ? Promise.resolve() : payoutSummary.show(summary)),
-        )().catch((error: unknown) => {
-          payoutSummary.remember(summary);
-          throw error;
-        }),
+        )(),
       cancel: () => {
         cancelled = true;
         instance.cancelSettlement();
-        if (document.hidden) payoutSummary.remember(summary);
-        else payoutSummary.stop();
+        payoutSummary.stop();
       },
       report: () => {
         reportedPayout.current = payoutKey;
@@ -820,8 +814,6 @@ export function SplenderPlayTable({
       {state.phase !== "waiting" && state.phase !== "finished" && (
         <PayoutSummaryPresentation
           data={payoutSummary.data?.id.startsWith(`${state.gameId}:`) ? payoutSummary.data : null}
-          view={payoutSummary.view}
-          onToggle={payoutSummary.toggle}
         />
       )}
       {guideOpen && accepting && (

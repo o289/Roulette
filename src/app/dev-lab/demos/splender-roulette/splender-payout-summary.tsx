@@ -85,11 +85,7 @@ export default function SplenderPayoutSummaryDemo() {
         </button>
       </LabControls>
       <main style={{ height: "100dvh", background: "#1f4d33" }}>
-        <PayoutSummaryPresentation
-          data={summary.data}
-          view={summary.view}
-          onToggle={summary.toggle}
-        />
+        <PayoutSummaryPresentation data={summary.data} />
       </main>
     </>
   );
