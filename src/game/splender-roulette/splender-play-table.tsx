@@ -70,6 +70,7 @@ import {
   toggleGemTakeColor,
 } from "./splender-gem-selection.ts";
 import { SplenderStatusHud } from "./splender-status-hud.tsx";
+import { useActionSound } from "./use-action-sound.ts";
 import { SplenderPhaseAnnounce, usePhaseAnnouncement } from "./splender-phase-announce.tsx";
 import { SplenderPlayerColumn } from "./splender-player-column.tsx";
 import { showsPlayerList, splenderUiDensity } from "./splender-ui-model.ts";
@@ -168,6 +169,7 @@ export function SplenderPlayTable({
   const betAudio = useRef<AudioContext | null>(null);
   const firstFrame = useRef<number | null>(null);
   const announcement = usePhaseAnnouncement(state, connecting);
+  useActionSound(state.phase, connecting, betAudio);
   const [ready, setReady] = useState<"loading" | "ready" | "error">("loading");
   const [marketError, setMarketError] = useState(false);
   const [chipSelection, setChipSelection] = useState<ChipSelection>([]);

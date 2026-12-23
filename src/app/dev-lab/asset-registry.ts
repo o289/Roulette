@@ -394,5 +394,12 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     ],
     "精算表",
   ),
+  splender(
+    "action-sounds",
+    "effect",
+    "行動の効果音",
+    [`${SPLENDER}/action-sound.ts`, `${SPLENDER}/action-sound-audio.ts`, PLAY_TABLE],
+    "行動の効果音",
+  ),
   // scaffold:asset-registry
 ];

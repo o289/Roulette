@@ -63,6 +63,7 @@ const VIEWS: Views = {
     予約カードの欄: lazy(() => import("./demos/splender-roulette/reserved-hand.tsx")),
     割引強化: lazy(() => import("./demos/splender-roulette/discount-upgrade.tsx")),
     精算表: lazy(() => import("./demos/splender-roulette/splender-payout-summary.tsx")),
+    行動の効果音: lazy(() => import("./demos/splender-roulette/action-sounds.tsx")),
     // scaffold:asset-view:splender-roulette
   },
   // ゲームに属さない共通のデモと、まだゲームごとの形に移していないデモ。

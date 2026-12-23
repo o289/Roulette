@@ -84,6 +84,7 @@ export const LAB_CATALOG = [
       button("予約カードの欄"),
       button("割引強化"),
       button("精算表"),
+      button("行動の効果音"),
       // scaffold:asset-catalog:splender-roulette
     ],
   },
