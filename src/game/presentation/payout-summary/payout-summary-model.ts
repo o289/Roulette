@@ -54,8 +54,7 @@ export function roulettePayoutRows({
     const total = totals.get(owner) ?? { bet: 0, back: 0 };
     totals.set(owner, { bet: total.bet + bet, back: total.back + back });
   };
-  for (const { coins } of plan.losing)
-    for (const coin of coins) add(coin.owner, coin.amount, 0);
+  for (const { coins } of plan.losing) for (const coin of coins) add(coin.owner, coin.amount, 0);
   for (const { players: winners } of plan.winning)
     for (const { owner, stake, amount } of winners) {
       const bet = stake.reduce((sum, coin) => sum + coin.amount, 0);

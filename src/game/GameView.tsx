@@ -23,7 +23,11 @@ import { NoMoreBets, unlockBetCloseAudio } from "./presentation/no-more-bets.tsx
 import { ChipExchangeDialog } from "./presentation/chip-exchange-dialog.tsx";
 import { chipValue } from "./state/chip-exchange.ts";
 import { BetAmountControls } from "./presentation/bet-amount-controls.tsx";
-import { EliminationOverlay, playerLabel, SpectatorPanel } from "./presentation/deathmatch/elimination.tsx";
+import {
+  EliminationOverlay,
+  playerLabel,
+  SpectatorPanel,
+} from "./presentation/deathmatch/elimination.tsx";
 import { MatchOutcome, type MatchPresentation } from "./presentation/deathmatch/match-results.tsx";
 import { withPayoutSummary } from "./presentation/payout-summary/payout-summary-flow.ts";
 import {
