@@ -18,7 +18,7 @@ export type RoundDriver = {
 export type Accepted = Extract<RoomMessage, { type: "state" }>["accepted"];
 
 /** 共通の部屋が、ROULETTEの進行へ渡すもの。 */
-export type RoomContext = {
+export type RoomHost = {
   state: RoomState;
   seats: ReadonlyMap<ChipOwner, Seat>;
   now(): number;
@@ -27,6 +27,10 @@ export type RoomContext = {
   isDeleted(): boolean;
   driver(): RoundDriver | undefined;
   publishState(sender?: Seat, accepted?: Accepted, skip?: Seat): void;
+};
+
+/** 進行の中の各部品が使うもの。 */
+export type RoomContext = RoomHost & {
   livePlayers(): ChipOwner[];
   rouletteVariant(): RouletteVariant;
 };

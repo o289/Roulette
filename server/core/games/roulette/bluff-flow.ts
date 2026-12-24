@@ -1,4 +1,5 @@
 import { BLUFF_TIMING, type BluffVote } from "../../../../shared/game-modes/bluff.ts";
+import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
 import type { RoomRound } from "../../../../shared/protocol.ts";
 import { MAX_SETTLEMENT_WAIT_MS } from "../../../../shared/round-timing.ts";
 import { chipValue } from "../../../../src/game/state/chip-exchange.ts";
@@ -211,7 +212,19 @@ export function createBluffFlow(
     return true;
   }
 
+  /** 抜けた参加者への未確定の票を取り消す。全員確定になって開票した場合は true。 */
+  function removeVotesFor(owner: ChipOwner) {
+    if (state.round.phase !== "bluffVoting" || !state.bluff) return false;
+    for (const vote of Object.values(state.bluff.votes)) {
+      if (!vote.confirmed && vote.choice === owner) vote.choice = null;
+    }
+    if (!livePlayers().every((player) => state.bluff?.votes[player]?.confirmed)) return false;
+    closeBluffVoting();
+    return true;
+  }
+
   return {
+    removeVotesFor,
     prepareBluffRound,
     startDiscussion,
     bluffFunds,

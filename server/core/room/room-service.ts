@@ -1,7 +1,5 @@
-import { DEFAULT_ROULETTE_VARIANT } from "../../../shared/roulette.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../src/game/state/chip-model.ts";
-import { participants } from "../game-modes/deathmatch/rules.ts";
 import { canEndPractice, endPracticeSettings } from "../game-modes/practice/rules.ts";
 import { nextNpcNumber } from "./npc-roster.ts";
 import type { RoomConnection, SendRoomMessage } from "../ports/connection.ts";
@@ -52,14 +50,7 @@ export function createRoom(
       now,
       npcRandom,
       readDriver: () => driver,
-      prepareRound(replay) {
-        roulette.stopBluff();
-        if (replay) {
-          driver?.cancelRound?.();
-          roulette.awaitingPlayback.clear();
-        }
-        if (state.room?.settings.mode === "bluff") roulette.prepareBluffRound();
-      },
+      prepareRound: (replay) => roulette.prepareRound(replay),
       scheduleDeadline: () => roulette.scheduleDeadline(),
     },
     casinoGames,
@@ -82,13 +73,6 @@ export function createRoom(
   let driver: RoundDriver | undefined;
   let cancelFloorTimeout: CancelTimer | undefined;
   let floorReturnPending = false;
-  const livePlayers = () =>
-    state.deathmatch
-      ? participants(state.deathmatch)
-          .filter(([, player]) => !player.eliminated)
-          .map(([owner]) => owner)
-      : [];
-  const rouletteVariant = () => state.room?.settings.variant ?? DEFAULT_ROULETTE_VARIANT;
   const connectedOwners = () =>
     [...seats.values()].filter((seat) => seat.send).map((seat) => seat.owner);
   const npcOwners = () => owners.filter((owner) => state.npcs?.[owner]);
@@ -104,8 +88,6 @@ export function createRoom(
     isDeleted: () => deleted,
     driver: () => driver,
     publishState,
-    livePlayers,
-    rouletteVariant,
   });
 
   function publishState(sender?: Seat, accepted?: Accepted, skip?: Seat) {
@@ -118,7 +100,7 @@ export function createRoom(
         accepted: entry === sender ? accepted : undefined,
       }),
     );
-    roulette.syncNpcs();
+    roulette.afterPublish();
   }
 
   function failFloorTransition(transitionId: number) {
@@ -143,8 +125,7 @@ export function createRoom(
   }
 
   function endPractice(seat: Seat) {
-    driver?.cancelRound?.();
-    roulette.awaitingPlayback.clear();
+    roulette.cancelRound();
     resetGameToWaiting(state, endPracticeSettings(state.room?.settings));
     publishState(seat, "endPractice");
   }
@@ -152,11 +133,7 @@ export function createRoom(
   /** 試合後の片付け。参加者・NPC・ルール設定を残して、待機状態にする。 */
   function resetFinishedMatch() {
     if (state.room?.phase !== "finished" || state.round.phase !== "finished") return false;
-    driver?.cancelRound?.();
-    roulette.stopDeadline();
-    roulette.stopPresentation();
-    roulette.stopBluff();
-    roulette.awaitingPlayback.clear();
+    roulette.stop();
     resetGameToWaiting(state, state.room.settings);
     return true;
   }
@@ -179,32 +156,18 @@ export function createRoom(
   }
 
   function leave(seat: Seat) {
-    const spectator =
-      state.room?.phase === "playing" &&
-      state.deathmatch &&
-      npcOwners().length > 0 &&
-      state.deathmatch.players[seat.owner]?.eliminated &&
-      participants(state.deathmatch).every(
-        ([owner, player]) => state.npcs?.[owner] || player.eliminated,
-      );
-    const rankedResults = Boolean(
-      state.deathmatch?.competition && state.room?.phase === "finished",
-    );
+    const keepsRoom = roulette.keepsRoomOnLeave(seat);
     if (
-      ((npcOwners().length || rankedResults) && seats.size === 1) ||
-      (seat.token === state.hostToken && !spectator && !rankedResults)
+      ((npcOwners().length || keepsRoom) && seats.size === 1) ||
+      (seat.token === state.hostToken && !keepsRoom)
     ) {
       deleted = true;
       roulette.stopNpcs();
-      driver?.cancelRound?.();
-      roulette.stopDeadline();
-      roulette.stopPresentation();
-      roulette.stopBluff();
+      roulette.stop();
       broadcast(seats.values(), (entry) => ({
         type: entry === seat ? "left" : "roomClosed",
       }));
       seats.clear();
-      roulette.awaitingPlayback.clear();
       onDelete?.();
       return;
     }
@@ -214,86 +177,22 @@ export function createRoom(
     delete state.sessions[owner];
     seat.send?.({ type: "left" });
     seat.send = null;
-    const wasAwaiting = roulette.awaitingPlayback.delete(seat);
-    if (spectator || rankedResults) {
+    const wasAwaiting = roulette.dropPlayback(seat);
+    if (keepsRoom) {
       if (seat.token === state.hostToken) state.hostToken = seats.values().next().value?.token;
-      if (wasAwaiting && roulette.awaitingPlayback.size === 0 && roulette.advance("next")) return;
-      publishState();
-      return;
-    }
-    if (state.practice) {
-      state.practice = {
-        ...state.practice,
-        confirmed: state.practice.confirmed.filter((confirmed) => confirmed !== owner),
-      };
-      if (state.round.phase === "open") {
-        state.ledger = {
-          ...state.ledger,
-          bets: state.ledger.bets.filter((bet) => bet.owner !== owner),
-        };
-        if (roulette.closePracticeBetting()) return;
-      }
-    }
-    if (state.room?.phase === "playing" && state.deathmatch) {
-      const players = { ...state.deathmatch.players };
-      delete players[owner];
-      state.deathmatch = { ...state.deathmatch, players };
-      const survivors = participants(state.deathmatch).filter(([, player]) => !player.eliminated);
-      if (survivors.length <= 1 && !state.deathmatch.result) {
-        driver?.cancelRound?.();
-        roulette.stopDeadline();
-        roulette.stopPresentation();
-        roulette.awaitingPlayback.clear();
-        state.ledger = { ...state.ledger, bets: [] };
-        state.settlement = null;
-        const { elimination: _, ...match } = state.deathmatch;
-        const winners = survivors.map(([winner]) => winner);
-        state.deathmatch = {
-          ...match,
-          endsAt: null,
-          finishedAt: now(),
-          result: { kind: winners.length ? "win" : "draw", winners },
-        };
-        state.round = { ...state.round, phase: "finished" };
-        state.room = { ...state.room, phase: "finished" };
-      } else if (state.round.phase === "open") {
-        state.ledger = {
-          ...state.ledger,
-          bets: state.ledger.bets.filter((bet) => bet.owner !== owner),
-        };
-        if (survivors.every(([, player]) => player.confirmed) && roulette.closeMatchBetting())
-          return;
-      }
-    }
-    if (wasAwaiting && roulette.awaitingPlayback.size === 0 && roulette.advance("next")) return;
-    if (state.round.phase === "bluffVoting" && state.bluff) {
-      for (const vote of Object.values(state.bluff.votes)) {
-        if (!vote.confirmed && vote.choice === owner) vote.choice = null;
-      }
-      if (livePlayers().every((player) => state.bluff?.votes[player]?.confirmed)) {
-        roulette.closeBluffVoting();
-        return;
-      }
-    }
+      if (roulette.finishPlayback(wasAwaiting)) return;
+    } else if (roulette.playerLeft(owner, wasAwaiting)) return;
     publishState();
   }
 
   return {
-    rouletteVariant,
+    rouletteVariant: roulette.rouletteVariant,
     bindRoundDriver(next: RoundDriver) {
       driver = next;
-      roulette.scheduleDeadline();
-      roulette.scheduleElimination();
-      roulette.schedulePresentation();
-      roulette.scheduleBluff();
-      if (state.round.phase === "bluffPreparing") driver.prepareBluff?.(state.round.id);
-      roulette.syncNpcs();
+      roulette.resume();
       return () => {
         if (driver === next) {
-          roulette.stopNpcs();
-          roulette.stopDeadline();
-          roulette.stopPresentation();
-          roulette.stopBluff();
+          roulette.suspend();
           driver = undefined;
         }
       };
@@ -301,7 +200,7 @@ export function createRoom(
     expireBetting: roulette.expireBetting,
     expireElimination: roulette.expireElimination,
     expirePresentation: roulette.expirePresentation,
-    advance: (action: "spin" | "result") => roulette.advance(action),
+    advance: roulette.advance,
     beginSettlement: roulette.beginSettlement,
     expireSettlement: roulette.expireSettlement,
     publishWheel: roulette.publishWheel,
@@ -339,7 +238,7 @@ export function createRoom(
               !state.deathmatch && !state.practice && !existing && !admissionClosed && freeOwner();
             // 切断の知らせが届かないことがあるので、本人の合言葉なら古い接続から席を引き継ぐ。
             existing?.send?.({ type: "error", code: "replaced" });
-            const unfinished = !!existing && roulette.awaitingPlayback.delete(existing);
+            const unfinished = !!existing && roulette.dropPlayback(existing);
             seat =
               existing ?? (free ? { owner: free, token: crypto.randomUUID(), send } : undefined);
             if (!seat) {
@@ -357,7 +256,7 @@ export function createRoom(
             if (state.room && state.room.phase !== "playing")
               publishState(undefined, undefined, seat);
             else save?.(state);
-            if (unfinished && roulette.awaitingPlayback.size === 0) roulette.advance("next");
+            roulette.finishPlayback(unfinished);
             return;
           }
 
@@ -374,13 +273,8 @@ export function createRoom(
             return;
           }
           if (command.type === "settlementDone") {
-            if (
-              state.round.id === command.roundId &&
-              roulette.awaitingPlayback.delete(seat) &&
-              roulette.awaitingPlayback.size === 0
-            ) {
-              roulette.advance("next");
-            }
+            if (state.round.id === command.roundId)
+              roulette.finishPlayback(roulette.dropPlayback(seat));
             return;
           }
           const isHost = seat.token === state.hostToken;
@@ -624,17 +518,7 @@ export function createRoom(
             return;
           }
           if (command.type === "start") {
-            if (isHost && state.round.phase === "retry" && state.bluff && !state.bluff.spin) {
-              state.round = { id: state.round.id, phase: "bluffPreparing" };
-              driver?.prepareBluff?.(state.round.id);
-              publishState(seat, command.type);
-              return;
-            }
-            const managed = state.deathmatch || state.practice;
-            if (managed && (!isHost || state.round.phase !== "retry")) return reject();
-            const play = managed ? driver?.playRound : startRound;
-            if (!play || !roulette.advance("close", seat)) return reject();
-            play(state.round.id);
+            if (!roulette.handleStart(seat, isHost, startRound)) return reject();
             return;
           }
           if (!roulette.handleBet(seat, command)) return reject();
@@ -647,10 +531,7 @@ export function createRoom(
           if (state.floor.phase === "transitioning" && state.floor.required.includes(owner)) {
             failFloorTransition(state.floor.transitionId);
           }
-          if (roulette.awaitingPlayback.delete(seat) && roulette.awaitingPlayback.size === 0)
-            roulette.advance("next");
-          // 練習は期限がないので、残りの全員が確定済みならここで締め切る。
-          roulette.closePracticeBetting();
+          roulette.playerDisconnected(seat);
           if (
             !state.deathmatch &&
             !state.practice &&
