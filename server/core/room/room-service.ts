@@ -1,5 +1,3 @@
-import { chipValue } from "../../../src/game/state/chip-exchange.ts";
-import { BLUFF_TIMING, type BluffVote } from "../../../shared/game-modes/bluff.ts";
 import { DEFAULT_ROULETTE_VARIANT, pocketOrder } from "../../../shared/roulette.ts";
 import type { WheelPhysicsState } from "../../../src/game/wheel/wheel-physics.ts";
 import {
@@ -7,11 +5,10 @@ import {
   FINAL_ROUND_MS,
   SHOWDOWN_MS,
   STANDINGS_MS,
-  MAX_SETTLEMENT_WAIT_MS,
 } from "../../../shared/round-timing.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
 import { requiredStake, type DeathmatchState } from "../../../shared/public-room-state.ts";
-import type { RoomMessage, RoomRound } from "../../../shared/protocol.ts";
+import type { RoomRound } from "../../../shared/protocol.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../src/game/state/chip-model.ts";
 import { recordSettlement } from "../game-modes/deathmatch/statistics.ts";
 import {
@@ -21,15 +18,8 @@ import {
   participants,
   updateStake,
 } from "../game-modes/deathmatch/rules.ts";
-import { chooseLiarPlan, inferBluffVote } from "../game-modes/bluff/npc-strategy.ts";
-import {
-  collectEvidence,
-  distributeBluff,
-  settleBluff,
-  type BluffRound,
-  pickLiar,
-  type PreparedSpin,
-} from "../game-modes/bluff/round.ts";
+import { chooseLiarPlan } from "../game-modes/bluff/npc-strategy.ts";
+import { collectEvidence, distributeBluff } from "../game-modes/bluff/round.ts";
 import { createNpcDirector } from "../game-modes/deathmatch/npc-director.ts";
 import { chooseNpcPlan, type NpcWager } from "../game-modes/deathmatch/npc-strategy.ts";
 import { openRankedRound } from "../game-modes/ranked/rules.ts";
@@ -44,8 +34,14 @@ import {
 import { getServerGameModeRules, settleGameMode } from "../game-modes/registry.ts";
 import { nextNpcNumber } from "./npc-roster.ts";
 import type { RoomConnection, SendRoomMessage } from "../ports/connection.ts";
-import type { CancelTimer, Scheduler } from "../ports/scheduler.ts";
+import type { CancelTimer } from "../ports/scheduler.ts";
 import { broadcast } from "../websocket/broadcast.ts";
+import {
+  createRouletteProgress,
+  type Accepted,
+  type RoundDriver,
+  type Seat,
+} from "../games/roulette/progress.ts";
 import { parseRoomRequest } from "../websocket/handle-message.ts";
 import { applyBetCommand, canReleaseSeat, prepareSettlement, settleBets } from "./bets.ts";
 import { createRoomState, resetGameToWaiting, roomSnapshot, type RoomState } from "./room-state.ts";
@@ -62,15 +58,7 @@ import {
 } from "../casino-games/registry.ts";
 import type { CasinoGameMember } from "../casino-games/game-room.ts";
 
-type Seat = { owner: ChipOwner; token: string; send: SendRoomMessage | null };
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
-type RoundDriver = {
-  after: Scheduler["after"];
-  playRound(roundId: number): void;
-  cancelRound?(): void;
-  prepareBluff?(roundId: number): void;
-};
-
 export function createRoom(
   state: RoomState = createRoomState(),
   save?: (state: RoomState) => void,
@@ -97,12 +85,12 @@ export function createRoom(
       npcRandom,
       readDriver: () => driver,
       prepareRound(replay) {
-        cancelBluff?.();
+        roulette.stopBluff();
         if (replay) {
           driver?.cancelRound?.();
           awaitingPlayback.clear();
         }
-        if (state.room?.settings.mode === "bluff") prepareBluffRound();
+        if (state.room?.settings.mode === "bluff") roulette.prepareBluffRound();
       },
       scheduleDeadline,
     },
@@ -128,7 +116,6 @@ export function createRoom(
   let cancelDeadline: CancelTimer | undefined;
   let cancelElimination: CancelTimer | undefined;
   let cancelPresentation: CancelTimer | undefined;
-  let cancelBluff: CancelTimer | undefined;
   let cancelFloorTimeout: CancelTimer | undefined;
   let floorReturnPending = false;
   const livePlayers = () =>
@@ -237,11 +224,26 @@ export function createRoom(
     return true;
   }
 
-  function publishState(
-    sender?: Seat,
-    accepted?: Extract<RoomMessage, { type: "state" }>["accepted"],
-    skip?: Seat,
-  ) {
+  const roulette = createRouletteProgress(
+    {
+      state,
+      now,
+      random,
+      npcRandom,
+      isDeleted: () => deleted,
+      driver: () => driver,
+      publishState,
+      livePlayers,
+      rouletteVariant,
+    },
+    {
+      advance: (action) => advance(action),
+      awaitingPlaybackCount: () => awaitingPlayback.size,
+      scheduleDeadline,
+    },
+  );
+
+  function publishState(sender?: Seat, accepted?: Accepted, skip?: Seat) {
     save?.(state);
     broadcast(
       [...seats.values()].filter((entry) => entry !== skip),
@@ -303,7 +305,7 @@ export function createRoom(
     cancelDeadline?.();
     cancelElimination?.();
     cancelPresentation?.();
-    cancelBluff?.();
+    roulette.stopBluff();
     awaitingPlayback.clear();
     resetGameToWaiting(state, state.room.settings);
     return true;
@@ -348,7 +350,7 @@ export function createRoom(
       cancelDeadline?.();
       cancelElimination?.();
       cancelPresentation?.();
-      cancelBluff?.();
+      roulette.stopBluff();
       broadcast(seats.values(), (entry) => ({
         type: entry === seat ? "left" : "roomClosed",
       }));
@@ -420,175 +422,11 @@ export function createRoom(
         if (!vote.confirmed && vote.choice === owner) vote.choice = null;
       }
       if (livePlayers().every((player) => state.bluff?.votes[player]?.confirmed)) {
-        closeBluffVoting();
+        roulette.closeBluffVoting();
         return;
       }
     }
     publishState();
-  }
-
-  function prepareBluffRound() {
-    const settings = state.room?.settings;
-    if (settings?.mode !== "bluff") return;
-    const previous = state.bluff;
-    state.bluff = {
-      since: now(),
-      liar: pickLiar(livePlayers(), settings.values.liarFrequency === 1, random),
-      votes: {},
-      edits: {},
-      evidence: [],
-      history: previous?.evidence.length
-        ? [...previous.history.slice(-15), previous.evidence]
-        : (previous?.history ?? []),
-    };
-    state.round = { id: state.round.id, phase: "bluffPreparing" };
-    if (state.deathmatch) state.deathmatch = { ...state.deathmatch, endsAt: null };
-    state.wheel = null;
-    driver?.prepareBluff?.(state.round.id);
-  }
-
-  function bluffFunds({ evidence }: Pick<BluffRound, "evidence">) {
-    return Object.fromEntries(
-      evidence.map(({ owner }) => [owner, chipValue(state.ledger.wallets[owner].held)]),
-    );
-  }
-
-  function bluffTransitionTime() {
-    const phase = state.round.phase;
-    const since = state.bluff?.since;
-    if (since === undefined) return;
-    const duration =
-      phase === "bluffRole"
-        ? BLUFF_TIMING.role
-        : phase === "bluffDiscussion"
-          ? BLUFF_TIMING.discussion
-          : phase === "bluffVotes"
-            ? BLUFF_TIMING.votes
-            : phase === "bluffIdentity"
-              ? BLUFF_TIMING.identity
-              : undefined;
-    return duration === undefined ? undefined : since + duration;
-  }
-
-  function scheduleBluff() {
-    cancelBluff?.();
-    const time = bluffTransitionTime();
-    const { id, phase } = state.round;
-    if (time !== undefined)
-      cancelBluff = driver?.after(Math.max(0, time - now()), () => expireBluff(id, phase));
-  }
-
-  function expireBluff(id: number, phase: RoomRound["phase"]) {
-    const { bluff, round, deathmatch: match } = state;
-    const settings = state.room?.settings;
-    if (
-      deleted ||
-      !bluff ||
-      !match ||
-      settings?.mode !== "bluff" ||
-      round.id !== id ||
-      round.phase !== phase
-    )
-      return;
-    const time = bluffTransitionTime();
-    if (time === undefined) return;
-    if (now() < time) {
-      scheduleBluff();
-      return;
-    }
-    bluff.since = now();
-    if (round.phase === "bluffRole") {
-      state.round = { id, phase: "open" };
-      state.deathmatch = {
-        ...match,
-        endsAt: now() + settings.values.betDurationSeconds * 1000,
-      };
-      scheduleDeadline();
-    } else if (round.phase === "bluffDiscussion") {
-      state.round = { ...round, phase: "bluffVoting" };
-      const always = settings.values.liarFrequency === 1;
-      for (const owner of livePlayers()) {
-        const personality = state.npcs?.[owner]?.personality;
-        if (!personality) continue;
-        const choice = inferBluffVote(
-          owner,
-          personality,
-          bluff.evidence,
-          bluff.history,
-          always,
-          npcRandom,
-        );
-        bluff.votes[owner] = { choice, confirmed: true };
-      }
-      if (livePlayers().every((owner) => bluff.votes[owner]?.confirmed)) {
-        closeBluffVoting();
-        return;
-      }
-    } else if (round.phase === "bluffVotes") {
-      bluff.results = settleBluff(bluff, bluffFunds(bluff));
-      state.round = { ...round, phase: "bluffIdentity" };
-      scheduleBluff();
-    } else if (round.phase === "bluffIdentity") {
-      if (advance("settle")) {
-        if (!awaitingPlayback.size) advance("next");
-        else
-          cancelBluff = driver?.after(MAX_SETTLEMENT_WAIT_MS, () => {
-            if (state.round.id === id) advance("next");
-          });
-      }
-      return;
-    }
-    publishState();
-  }
-
-  function closeBluffVoting(sender?: Seat, accepted?: "confirmBluffVote" | "closeBluffVote") {
-    const { bluff, round } = state;
-    if (!bluff || round.phase !== "bluffVoting") return false;
-    for (const { owner } of bluff.evidence) {
-      if (!bluff.votes[owner]?.confirmed)
-        bluff.votes[owner] = {
-          choice: bluff.votes[owner]?.choice ?? null,
-          confirmed: true,
-        };
-    }
-    bluff.since = now();
-    state.round = { ...round, phase: "bluffVotes" };
-    scheduleBluff();
-    publishState(sender, accepted);
-    return true;
-  }
-
-  function changeBluffVote(
-    seat: Seat,
-    command: "selectBluffVote" | "confirmBluffVote",
-    choice?: BluffVote,
-  ) {
-    const { bluff } = state;
-    const roster = livePlayers();
-    const owner = seat.owner;
-    if (
-      !bluff ||
-      state.round.phase !== "bluffVoting" ||
-      !roster.includes(owner) ||
-      bluff.votes[owner]?.confirmed
-    )
-      return false;
-    if (command === "selectBluffVote") {
-      if (
-        choice === undefined ||
-        (choice !== null && (choice === owner || !roster.includes(choice)))
-      )
-        return false;
-      bluff.votes[owner] = { choice, confirmed: false };
-    } else {
-      const vote = bluff.votes[owner];
-      if (!vote) return false;
-      vote.confirmed = true;
-      if (roster.every((player) => bluff.votes[player]?.confirmed))
-        return closeBluffVoting(seat, command);
-    }
-    publishState(seat, command);
-    return true;
   }
 
   function scheduleDeadline() {
@@ -750,7 +588,7 @@ export function createRoom(
         { ...match, competition: completed },
         now() + settings.values.betDurationSeconds * 1000,
       );
-      if (settings.mode === "bluff") prepareBluffRound();
+      if (settings.mode === "bluff") roulette.prepareBluffRound();
       scheduleDeadline();
     }
     publishState();
@@ -767,7 +605,7 @@ export function createRoom(
     if (action === "settle" && next.phase === "settling") {
       const normal = prepareSettlement(state.ledger, next.number, rouletteVariant());
       state.settlement = state.bluff
-        ? distributeBluff(state.bluff, normal, bluffFunds(state.bluff))
+        ? distributeBluff(state.bluff, normal, roulette.bluffFunds(state.bluff))
         : normal;
       for (const seat of seats.values()) {
         if (seat.send) awaitingPlayback.add(seat);
@@ -843,7 +681,7 @@ export function createRoom(
       scheduleDeadline();
       scheduleElimination();
       schedulePresentation();
-      scheduleBluff();
+      roulette.scheduleBluff();
       if (state.round.phase === "bluffPreparing") driver.prepareBluff?.(state.round.id);
       director.sync();
       return () => {
@@ -852,7 +690,7 @@ export function createRoom(
           cancelDeadline?.();
           cancelElimination?.();
           cancelPresentation?.();
-          cancelBluff?.();
+          roulette.stopBluff();
           driver = undefined;
         }
       };
@@ -860,28 +698,11 @@ export function createRoom(
     expireBetting,
     expireElimination,
     expirePresentation,
-    expireBluff,
-    bluffTransitionTime,
-    bluffSpin: (id: number) => (state.round.id === id ? state.bluff?.spin : undefined),
-    acceptBluffSpin(id: number, spin: PreparedSpin) {
-      if (
-        deleted ||
-        id !== state.round.id ||
-        state.round.phase !== "bluffPreparing" ||
-        !state.bluff
-      )
-        return;
-      state.bluff.spin = spin;
-      state.bluff.since = now();
-      state.round = { id, phase: "bluffRole" };
-      publishState();
-      scheduleBluff();
-    },
-    rejectBluffSpin(id: number) {
-      if (deleted || id !== state.round.id || state.round.phase !== "bluffPreparing") return;
-      state.round = { id, phase: "retry" };
-      publishState();
-    },
+    expireBluff: roulette.expireBluff,
+    bluffTransitionTime: roulette.bluffTransitionTime,
+    bluffSpin: roulette.bluffSpin,
+    acceptBluffSpin: roulette.acceptBluffSpin,
+    rejectBluffSpin: roulette.rejectBluffSpin,
     advance: (action: "spin" | "result") => advance(action),
     beginSettlement() {
       const { bluff, round } = state;
@@ -896,7 +717,7 @@ export function createRoom(
         );
         bluff.since = now();
         state.round = { ...round, phase: "bluffDiscussion" };
-        scheduleBluff();
+        roulette.scheduleBluff();
         publishState();
         return false;
       }
@@ -1243,25 +1064,12 @@ export function createRoom(
           }
           if (state.room?.phase === "waiting" || state.room?.phase === "finished") return reject();
 
-          if (command.type === "selectBluffVote" || command.type === "confirmBluffVote") {
-            if (
-              !changeBluffVote(
-                seat,
-                command.type,
-                command.type === "selectBluffVote" ? command.choice : undefined,
-              )
-            )
-              return reject();
-            return;
-          }
-          if (command.type === "closeBluffVote") {
-            if (
-              !isHost ||
-              !state.bluff ||
-              now() - state.bluff.since < BLUFF_TIMING.hostClose ||
-              !closeBluffVoting(seat, command.type)
-            )
-              return reject();
+          if (
+            command.type === "selectBluffVote" ||
+            command.type === "confirmBluffVote" ||
+            command.type === "closeBluffVote"
+          ) {
+            if (!roulette.handleBluffCommand(seat, command, isHost)) return reject();
             return;
           }
           if (command.type === "start") {
