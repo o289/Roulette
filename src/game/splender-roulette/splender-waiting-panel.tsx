@@ -72,14 +72,13 @@ export function SplenderWaitingPanel({
     npcSettingsSynced &&
     humanCount >= 2;
   const npcPreferences = game.settings.npcPreferences;
-  const [draft, setDraft] = useState(game.settings);
+  // 自分で選んだ項目だけを覚える。選んでいない項目は、いつも保存されている値を表示する。
+  const [edits, setEdits] = useState<Partial<Pick<SplenderSettings, SettingKey>>>({});
+  const draft = { ...game.settings, ...edits };
   const [saving, setSaving] = useState(false);
   const dirty = SETTINGS.some(({ key }) => draft[key] !== game.settings[key]);
 
-  useEffect(() => {
-    setDraft(game.settings);
-    setSaving(false);
-  }, [game.settings]);
+  useEffect(() => setSaving(false), [game.settings]);
 
   useEffect(() => {
     if (feedback) setSaving(false);
@@ -87,7 +86,7 @@ export function SplenderWaitingPanel({
 
   function changeSetting(key: SettingKey, value: number) {
     if (!host || game.phase !== "waiting") return;
-    setDraft((current) => ({ ...current, [key]: value }));
+    setEdits((current) => ({ ...current, [key]: value }));
   }
 
   function saveSettings() {
