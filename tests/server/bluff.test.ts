@@ -14,8 +14,10 @@ import {
 import { simulateBluffSpin } from "../../server/core/game-modes/bluff/spin.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
+import { applyBetCommand } from "../../server/core/room/bets.ts";
 import { createPlayerRound, updatePlayerRound } from "../../src/game/state/player-chip-wallet.ts";
 import { chipValue } from "../../src/game/state/chip-exchange.ts";
+import { fundStake } from "../../server/core/game-modes/deathmatch/rules.ts";
 import { pocketOrder } from "../../shared/roulette.ts";
 import type { ChipOwner } from "../../src/game/state/chip-model.ts";
 import type { BluffVote } from "../../shared/game-modes/bluff.ts";
@@ -527,4 +529,34 @@ test("事前演算の保存情報から3方式で同一の軌跡と出目を再�
       true,
     );
   }
+});
+
+test("NPCが最初にBETを置いただけでは、置き直し回数は0", () => {
+  const { state, host, tick } = setup(() => 0.9);
+  host.send({ type: "addNpc" });
+  host.send({ type: "addNpc" });
+  host.send({ type: "startGame" });
+  tick(BLUFF_TIMING.role);
+  tick(15000);
+  for (const owner of ["blue", "green"] as const) {
+    assert.ok(state.ledger.bets.some((chip) => chip.owner === owner));
+    assert.equal(state.bluff?.edits[owner] ?? 0, 0);
+  }
+});
+
+test("NPCが置いてあるBETを置き直すと、置き直し回数は1", () => {
+  const { state, host, tick } = setup(() => 0.9);
+  host.send({ type: "addNpc" });
+  host.send({ type: "addNpc" });
+  host.send({ type: "startGame" });
+  tick(BLUFF_TIMING.role);
+  // NPCが置く前に、そのNPCのBETを1つ用意しておく。
+  const funded = fundStake(state.ledger, "blue", 100)!;
+  state.ledger = applyBetCommand(funded.ledger, "blue", {
+    type: "place",
+    betId: "straight:1",
+    values: funded.values,
+  });
+  tick(15000);
+  assert.equal(state.bluff?.edits.blue, 1);
 });

@@ -190,6 +190,8 @@ export function createRoom(
     const match = canMatchBet(owner);
     if (!state.npcs?.[owner] || !match) return false;
     let ledger = state.ledger;
+    // 消すBETがある時だけ「置き直し」になる。最初のBETは数えない。
+    const revising = replace && ledger.bets.some((chip) => chip.owner === owner);
     if (replace) {
       while (ledger.bets.some((chip) => chip.owner === owner)) {
         const undone = applyBetCommand(ledger, owner, { type: "undo" });
@@ -213,7 +215,7 @@ export function createRoom(
     }
     if (!canMatchBet(owner)) return false;
     state.ledger = ledger;
-    if (replace && state.bluff) state.bluff.edits[owner] = (state.bluff.edits[owner] ?? 0) + 1;
+    if (revising && state.bluff) state.bluff.edits[owner] = (state.bluff.edits[owner] ?? 0) + 1;
     state.deathmatch = updateStake(match, ledger, owner);
     publishState();
     return true;
