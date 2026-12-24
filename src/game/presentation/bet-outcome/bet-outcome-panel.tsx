@@ -6,7 +6,7 @@ import {
   pocketLabel,
   type RouletteVariant,
 } from "../../../../shared/roulette.ts";
-import { getBoardBet } from "../../board/board-model.ts";
+import { betKindName, getBoardBet } from "../../board/board-model.ts";
 import { betOutcomes, type BetOutcome } from "../../state/bet-outcome.ts";
 import type { PlacedBetChip } from "../../state/board-bets.ts";
 import type { ChipOwner } from "../../state/chip-model.ts";
@@ -82,7 +82,8 @@ export function BetOutcomePanel<T extends PlacedBetChip>({
       <ul className="bet-outcome-bets">
         {view.bets.map(({ betId, amount, multiplier }) => {
           const bet = getBoardBet(betId, variant)!;
-          const name = BET_GUIDE.find((entry) => entry.id === bet.type)?.name ?? "";
+          // BETガイドに同じ id がない種類は、盤の吹き出しと同じ名前を使う。
+          const name = BET_GUIDE.find((entry) => entry.id === bet.type)?.name ?? betKindName(bet);
           return (
             <li key={betId}>
               <span>
