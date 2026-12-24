@@ -77,6 +77,7 @@ import { ConnectionReplacedNotice } from "./presentation/connection-replaced/con
 import { createTableDebugStore, type TableDebugApi } from "./table-debug.ts";
 import { settlementStep } from "./presentation/settlement-report.ts";
 import { serverNow } from "../network/server-clock.ts";
+import { interpretRoomMessage, nextRoomState } from "./room-message.ts";
 
 const ROUND_STATUS: Record<RoomRound["phase"], string> = {
   bluffPreparing: "回転を準備中",
@@ -258,53 +259,35 @@ export function IntegratedTableDemo({
       return;
     }
     const receive = (message: RoomMessage) => {
-      if (
-        message.type === "roomClosed" ||
-        message.type === "left" ||
-        (entry && message.type === "error" && message.code === "not_found")
-      ) {
+      const update = interpretRoomMessage(message, Boolean(entry));
+      if (update.kind === "leave") {
         onLeave?.();
         return;
       }
-      if (message.type === "wheel") {
-        lastWheelFrame.current = message.frame;
-        scene.current?.wheelFlow.receive(message.frame);
-        if (message.frame.finished) {
+      if (update.kind === "wheel") {
+        lastWheelFrame.current = update.frame;
+        scene.current?.wheelFlow.receive(update.frame);
+        if (update.frame.finished) {
           setRoom((current) =>
-            current?.round.id === message.roundId ? { ...current, wheel: message.frame } : current,
+            current?.round.id === update.roundId ? { ...current, wheel: update.frame } : current,
           );
         }
         return;
       }
-      if (message.type === "error") {
+      if (update.kind !== "state") {
         returnGate.reset();
         resolveSettings(false);
         setRoomPending(false);
-        if (message.code === "replaced") {
-          setReplaced(true);
-          return;
-        }
-        if (message.code === "chip_limit") {
-          setChipLimited(true);
-          return;
-        }
-        setRoomStatus(message.code === "full" ? "満席です" : "操作を反映できませんでした");
+        if (update.kind === "replaced") setReplaced(true);
+        else if (update.kind === "chipLimit") setChipLimited(true);
+        else setRoomStatus(update.status);
         return;
       }
-      lastWheelFrame.current = message.state.wheel;
-      if (message.state.wheel) scene.current?.wheelFlow.show(message.state.wheel);
-      setRoom((current) =>
-        current && current.round.id > message.state.round.id ? current : message.state,
-      );
-      const matchPlayer = message.state.deathmatch?.players[message.state.owner];
-      const practiceConfirmed = message.state.practice?.confirmed.includes(message.state.owner);
-      if (
-        message.state.round.phase === "open" &&
-        message.state.room?.phase !== "waiting" &&
-        !practiceConfirmed &&
-        !matchPlayer?.confirmed &&
-        !matchPlayer?.eliminated
-      ) {
+      const { state } = update;
+      lastWheelFrame.current = state.wheel;
+      if (state.wheel) scene.current?.wheelFlow.show(state.wheel);
+      setRoom((current) => nextRoomState(current, state));
+      if (update.betting) {
         presentedSettlement.current = undefined;
         setRevealedRound(undefined);
         setSettlementError("");
@@ -312,22 +295,10 @@ export function IntegratedTableDemo({
         cancelBetPointer();
         closeGuide();
       }
-      if (
-        message.type === "joined" ||
-        message.accepted === "place" ||
-        message.accepted === "startGame" ||
-        message.accepted === "rematch" ||
-        message.state.room?.phase === "waiting" ||
-        practiceConfirmed ||
-        matchPlayer?.confirmed ||
-        matchPlayer?.eliminated ||
-        message.state.round.phase !== "open"
-      ) {
-        updateRound({ type: "clear", owner: message.state.owner });
-      }
-      if (message.type === "state" && message.accepted === "updateSettings") resolveSettings(true);
-      if (message.type === "state") returnGate.settle(message.accepted);
-      if (message.type === "joined" || message.accepted) {
+      if (update.clearSelection) updateRound({ type: "clear", owner: state.owner });
+      if (update.settingsSaved) resolveSettings(true);
+      if (message.type === "state") returnGate.settle(update.accepted);
+      if (update.answered) {
         setRoomPending(false);
         setRoomStatus("");
         setChipLimited(false);
