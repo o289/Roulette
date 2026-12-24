@@ -6,33 +6,33 @@
 
 現行実装の論理BET定義は157件。内訳は次のとおり。内部typeは11種類で、利用者向けの表示区分では通常スプリットと0スプリットをまとめるため15区分となる。「17系統」という数え方は採用しない。配当は賭け金を含まない純利益倍率で表示する。
 
-| 定義 | 件数 |
-| --- | ---: |
-| ストレート（0–36） | 37 |
-| スプリット（通常57 + 0スプリット3） | 60 |
-| ストリート | 12 |
-| コーナー | 22 |
-| シックスライン | 11 |
-| ゼロトリオ | 2 |
-| ファーストフォー | 1 |
-| ダズン | 3 |
-| コラム | 3 |
-| アウトサイド | 6 |
-| **合計** | **157** |
+| 定義                                |    件数 |
+| ----------------------------------- | ------: |
+| ストレート（0–36）                  |      37 |
+| スプリット（通常57 + 0スプリット3） |      60 |
+| ストリート                          |      12 |
+| コーナー                            |      22 |
+| シックスライン                      |      11 |
+| ゼロトリオ                          |       2 |
+| ファーストフォー                    |       1 |
+| ダズン                              |       3 |
+| コラム                              |       3 |
+| アウトサイド                        |       6 |
+| **合計**                            | **157** |
 
-| BET | 対象 | 純利益配当 |
-| --- | --- | ---: |
-| ストレート | 1数字 | 35:1 |
-| スプリット | 2数字 | 17:1 |
-| ストリート | 3数字 | 11:1 |
-| コーナー | 4数字 | 8:1 |
-| シックスライン | 6数字 | 5:1 |
-| ダズン | 12数字 | 2:1 |
-| コラム | 12数字 | 2:1 |
-| アウトサイド | 赤/黒、奇数/偶数、1–18/19–36 | 1:1 |
-| ゼロを含むスプリット | 0と隣接する1数字 | 17:1 |
-| 0-1-2 または 0-2-3 | 3数字 | 11:1 |
-| ファーストフォー (0–3) | 0, 1, 2, 3 | 8:1 |
+| BET                    | 対象                         | 純利益配当 |
+| ---------------------- | ---------------------------- | ---------: |
+| ストレート             | 1数字                        |       35:1 |
+| スプリット             | 2数字                        |       17:1 |
+| ストリート             | 3数字                        |       11:1 |
+| コーナー               | 4数字                        |        8:1 |
+| シックスライン         | 6数字                        |        5:1 |
+| ダズン                 | 12数字                       |        2:1 |
+| コラム                 | 12数字                       |        2:1 |
+| アウトサイド           | 赤/黒、奇数/偶数、1–18/19–36 |        1:1 |
+| ゼロを含むスプリット   | 0と隣接する1数字             |       17:1 |
+| 0-1-2 または 0-2-3     | 3数字                        |       11:1 |
+| ファーストフォー (0–3) | 0, 1, 2, 3                   |        8:1 |
 
 配当表記は、Queensland Casino Gaming Rule Schedule 7 §8–9 の賭け種類・結果・配当の記述、およびCountry Club Tasmaniaの盤面図の表示（First Four 8:1、0-1-2/0-2-3 11:1、ゼロ単独35:1）に照らして整理した。ゼロはストレートおよびゼロを含む内側ベットの対象であり、通常のアウトサイドBETには含めない。
 
@@ -82,34 +82,34 @@ CSS・デバッグ表示・不成立ドロップ時のチップ非表示を反�
 
 ## 実機スクリーンショット
 
-| 状態 | 証跡 |
-| --- | --- |
-| BET前の盤面 | [before-board.jpg](before-board.jpg) |
-| 赤・青を17へ重ねた台帳 | [after-mixed-bets.jpg](after-mixed-bets.jpg) |
-| 赤チップのストレート17 | [straight-17-red.jpg](straight-17-red.jpg) |
-| 青チップのストレート17 | [straight-17-blue.jpg](straight-17-blue.jpg) |
-| 赤チップの赤外側BET | [outside-red-black-red.jpg](outside-red-black-red.jpg) |
+| 状態                   | 証跡                                                   |
+| ---------------------- | ------------------------------------------------------ |
+| BET前の盤面            | [before-board.jpg](before-board.jpg)                   |
+| 赤・青を17へ重ねた台帳 | [after-mixed-bets.jpg](after-mixed-bets.jpg)           |
+| 赤チップのストレート17 | [straight-17-red.jpg](straight-17-red.jpg)             |
+| 青チップのストレート17 | [straight-17-blue.jpg](straight-17-blue.jpg)           |
+| 赤チップの赤外側BET    | [outside-red-black-red.jpg](outside-red-black-red.jpg) |
 
 ## Chrome上のBET種別別スクリーンショット
 
 以下は実Chromeで候補をクリックして撮影した画像。各画像ではBET枚数が0枚のままであることを確認した。通常の17へのドラッグ実績は[混色BET画像](after-mixed-bets.jpg)を参照。
 
-| BET / 表示領域 | 確認配置 | 画像 |
-| --- | --- | --- |
-| スプリット | 5/8 | [split-5-8.jpg](screenshots/split-5-8.jpg) |
-| ストリート | 4/5/6 | [street-4-5-6.jpg](screenshots/street-4-5-6.jpg) |
-| コーナー | 4/5/7/8 | [corner-4-5-7-8.jpg](screenshots/corner-4-5-7-8.jpg) |
-| シックスライン | 4–9 | [six-line-4-9.jpg](screenshots/six-line-4-9.jpg) |
-| ストレート | 0 | [straight-zero.jpg](screenshots/straight-zero.jpg) |
-| 0スプリット | 0/2 | [zero-split-0-2.jpg](screenshots/zero-split-0-2.jpg) |
-| ゼロトリオ | 0/1/2 | [zero-trio-0-1-2.jpg](screenshots/zero-trio-0-1-2.jpg) |
-| ファーストフォー | 0/1/2/3（正順配置） | [first-four-0-1-2-3.jpg](screenshots/first-four-0-1-2-3.jpg) |
-| ダズン | 1st dozen | [dozen-first.jpg](screenshots/dozen-first.jpg) |
-| コラム | 中央列 | [column-middle.jpg](screenshots/column-middle.jpg) |
-| アウトサイド | 1–18 | [outside-1-to-18.jpg](screenshots/outside-1-to-18.jpg) |
-| アウトサイド | EVEN | [outside-even.jpg](screenshots/outside-even.jpg) |
-| アウトサイド | BLACK | [outside-black.jpg](screenshots/outside-black.jpg) |
-| アウトサイド | 赤（red） | [実機の配置画像](outside-red-black-red.jpg) |
-| アウトサイド | ODD | [outside-odd.jpg](screenshots/outside-odd.jpg) |
-| アウトサイド | 19–36 | [outside-19-to-36.jpg](screenshots/outside-19-to-36.jpg) |
-| 判定プレビュー | BET盤面の全領域を可視化 | [preview-debug.jpg](screenshots/preview-debug.jpg) |
+| BET / 表示領域   | 確認配置                | 画像                                                         |
+| ---------------- | ----------------------- | ------------------------------------------------------------ |
+| スプリット       | 5/8                     | [split-5-8.jpg](screenshots/split-5-8.jpg)                   |
+| ストリート       | 4/5/6                   | [street-4-5-6.jpg](screenshots/street-4-5-6.jpg)             |
+| コーナー         | 4/5/7/8                 | [corner-4-5-7-8.jpg](screenshots/corner-4-5-7-8.jpg)         |
+| シックスライン   | 4–9                     | [six-line-4-9.jpg](screenshots/six-line-4-9.jpg)             |
+| ストレート       | 0                       | [straight-zero.jpg](screenshots/straight-zero.jpg)           |
+| 0スプリット      | 0/2                     | [zero-split-0-2.jpg](screenshots/zero-split-0-2.jpg)         |
+| ゼロトリオ       | 0/1/2                   | [zero-trio-0-1-2.jpg](screenshots/zero-trio-0-1-2.jpg)       |
+| ファーストフォー | 0/1/2/3（正順配置）     | [first-four-0-1-2-3.jpg](screenshots/first-four-0-1-2-3.jpg) |
+| ダズン           | 1st dozen               | [dozen-first.jpg](screenshots/dozen-first.jpg)               |
+| コラム           | 中央列                  | [column-middle.jpg](screenshots/column-middle.jpg)           |
+| アウトサイド     | 1–18                    | [outside-1-to-18.jpg](screenshots/outside-1-to-18.jpg)       |
+| アウトサイド     | EVEN                    | [outside-even.jpg](screenshots/outside-even.jpg)             |
+| アウトサイド     | BLACK                   | [outside-black.jpg](screenshots/outside-black.jpg)           |
+| アウトサイド     | 赤（red）               | [実機の配置画像](outside-red-black-red.jpg)                  |
+| アウトサイド     | ODD                     | [outside-odd.jpg](screenshots/outside-odd.jpg)               |
+| アウトサイド     | 19–36                   | [outside-19-to-36.jpg](screenshots/outside-19-to-36.jpg)     |
+| 判定プレビュー   | BET盤面の全領域を可視化 | [preview-debug.jpg](screenshots/preview-debug.jpg)           |

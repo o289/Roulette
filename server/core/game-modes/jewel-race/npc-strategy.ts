@@ -1,7 +1,12 @@
-import { requiredStake } from '../../../../shared/public-room-state.ts';
-import { chooseNpcPlan, type NpcDecision } from '../deathmatch/npc-strategy.ts';
+import { requiredStake } from "../../../../shared/public-room-state.ts";
+import { chooseNpcPlan, type NpcDecision } from "../deathmatch/npc-strategy.ts";
 
-export function chooseJewelRacePlan(input: NpcDecision, random: () => number, limit: number, hasTime: () => boolean) {
+export function chooseJewelRacePlan(
+  input: NpcDecision,
+  random: () => number,
+  limit: number,
+  hasTime: () => boolean,
+) {
   const { jewels, standings } = input.match.competition!;
   const player = input.match.players[input.owner]!;
   const { count, target } = jewels!;
@@ -12,9 +17,13 @@ export function chooseJewelRacePlan(input: NpcDecision, random: () => number, li
   return chooseNpcPlan(input, random, limit, hasTime, {
     minimum: requiredStake(input.match, input.owner),
     survivalThreshold: 1,
-    shareAdjustment: (gap - .18) * urgency * (input.personality === 'cautious' ? .32 : .65),
-    rankWeight: .55 + urgency * (input.personality === 'strategic' ? 3 : 2),
-    jewelPreference: input.personality === 'gambler' ? .38 + .32 * urgency
-      : input.personality === 'aggressive' ? .12 + .22 * gap * urgency : 0,
+    shareAdjustment: (gap - 0.18) * urgency * (input.personality === "cautious" ? 0.32 : 0.65),
+    rankWeight: 0.55 + urgency * (input.personality === "strategic" ? 3 : 2),
+    jewelPreference:
+      input.personality === "gambler"
+        ? 0.38 + 0.32 * urgency
+        : input.personality === "aggressive"
+          ? 0.12 + 0.22 * gap * urgency
+          : 0,
   });
 }

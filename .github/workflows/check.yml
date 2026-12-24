@@ -1,0 +1,25 @@
+name: Check
+
+# サーバーテストと scaffold テストを自動で実行する。E2Eは手元で実行する。配備(deploy.yml)の前提にはしない。
+on:
+  push:
+    branches: [develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+          cache: npm
+      - run: npm ci
+      - run: npm run test:server
+      - run: npm run test:scaffold

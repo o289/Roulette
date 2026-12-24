@@ -1,0 +1,22 @@
+import { DEATHMATCH } from './deathmatch.ts';
+import { JEWELRY_VARIANT_RULES } from './roulette-rules.ts';
+
+export const {{UPPER}} = {
+  id: '{{id}}',
+  name: '{{TitleUpper}}',
+  rouletteVariants: DEATHMATCH.rouletteVariants,
+  rouletteRules: JEWELRY_VARIANT_RULES,
+  description: [
+    { title: '{{Title}}', text: ['{{Title}}のルールをここに記述します。'] },
+  ],
+  presets: {
+    rounds: { label: 'ラウンド数', options: [3, 5, 10, 15, 20], defaultValue: 10, unit: 'ラウンド' },
+    initialFunds: { label: '初期資産', options: [2500, 5000, 10000, 20000], defaultValue: 5000 },
+    minimumBet: { label: '最低BET額', options: [100, 250, 500, 1000], defaultValue: 250 },
+    betDurationSeconds: { label: 'BET受付時間', options: [15, 30, 60, 90, 120], defaultValue: 60, unit: '秒' },
+  },
+} as const;
+
+export type {{Pascal}}Settings = {
+  readonly [Key in keyof typeof {{UPPER}}.presets]: (typeof {{UPPER}}.presets)[Key]['options'][number];
+};

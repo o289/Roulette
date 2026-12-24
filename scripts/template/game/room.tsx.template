@@ -1,0 +1,40 @@
+import type { CasinoGameRoomProps } from "../casino-game-room.ts";
+
+export function {{Pascal}}Room({
+  host,
+  pending,
+  send,
+  state,
+  onInvite,
+  onLeave,
+}: CasinoGameRoomProps) {
+  const floor = state.floor;
+  return (
+    <aside className="room-waiting" aria-label="{{name}}の開始待機">
+      <h2>{{name}}</h2>
+      <p role="status">{host ? "参加者を確認してゲームを開始してください" : "ホストのゲーム開始を待っています"}</p>
+      <div className="room-waiting-actions">
+        {host && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => send({ type: "startSelectedGame", gameId: "{{id}}" })}
+          >
+            ゲーム開始
+          </button>
+        )}
+        <button type="button" onClick={onInvite}>部屋に招待</button>
+        {host && floor && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => send({ type: "returnToFloor", transitionId: floor.transitionId })}
+          >
+            ゲーム選択へ戻る
+          </button>
+        )}
+        <button type="button" onClick={() => onLeave()}>退出</button>
+      </div>
+    </aside>
+  );
+}

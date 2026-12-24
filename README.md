@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open [/?demo=prod](http://127.0.0.1:5191/?demo=prod) to preview the production flow from the casino entrance through room creation or joining. The preview uses the local room server when run through the development server. Open [the development table](http://127.0.0.1:5191/) for the INTEGRATED LAB panel and individual previews.
+Open [/?demo=prod](http://127.0.0.1:5191/?demo=prod) to preview the production flow from the casino entrance through room creation or joining. The preview uses the local room server when run through the development server. Open [the development panel](http://127.0.0.1:5191/) to choose a game, or go straight to one with `/?demo=roulette` or `/?demo=splender-roulette` (`/?demo=other` lists the shared and not-yet-sorted previews). Pick a preview in the left panel and its play buttons and settings open right below it.
 
 ## Checks
 
@@ -19,9 +19,20 @@ Open [/?demo=prod](http://127.0.0.1:5191/?demo=prod) to preview the production f
 npm run typecheck
 npm run build
 npm run diagnose:physics
+npm run check_app_before_push
 ```
 
+`npm run check_app_before_push` runs the type check, the build, the unit tests (`test:scaffold`), the server integration tests (`test:server`) and the browser E2E tests (`test:e2e`, Playwright) in that order. It stops at the first failing step and prints its name. Run it before pushing.
+
 The physics diagnostic runs 50 seeded starts at 30, 60 and 144 FPS, then 50 consecutive launches at 60 FPS. It checks that each ball settles inside the pocket band and that the observed result is one of the 37 European pockets.
+
+## Add an asset to the dev lab
+
+```sh
+npm run scaffold:asset -- <game-id> <kind> <name>
+```
+
+`<game-id>` is `roulette` or `splender-roulette`, `<kind>` is `3d`, `effect`, `ui` or `state`, and `<name>` is lowercase kebab-case. The command creates a demo screen under `src/app/dev-lab/demos/` and a test under `tests/scripts/`, and adds the entry to the asset registry, the dev lab catalog and its view list. Then write the asset itself and point the registry `source` at its files.
 
 ## Rebuild the roulette models
 
@@ -41,6 +52,7 @@ The generator writes the wheel and ball GLBs and the studio HDR environment to `
 Use the ホイール button in the INTEGRATED LAB panel to open the wheel-only preview and log rendering metrics to the browser console. The same panel opens the betting board, chip, and table previews.
 
 [Model and browser verification report](assets/roulette-review/REPORT.md)
+
 # Bet board input
 
 Use the BETボード button in the INTEGRATED LAB panel for the interactive board. The development board demo includes hit-test diagnostics.
@@ -68,14 +80,15 @@ node --experimental-strip-types scripts/table-diagnostics.mjs
 ```
 
 [Integrated table verification report](assets/table-review/REPORT.md)
+
 # Roulette
 
 ## Cloudflare deployment
 
 Pushes to `main` run [the deployment workflow](.github/workflows/deploy.yml).
-Front-end changes deploy Pages. Changes in `server/core/` or `server/prod/`
-deploy the Worker and its Durable Objects. Changes to code imported by both
-builds, including the BET and wheel rules, deploy both targets.
+Every push deploys both Pages and the Worker with its Durable Objects, so
+neither side is left behind. Deploying the Worker disconnects the players, who
+reconnect automatically, so merge into `main` when nobody is playing.
 
 The GitHub `production` Environment supplies `CLOUDFLARE_API_TOKEN` as a secret
 and `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_PAGES_PROJECT` as variables. The last

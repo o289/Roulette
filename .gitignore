@@ -35,3 +35,7 @@ Thumbs.db
 
 /server/prod/.generated/
 /server/prod/.wrangler/
+
+# E2E(Playwright)の出力
+test-results/
+playwright-report/

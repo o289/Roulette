@@ -1,0 +1,117 @@
+.splender-table-demo {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100dvh;
+  background: #170e0a;
+  color: #f2e1c4;
+}
+
+.splender-table-stage {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.splender-table-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.splender-table-demo .integrated-focus {
+  top: 15px;
+  right: 15px;
+  flex-wrap: nowrap;
+}
+
+.splender-table-load {
+  position: absolute;
+  inset: 14% 0 auto;
+  text-align: center;
+}
+
+.splender-table-tools {
+  position: relative;
+  padding: 0.65rem 1rem;
+  background: #211610;
+  border-top: 1px solid #977644;
+}
+
+/* 中身がないとき(BET受付中など)は、空の茶色の帯を出さない。 */
+.splender-table-tools:empty {
+  display: none;
+}
+
+.splender-table-readout {
+  margin: 0.5rem 0 0;
+}
+
+/* 実際の対戦画面では、3D の舞台を包み、BETチップの操作パネルをその下端に重ねる。 */
+.splender-table-stage-wrap {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.splender-table-stage-wrap > .splender-table-stage {
+  position: absolute;
+  inset: 0;
+}
+.splender-bet-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: #efddb6;
+}
+.splender-bet-confirm button {
+  min-height: 28px;
+  padding: 3px 14px;
+  border: 1px solid #b99b63;
+  border-radius: 4px;
+  background: #2a2014;
+  color: #f4e4bd;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* 開発パネル専用の進行操作。通常の対戦画面には出さない。 */
+.splender-lab-controls {
+  position: fixed;
+  z-index: 20;
+  left: 12px;
+  bottom: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 210px;
+  padding: 8px 10px;
+  border: 1px solid #977644;
+  border-radius: 4px;
+  background: #170e0ae6;
+  color: #efddb6;
+  font-size: 12px;
+}
+.splender-lab-controls button,
+.splender-lab-controls select,
+.splender-lab-controls input {
+  min-height: 26px;
+  border: 1px solid #886b42;
+  border-radius: 3px;
+  background: #34271b;
+  color: inherit;
+  font: inherit;
+}
+.splender-lab-controls input {
+  width: 4em;
+}
+.splender-lab-controls button:disabled {
+  opacity: 0.5;
+}
+/* 開発パネルが左上にあるので、共通ルーム操作を右へずらす。 */
+.splender-lab .splender-room-actions {
+  left: 304px;
+}

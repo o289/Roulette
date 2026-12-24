@@ -1,5 +1,5 @@
-import { MathUtils, Quaternion } from 'three';
-import type { WheelPhysicsState } from './wheel-physics.ts';
+import { MathUtils, Quaternion } from "three";
+import type { WheelPhysicsState } from "./wheel-physics.ts";
 
 const PLAYBACK_DELAY_MS = 75;
 const MAX_FRAMES = 12;
@@ -21,7 +21,8 @@ export class WheelPlayback {
     const [previous, next] = this.frames;
     if (!next || previous.time >= time) return previous?.state;
 
-    const a = previous.state, b = next.state;
+    const a = previous.state,
+      b = next.state;
     const blend = (time - previous.time) / (next.time - previous.time);
     const { lerp } = MathUtils;
     const ball = {
@@ -29,11 +30,15 @@ export class WheelPlayback {
       y: lerp(a.ball.y, b.ball.y, blend),
       z: lerp(a.ball.z, b.ball.z, blend),
     };
-    const q = a.ballRotation, r = b.ballRotation;
-    const { x, y, z, w } = this.rotation.set(q.x, q.y, q.z, q.w)
+    const q = a.ballRotation,
+      r = b.ballRotation;
+    const { x, y, z, w } = this.rotation
+      .set(q.x, q.y, q.z, q.w)
       .slerp(this.targetRotation.set(r.x, r.y, r.z, r.w), blend);
     return {
-      ...a, ball, ballRotation: { x, y, z, w },
+      ...a,
+      ball,
+      ballRotation: { x, y, z, w },
       rotorAngle: lerp(a.rotorAngle, b.rotorAngle, blend),
       elapsed: lerp(a.elapsed, b.elapsed, blend),
       ballSpeed: lerp(a.ballSpeed, b.ballSpeed, blend),

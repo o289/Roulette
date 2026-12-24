@@ -1,0 +1,112 @@
+.splender-card-demo {
+  height: 100dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 4.5rem clamp(1rem, 5vw, 6rem) 2rem;
+  background: #151210;
+  color: #f3e7d4;
+}
+
+.splender-card-demo header,
+.splender-card-viewport,
+.splender-card-samples {
+  max-width: 1500px;
+  margin-inline: auto;
+}
+
+.splender-card-demo header,
+.splender-card-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.splender-card-demo header {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.splender-card-demo h1 {
+  margin: 0;
+  font:
+    400 clamp(1.55rem, 3vw, 2.5rem) Georgia,
+    "Yu Mincho",
+    serif;
+}
+
+.splender-card-demo button,
+.splender-card-demo select {
+  border: 1px solid #786344;
+  border-radius: 3px;
+  background: #261f19;
+  color: inherit;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+}
+
+.splender-card-demo button[aria-pressed="true"] {
+  border-color: #d6aa69;
+  background: #3f3120;
+}
+
+.splender-card-viewport {
+  position: relative;
+  height: clamp(325px, 59vh, 790px);
+  border: 1px solid #786344;
+  background: #1c1512;
+}
+
+.splender-card-viewport canvas {
+  display: block;
+}
+
+.splender-card-viewport p {
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  left: 1rem;
+}
+
+.splender-card-samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+  padding: 0.8rem 7.6% 0;
+  box-sizing: border-box;
+}
+
+.splender-card-samples select {
+  margin-left: 0.4rem;
+}
+
+.splender-card-description {
+  margin: 0.55rem 0 0;
+  color: #dfceb3;
+  line-height: 1.35;
+  font-size: 0.85rem;
+}
+
+.splender-noble-select,
+.splender-noble-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 1500px;
+  margin: 0.8rem auto 0;
+  gap: 0.5rem;
+}
+
+.splender-noble-select {
+  justify-content: center;
+}
+
+.splender-noble-details {
+  justify-content: space-between;
+  color: #dfceb3;
+}
+
+.splender-noble-details p {
+  margin: 0.5rem 0;
+}

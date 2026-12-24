@@ -1,0 +1,105 @@
+.splender-gem-demo {
+  --gem-gold: #cba56b;
+  background: #151210;
+  color: #f5e8d4;
+  min-height: 100dvh;
+  padding: 4.6rem clamp(1rem, 5vw, 6rem) 2rem;
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.splender-gem-demo header,
+.splender-gem-demo section {
+  margin: 0 auto;
+  max-width: 1500px;
+}
+
+.splender-gem-demo header,
+.splender-gem-status,
+.splender-gem-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.splender-gem-demo header,
+.splender-gem-status {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.splender-gem-demo h1 {
+  margin: 0;
+  font-family: Georgia, "Yu Mincho", serif;
+  font-weight: 400;
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+}
+
+.splender-gem-demo button {
+  min-height: 2.45rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #786344;
+  border-radius: 3px;
+  background: #261f19;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.splender-gem-demo button[aria-pressed="true"] {
+  background: #3f3120;
+  border-color: var(--gem-gold);
+}
+
+.splender-gem-demo button:focus-visible {
+  outline: 2px solid var(--gem-gold);
+  outline-offset: 3px;
+}
+
+.splender-gem-demo button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.splender-gem-controls i {
+  display: inline-block;
+  background: var(--gem-swatch);
+  border: 1px solid #cba56ba0;
+  border-radius: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.5rem;
+}
+
+.splender-gem-viewport {
+  height: clamp(320px, 56vh, 810px);
+  border: 1px solid #786344;
+  background: #211d1b;
+  position: relative;
+}
+
+.splender-gem-viewport canvas {
+  display: block;
+  touch-action: none;
+}
+
+.splender-gem-viewport p {
+  text-align: center;
+  padding: 2rem;
+}
+
+.splender-gem-names {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  text-align: center;
+  gap: 0.25rem;
+  padding: 0 5.5%;
+  color: #ded0bc;
+}
+
+.splender-gem-status {
+  margin-top: 0.85rem;
+}

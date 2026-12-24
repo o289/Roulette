@@ -1,11 +1,14 @@
 {
-  "centerX": 0.40,
+  "centerX": 0.4,
   "centerZ": -0.465,
   "width": 1.36,
   "depth": 0.218,
   "floorY": 0.014,
-  "labelWidth": 0.075,
   "border": 0.008,
-  "columns": 6,
-  "rows": 4
+  "groups": 6,
+  "channelsPerGroup": 4,
+  "groupInset": 0.01,
+  "channelWidth": 0.041,
+  "dividerWidth": 0.0024,
+  "labelDepth": 0.03
 }

@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { getGameMode, selectGameMode } from '../../shared/game-modes/settings.ts';
+import { {{UPPER}} } from '../../shared/game-modes/{{id}}.ts';
+import { {{UPPER}}_RULES } from '../../server/core/game-modes/{{id}}/rules.ts';
+
+test('{{id}}が開始・精算・NPCルールに登録される', () => {
+  assert.equal(getGameMode('{{id}}'), {{UPPER}});
+  assert.equal(typeof {{UPPER}}_RULES.start, 'function');
+  assert.equal(typeof {{UPPER}}_RULES.settle, 'function');
+  assert.equal(typeof {{UPPER}}_RULES.chooseNpcPlan, 'function');
+});
+
+test('{{id}}が設定どおり開始し、順位戦を1ラウンド精算する', () => {
+  const settings = selectGameMode(undefined, {{UPPER}});
+  const started = {{UPPER}}_RULES.start(settings, ['red', 'blue'], 1000);
+  assert.equal(started.kind, 'match');
+  if (started.kind !== 'match') return;
+  assert.equal(started.match.endsAt, 61_000);
+  assert.equal(started.match.competition?.roundLimit, settings.values.rounds);
+  const settled = {{UPPER}}_RULES.settle(settings, started.match, started.ledger, 7, 61_000);
+  assert.equal(settled.competition?.settledRounds, 1);
+  assert.equal(settled.competition?.pendingPresentation?.id, 7);
+});

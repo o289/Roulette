@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 env:
-  WRANGLER_VERSION: '4.172.1'
+  WRANGLER_VERSION: "4.172.1"
   WORKER_CONFIG: server/prod/wrangler.jsonc
 
 jobs:
@@ -27,49 +27,24 @@ jobs:
       pages: ${{ steps.targets.outputs.pages }}
       worker: ${{ steps.targets.outputs.worker }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      # push では、変わったファイルを見ずに両方を配備する。片方だけ古いまま残るのを防ぐ。
       - name: Resolve deployment targets
         id: targets
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
           TARGET: ${{ inputs.target }}
         run: |
-          pages=false
-          worker=false
+          pages=true
+          worker=true
 
           if [[ "$EVENT" == workflow_dispatch ]]; then
             case "$TARGET" in
-              pages) pages=true ;;
-              worker) worker=true ;;
-              all) pages=true; worker=true ;;
+              pages) worker=false ;;
+              worker) pages=false ;;
+              all) ;;
               *) echo "::error::Unknown deployment target"; exit 1 ;;
             esac
-          elif [[ "$BEFORE" == 0000000000000000000000000000000000000000 ]] ||
-               ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            pages=true
-            if [[ -f "$WORKER_CONFIG" ]]; then worker=true; fi
-          else
-            changed=$(mktemp)
-            trap 'rm -f "$changed"' EXIT
-            git diff --name-only --no-renames -z "$BEFORE" "$GITHUB_SHA" -- > "$changed"
-            while IFS= read -r -d '' path; do
-              case "$path" in
-                src/game/state/*|src/game/board/board-model.ts|src/game/board/board-chip-layout.ts|src/game/board/board-world.ts|src/game/wheel/wheel-physics.ts|src/game/wheel/wheel-geometry.json)
-                  pages=true
-                  if [[ -f "$WORKER_CONFIG" ]]; then worker=true; fi ;;
-                src/*|public/*|index.html|vite.config.*|tsconfig*.json)
-                  pages=true ;;
-                server/core/*|server/prod/*)
-                  worker=true ;;
-                shared/*|package.json|package-lock.json|.github/workflows/deploy.yml)
-                  pages=true
-                  if [[ -f "$WORKER_CONFIG" ]]; then worker=true; fi ;;
-              esac
-            done < "$changed"
           fi
 
           printf 'pages=%s\nworker=%s\n' "$pages" "$worker" >> "$GITHUB_OUTPUT"
@@ -87,7 +62,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.22.3'
+          node-version: "24.22.3"
           cache: npm
       - run: npm ci
       - run: npm run typecheck
@@ -154,7 +129,7 @@ jobs:
           fi
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.22.3'
+          node-version: "24.22.3"
           cache: npm
       - run: npm ci
       - name: Install Worker dependencies

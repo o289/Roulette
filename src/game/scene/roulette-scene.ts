@@ -1,10 +1,9 @@
-import * as THREE from 'three';
-import { RouletteWheel } from '../wheel/wheel-component.ts';
-import type { SceneSnapshot } from '../wheel/wheel-component.ts';
-import { disposeMeshes } from '../wheel/roulette-model.ts';
-export type { SceneSnapshot } from '../wheel/wheel-component.ts';
+import * as THREE from "three";
+import { RouletteWheel } from "../wheel/wheel-component.ts";
+import type { SceneSnapshot } from "../wheel/wheel-component.ts";
+import { disposeMeshes } from "../wheel/roulette-model.ts";
+export type { SceneSnapshot } from "../wheel/wheel-component.ts";
 const DRAWING_PIXEL_BUDGET = 5_000_000;
-
 
 export class RouletteScene {
   private renderer: THREE.WebGLRenderer;
@@ -28,14 +27,24 @@ export class RouletteScene {
   private profileStart = 0;
   private profileFrames = 0;
   private observer = new ResizeObserver(() => this.resize());
-  private visibilityChanged = () => { this.previousFrameTime = performance.now(); };
+  private visibilityChanged = () => {
+    this.previousFrameTime = performance.now();
+  };
 
-  constructor(private host: HTMLElement, onSnapshot: (snapshot: SceneSnapshot) => void, private readonly profile = false) {
+  constructor(
+    private host: HTMLElement,
+    onSnapshot: (snapshot: SceneSnapshot) => void,
+    private readonly profile = false,
+  ) {
     this.onSnapshot = onSnapshot;
     this.wheel = new RouletteWheel(onSnapshot);
-    this.scene.background = new THREE.Color('#080b09');
+    this.scene.background = new THREE.Color("#080b09");
     this.camera = new THREE.PerspectiveCamera(33, 1, 0.1, 40);
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
+      powerPreference: "high-performance",
+    });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.86;
@@ -47,11 +56,17 @@ export class RouletteScene {
     this.scene.add(this.wheel.root);
     this.resize();
     this.observer.observe(host);
-    document.addEventListener('visibilitychange', this.visibilityChanged);
+    document.addEventListener("visibilitychange", this.visibilityChanged);
     void this.initialize().catch((error: unknown) => {
       if (this.disposed) return;
       console.error(error);
-      this.onSnapshot({ state: '読込エラー', elapsed: 0, rotorSpeed: 0, ballSpeed: 0, result: null });
+      this.onSnapshot({
+        state: "読込エラー",
+        elapsed: 0,
+        rotorSpeed: 0,
+        ballSpeed: 0,
+        result: null,
+      });
     });
     this.previousFrameTime = performance.now();
     this.frame = requestAnimationFrame(this.animate);
@@ -76,13 +91,22 @@ export class RouletteScene {
   }
 
   private addTable() {
-    const felt = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ color: 0x06140e, roughness: 0.92, metalness: 0.01 }));
-    felt.rotation.x = -Math.PI / 2; felt.position.y = -0.075; felt.receiveShadow = true; this.scene.add(felt);
+    const felt = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 10),
+      new THREE.MeshStandardMaterial({ color: 0x06140e, roughness: 0.92, metalness: 0.01 }),
+    );
+    felt.rotation.x = -Math.PI / 2;
+    felt.position.y = -0.075;
+    felt.receiveShadow = true;
+    this.scene.add(felt);
   }
 
   private async initialize() {
     const environment = await this.wheel.initialize();
-    if (this.disposed) { environment.dispose(); return; }
+    if (this.disposed) {
+      environment.dispose();
+      return;
+    }
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     try {
       this.environmentTarget = pmrem.fromEquirectangular(environment);
@@ -105,11 +129,16 @@ export class RouletteScene {
   focusWinningPocket() {
     if (!this.cameraIsAtResult) {
       this.restoreCameraPosition.copy(this.camera.position);
-      this.restoreCameraLook.copy(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2).add(this.camera.position));
+      this.restoreCameraLook.copy(
+        this.camera
+          .getWorldDirection(new THREE.Vector3())
+          .multiplyScalar(2)
+          .add(this.camera.position),
+      );
     }
     const ball = this.wheel.resultBallWorldPosition(new THREE.Vector3());
     this.cameraIsAtResult = true;
-    this.moveCameraTo(ball.clone().add(new THREE.Vector3(.34, .46, .8)), ball);
+    this.moveCameraTo(ball.clone().add(new THREE.Vector3(0.34, 0.46, 0.8)), ball);
   }
 
   restoreCameraFocus() {
@@ -120,24 +149,39 @@ export class RouletteScene {
 
   private moveCameraTo(position: THREE.Vector3, look: THREE.Vector3) {
     this.cameraFromPosition.copy(this.camera.position);
-    this.cameraFromLook.copy(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2).add(this.camera.position));
-    this.cameraTargetPosition.copy(position); this.cameraTargetLook.copy(look); this.cameraMotionStarted = performance.now(); this.cameraProgress = 0;
+    this.cameraFromLook.copy(
+      this.camera
+        .getWorldDirection(new THREE.Vector3())
+        .multiplyScalar(2)
+        .add(this.camera.position),
+    );
+    this.cameraTargetPosition.copy(position);
+    this.cameraTargetLook.copy(look);
+    this.cameraMotionStarted = performance.now();
+    this.cameraProgress = 0;
   }
 
   captureImage() {
     this.renderer.render(this.scene, this.camera);
-    this.renderer.domElement.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob), link = document.createElement('a');
-      link.href = url; link.download = 'roulette-wheel.jpg'; link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, 'image/jpeg', 0.94);
+    this.renderer.domElement.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob),
+          link = document.createElement("a");
+        link.href = url;
+        link.download = "roulette-wheel.jpg";
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      "image/jpeg",
+      0.94,
+    );
   }
 
   private animate = (timestamp: number) => {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.animate);
-    // 表示中の経過時間をすべて保持する。WheelPhysicsが固定の120Hz刻みに分割する。
+    // 表示中の経過時間をすべて保持する。WheelPhysicsが固定の480Hz刻みに分割する。
     const dt = Math.max((timestamp - this.previousFrameTime) / 1000, 0);
     this.previousFrameTime = timestamp;
     this.wheel.advance(dt);
@@ -152,21 +196,27 @@ export class RouletteScene {
   };
 
   private measureRendering(timestamp: number) {
-    if (!this.profileStart) { this.profileStart = timestamp; return; }
+    if (!this.profileStart) {
+      this.profileStart = timestamp;
+      return;
+    }
     this.profileFrames++;
     const elapsed = timestamp - this.profileStart;
     if (elapsed < 2000) return;
-    const fps = (this.profileFrames * 1000 / elapsed).toFixed(1);
+    const fps = ((this.profileFrames * 1000) / elapsed).toFixed(1);
     const { calls, triangles } = this.renderer.info.render;
     const { width, height } = this.renderer.domElement;
-    this.host.setAttribute('aria-label',
-      `3Dルーレット · ${fps} FPS · ${calls} calls · ${triangles} triangles · ${width} × ${height}`);
+    this.host.setAttribute(
+      "aria-label",
+      `3Dルーレット · ${fps} FPS · ${calls} calls · ${triangles} triangles · ${width} × ${height}`,
+    );
     this.profileStart = timestamp;
     this.profileFrames = 0;
   }
 
   private resize() {
-    const width = this.host.clientWidth || 1, height = this.host.clientHeight || 1;
+    const width = this.host.clientWidth || 1,
+      height = this.host.clientHeight || 1;
     this.camera.aspect = width / height;
     const distance = Math.max(1, 1.28 / this.camera.aspect);
     if (!this.cameraIsAtResult && this.cameraProgress >= 1) {
@@ -175,15 +225,19 @@ export class RouletteScene {
     }
     this.camera.updateProjectionMatrix();
     // Retina画面では鮮明さを保ちつつ、大きな表示領域での処理負荷を抑える。
-    const pixelRatio = Math.max(1, Math.min(devicePixelRatio, 2,
-      Math.sqrt(DRAWING_PIXEL_BUDGET / (width * height))));
+    const pixelRatio = Math.max(
+      1,
+      Math.min(devicePixelRatio, 2, Math.sqrt(DRAWING_PIXEL_BUDGET / (width * height))),
+    );
     if (pixelRatio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height, false);
   }
 
   dispose() {
-    this.disposed = true; cancelAnimationFrame(this.frame); this.observer.disconnect();
-    document.removeEventListener('visibilitychange', this.visibilityChanged);
+    this.disposed = true;
+    cancelAnimationFrame(this.frame);
+    this.observer.disconnect();
+    document.removeEventListener("visibilitychange", this.visibilityChanged);
     this.wheel.dispose();
     this.wheel.root.removeFromParent();
     disposeMeshes(this.scene);
@@ -192,4 +246,3 @@ export class RouletteScene {
     this.renderer.domElement.remove();
   }
 }
-
