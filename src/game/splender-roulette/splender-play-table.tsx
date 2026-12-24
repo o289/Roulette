@@ -45,6 +45,7 @@ import { SplenderBetGuideNote } from "./splender-bet-guide-note.tsx";
 import { SplenderMatchOutcome } from "./splender-match-result.tsx";
 import { splenderResultRows } from "./splender-result.ts";
 import { payoutStatus, presentPayout } from "./payout-report.ts";
+import { createMarketRefresh } from "./market-refresh.ts";
 import { pocketLabel } from "../../../shared/roulette.ts";
 import { withPayoutSummary } from "../presentation/payout-summary/payout-summary-flow.ts";
 import { splenderPayoutRows } from "../presentation/payout-summary/payout-summary-model.ts";
@@ -218,7 +219,7 @@ export function SplenderPlayTable({
   ].join("|");
   const betKey = state.bets.map(({ id, amount }) => id + ":" + amount).join("|");
   const initial = useRef({ cards: state.market, nobles: state.nobles });
-  const loadedMarket = useRef(marketKey);
+  const [marketRefresh] = useState(() => createMarketRefresh(marketKey, setMarketError));
   const placedMarkers = useRef<string | null>(null);
 
   useEffect(() => {
@@ -318,17 +319,15 @@ export function SplenderPlayTable({
       window.removeEventListener("lostpointercapture", cancel, true);
     };
   }, [cancelChipDrag, send]);
+  const latestMarket = useRef({ cards: state.market, nobles: state.nobles });
+  latestMarket.current = { cards: state.market, nobles: state.nobles };
+  // 依存は市場の目印だけにする。サーバーの状態が届くたびに、更新を打ち切らないため。
   useEffect(() => {
-    if (ready !== "ready" || loadedMarket.current === marketKey) return;
-    loadedMarket.current = marketKey;
-    let alive = true;
-    void scene.current?.updateMarket({ cards: state.market, nobles: state.nobles }).catch(() => {
-      if (alive) setMarketError(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [ready, marketKey, state.market, state.nobles]);
+    if (ready !== "ready") return;
+    const data = latestMarket.current;
+    marketRefresh.show(marketKey, async () => scene.current?.updateMarket(data));
+  }, [ready, marketKey, marketRefresh]);
+  useEffect(() => () => marketRefresh.stop(), [marketRefresh]);
 
   useEffect(() => {
     const instance = scene.current;

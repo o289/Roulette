@@ -1,4 +1,4 @@
-const RETRY_DELAYS_MS = [1000, 3000];
+import { retryAfterDelays, type Wait } from "../retry.ts";
 
 /**
  * 1つの読み込みを全画面で共有する。失敗したら少し待って読み直し、
@@ -6,21 +6,12 @@ const RETRY_DELAYS_MS = [1000, 3000];
  */
 export function createRetryingAsset<T>(
   load: () => Promise<T>,
-  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  wait?: Wait,
 ): () => Promise<T | null> {
   let shared: Promise<T | null> | null = null;
-  const attempt = async () => {
-    for (let count = 0; ; count++) {
-      try {
-        return await load();
-      } catch {
-        if (count >= RETRY_DELAYS_MS.length) {
-          shared = null;
-          return null;
-        }
-        await wait(RETRY_DELAYS_MS[count]);
-      }
-    }
-  };
-  return () => (shared ??= attempt());
+  return () =>
+    (shared ??= retryAfterDelays(load, wait).catch(() => {
+      shared = null;
+      return null;
+    }));
 }
