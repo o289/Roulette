@@ -42,7 +42,7 @@ const splender = entry("splender-roulette");
 const SCENE = "src/game/scene";
 const PRESENTATION = "src/game/presentation";
 const SPLENDER = "src/game/splender-roulette";
-const INTEGRATED = [`${SCENE}/integrated-scene.ts`, "src/game/GameView.tsx"];
+const INTEGRATED = [`${SCENE}/integrated-scene.ts`, "src/game/roulette-game.tsx"];
 const PLAY_TABLE = `${SPLENDER}/splender-play-table.tsx`;
 const TABLE_SCENE = `${SPLENDER}/table-scene.ts`;
 
