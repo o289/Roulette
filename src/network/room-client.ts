@@ -118,7 +118,11 @@ export function connectRoom(
         stopped = true;
         socket.close();
       }
-      if (message.type === "error" && (message.code === "full" || message.code === "not_found")) {
+      // 「replaced」で再接続すると、席を奪い合い続けるので、ここで止める。
+      if (
+        message.type === "error" &&
+        (message.code === "full" || message.code === "not_found" || message.code === "replaced")
+      ) {
         stopped = true;
         socket.close();
       }

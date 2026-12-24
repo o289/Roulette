@@ -75,6 +75,7 @@ export const LAB_CATALOG = [
       button("当たり目"),
       button("当選番号の光"),
       button("チップ上限の表示"),
+      button("接続の引き継ぎ表示"),
       // scaffold:asset-catalog:roulette
     ],
   },

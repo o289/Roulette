@@ -965,9 +965,11 @@ export function createRoom(
                 selectedGameRoom()?.closeAdmissionDuringTransition);
             const free =
               !state.deathmatch && !state.practice && !existing && !admissionClosed && freeOwner();
-            const resumed = existing && !existing.send ? existing : undefined;
+            // 切断の知らせが届かないことがあるので、本人の合言葉なら古い接続から席を引き継ぐ。
+            existing?.send?.({ type: "error", code: "replaced" });
+            const unfinished = !!existing && awaitingPlayback.delete(existing);
             seat =
-              resumed ?? (free ? { owner: free, token: crypto.randomUUID(), send } : undefined);
+              existing ?? (free ? { owner: free, token: crypto.randomUUID(), send } : undefined);
             if (!seat) {
               send({ type: "error", code: "full" });
               return;
@@ -983,10 +985,11 @@ export function createRoom(
             if (state.room && state.room.phase !== "playing")
               publishState(undefined, undefined, seat);
             else save?.(state);
+            if (unfinished && awaitingPlayback.size === 0) advance("next");
             return;
           }
 
-          if (!seat) return;
+          if (!seat || seat.send !== send) return;
           if (command.type === "leave") {
             if (
               !state.room ||
@@ -1328,7 +1331,8 @@ export function createRoom(
           publishState(seat, command.type);
         },
         disconnect() {
-          if (!seat || deleted) return;
+          // 引き継がれた古い接続が切れても、席は新しい接続のもの。
+          if (!seat || deleted || seat.send !== send) return;
           const { owner } = seat;
           seat.send = null;
           if (state.floor.phase === "transitioning" && state.floor.required.includes(owner)) {

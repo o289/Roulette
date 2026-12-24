@@ -63,6 +63,7 @@ const VIEWS: Views = {
     当たり目: lazy(() => import("./demos/roulette/bet-outcome.tsx")),
     当選番号の光: lazy(() => import("./demos/roulette/liar-glow.tsx")),
     チップ上限の表示: lazy(() => import("./demos/roulette/chip-limit-notice.tsx")),
+    接続の引き継ぎ表示: lazy(() => import("./demos/roulette/connection-replaced.tsx")),
     // scaffold:asset-view:roulette
   },
   "splender-roulette": {

@@ -70,6 +70,7 @@ import {
   type RoomSnapshot,
 } from "../../shared/protocol.ts";
 import { connectRoom, type EnteredRoom } from "../network/room-client.ts";
+import { ConnectionReplacedNotice } from "./presentation/connection-replaced/connection-replaced.tsx";
 import { createTableDebugStore, type TableDebugApi } from "./table-debug.ts";
 
 const ROUND_STATUS: Record<RoomRound["phase"], string> = {
@@ -197,6 +198,7 @@ export function IntegratedTableDemo({
     settingsRequest.current = null;
   }, []);
   const roomConnection = useRef<ReturnType<typeof connectRoom> | null>(null);
+  const [replaced, setReplaced] = useState(false);
   const readyFloorTransition = useRef<number | undefined>(undefined);
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneFailure, setSceneFailure] = useState(false);
@@ -271,6 +273,10 @@ export function IntegratedTableDemo({
         returnGate.reset();
         resolveSettings(false);
         setRoomPending(false);
+        if (message.code === "replaced") {
+          setReplaced(true);
+          return;
+        }
         if (message.code === "chip_limit") {
           setChipLimited(true);
           return;
@@ -911,7 +917,14 @@ export function IntegratedTableDemo({
           send: sendRoomCommand,
         })
       : null;
-  if (tableReplaced) return <main className="integrated-demo">{roomView}</main>;
+  const replacedNotice = replaced && <ConnectionReplacedNotice />;
+  if (tableReplaced)
+    return (
+      <main className="integrated-demo">
+        {roomView}
+        {replacedNotice}
+      </main>
+    );
 
   return (
     <main className="integrated-demo" onPointerDown={room?.room ? unlockGameAudio : undefined}>
@@ -1211,6 +1224,7 @@ export function IntegratedTableDemo({
           onComplete={() => setRevealedRound(roomRoundId)}
         />
       )}
+      {replacedNotice}
     </main>
   );
 }

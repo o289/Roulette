@@ -38,7 +38,12 @@ export function attachRoomConnection<Message extends RoomMessage | SplenderReply
       return;
     if (peer.readyState !== WebSocket.OPEN) return;
     peer.send(JSON.stringify(message));
-    if (message.type === "left" || message.type === "roomClosed") peer.close();
+    if (
+      message.type === "left" ||
+      message.type === "roomClosed" ||
+      (message.type === "error" && message.code === "replaced")
+    )
+      peer.close();
   });
 
   peer.on("message", (data, binary) => {

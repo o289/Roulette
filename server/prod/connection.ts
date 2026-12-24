@@ -22,7 +22,12 @@ export function upgradeRoomConnection<Message extends RoomMessage | SplenderRepl
     if (server.readyState === 1) {
       try {
         server.send(JSON.stringify(message));
-        if (message.type === "left" || message.type === "roomClosed") server.close(1000);
+        if (
+          message.type === "left" ||
+          message.type === "roomClosed" ||
+          (message.type === "error" && message.code === "replaced")
+        )
+          server.close(1000);
       } catch {
         /* 切断イベントで席を解放する。 */
       }

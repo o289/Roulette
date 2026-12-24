@@ -430,5 +430,12 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     ["src/game/presentation/chip-limit-notice/chip-limit-notice.tsx"],
     "チップ上限の表示",
   ),
+  roulette(
+    "connection-replaced",
+    "ui",
+    "connection-replaced",
+    ["src/game/presentation/connection-replaced/connection-replaced.tsx"],
+    "接続の引き継ぎ表示",
+  ),
   // scaffold:asset-registry
 ];

@@ -1,0 +1,23 @@
+.connection-replaced {
+  width: min(460px, 90vw);
+  box-sizing: border-box;
+  padding: 28px 32px;
+  border: 1px solid #caa460;
+  border-radius: 10px;
+  background: #100c08f7;
+  color: #f3ead8;
+  text-align: center;
+  box-shadow: 0 18px 48px #000c;
+}
+.connection-replaced::backdrop {
+  background: #000b;
+}
+.connection-replaced h2 {
+  margin: 0 0 14px;
+  color: #e6c680;
+  font-size: 20px;
+}
+.connection-replaced p {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
