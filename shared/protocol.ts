@@ -100,7 +100,7 @@ export type CasinoFloorSnapshot = {
 
 export type RoomSnapshot = {
   /** 送った時のサーバーの時刻。端末の時計のずれを補うために使う。 */
-  serverTime: number;
+  serverTime?: number;
   floor?: CasinoFloorSnapshot;
   round: RoomRound;
   wheel: WheelPhysicsState | null;

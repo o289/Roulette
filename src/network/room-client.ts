@@ -92,7 +92,10 @@ export function connectRoom(
       if (stopped) return;
       const message = JSON.parse(data) as RoomMessage;
       // 画面へ渡すのが後になってもずれないように、受け取った瞬間に記録する。
-      if (message.type === "joined" || message.type === "state")
+      if (
+        (message.type === "joined" || message.type === "state") &&
+        message.state.serverTime !== undefined
+      )
         syncServerClock(message.state.serverTime);
       if (message.type === "joined") {
         joined = true;

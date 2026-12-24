@@ -108,7 +108,8 @@ export function roomSnapshot(
 ): RoomSnapshot {
   const { round, wheel, settlement, ledger } = state;
   return {
-    serverTime,
+    // 締め切りや演出の時刻があるのは、参加者を募る部屋だけ。
+    ...(state.room && { serverTime }),
     floor: state.floor,
     ...(round.phase === "finished" && state.statistics && { statistics: state.statistics }),
     ...(state.bluff && {
