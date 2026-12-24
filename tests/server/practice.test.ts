@@ -68,7 +68,8 @@ function game() {
     const send = (command: RoomCommand) => receive({ ...command, roundId: snapshot().round.id });
     receive({ type: "join", token: joinToken });
     const joined = last();
-    return { joined, last, snapshot, send, receive };
+    const disconnect = () => connection.disconnect();
+    return { joined, last, snapshot, send, receive, disconnect };
   }
 
   return {
@@ -201,4 +202,65 @@ test("配当中に練習を終了すると計画を破棄し、遅れて届く�
   assert.equal(state.settlement, null);
   assert.deepEqual(state.ledger.bets, []);
   assert.equal(chipValue(host.snapshot().held), 0);
+});
+
+function startedPractice(guests: number) {
+  const played = game();
+  const joined = Array.from({ length: guests }, () => played.connect());
+  played.host.send({ type: "updateSettings", settings: { mode: "practice", values: {} } });
+  played.host.send({ type: "startGame" });
+  const tokens = joined.map((guest) => {
+    assert.ok(guest.joined?.type === "joined");
+    return guest.joined.token;
+  });
+  return { ...played, guests: joined, tokens };
+}
+
+test("練習で切断した人がいても、接続中の全員がBETを確定すると締め切る", () => {
+  const { host, guests, state, spins } = startedPractice(1);
+  guests[0]!.disconnect();
+  assert.equal(state.round.phase, "open");
+  host.send({ type: "confirmBet" });
+  assert.equal(state.round.phase, "closed");
+  assert.equal(spins.length, 1);
+});
+
+test("練習で確定を待たれている人が切断すると、その時点で締め切る", () => {
+  const { host, guests, state, spins } = startedPractice(1);
+  host.send({ type: "confirmBet" });
+  assert.equal(state.round.phase, "open");
+  guests[0]!.disconnect();
+  assert.equal(state.round.phase, "closed");
+  assert.equal(spins.length, 1);
+});
+
+test("練習で切断した人が受付中に戻ると、その人の確定も待つ", () => {
+  const { host, guests, tokens, connect, state, spins } = startedPractice(2);
+  guests[0]!.disconnect();
+  const back = connect(tokens[0]);
+  host.send({ type: "confirmBet" });
+  guests[1]!.send({ type: "confirmBet" });
+  assert.equal(state.round.phase, "open");
+  back.send({ type: "confirmBet" });
+  assert.equal(spins.length, 1);
+});
+
+test("練習で接続中の人がいなくなっても、締め切らない", () => {
+  const { host, guests, state, spins } = startedPractice(1);
+  guests[0]!.disconnect();
+  host.disconnect();
+  assert.equal(state.round.phase, "open");
+  assert.deepEqual(spins, []);
+});
+
+test("練習で切断した人が置いたBETは、そのラウンドに残る", () => {
+  const { host, guests, state } = startedPractice(1);
+  guests[0]!.send({ type: "place", betId: "straight:0", values: [1000] });
+  guests[0]!.disconnect();
+  host.send({ type: "confirmBet" });
+  assert.equal(state.round.phase, "closed");
+  assert.deepEqual(
+    state.ledger.bets.map((bet) => bet.owner),
+    ["blue"],
+  );
 });

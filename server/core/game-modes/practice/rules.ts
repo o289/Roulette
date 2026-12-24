@@ -21,15 +21,18 @@ export function confirmPracticeBet(practice: PracticeState, owner: ChipOwner) {
   return { ...practice, confirmed: [...practice.confirmed, owner] };
 }
 
+/** 確定を待つのは接続中の人だけ。2人以上という条件は、切断中の人も含む席の数で数える。 */
 export function canClosePracticeBets(
   practice: PracticeState,
-  owners: readonly ChipOwner[],
+  connected: readonly ChipOwner[],
   phase: RoomRound["phase"],
+  seated = connected.length,
 ) {
   return (
     phase === "open" &&
-    owners.length >= 2 &&
-    owners.every((owner) => practice.confirmed.includes(owner))
+    seated >= 2 &&
+    connected.length > 0 &&
+    connected.every((owner) => practice.confirmed.includes(owner))
   );
 }
 

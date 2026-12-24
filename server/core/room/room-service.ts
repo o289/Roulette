@@ -278,7 +278,7 @@ export function createRoom(
     if (
       !practice ||
       !driver ||
-      !canClosePracticeBets(practice, [...seats.keys()], state.round.phase)
+      !canClosePracticeBets(practice, connectedOwners(), state.round.phase, seats.size)
     )
       return false;
     state.round = { id: state.round.id, phase: "closed" };
@@ -1323,6 +1323,8 @@ export function createRoom(
             failFloorTransition(state.floor.transitionId);
           }
           if (awaitingPlayback.delete(seat) && awaitingPlayback.size === 0) advance("next");
+          // 練習は期限がないので、残りの全員が確定済みならここで締め切る。
+          closePracticeBetting();
           if (
             !state.deathmatch &&
             !state.practice &&
