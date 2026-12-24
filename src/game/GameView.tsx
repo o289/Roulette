@@ -32,7 +32,6 @@ import {
   playerLabel,
   SpectatorPanel,
 } from "./presentation/deathmatch/elimination.tsx";
-import { createReturnGate } from "./presentation/match-result-actions-model.ts";
 import { MatchOutcome, type MatchPresentation } from "./presentation/deathmatch/match-results.tsx";
 import { withPayoutSummary } from "./presentation/payout-summary/payout-summary-flow.ts";
 import {
@@ -68,16 +67,15 @@ import { getGameMode, type GameSettings } from "../../shared/game-modes/settings
 import {
   ROOM_ID,
   type RoomCommand,
-  type RoomMessage,
   type RoomRound,
   type RoomSnapshot,
 } from "../../shared/protocol.ts";
-import { connectRoom, type EnteredRoom } from "../network/room-client.ts";
+import type { EnteredRoom } from "../network/room-client.ts";
 import { ConnectionReplacedNotice } from "./presentation/connection-replaced/connection-replaced.tsx";
 import { createTableDebugStore, type TableDebugApi } from "./table-debug.ts";
 import { settlementStep } from "./presentation/settlement-report.ts";
 import { serverNow } from "../network/server-clock.ts";
-import { interpretRoomMessage, nextRoomState } from "./room-message.ts";
+import { useRoomSession } from "./use-room-session.ts";
 
 const ROUND_STATUS: Record<RoomRound["phase"], string> = {
   bluffPreparing: "回転を準備中",
@@ -191,27 +189,28 @@ export function IntegratedTableDemo({
     [closeGuide],
   );
   const [round, updateRound] = useReducer(updatePlayerRound, undefined, createPlayerRound);
-  const [room, setRoom] = useState<RoomSnapshot>();
+  const {
+    room,
+    roomStatus,
+    setRoomStatus,
+    roomPending,
+    chipLimited,
+    replaced,
+    returnGate,
+    connection: roomConnection,
+    lastWheelFrame,
+    listen,
+    send: sendRoomCommand,
+    saveSettings,
+  } = useRoomSession({ entry, onLeave });
   const variant = room?.room?.settings.variant ?? DEFAULT_ROULETTE_VARIANT;
   const awaitingRoom = Boolean(entry && !room);
-  const lastWheelFrame = useRef<RoomSnapshot["wheel"]>(null);
-  const [roomStatus, setRoomStatus] = useState("接続中");
-  const [chipLimited, setChipLimited] = useState(false);
-  const [roomPending, setRoomPending] = useState(false);
-  const settingsRequest = useRef<((saved: boolean) => void) | null>(null);
-  const resolveSettings = useCallback((saved: boolean) => {
-    settingsRequest.current?.(saved);
-    settingsRequest.current = null;
-  }, []);
-  const roomConnection = useRef<ReturnType<typeof connectRoom> | null>(null);
-  const [replaced, setReplaced] = useState(false);
   const readyFloorTransition = useRef<number | undefined>(undefined);
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneFailure, setSceneFailure] = useState(false);
   const [sceneRetry, setSceneRetry] = useState(0);
   const [sceneInterrupted, setSceneInterrupted] = useState(false);
   const sceneRetryCount = useRef(0);
-  const [returnGate] = useState(createReturnGate);
   const bets = room?.bets ?? EMPTY_BETS;
   const roomRoundId = room?.round.id;
   const roomPhase = room?.round.phase;
@@ -221,16 +220,6 @@ export function IntegratedTableDemo({
   const [revealedRound, setRevealedRound] = useState<number>();
   const roomResult = room?.round.phase === "result" ? room.round.number : null;
   const showRoomResult = roomResult !== null && revealedRound !== roomRoundId;
-  const sendRoomCommand = useCallback(
-    (command: RoomCommand) => {
-      if (roomRoundId === undefined || !roomConnection.current?.send(command, roomRoundId))
-        return false;
-      setRoomStatus("");
-      setRoomPending(true);
-      return true;
-    },
-    [roomRoundId],
-  );
   useEffect(() => {
     const floor = room?.floor;
     const attempt = nextFloorAttempt(readyFloorTransition.current, floor);
@@ -241,94 +230,33 @@ export function IntegratedTableDemo({
       setSceneFailure(false);
     }
   }, [room?.floor, sceneFailure]);
-  const saveSettings = useCallback(
-    (settings: GameSettings) => {
-      if (!sendRoomCommand({ type: "updateSettings", settings })) return Promise.resolve(false);
-      return new Promise<boolean>((resolve) => {
-        settingsRequest.current = resolve;
-      });
-    },
-    [sendRoomCommand],
-  );
   const waiting = room?.room?.phase === "waiting" || awaitingRoom;
   const tableReplaced = room && replaceTable?.(room);
   const floorIdle = room?.floor?.phase === "floor" || tableReplaced;
-  useEffect(() => {
-    if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
-      setRoomStatus("共有卓の接続先が設定されていません");
-      return;
-    }
-    const receive = (message: RoomMessage) => {
-      const update = interpretRoomMessage(message, Boolean(entry));
-      if (update.kind === "leave") {
-        onLeave?.();
-        return;
-      }
-      if (update.kind === "wheel") {
-        lastWheelFrame.current = update.frame;
-        scene.current?.wheelFlow.receive(update.frame);
-        if (update.frame.finished) {
-          setRoom((current) =>
-            current?.round.id === update.roundId ? { ...current, wheel: update.frame } : current,
-          );
-        }
-        return;
-      }
-      if (update.kind !== "state") {
-        returnGate.reset();
-        resolveSettings(false);
-        setRoomPending(false);
-        if (update.kind === "replaced") setReplaced(true);
-        else if (update.kind === "chipLimit") setChipLimited(true);
-        else setRoomStatus(update.status);
-        return;
-      }
-      const { state } = update;
-      lastWheelFrame.current = state.wheel;
-      if (state.wheel) scene.current?.wheelFlow.show(state.wheel);
-      setRoom((current) => nextRoomState(current, state));
-      if (update.betting) {
-        presentedSettlement.current = undefined;
-        setRevealedRound(undefined);
-        setSettlementError("");
-      } else {
-        cancelBetPointer();
-        closeGuide();
-      }
-      if (update.clearSelection) updateRound({ type: "clear", owner: state.owner });
-      if (update.settingsSaved) resolveSettings(true);
-      if (message.type === "state") returnGate.settle(update.accepted);
-      if (update.answered) {
-        setRoomPending(false);
-        setRoomStatus("");
-        setChipLimited(false);
-      }
-    };
-    const disconnect = () => {
-      returnGate.reset();
-      resolveSettings(false);
-      scene.current?.wheelFlow.pause();
-      setRoom((current) => (current?.round.phase === "finished" ? current : undefined));
-      setRoomPending(false);
-      setRoomStatus("再接続中");
-      cancelBetPointer();
-    };
-    if (entry) {
-      roomConnection.current = entry.connection;
-      const unsubscribe = entry.subscribe(receive, disconnect);
-      return () => {
-        roomConnection.current = null;
-        resolveSettings(false);
-        unsubscribe();
-      };
-    }
-    const connection = connectRoom(receive, disconnect);
-    roomConnection.current = connection;
-    return () => {
-      roomConnection.current = null;
-      connection.close();
-    };
-  }, [entry, cancelBetPointer, closeGuide, resolveSettings, onLeave]);
+  useEffect(
+    () =>
+      listen({
+        wheel: (frame) => scene.current?.wheelFlow.receive(frame),
+        state: (update) => {
+          const { state } = update;
+          if (state.wheel) scene.current?.wheelFlow.show(state.wheel);
+          if (update.betting) {
+            presentedSettlement.current = undefined;
+            setRevealedRound(undefined);
+            setSettlementError("");
+          } else {
+            cancelBetPointer();
+            closeGuide();
+          }
+          if (update.clearSelection) updateRound({ type: "clear", owner: state.owner });
+        },
+        disconnect: () => {
+          scene.current?.wheelFlow.pause();
+          cancelBetPointer();
+        },
+      }),
+    [listen, cancelBetPointer, closeGuide],
+  );
   const practice = room?.practice;
   const practicing = Boolean(practice);
   const practiceConfirmed = Boolean(room && practice?.confirmed.includes(room.owner));

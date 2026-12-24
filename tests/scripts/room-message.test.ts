@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { interpretRoomMessage, nextRoomState } from "../../src/game/room-message.ts";
+import {
+  interpretRoomMessage,
+  nextRoomState,
+  roomAfterDisconnect,
+} from "../../src/game/room-message.ts";
 import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
 
 function snapshot(patch: Record<string, unknown> = {}) {
@@ -70,4 +74,11 @@ test("部屋が閉じた・退出した・部屋がない時は、入口へ戻�
   assert.equal(read({ type: "left" }, false), "leave");
   assert.equal(read({ type: "error", code: "not_found" }, true), "leave");
   assert.equal(read({ type: "error", code: "not_found" }, false), "error");
+});
+
+test("切断した時、終了した試合の状態は残し、それ以外は消す", () => {
+  const finished = snapshot({ round: { id: 3, phase: "finished" } });
+  assert.equal(roomAfterDisconnect(finished), finished);
+  assert.equal(roomAfterDisconnect(snapshot()), undefined);
+  assert.equal(roomAfterDisconnect(undefined), undefined);
 });

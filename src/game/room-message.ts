@@ -66,3 +66,8 @@ export function interpretRoomMessage(message: RoomMessage, entered: boolean): Ro
 export function nextRoomState(current: RoomSnapshot | undefined, incoming: RoomSnapshot) {
   return current && current.round.id > incoming.round.id ? current : incoming;
 }
+
+/** 切断した時。終了した試合の結果は、見られるように残す。 */
+export function roomAfterDisconnect(current: RoomSnapshot | undefined) {
+  return current?.round.phase === "finished" ? current : undefined;
+}
