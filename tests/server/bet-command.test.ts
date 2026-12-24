@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { chipStake, toBetCommand } from "../../shared/bet-command.ts";
 import type { RoomCommand } from "../../shared/protocol.ts";
 import type { SplenderCommand, SplenderGemAsset } from "../../shared/splender-roulette.ts";

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { hidesMatchControls } from "../../src/game/presentation/bet-outcome/bet-outcome-layout.ts";
 
 const bets = [{ owner: "red", betId: "straight:17", amount: 100 }] as const;

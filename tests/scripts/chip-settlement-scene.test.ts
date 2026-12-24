@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import * as THREE from "three";
 
 // 演出の再生は、ブラウザの機能(画面の描画用のキャンバスなど)を使うので、テストでは、何もしない代わりのものを用意する。

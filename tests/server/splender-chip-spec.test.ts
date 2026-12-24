@@ -1,7 +1,7 @@
 // 仕様テスト(Issue #53 フェーズA)。
 // SPLENDER ROULETTE のコインを ROULETTE と同じ額面別の枚数で持つ仕様を固定する。
 // 実装は Issue #55(フェーズC)で入れた。
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   commandMatch,

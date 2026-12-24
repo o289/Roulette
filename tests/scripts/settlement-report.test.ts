@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { settlementStep } from "../../src/game/presentation/settlement-report.ts";
 import { payoutStatus } from "../../src/game/splender-roulette/payout-report.ts";
 

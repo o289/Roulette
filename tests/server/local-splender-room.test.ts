@@ -1,6 +1,6 @@
 // 開発パネルの SPLENDER ROULETTE は、本番と同じ部屋の処理を、ブラウザ内で動かす。
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createLocalSplenderRoom } from "../../src/network/local-splender-room.ts";
 import type { SplenderPhase } from "../../shared/splender-roulette.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";

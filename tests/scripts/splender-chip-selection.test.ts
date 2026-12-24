@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import { boardBets } from "../../src/game/board/board-model.ts";
 import {
   canDropOn,

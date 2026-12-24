@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, test } from "node:test";
+import { afterAll, test } from "vite-plus/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -9,7 +9,7 @@ const server = await createServer({
   appType: "custom",
   logLevel: "silent",
 });
-after(() => server.close());
+afterAll(() => server.close());
 
 test("引き継がれた画面には、操作できないことと続け方を表示する", async () => {
   const { ConnectionReplacedNotice } = await server.ssrLoadModule(

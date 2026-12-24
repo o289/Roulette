@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { registerHooks, stripTypeScriptTypes } from "node:module";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import * as THREE from "three";
 import {
   BOARD_METERS,
@@ -13,14 +11,6 @@ import {
 import { publicBluff, type BluffRound } from "../../server/core/game-modes/bluff/round.ts";
 import { DOUBLE_ZERO, type RouletteVariant } from "../../shared/roulette.ts";
 
-// 盤の部品は、Nodeが型を取り除くだけでは読めない書き方を含むので、変換してから読み込む。
-registerHooks({
-  load(url, context, nextLoad) {
-    if (!url.includes("/src/") || !url.endsWith(".ts")) return nextLoad(url, context);
-    const source = stripTypeScriptTypes(readFileSync(new URL(url), "utf8"), { mode: "transform" });
-    return { format: "module", source, shortCircuit: true };
-  },
-});
 const { RouletteBoardComponent } = await import("../../src/game/board/board-component.ts");
 
 type Stroke = Rect & { color: string };

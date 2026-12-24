@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import type { RoomMessage, RoomRequest, RoomSnapshot } from "../../shared/protocol.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";

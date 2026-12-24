@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test, { after } from "node:test";
+import { test, afterAll } from "vite-plus/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -11,7 +11,7 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
   optimizeDeps: { noDiscovery: true },
 });
-after(() => server.close());
+afterAll(() => server.close());
 const { MatchOutcome } = await server.ssrLoadModule(
   "/src/game/presentation/deathmatch/match-results.tsx",
 );

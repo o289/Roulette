@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { BOARD_BETS } from "../../src/game/board/board-model.ts";
 import type { PlacedBetChip } from "../../src/game/state/board-bets.ts";
 import type { ChipDenomination, ChipOwner } from "../../src/game/state/chip-model.ts";

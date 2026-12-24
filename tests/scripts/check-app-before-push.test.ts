@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { CHECK_STEPS, runChecks, type CheckStep } from "../../scripts/check-app-before-push.ts";
 
 const quiet = () => undefined;

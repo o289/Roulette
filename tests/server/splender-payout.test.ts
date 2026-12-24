@@ -1,6 +1,6 @@
 // 配当は、決まった秒数ではなく、遊んでいる人の演出が終わった時に、次の手番へ進む。
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createSplenderRoom, newSplenderRoom } from "../../server/core/splender-roulette/room.ts";
 import type {
   SplenderCommand,

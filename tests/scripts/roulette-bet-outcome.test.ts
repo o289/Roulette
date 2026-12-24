@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import { ASSET_REGISTRY } from "../../src/app/dev-lab/asset-registry.ts";
 
 test("「bet-outcome」は、roulette のアセットとして登録表に載り、ファイルがある", () => {

@@ -1,7 +1,7 @@
 // 共通のBETの流れ(`server/core/betting/bet-flow.ts`)を、2種類の台帳のアダプターで確かめる。
 // ROULETTE の台帳(チップ1枚ずつ)と、SPLENDER の台帳(まとめた形)が、同じ関数で動くこと。
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { chipStake, type BetCommand } from "../../shared/bet-command.ts";
 import { JEWEL_POCKETS } from "../../shared/roulette.ts";
 import { ALL_JEWELS_BET_ID } from "../../shared/game-modes/roulette-rules.ts";

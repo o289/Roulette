@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { selectGameId } from "../../src/game/select-game.ts";
 import { casinoFloorGame, type CasinoFloorGameDefinition } from "../../shared/casino-games.ts";
 import { settingsButtonLabel } from "../../src/game/settings-button.ts";

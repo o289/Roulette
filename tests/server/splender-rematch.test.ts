@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { createMatch } from "../../server/core/splender-roulette/state.ts";
 import { createSplenderRoom, newSplenderRoom } from "../../server/core/splender-roulette/room.ts";

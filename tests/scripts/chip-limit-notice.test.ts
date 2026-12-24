@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, test } from "node:test";
+import { afterAll, test } from "vite-plus/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -9,7 +9,7 @@ const server = await createServer({
   appType: "custom",
   logLevel: "silent",
 });
-after(() => server.close());
+afterAll(() => server.close());
 
 test("チップの上限で拒否された時は、枚数と直し方を表示する", async () => {
   const { ChipLimitNotice } = await server.ssrLoadModule(

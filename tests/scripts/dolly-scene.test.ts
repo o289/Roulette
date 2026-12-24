@@ -1,19 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-// 開発環境(Vite)だけが用意する値を、テストでは固定の値に置き換える。
-registerHooks({
-  load(url, context, nextLoad) {
-    const loaded = nextLoad(url, context);
-    if (!url.endsWith("/roulette-model.ts")) return loaded;
-    const source = String(loaded.source).replaceAll("import.meta.env.BASE_URL", '"/"');
-    return { ...loaded, source };
-  },
-});
 // ブラウザの外なので、3Dモデルの読み込みと「動きを減らす設定」は代わりのものを使う。
 GLTFLoader.prototype.loadAsync = (async () => ({ scene: new THREE.Group() })) as never;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false }) });

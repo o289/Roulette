@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { TARGET_RACE } from "../../shared/game-modes/target-race.ts";
 import {
   availableTargetAssets,

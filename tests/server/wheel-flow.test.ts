@@ -1,6 +1,6 @@
 // ROULETTE と SPLENDER ROULETTE が共通で使う、ホイールの回転の流れ。
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import {
   createWheelFlow,
   snapAtStart,

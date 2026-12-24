@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { access, cp, mkdtemp, mkdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { scaffoldMode } from "../../scripts/scaffold-mode.ts";
 
 const project = path.resolve(import.meta.dirname, "../..");

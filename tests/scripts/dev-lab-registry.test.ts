@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import { fileURLToPath } from "node:url";
 import { ASSET_REGISTRY, type AssetEntry } from "../../src/app/dev-lab/asset-registry.ts";
 import { LAB_CATALOG } from "../../src/app/dev-lab/lab-catalog.ts";

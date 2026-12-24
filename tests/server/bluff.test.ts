@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { BLUFF, BLUFF_TIMING } from "../../shared/game-modes/bluff.ts";
 import { getGameMode, selectGameMode, readGameSettings } from "../../shared/game-modes/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";

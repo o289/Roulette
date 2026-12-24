@@ -1,6 +1,6 @@
 // 配当の後の精算表。だれがいくら賭けて、いくら戻り、手持ちがいくらになったかを出す。
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import type { SplenderPublicPlayer } from "../../shared/splender-roulette.ts";
 import { purseFromTotal } from "../../shared/chip-purse.ts";

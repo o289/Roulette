@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test, { after } from "node:test";
+import { test, afterAll, vi } from "vite-plus/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -15,7 +15,7 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
   optimizeDeps: { noDiscovery: true },
 });
-after(() => server.close());
+afterAll(() => server.close());
 const load = (path: string) => server.ssrLoadModule(`/src/game/presentation/${path}`);
 
 async function footer(props: Record<string, unknown>) {
@@ -37,12 +37,13 @@ test("ゲストの結果画面には、再対戦・ゲーム設定へ戻る・�
   assert.deepEqual((await footer({ isHost: false })).buttons, []);
 });
 
-test("ゲストは、30秒経っても戻る操作を送らない", async (t) => {
+test("ゲストは、30秒経っても戻る操作を送らない", async ({ onTestFinished }) => {
   const { scheduleAutoReturn } = await load("match-result-actions-model.ts");
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
+  onTestFinished(() => void vi.useRealTimers());
   let sent = 0;
   scheduleAutoReturn(false, Date.now() + MATCH_RESULTS_MS, () => sent++);
-  t.mock.timers.tick(MATCH_RESULTS_MS * 2);
+  vi.advanceTimersByTime(MATCH_RESULTS_MS * 2);
   assert.equal(sent, 0);
 });
 
@@ -52,17 +53,18 @@ test("ゲストには、残り秒数の代わりに「ホストの操作を待�
   assert.doesNotMatch(html, /秒/);
 });
 
-test("ホストには、今までどおりボタンを表示し、30秒で自動で戻る", async (t) => {
+test("ホストには、今までどおりボタンを表示し、30秒で自動で戻る", async ({ onTestFinished }) => {
   const { html, buttons } = await footer({ isHost: true });
   assert.deepEqual(buttons, ["再対戦", "ゲーム設定へ戻る", "ロビーへ戻る"]);
   assert.match(html, /ロビーに戻るまで 30 秒/);
   const { scheduleAutoReturn } = await load("match-result-actions-model.ts");
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
+  onTestFinished(() => void vi.useRealTimers());
   let sent = 0;
   scheduleAutoReturn(true, Date.now() + MATCH_RESULTS_MS, () => sent++);
-  t.mock.timers.tick(MATCH_RESULTS_MS - 1);
+  vi.advanceTimersByTime(MATCH_RESULTS_MS - 1);
   assert.equal(sent, 0);
-  t.mock.timers.tick(1);
+  vi.advanceTimersByTime(1);
   assert.equal(sent, 1);
 });
 

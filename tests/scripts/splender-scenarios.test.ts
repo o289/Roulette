@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
 import { commandMatch, expireMatch, matchView } from "../../server/core/splender-roulette/state.ts";
 import { SPLENDER_SCENARIOS } from "../../src/app/dev-lab/splender-scenarios.ts";

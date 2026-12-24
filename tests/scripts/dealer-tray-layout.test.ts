@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import {
   CHIP_DIAMETER_M,
   CHIP_OWNERS,

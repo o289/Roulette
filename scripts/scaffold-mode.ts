@@ -219,10 +219,7 @@ export async function scaffoldMode(root: string, id: string, io: FileIo = { writ
     throw new Error(`Mode ID "${id}" is already registered.`);
   if (packageJson.scripts?.["scaffold:mode"] !== SCRIPT_COMMAND)
     throw new Error("package.json scaffold:mode command is missing or inconsistent.");
-  if (
-    packageJson.scripts?.["test:scaffold"] !==
-    "node --experimental-strip-types --test tests/scripts/*.test.ts"
-  ) {
+  if (packageJson.scripts?.["test:scaffold"] !== "vp test run tests/scripts") {
     throw new Error("package.json test:scaffold command is missing or inconsistent.");
   }
   if (!docsHaveInstructions(agentsText, architectureText))

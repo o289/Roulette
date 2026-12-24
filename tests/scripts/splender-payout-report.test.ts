@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { presentPayout } from "../../src/game/splender-roulette/payout-report.ts";
 
 function screen({ status = "ready" as "ready" | "error", hidden = false } = {}) {

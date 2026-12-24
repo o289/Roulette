@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import test, { type TestContext } from "node:test";
+import { test, type TestContext } from "vite-plus/test";
 import { scaffoldAsset } from "../../scripts/scaffold-asset.ts";
 
 const project = path.resolve(import.meta.dirname, "../..");
@@ -13,7 +13,7 @@ const registries = [registry, catalog, views];
 
 async function fixture(context: TestContext) {
   const root = await mkdtemp(path.join(tmpdir(), "roulette-asset-scaffold-"));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }));
   for (const file of registries) {
     await mkdir(path.dirname(path.join(root, file)), { recursive: true });
     await writeFile(path.join(root, file), await readFile(path.join(project, file)));

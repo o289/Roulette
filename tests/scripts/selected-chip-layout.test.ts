@@ -1,6 +1,6 @@
 import type { ChipOwner } from "../../src/game/state/chip-model.ts";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import {
   createSelectedChipLayout,
   layoutSelectedChips,

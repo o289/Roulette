@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createRetryingAsset } from "../../src/game/scene/chip-asset.ts";
 
 /** `results` の順に成功("ok")か失敗("ng")を返す、読み込みの代わり。 */

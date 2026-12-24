@@ -4,7 +4,7 @@
 // 期待値は、実装を変えずに、いまの動作を見て決めた(仕様の変更ではない)。
 // 既存のテストが固定している内容(宝石区分の排他、資産の固定、コインの額面、両替)は、ここでは繰り返さない。
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { applyBetCommand } from "../../server/core/room/bets.ts";

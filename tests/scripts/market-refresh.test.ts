@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createMarketRefresh } from "../../src/game/splender-roulette/market-refresh.ts";
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));

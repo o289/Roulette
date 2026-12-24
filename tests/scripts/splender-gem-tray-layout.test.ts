@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from "../../src/game/state/chip-model.ts";
 import layout from "../../src/game/splender-roulette/splender-table-layout.json" with { type: "json" };
 

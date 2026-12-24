@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test, { after, afterEach, before } from "node:test";
+import { test, afterAll, afterEach, beforeAll } from "vite-plus/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer, type ViteDevServer } from "vite";
@@ -10,7 +10,7 @@ import type { RoomMessage } from "../../shared/protocol.ts";
 let vite: ViteDevServer;
 // 画面の部品と同じ読み込み方で取り出し、時刻の補正を共有する。
 let clock: typeof import("../../src/network/server-clock.ts");
-before(async () => {
+beforeAll(async () => {
   vite = await createServer({
     server: { middlewareMode: true },
     appType: "custom",
@@ -18,7 +18,7 @@ before(async () => {
   });
   clock = (await vite.ssrLoadModule("/src/network/server-clock.ts")) as typeof clock;
 });
-after(() => vite.close());
+afterAll(() => vite.close());
 afterEach(() => clock.resetServerClock());
 
 async function countdown(endsAt: number) {

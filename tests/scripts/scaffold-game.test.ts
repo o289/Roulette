@@ -3,7 +3,7 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "no
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { scaffoldGame } from "../../scripts/scaffold-game.ts";
 
 const project = path.resolve(import.meta.dirname, "../..");
@@ -30,7 +30,7 @@ const readFiles = (root: string, files: readonly string[]) =>
 
 test("新規ゲームをCOMING SOONにし、画面とエンジンの実装を両登録表につなぐ", async (context) => {
   const root = await fixture();
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }));
   const files = await scaffoldGame(root, "test-wheel");
   const [screen, engine, catalogText, screensText, enginesText] = await readFiles(root, [
     ...files,
@@ -51,7 +51,7 @@ test("新規ゲームをCOMING SOONにし、画面とエンジンの実装を両
 
 test("既存のゲーム情報を再利用し、二度目は全ファイルを変更せずに拒否する", async (context) => {
   const root = await fixture();
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }));
   const before = await readFile(path.join(root, catalog), "utf8");
   const outputs = await scaffoldGame(root, "blackjack");
   assert.equal(await readFile(path.join(root, catalog), "utf8"), before);
@@ -63,7 +63,7 @@ test("既存のゲーム情報を再利用し、二度目は全ファイルを�
 
 test("最後の登録書き込みが失敗した場合に登録表と出力先を元に戻す", async (context) => {
   const root = await fixture();
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }));
   const before = await readFiles(root, registries);
   const originalRoot = await readdir(root);
   await assert.rejects(
@@ -81,7 +81,7 @@ test("最後の登録書き込みが失敗した場合に登録表と出力先�
 
 test("同じ作業ツリーで並行生成が一方の登録を上書きするのを防ぐ", async (context) => {
   const root = await fixture();
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }));
   const result = await Promise.allSettled([
     scaffoldGame(root, "first-wheel"),
     scaffoldGame(root, "second-wheel"),

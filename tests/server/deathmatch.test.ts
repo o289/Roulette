@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { chipValue, exchangeStep, quoteExchange } from "../../src/game/state/chip-exchange.ts";
 import {
   closeBetting,

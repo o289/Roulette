@@ -1,6 +1,6 @@
 // 全員がBETしなかったラウンドは、回転と配当を飛ばして、SPLENDERの手番へ進む。
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import {
   commandMatch,
   createMatch,
