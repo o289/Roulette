@@ -74,7 +74,7 @@ export async function scaffoldGame(
       .split("-")
       .map((part) => part[0]!.toUpperCase() + part.slice(1))
       .join("");
-    const screenBinding = `room_${id.replaceAll("-", "_")}`;
+    const screenBinding = `view_${id.replaceAll("-", "_")}`;
     const engineBinding = `engine_${id.replaceAll("-", "_")}`;
     const render = (template: string) =>
       template
@@ -94,10 +94,10 @@ export async function scaffoldGame(
       insert(
         screens,
         "// scaffold:game-screen-imports",
-        `import { ${pascal}Room as ${screenBinding} } from "../game/${id}/room.tsx";`,
+        `import { ${pascal}Game as ${screenBinding} } from "../game/${id}/room.tsx";`,
       ),
       "  // scaffold:game-screens",
-      `  "${id}": { Screen: ${screenBinding}, replacesTable: true },`,
+      `  "${id}": { View: ${screenBinding} },`,
     );
     const nextEngines = insert(
       insert(

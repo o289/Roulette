@@ -36,11 +36,11 @@ test("新規ゲームをCOMING SOONにし、画面とエンジンの実装を両
     ...files,
     ...registries,
   ]);
-  assert.match(screen!, /export function TestWheelRoom/);
+  assert.match(screen!, /export function TestWheelGame\(.*GameViewProps/s);
   assert.match(screen!, /type: "startSelectedGame", gameId: "test-wheel"/);
   assert.match(engine!, /export function createTestWheelGameRoom/);
   assert.match(catalogText!, /id: "test-wheel".+enterable: false, status: "COMING SOON"/);
-  assert.match(screensText!, /"test-wheel": \{ Screen: room_test_wheel/);
+  assert.match(screensText!, /"test-wheel": \{ View: view_test_wheel \}/);
   assert.match(enginesText!, /"test-wheel": engine_test_wheel\(\)/);
   const { CASINO_GAMES, CASINO_FLOOR_GAMES } = await import(
     pathToFileURL(path.join(root, catalog)).href

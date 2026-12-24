@@ -1,14 +1,13 @@
-import type { CasinoGameRoomProps } from "../casino-game-room.ts";
+import { useEffect } from "react";
+import type { GameViewProps } from "../game-client.ts";
 
-export function {{Pascal}}Room({
-  host,
-  pending,
-  send,
-  state,
-  onInvite,
-  onLeave,
-}: CasinoGameRoomProps) {
-  const floor = state.floor;
+export function {{Pascal}}Game({ session, lobby, reportScene }: GameViewProps) {
+  // 3Dの卓を作る場合は、準備ができてから ready にする。
+  useEffect(() => reportScene({ ready: true, failed: false }), [reportScene]);
+  const state = session.room;
+  const floor = state?.floor;
+  if (!lobby || !floor || floor.phase !== "game") return null;
+  const host = state.role === "host";
   return (
     <aside className="room-waiting" aria-label="{{name}}の開始待機">
       <h2>{{name}}</h2>
@@ -17,23 +16,23 @@ export function {{Pascal}}Room({
         {host && (
           <button
             type="button"
-            disabled={pending}
-            onClick={() => send({ type: "startSelectedGame", gameId: "{{id}}" })}
+            disabled={session.roomPending}
+            onClick={() => session.send({ type: "startSelectedGame", gameId: "{{id}}" })}
           >
             ゲーム開始
           </button>
         )}
-        <button type="button" onClick={onInvite}>部屋に招待</button>
-        {host && floor && (
+        <button type="button" onClick={lobby.onInvite}>部屋に招待</button>
+        {host && (
           <button
             type="button"
-            disabled={pending}
-            onClick={() => send({ type: "returnToFloor", transitionId: floor.transitionId })}
+            disabled={session.roomPending}
+            onClick={() => session.send({ type: "returnToFloor", transitionId: floor.transitionId })}
           >
             ゲーム選択へ戻る
           </button>
         )}
-        <button type="button" onClick={() => onLeave()}>退出</button>
+        <button type="button" onClick={() => lobby.onLeave()}>退出</button>
       </div>
     </aside>
   );
