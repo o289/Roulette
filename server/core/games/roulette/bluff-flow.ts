@@ -4,6 +4,7 @@ import { MAX_SETTLEMENT_WAIT_MS } from "../../../../shared/round-timing.ts";
 import { chipValue } from "../../../../src/game/state/chip-exchange.ts";
 import { inferBluffVote } from "../../game-modes/bluff/npc-strategy.ts";
 import {
+  collectEvidence,
   pickLiar,
   settleBluff,
   type BluffRound,
@@ -24,7 +25,7 @@ export function createBluffFlow(
   context: RoomContext,
   { advance, awaitingPlaybackCount, scheduleDeadline }: BluffDependencies,
 ) {
-  const { state, now, random, npcRandom, publishState, livePlayers } = context;
+  const { state, now, random, npcRandom, publishState, livePlayers, rouletteVariant } = context;
   let cancelBluff: CancelTimer | undefined;
 
   function prepareBluffRound() {
@@ -45,6 +46,23 @@ export function createBluffFlow(
     if (state.deathmatch) state.deathmatch = { ...state.deathmatch, endsAt: null };
     state.wheel = null;
     context.driver()?.prepareBluff?.(state.round.id);
+  }
+
+  /** 回転の後、手がかりを集めて話し合いを始める。 */
+  function startDiscussion() {
+    const { bluff, round } = state;
+    if (!bluff || round.phase !== "result") return;
+    bluff.evidence = collectEvidence(
+      livePlayers(),
+      state.ledger.bets,
+      round.number,
+      rouletteVariant(),
+      bluff.edits,
+    );
+    bluff.since = now();
+    state.round = { ...round, phase: "bluffDiscussion" };
+    scheduleBluff();
+    publishState();
   }
 
   function bluffFunds({ evidence }: Pick<BluffRound, "evidence">) {
@@ -195,6 +213,7 @@ export function createBluffFlow(
 
   return {
     prepareBluffRound,
+    startDiscussion,
     bluffFunds,
     bluffTransitionTime,
     scheduleBluff,

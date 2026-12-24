@@ -20,6 +20,7 @@ export type Accepted = Extract<RoomMessage, { type: "state" }>["accepted"];
 /** 共通の部屋が、ROULETTEの進行へ渡すもの。 */
 export type RoomContext = {
   state: RoomState;
+  seats: ReadonlyMap<ChipOwner, Seat>;
   now(): number;
   random(): number;
   npcRandom(): number;
