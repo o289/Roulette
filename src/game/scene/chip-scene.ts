@@ -9,24 +9,14 @@ import {
   type ChipOwner,
   type ChipRecord,
 } from "../state/chip-model.ts";
+import { createRetryingAsset } from "./chip-asset.ts";
 
 const OWNER_KEYS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const CHIP_ASSET_URL = "/chips/casino-chip.glb";
-let sharedChipAsset: Promise<THREE.Group | null> | null = null;
-
-function loadChipAsset() {
-  if (!sharedChipAsset) {
-    sharedChipAsset = new Promise((resolve) =>
-      new GLTFLoader().load(
-        CHIP_ASSET_URL,
-        (gltf) => resolve(gltf.scene),
-        undefined,
-        () => resolve(null),
-      ),
-    );
-  }
-  return sharedChipAsset;
-}
+const loadChipAsset = createRetryingAsset(async () => {
+  const gltf = await new GLTFLoader().loadAsync(CHIP_ASSET_URL);
+  return gltf.scene;
+});
 
 export class ChipDemoScene {
   private renderer: THREE.WebGLRenderer;
