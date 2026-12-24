@@ -45,6 +45,7 @@ import {
 } from "./presentation/standings/ranked-presentation.tsx";
 import { MatchControls } from "./presentation/deathmatch/match-controls.tsx";
 import { BetOutcomePanel } from "./presentation/bet-outcome/bet-outcome-panel.tsx";
+import { hidesMatchControls } from "./presentation/bet-outcome/bet-outcome-layout.ts";
 import { BetGuide } from "./presentation/bet-guide.tsx";
 import { BetStackTooltip, type BetStackHover } from "./presentation/bet-stack-tooltip.tsx";
 import type { SettlementStage } from "./scene/chip-settlement-scene.ts";
@@ -437,6 +438,7 @@ export function IntegratedTableDemo({
   );
   const [hover, setHover] = useState<RouletteBet | null>(null);
   const owner: ChipOwner = room?.owner ?? "red";
+  const outcomeShown = focus === "wheel" && !outcome && !waiting && !bluffOverlay;
   // チップの選択(BETを置く前の手元の状態)だけを、画面側で持つ。BETと所持コインは、サーバーの状態。
   const { selected: selection } = round.wallets[owner];
   const held = room?.held ?? EMPTY_CHIP_COUNTS;
@@ -1041,7 +1043,7 @@ export function IntegratedTableDemo({
         />
       )}
       {roomView}
-      {focus === "wheel" && !outcome && !waiting && !bluffOverlay && (
+      {outcomeShown && (
         <BetOutcomePanel
           bets={bets}
           owner={owner}
@@ -1111,9 +1113,14 @@ export function IntegratedTableDemo({
           audio={betCloseAudio.current}
         />
       )}
-      {room?.deathmatch && !bluffOverlay && !elimination && !outcome && !presentation && (
-        <MatchControls state={room} canBet={betInputReady && !dragging} send={sendRoomCommand} />
-      )}
+      {room?.deathmatch &&
+        !bluffOverlay &&
+        !elimination &&
+        !outcome &&
+        !presentation &&
+        !hidesMatchControls({ outcomeShown, ranked: Boolean(ranked), bets, owner }) && (
+          <MatchControls state={room} canBet={betInputReady && !dragging} send={sendRoomCommand} />
+        )}
       {guideOpen && betInputReady && open && !hideBetControls && !settling && (
         <BetGuide
           key={variant}
