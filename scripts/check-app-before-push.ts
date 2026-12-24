@@ -1,12 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-/** push 前に通す工程。単体 → 結合 → E2E の順に、型チェックとビルドの後で実行する。 */
+/** push 前に通す工程。単体 → 結合 → 画面 → E2E の順に、型チェックとビルドの後で実行する。 */
 export const CHECK_STEPS = [
   "typecheck",
   "build",
   "test:scaffold",
   "test:server",
+  "test:ui",
   "test:e2e",
 ] as const;
 

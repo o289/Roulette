@@ -10,6 +10,7 @@
     "autofix": "vp check --fix",
     "prepare": "git config core.hooksPath .githooks || true",
     "test:server": "vp test run tests/server",
+    "test:ui": "vp test run tests/ui",
     "test:scaffold": "vp test run tests/scripts",
     "test:e2e": "playwright test",
     "check_app_before_push": "node --experimental-strip-types scripts/check-app-before-push.ts",
