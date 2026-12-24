@@ -12,6 +12,9 @@ const IntegratedTableDemo = lazy(() =>
   import("../game/GameView.tsx").then((module) => ({ default: module.IntegratedTableDemo })),
 );
 const Room = lazy(() => import("./routes/room.tsx").then((module) => ({ default: module.Room })));
+import { WebglGate } from "../game/presentation/webgl-error/webgl-error.tsx";
+import { canUseWebgl } from "../game/scene/webgl-support.ts";
+
 const Lobby = lazy(() =>
   import("./routes/lobby.tsx").then((module) => ({ default: module.Lobby })),
 );
@@ -20,15 +23,21 @@ const DevLab = import.meta.env.DEV ? lazy(() => import("./routes/dev-lab.tsx")) 
 export function App() {
   const query = new URLSearchParams(window.location.search);
   const roomId = query.get("room");
+  // 3D画面を作れない端末では、入口も再接続も始めない。
+  const production = (
+    <WebglGate check={canUseWebgl}>
+      <ProductionFlow invitedRoomId={roomId} />
+    </WebglGate>
+  );
 
   return (
     <Suspense fallback={null}>
       {import.meta.env.PROD || query.get("demo") === "prod" ? (
-        <ProductionFlow invitedRoomId={roomId} />
+        production
       ) : roomId === ROOM_ID ? (
         <IntegratedTableDemo />
       ) : roomId ? (
-        <ProductionFlow invitedRoomId={roomId} />
+        production
       ) : (
         DevLab && <DevLab demo={query.get("demo")} />
       )}

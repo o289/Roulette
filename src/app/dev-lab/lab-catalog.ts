@@ -110,6 +110,7 @@ export const LAB_CATALOG = [
       button("BLUFFの役職・投票演出"),
       button("SIMPLEの順位・試合結果"),
       button("デスマッチの脱落演出"),
+      button("3D画面のエラー案内"),
     ],
   },
 ] as const satisfies readonly CatalogGroup[];

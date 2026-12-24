@@ -111,6 +111,7 @@ const VIEWS: Views = {
     デスマッチの脱落演出: lazy(
       () => import("../../game/presentation/deathmatch/elimination-demo.tsx"),
     ),
+    "3D画面のエラー案内": lazy(() => import("./demos/roulette/webgl-error.tsx")),
   },
 };
 

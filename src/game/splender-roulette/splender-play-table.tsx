@@ -59,6 +59,9 @@ import { BetOutcomePanel } from "../presentation/bet-outcome/bet-outcome-panel.t
 import { DEMO_PHASES, type SplenderView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES, ownTurnView } from "./live-camera-phases.ts";
 import { SplenderTableScene, type TableHit } from "./table-scene.ts";
+import { bootScene } from "../scene/scene-boot.ts";
+import { watchContextLoss } from "../scene/webgl-support.ts";
+import { WebglErrorScreen } from "../presentation/webgl-error/webgl-error.tsx";
 import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import type { NobleFace } from "./noble-artwork.ts";
 import { SplenderNoblePanel } from "./splender-noble-panel.tsx";
@@ -194,6 +197,7 @@ export function SplenderPlayTable({
     scene.current?.cancelSelectedChipDrag();
   }, []);
   const [selection, setSelection] = useState<TableHit>(null);
+  const [interrupted, setInterrupted] = useState(false);
   // 右の壁の欄から開いているパネル。予約カードの購入か、割引強化。
   const [handPanel, setHandPanel] = useState<{ cardId: string } | "upgrade" | null>(null);
   const viewBeforeAction = useRef<SplenderView | null>(null);
@@ -220,36 +224,29 @@ export function SplenderPlayTable({
   useEffect(() => {
     if (!host.current) return;
     let alive = true;
-    let instance: SplenderTableScene;
-    try {
-      instance = new SplenderTableScene(
-        host.current,
-        initial.current,
-        () => {},
-        setBet,
-        room,
-        true,
-      );
-      scene.current = instance;
-      void instance.ready
-        .then(() => {
-          if (alive) {
-            setReady("ready");
-            onSceneStatus?.("ready");
-          }
-        })
-        .catch(() => {
-          if (alive) {
-            setReady("error");
-            onSceneStatus?.("error");
-          }
-        });
-    } catch {
-      setReady("error");
-      return;
-    }
+    const element = host.current;
+    const instance = bootScene(
+      () => new SplenderTableScene(element, initial.current, () => {}, setBet, room, true),
+      {
+        onReady: () => {
+          if (!alive) return;
+          setReady("ready");
+          onSceneStatus?.("ready");
+        },
+        onFailure: () => {
+          if (!alive) return;
+          setReady("error");
+          onSceneStatus?.("error");
+        },
+      },
+    );
+    if (!instance) return;
+    scene.current = instance;
+    const stopWatching = watchContextLoss(instance.renderer.domElement, setInterrupted);
     return () => {
       alive = false;
+      stopWatching();
+      setInterrupted(false);
       scene.current = null;
       instance.dispose();
     };
@@ -857,6 +854,11 @@ export function SplenderPlayTable({
         />
       )}
       <SplenderPhaseAnnounce item={announcement} audio={betAudio} />
+      {ready === "error" ? (
+        <WebglErrorScreen key="unavailable" kind="unavailable" />
+      ) : (
+        interrupted && <WebglErrorScreen key="interrupted" kind="interrupted" />
+      )}
     </main>
   );
 }

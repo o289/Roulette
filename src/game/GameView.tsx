@@ -18,6 +18,9 @@ import {
 import type { PlacedBetChip } from "./state/board-bets.ts";
 import { CHIP_PLAYER_NUMBERS, type ChipDenomination, type ChipOwner } from "./state/chip-model.ts";
 import type { RouletteBet } from "./board/board-model.ts";
+import { bootScene, nextFloorAttempt } from "./scene/scene-boot.ts";
+import { watchContextLoss } from "./scene/webgl-support.ts";
+import { WebglErrorScreen } from "./presentation/webgl-error/webgl-error.tsx";
 import { IntegratedTableScene, type TableFocus } from "./scene/integrated-scene.ts";
 import { ResultReveal, unlockResultAudio } from "./presentation/result-reveal.tsx";
 import { NoMoreBets, unlockBetCloseAudio } from "./presentation/no-more-bets.tsx";
@@ -203,6 +206,7 @@ export function IntegratedTableDemo({
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneFailure, setSceneFailure] = useState(false);
   const [sceneRetry, setSceneRetry] = useState(0);
+  const [sceneInterrupted, setSceneInterrupted] = useState(false);
   const sceneRetryCount = useRef(0);
   const [returnGate] = useState(createReturnGate);
   const bets = room?.bets ?? EMPTY_BETS;
@@ -226,8 +230,9 @@ export function IntegratedTableDemo({
   );
   useEffect(() => {
     const floor = room?.floor;
-    if (floor?.phase === "transitioning" && readyFloorTransition.current !== floor.transitionId) {
-      readyFloorTransition.current = undefined;
+    const attempt = nextFloorAttempt(readyFloorTransition.current, floor);
+    if (attempt !== null) {
+      readyFloorTransition.current = attempt;
       sceneRetryCount.current = 0;
       if (sceneFailure) setSceneRetry((retry) => retry + 1);
       setSceneFailure(false);
@@ -482,32 +487,38 @@ export function IntegratedTableDemo({
     setSceneReady(false);
     setSceneFailure(false);
     // ホイールは、サーバーが送るフレームを再生する(`remoteWheel`)。画面側では、出目を決めない。
-    const instance = new IntegratedTableScene(host.current, () => {}, setHover, true, variant);
-    scene.current = instance;
-    void instance.ready
-      .then(() => {
-        if (!stale && scene.current === instance) {
+    const element = host.current;
+    const instance = bootScene(
+      () => new IntegratedTableScene(element, () => {}, setHover, true, variant),
+      {
+        onReady: (booted) => {
+          if (stale || scene.current !== booted) return;
           setSceneReady(true);
           onSceneReady?.();
-        }
-      })
-      .catch(() => {
-        if (!stale && scene.current === instance) {
-          if (sceneRetryCount.current < 1) {
+        },
+        onFailure: (booted) => {
+          if (stale || (booted && scene.current !== booted)) return;
+          if (booted && sceneRetryCount.current < 1) {
             sceneRetryCount.current++;
             setSceneRetry((retry) => retry + 1);
-          } else {
-            instance.dispose();
-            scene.current = null;
-            setSceneFailure(true);
-            onSceneFailure?.();
+            return;
           }
-        }
-      });
-    if (lastWheelFrame.current) instance.wheelFlow.show(lastWheelFrame.current);
+          booted?.dispose();
+          scene.current = null;
+          setSceneFailure(true);
+          onSceneFailure?.();
+        },
+      },
+    );
+    scene.current = instance;
+    const stopWatching =
+      instance && watchContextLoss(instance.renderer.domElement, setSceneInterrupted);
+    if (lastWheelFrame.current) instance?.wheelFlow.show(lastWheelFrame.current);
     return () => {
       stale = true;
-      if (scene.current === instance) {
+      stopWatching?.();
+      setSceneInterrupted(false);
+      if (instance && scene.current === instance) {
         instance.dispose();
         scene.current = null;
       }
@@ -918,11 +929,17 @@ export function IntegratedTableDemo({
         })
       : null;
   const replacedNotice = replaced && <ConnectionReplacedNotice />;
+  const webglError = sceneFailure ? (
+    <WebglErrorScreen key="unavailable" kind="unavailable" />
+  ) : (
+    sceneInterrupted && <WebglErrorScreen key="interrupted" kind="interrupted" />
+  );
   if (tableReplaced)
     return (
       <main className="integrated-demo">
         {roomView}
         {replacedNotice}
+        {webglError}
       </main>
     );
 
@@ -1225,6 +1242,7 @@ export function IntegratedTableDemo({
         />
       )}
       {replacedNotice}
+      {webglError}
     </main>
   );
 }

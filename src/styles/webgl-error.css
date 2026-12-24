@@ -1,0 +1,57 @@
+.webgl-error {
+  width: min(560px, 90vw);
+  max-height: 90vh;
+  box-sizing: border-box;
+  padding: 36px 44px;
+  border: 1px solid #caa460;
+  border-radius: 10px;
+  background: #100c08;
+  color: #f3ead8;
+  text-align: center;
+  box-shadow: 0 18px 48px #000;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+.webgl-error::backdrop {
+  background: #000b;
+}
+/* 表示できない時は後ろに何もないので、塗りつぶす。 */
+.webgl-error[data-kind="unavailable"]::backdrop {
+  background: #0b0806;
+}
+.webgl-error h2 {
+  margin: 0 0 20px;
+  color: #e6c680;
+  font-size: 26px;
+}
+.webgl-error p {
+  margin: 0 0 20px;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.webgl-error ol {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding-left: 22px;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.8;
+}
+.webgl-error button {
+  display: block;
+  min-width: 220px;
+  height: 48px;
+  margin: 0 auto;
+  border: 1px solid #e6c680;
+  border-radius: 6px;
+  background: #caa460;
+  color: #1a1208;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.webgl-error[data-kind="interrupted"] button {
+  background: transparent;
+  color: #e6c680;
+}

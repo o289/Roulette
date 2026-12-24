@@ -10,6 +10,7 @@ import {
 import { EntranceScene, type Placard, type PlacardLayout } from "./entrance-scene.ts";
 import type { EntrancePhase } from "./entrance-motion.ts";
 import "../../styles/entry.css";
+import { ENTRANCE_NOTE } from "../../game/presentation/webgl-error/webgl-error.tsx";
 
 const PLACARDS: readonly { action: Placard; label: string; english: string }[] = [
   { action: "create", label: "部屋を作成", english: "CREATE ROOM" },
@@ -154,6 +155,7 @@ export function EntryView({
           入口を表示できませんでした。ページを再読み込みしてください。
         </p>
       )}
+      {!loadFailed && phase === "door" && <p className="casino-entry-note">{ENTRANCE_NOTE}</p>}
       {ready && phase === "door" && (
         <button type="button" className="casino-entry-door-key" onClick={openDoor}>
           VIP専用扉を開く

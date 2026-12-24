@@ -211,3 +211,19 @@
   background: #23170e;
   border: 1px solid #9c7746;
 }
+.casino-entry-note {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: #0b0806d9;
+  text-align: center;
+  font-size: 14px;
+  color: #e8dcc0;
+  pointer-events: none;
+}

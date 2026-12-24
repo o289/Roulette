@@ -437,5 +437,13 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     ["src/game/presentation/connection-replaced/connection-replaced.tsx"],
     "接続の引き継ぎ表示",
   ),
+  roulette(
+    "webgl-error",
+    "ui",
+    "3D画面のエラー案内",
+    ["src/game/presentation/webgl-error/webgl-error.tsx"],
+    "3D画面のエラー案内",
+    { group: "other" },
+  ),
   // scaffold:asset-registry
 ];
