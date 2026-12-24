@@ -44,7 +44,7 @@ import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import { SplenderBetGuideNote } from "./splender-bet-guide-note.tsx";
 import { SplenderMatchOutcome } from "./splender-match-result.tsx";
 import { splenderResultRows } from "./splender-result.ts";
-import { presentPayout } from "./payout-report.ts";
+import { payoutStatus, presentPayout } from "./payout-report.ts";
 import { pocketLabel } from "../../../shared/roulette.ts";
 import { withPayoutSummary } from "../presentation/payout-summary/payout-summary-flow.ts";
 import { splenderPayoutRows } from "../presentation/payout-summary/payout-summary-model.ts";
@@ -399,7 +399,8 @@ export function SplenderPlayTable({
   latestState.current = state;
   useEffect(() => {
     const instance = scene.current;
-    if (!instance || ready === "loading") return;
+    const status = payoutStatus(Boolean(instance), ready);
+    if (!status) return;
     if (state.phase !== "payout" || state.pocket === null) return;
     const pocket = state.pocket;
     const current = latestState.current;
@@ -416,7 +417,7 @@ export function SplenderPlayTable({
     let cancelled = false;
     // 段階が変わる、または画面が閉じられると、演出を止める。
     return presentPayout({
-      status: ready,
+      status,
       hidden: () => document.hidden,
       watchHidden: (listener) => {
         document.addEventListener("visibilitychange", listener);
@@ -425,7 +426,7 @@ export function SplenderPlayTable({
       play: () =>
         withPayoutSummary(
           () =>
-            instance.playSettlement(
+            instance!.playSettlement(
               splenderBoardChips(latestBets.current),
               pocket,
               betAudio.current,
@@ -434,7 +435,7 @@ export function SplenderPlayTable({
         )(),
       cancel: () => {
         cancelled = true;
-        instance.cancelSettlement();
+        instance?.cancelSettlement();
         payoutSummary.stop();
       },
       report: () => {

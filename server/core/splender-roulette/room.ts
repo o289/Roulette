@@ -475,7 +475,8 @@ export function createSplenderRoom(
   progress();
   function startFromCommon() {
     if (checkpoint.match) return false;
-    const lineup = seats().map((seat) => ({ ...seat, connected: seat.npc ? true : true }));
+    // 専用卓へは開始の後に接続する。実際に接続するまで、演出の完了を待たない。
+    const lineup = seats();
     if (lineup.length < 2) return false;
     checkpoint.match = createMatch(
       crypto.randomUUID(),
