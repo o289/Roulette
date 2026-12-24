@@ -79,7 +79,7 @@ jobs:
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" |
             jq -er '.result.subdomain | select(type == "string" and length > 0)')
-          worker=$(jq -er '.name' "$WORKER_CONFIG")
+          worker=$(node --experimental-strip-types scripts/worker-name.ts "$WORKER_CONFIG")
           VITE_ROOM_WS_URL="https://$worker.$subdomain.workers.dev" npm run build
       - run: npm run build
         if: hashFiles('server/prod/wrangler.jsonc') == ''
