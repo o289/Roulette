@@ -1,9 +1,10 @@
+import { serverNow } from "../../network/server-clock.ts";
 /** 結果画面の下の帯で使う判断。戻す操作ができるのはホストだけ(サーバーも同じ確認をする)。 */
 
 /** ホストだけ、期限が来たら `exit` を呼ぶ。返す関数で取り消す。 */
 export function scheduleAutoReturn(isHost: boolean, deadline: number, exit: () => void) {
   if (!isHost) return () => {};
-  const timer = setTimeout(exit, Math.max(0, deadline - Date.now()));
+  const timer = setTimeout(exit, Math.max(0, deadline - serverNow()));
   return () => clearTimeout(timer);
 }
 

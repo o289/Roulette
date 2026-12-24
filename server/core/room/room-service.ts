@@ -143,7 +143,7 @@ export function createRoom(
   const npcOwners = () => owners.filter((owner) => state.npcs?.[owner]);
   const freeOwner = () => owners.find((owner) => !seats.has(owner) && !state.npcs?.[owner]);
   const snapshot = (owner: ChipOwner) =>
-    roomSnapshot(state, owner, [...connectedOwners(), ...npcOwners()]);
+    roomSnapshot(state, owner, [...connectedOwners(), ...npcOwners()], now());
   const director = createNpcDirector({
     now,
     random: npcRandom,

@@ -75,6 +75,8 @@ import {
 import { connectRoom, type EnteredRoom } from "../network/room-client.ts";
 import { ConnectionReplacedNotice } from "./presentation/connection-replaced/connection-replaced.tsx";
 import { createTableDebugStore, type TableDebugApi } from "./table-debug.ts";
+import { settlementStep } from "./presentation/settlement-report.ts";
+import { serverNow } from "../network/server-clock.ts";
 
 const ROUND_STATUS: Record<RoomRound["phase"], string> = {
   bluffPreparing: "回転を準備中",
@@ -478,7 +480,7 @@ export function IntegratedTableDemo({
       return;
     }
     if (exchangeDeadline === undefined) return;
-    const timer = window.setTimeout(closeExchange, Math.max(0, exchangeDeadline - Date.now()));
+    const timer = window.setTimeout(closeExchange, Math.max(0, exchangeDeadline - serverNow()));
     return () => window.clearTimeout(timer);
   }, [exchangeOpen, exchangeAvailable, exchangeDeadline, closeExchange]);
   useEffect(() => {
@@ -629,17 +631,23 @@ export function IntegratedTableDemo({
       roomPhase !== "settling" ||
       roomRoundId === undefined ||
       settlementNumber === undefined ||
-      !settlementPlan ||
-      !current
+      !settlementPlan
     )
       return;
     const connection = roomConnection.current;
-    const summary = roundSummary();
-    if (document.hidden || presentedSettlement.current === roomRoundId) {
-      // 裏のタブでは表を出さない。
+    const step = settlementStep({
+      hasScene: Boolean(current),
+      sceneFailed: sceneFailure,
+      hidden: document.hidden,
+      presented: presentedSettlement.current === roomRoundId,
+    });
+    if (step === "report") {
+      // 裏のタブと3Dを表示できない画面では表を出さず、ほかの人を待たせない。
       connection?.completeSettlement(roomRoundId);
       return;
     }
+    if (step === "wait" || !current) return;
+    const summary = roundSummary();
 
     presentedSettlement.current = roomRoundId;
     const controller = new AbortController();
@@ -695,7 +703,15 @@ export function IntegratedTableDemo({
   const hasSettlementPlan = settlementPlan !== null && settlementPlan !== undefined;
   useEffect(
     () => playRoomSettlement(),
-    [roomPhase, roomRoundId, hasSettlementPlan, settlementNumber, practicing, variant],
+    [
+      roomPhase,
+      roomRoundId,
+      hasSettlementPlan,
+      settlementNumber,
+      practicing,
+      variant,
+      sceneFailure,
+    ],
   );
   const waitingRoom = room?.room?.phase === "waiting";
   const { stop: stopSummary } = payoutSummary;

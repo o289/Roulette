@@ -4,6 +4,7 @@ import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../state/chip-model.ts";
 import { playerLabel } from "../deathmatch/elimination.tsx";
 import "../../../styles/ranked-presentation.css";
+import { serverNow } from "../../../network/server-clock.ts";
 
 const format = new Intl.NumberFormat("ja-JP");
 const signed = new Intl.NumberFormat("ja-JP", {
@@ -46,7 +47,7 @@ function useCue(event: StandingsPresentation | undefined, audio: AudioContext | 
     if (
       !event ||
       (event.kind === "standings" && !event.newLeader) ||
-      Date.now() - event.startsAt > 500
+      serverNow() - event.startsAt > 500
     )
       return;
     const key = event.kind + ":" + event.id;
@@ -109,7 +110,7 @@ export function RankedLeaderboard({
       return;
     }
     const duration = 650;
-    const sync = () => Math.max(0, Math.min(1, (Date.now() - event.startsAt) / duration));
+    const sync = () => Math.max(0, Math.min(1, (serverNow() - event.startsAt) / duration));
     const first = sync();
     setProgress(first);
     if (first >= 1) return;

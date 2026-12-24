@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MATCH_RESULTS_MS } from "../../../shared/round-timing.ts";
 import { scheduleAutoReturn } from "./match-result-actions-model.ts";
+import { serverNow } from "../../network/server-clock.ts";
 
 export type MatchResultActionsProps = {
   /** 部屋のホストだけが、ロビーへ戻す・再対戦・設定へ戻る操作をできる。 */
@@ -27,7 +28,7 @@ export function MatchResultActions({
   onReturnToSettings,
 }: MatchResultActionsProps) {
   const remaining = () =>
-    Math.max(0, Math.ceil((resultsAt + MATCH_RESULTS_MS - Date.now()) / 1000));
+    Math.max(0, Math.ceil((resultsAt + MATCH_RESULTS_MS - serverNow()) / 1000));
   const [seconds, setSeconds] = useState(remaining);
   const exit = useRef(onReturnToWaiting);
   exit.current = onReturnToWaiting;

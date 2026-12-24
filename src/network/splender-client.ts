@@ -4,6 +4,7 @@ import {
   type SplenderPublicState,
   type SplenderReply,
 } from "../../shared/splender-roulette.ts";
+import { syncServerClock } from "./server-clock.ts";
 
 function socketAddress(roomId: string) {
   const endpoint = import.meta.env.PROD ? import.meta.env.VITE_ROOM_WS_URL : location.href;
@@ -38,6 +39,7 @@ export function connectSplenderSession(
       } catch {
         return;
       }
+      if (reply.type === "state") syncServerClock(reply.state.serverTime);
       if (reply.type === "joined") {
         joined = true;
         window.clearTimeout(timeout);

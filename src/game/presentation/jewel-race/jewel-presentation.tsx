@@ -5,6 +5,7 @@ import { RESULT_REVEAL_MS } from "../../../../shared/round-timing.ts";
 import { drawGemImage } from "../../board/board-texture.ts";
 import "../../../styles/ranked-goal.css";
 import "../../../styles/jewel-race.css";
+import { serverNow } from "../../../network/server-clock.ts";
 
 const IMPACT_MS = 820;
 const names = {
@@ -25,10 +26,10 @@ export function JewelCounter({
 }) {
   const reveal = revealing ? progress.reveal : undefined;
   const impactAt = reveal ? reveal.startsAt + IMPACT_MS : 0;
-  const [lit, setLit] = useState(() => Date.now() >= impactAt);
+  const [lit, setLit] = useState(() => serverNow() >= impactAt);
 
   useEffect(() => {
-    const remaining = impactAt - Date.now();
+    const remaining = impactAt - serverNow();
     setLit(remaining <= 0);
     if (remaining <= 0) return;
     const timer = window.setTimeout(() => setLit(true), remaining);
@@ -119,7 +120,7 @@ export function JewelReveal({
   }, [jewel]);
   useEffect(() => {
     if (!reveal) return;
-    const age = Date.now() - reveal.startsAt;
+    const age = serverNow() - reveal.startsAt;
     let stop: (() => void) | undefined;
     const impact =
       age <= IMPACT_MS + 300
@@ -161,7 +162,7 @@ export function JewelReveal({
       style={
         {
           "--gem-color": jewel.color,
-          "--reveal-age": -Math.max(0, Date.now() - reveal.startsAt) + "ms",
+          "--reveal-age": -Math.max(0, serverNow() - reveal.startsAt) + "ms",
         } as CSSProperties
       }
     >

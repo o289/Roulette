@@ -40,6 +40,7 @@ const PHASE_LABELS: Record<SplenderPhase, string> = {
 const NO_ROOM: RoomSnapshot = {
   round: { id: 0, phase: "open" },
   wheel: null,
+  serverTime: 0,
   settlement: null,
   bets: [],
   owner: "red",

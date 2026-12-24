@@ -8,6 +8,7 @@ import {
   type RoomMessage,
   type RoomRequest,
 } from "../../shared/protocol.ts";
+import { resetServerClock, syncServerClock } from "./server-clock.ts";
 
 const ACTIVE_ROOM_KEY = "roulette-active-room";
 
@@ -90,6 +91,9 @@ export function connectRoom(
     socket.onmessage = ({ data }) => {
       if (stopped) return;
       const message = JSON.parse(data) as RoomMessage;
+      // 画面へ渡すのが後になってもずれないように、受け取った瞬間に記録する。
+      if (message.type === "joined" || message.type === "state")
+        syncServerClock(message.state.serverTime);
       if (message.type === "joined") {
         joined = true;
         token = message.token;
@@ -162,6 +166,7 @@ export function connectRoom(
     },
     close() {
       stopped = true;
+      resetServerClock();
       clearTimeout(timeout);
       clearTimeout(retry);
       socket.close();

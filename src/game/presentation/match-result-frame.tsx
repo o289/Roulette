@@ -3,6 +3,7 @@ import { MATCH_OUTCOME_MS } from "../../../shared/round-timing.ts";
 import { playMatchOutcome } from "./deathmatch/match-outcome-audio.ts";
 import { MatchResultActions, type MatchResultActionsProps } from "./match-result-actions.tsx";
 import "../../styles/match-results.css";
+import { serverNow } from "../../network/server-clock.ts";
 
 /** 試合結果の表示の共通部分。ゲームの状態には依存せず、表示に必要な値だけを引数で受け取る。 */
 
@@ -43,16 +44,16 @@ export function MatchOutcomeFlow({
   /** 最終結果。演出が終わる時刻(`resultsAt`)を受け取る。 */
   children(resultsAt: number): ReactNode;
 }) {
-  const [finishedAt] = useState(() => finishedAtInput ?? Date.now());
+  const [finishedAt] = useState(() => finishedAtInput ?? serverNow());
   const [showComplete, setShowComplete] = useState(
-    () => skipOutcome || Date.now() >= finishedAt + MATCH_OUTCOME_MS,
+    () => skipOutcome || serverNow() >= finishedAt + MATCH_OUTCOME_MS,
   );
   const presentationMs = skipOutcome ? 0 : MATCH_OUTCOME_MS;
   const resultsAt = finishedAt + presentationMs;
 
   useEffect(() => {
     if (showComplete) return;
-    const elapsed = Math.max(0, Date.now() - finishedAt);
+    const elapsed = Math.max(0, serverNow() - finishedAt);
     const stopCoins = win ? onVictory(elapsed) : undefined;
     let stopAudio: (() => void) | undefined;
     try {
@@ -62,7 +63,7 @@ export function MatchOutcomeFlow({
     }
     const timer = window.setTimeout(
       () => setShowComplete(true),
-      Math.max(0, resultsAt - Date.now()),
+      Math.max(0, resultsAt - serverNow()),
     );
     const muteWhenHidden = () => {
       if (document.hidden) stopAudio?.();

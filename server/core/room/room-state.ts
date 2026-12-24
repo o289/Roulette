@@ -104,9 +104,11 @@ export function roomSnapshot(
   state: RoomState,
   owner: ChipOwner,
   players: readonly ChipOwner[],
+  serverTime: number,
 ): RoomSnapshot {
   const { round, wheel, settlement, ledger } = state;
   return {
+    serverTime,
     floor: state.floor,
     ...(round.phase === "finished" && state.statistics && { statistics: state.statistics }),
     ...(state.bluff && {

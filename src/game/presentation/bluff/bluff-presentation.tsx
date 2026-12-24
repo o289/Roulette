@@ -11,6 +11,7 @@ import { CHIP_OWNERS, type ChipOwner } from "../../state/chip-model.ts";
 import { playerLabel } from "../deathmatch/elimination.tsx";
 import { BluffBreakdown } from "./bluff-breakdown-panel.tsx";
 import "../../../styles/bluff.css";
+import { serverNow } from "../../../network/server-clock.ts";
 
 type Props = {
   view: BluffView;
@@ -29,9 +30,9 @@ const amount = new Intl.NumberFormat("ja-JP");
 const voteRevealDelay = 950;
 
 function useClock(since: number, interval: number) {
-  const [now, setNow] = useState(Date.now);
+  const [now, setNow] = useState(serverNow);
   useEffect(() => {
-    const update = () => setNow(Date.now());
+    const update = () => setNow(serverNow());
     update();
     const timer = window.setInterval(update, interval);
     return () => window.clearInterval(timer);
@@ -50,7 +51,7 @@ function Cue({
 }) {
   useEffect(() => {
     if (!audio || audio.state !== "running") return;
-    const delay = (stage === "votes" ? voteRevealDelay : 0) - (Date.now() - since);
+    const delay = (stage === "votes" ? voteRevealDelay : 0) - (serverNow() - since);
     if (delay < -350) return;
     const voices: OscillatorNode[] = [];
     const timer = window.setTimeout(

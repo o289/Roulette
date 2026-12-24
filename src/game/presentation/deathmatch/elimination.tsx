@@ -5,6 +5,7 @@ import { ELIMINATION_MS } from "../../../../shared/round-timing.ts";
 import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS, type ChipOwner } from "../../state/chip-model.ts";
 import { playEliminationCue } from "./elimination-audio.ts";
 import "../../../styles/elimination.css";
+import { serverNow } from "../../../network/server-clock.ts";
 
 const format = new Intl.NumberFormat("ja-JP");
 export function playerLabel(owner: ChipOwner, npc?: NpcSeat, showPersonality = true): string {
@@ -70,7 +71,7 @@ export function EliminationOverlay({
   audio?: AudioContext | null;
   volume?: number;
 }) {
-  const [elapsed] = useState(() => Math.max(0, Date.now() - event.startsAt));
+  const [elapsed] = useState(() => Math.max(0, serverNow() - event.startsAt));
   const [showdown, setShowdown] = useState(() => elapsed >= ELIMINATION_MS);
   const allOut = event.survivors === 0;
   const lost = !allOut && event.eliminated.includes(owner);
@@ -88,7 +89,7 @@ export function EliminationOverlay({
     const timestamp = event.startsAt + ELIMINATION_MS;
     const timer =
       allOut && !showdown
-        ? window.setTimeout(() => setShowdown(true), Math.max(0, timestamp - Date.now()))
+        ? window.setTimeout(() => setShowdown(true), Math.max(0, timestamp - serverNow()))
         : undefined;
     return () => {
       if (timer !== undefined) window.clearTimeout(timer);
