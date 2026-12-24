@@ -133,4 +133,4 @@ export type RoomMessage =
     }
   | { type: "left" }
   | { type: "roomClosed" }
-  | { type: "error"; code: "invalid" | "rejected" | "full" | "not_found" };
+  | { type: "error"; code: "invalid" | "rejected" | "full" | "not_found" | "chip_limit" };

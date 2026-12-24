@@ -1,5 +1,8 @@
 import { JEWELRY_VARIANT_RULES } from "./roulette-rules.ts";
 
+/** 練習で1人が盤に置けるチップの枚数。部屋の状態が保存の上限を超えないようにする。 */
+export const PRACTICE_CHIP_LIMIT = 50;
+
 export const PRACTICE = {
   id: "practice",
   name: "PRACTICE MODE",
@@ -10,7 +13,7 @@ export const PRACTICE = {
     {
       title: "BETルール",
       text: [
-        "コインは全額面で無制限です。最低BET額や制限時間はありません。全員がBETを確定すると回転します。",
+        `コインは全額面で無制限ですが、盤に置けるのは1人${PRACTICE_CHIP_LIMIT}枚までです。最低BET額や制限時間はありません。全員がBETを確定すると回転します。`,
       ],
     },
     {

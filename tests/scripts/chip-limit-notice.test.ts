@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
+
+const server = await createServer({
+  server: { middlewareMode: true },
+  appType: "custom",
+  logLevel: "silent",
+});
+after(() => server.close());
+
+test("チップの上限で拒否された時は、枚数と直し方を表示する", async () => {
+  const { ChipLimitNotice } = await server.ssrLoadModule(
+    "/src/game/presentation/chip-limit-notice/chip-limit-notice.tsx",
+  );
+  const html = renderToStaticMarkup(createElement(ChipLimitNotice));
+  assert.match(html, /role="alert"/);
+  assert.match(html, /盤に置けるチップは50枚までです/);
+  assert.match(html, /今の操作は置かれていません/);
+  assert.match(html, /1つ戻す/);
+});

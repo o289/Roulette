@@ -74,6 +74,7 @@ export const LAB_CATALOG = [
       button("BLUFFの収支の内訳"),
       button("当たり目"),
       button("当選番号の光"),
+      button("チップ上限の表示"),
       // scaffold:asset-catalog:roulette
     ],
   },

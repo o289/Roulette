@@ -36,6 +36,7 @@ import { openRankedRound } from "../game-modes/ranked/rules.ts";
 import { recordJewel } from "../game-modes/jewel-race/rules.ts";
 import {
   canClosePracticeBets,
+  exceedsPracticeChipLimit,
   canEndPractice,
   confirmPracticeBet,
   continuePractice,
@@ -1294,6 +1295,14 @@ export function createRoom(
               if (!closePracticeBetting(seat)) publishState(seat, command.type);
               return;
             }
+          }
+          if (
+            state.practice &&
+            command.type === "place" &&
+            exceedsPracticeChipLimit(state.ledger.bets, seat.owner, command.values.length)
+          ) {
+            send({ type: "error", code: "chip_limit" });
+            return;
           }
           let next = state.ledger;
           if (command.type === "exchange" && state.deathmatch) {

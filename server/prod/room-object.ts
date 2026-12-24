@@ -16,6 +16,7 @@ import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 import { ROOM_ID } from "../../shared/protocol.ts";
 import { roundAlarmDelay, workerScheduler } from "./runtime.ts";
+import { saveCheckpoint } from "./save-checkpoint.ts";
 
 declare const Response: typeof WorkerResponse;
 
@@ -106,10 +107,10 @@ export class RouletteRoom {
           if (this.alarmAt === null) void this.context.storage.deleteAlarm();
           else void this.context.storage.setAlarm(this.alarmAt);
         }
-        void this.context.storage.put(STATE_KEY, {
+        void saveCheckpoint<Checkpoint>(this.context.storage, STATE_KEY, {
           state,
           alarmAt: this.alarmAt,
-        } satisfies Checkpoint);
+        });
       },
       {
         casinoGames: {

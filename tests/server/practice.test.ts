@@ -121,7 +121,7 @@ test("練習モードのルールで確定・続行・終了を管理し、選�
   });
 });
 
-test("練習モードは時間・コイン枚数の制限がなく、共通精算後に繰り返す", () => {
+test("練習モードは時間と保有コインの制限がなく、共通精算後に繰り返す", () => {
   const { host, connect, state, spins, elapse, showResult } = game();
   const settings = { mode: "practice", values: {} } as const;
   host.send({ type: "updateSettings", settings });
@@ -263,4 +263,56 @@ test("練習で切断した人が置いたBETは、そのラウンドに残る",
     state.ledger.bets.map((bet) => bet.owner),
     ["blue"],
   );
+});
+
+const chips = (count: number) => Array<1>(count).fill(1);
+const limitError = { type: "error", code: "chip_limit" };
+
+test("練習では、1人50枚まで盤に置ける", () => {
+  const { host, state } = startedPractice(1);
+  host.send({ type: "place", betId: "straight:0", values: chips(50) });
+  assert.equal(state.ledger.bets.length, 50);
+});
+
+test("練習で51枚目を置く操作は拒否され、盤のチップは増えない", () => {
+  const { host, state } = startedPractice(1);
+  host.send({ type: "place", betId: "straight:0", values: chips(50) });
+  host.send({ type: "place", betId: "straight:1", values: chips(1) });
+  assert.deepEqual(host.last(), limitError);
+  assert.equal(state.ledger.bets.length, 50);
+});
+
+test("練習で一度に置いて50枚を超える場合は、操作全体を拒否する", () => {
+  const { host, state } = startedPractice(1);
+  host.send({ type: "place", betId: "straight:0", values: chips(48) });
+  host.send({ type: "place", betId: "straight:1", values: chips(3) });
+  assert.deepEqual(host.last(), limitError);
+  assert.equal(state.ledger.bets.length, 48);
+});
+
+test("練習で上限まで置いた後でも、1つ戻すとまた置ける", () => {
+  const { host, state } = startedPractice(1);
+  host.send({ type: "place", betId: "straight:0", values: chips(50) });
+  host.send({ type: "undo" });
+  host.send({ type: "place", betId: "straight:1", values: chips(1) });
+  assert.equal(state.ledger.bets.length, 1);
+  assert.equal(state.ledger.bets[0]?.betId, "straight:1");
+});
+
+test("練習のチップの上限は、1人ずつ数える", () => {
+  const { host, guests, state } = startedPractice(1);
+  host.send({ type: "place", betId: "straight:0", values: chips(50) });
+  guests[0]!.send({ type: "place", betId: "straight:0", values: chips(50) });
+  assert.equal(state.ledger.bets.length, 100);
+});
+
+test("通常の試合には、盤に置くチップの枚数の上限がない", () => {
+  const { host, connect, state } = game();
+  connect();
+  host.send({ type: "startGame" });
+  const held = state.ledger.wallets.red.held;
+  const values = ([1, 10, 100] as const).flatMap((value) => Array(held[value]).fill(value));
+  assert.ok(values.length > 50);
+  host.send({ type: "place", betId: "straight:0", values: values.slice(0, 51) });
+  assert.equal(state.ledger.bets.length, 51);
 });

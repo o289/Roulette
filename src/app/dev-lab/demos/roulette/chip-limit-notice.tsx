@@ -1,0 +1,39 @@
+import { useState } from "react";
+import {
+  ChipLimitNotice,
+  PracticeChipCount,
+} from "../../../../game/presentation/chip-limit-notice/chip-limit-notice.tsx";
+import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
+import { PRACTICE_CHIP_LIMIT } from "../../../../../shared/game-modes/practice.ts";
+
+/** 「chip-limit-notice」の確認画面。本番の部品を、枚数を変えて表示する。 */
+export default function ChipLimitNoticeDemo() {
+  const [count, setCount] = useState(PRACTICE_CHIP_LIMIT);
+  return (
+    <>
+      <LabControls>
+        <label>
+          盤のチップの枚数
+          <input
+            type="range"
+            min={0}
+            max={PRACTICE_CHIP_LIMIT}
+            value={count}
+            onChange={(event) => setCount(Number(event.target.value))}
+          />
+        </label>
+      </LabControls>
+      <main style={{ position: "relative", width: "100%", height: "100%", background: "#0c1a12" }}>
+        <aside className="match-controls practice-controls">
+          <PracticeChipCount count={count} />
+        </aside>
+        {count >= PRACTICE_CHIP_LIMIT && (
+          <section className="integrated-controls">
+            <div style={{ height: 180 }} />
+            <ChipLimitNotice />
+          </section>
+        )}
+      </main>
+    </>
+  );
+}

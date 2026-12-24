@@ -2,6 +2,7 @@ import {
   DEFAULT_GAME_SETTINGS,
   type GameSettings,
 } from "../../../../shared/game-modes/settings.ts";
+import { PRACTICE_CHIP_LIMIT } from "../../../../shared/game-modes/practice.ts";
 import type { RoomRound } from "../../../../shared/protocol.ts";
 import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
 import { createPlayerRound } from "../../../../src/game/state/player-chip-wallet.ts";
@@ -34,6 +35,14 @@ export function canClosePracticeBets(
     connected.length > 0 &&
     connected.every((owner) => practice.confirmed.includes(owner))
   );
+}
+
+export function exceedsPracticeChipLimit(
+  bets: readonly { owner: ChipOwner }[],
+  owner: ChipOwner,
+  adding: number,
+) {
+  return bets.filter((chip) => chip.owner === owner).length + adding > PRACTICE_CHIP_LIMIT;
 }
 
 export function continuePractice(practice: PracticeState): PracticeState {

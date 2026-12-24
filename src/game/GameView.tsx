@@ -44,6 +44,10 @@ import {
   RankedLeaderboard,
 } from "./presentation/standings/ranked-presentation.tsx";
 import { MatchControls } from "./presentation/deathmatch/match-controls.tsx";
+import {
+  ChipLimitNotice,
+  PracticeChipCount,
+} from "./presentation/chip-limit-notice/chip-limit-notice.tsx";
 import { BetOutcomePanel } from "./presentation/bet-outcome/bet-outcome-panel.tsx";
 import { hidesMatchControls } from "./presentation/bet-outcome/bet-outcome-layout.ts";
 import { BetGuide } from "./presentation/bet-guide.tsx";
@@ -184,6 +188,7 @@ export function IntegratedTableDemo({
   const awaitingRoom = Boolean(entry && !room);
   const lastWheelFrame = useRef<RoomSnapshot["wheel"]>(null);
   const [roomStatus, setRoomStatus] = useState("接続中");
+  const [chipLimited, setChipLimited] = useState(false);
   const [roomPending, setRoomPending] = useState(false);
   const settingsRequest = useRef<((saved: boolean) => void) | null>(null);
   const resolveSettings = useCallback((saved: boolean) => {
@@ -265,6 +270,10 @@ export function IntegratedTableDemo({
         returnGate.reset();
         resolveSettings(false);
         setRoomPending(false);
+        if (message.code === "chip_limit") {
+          setChipLimited(true);
+          return;
+        }
         setRoomStatus(message.code === "full" ? "満席です" : "操作を反映できませんでした");
         return;
       }
@@ -307,6 +316,7 @@ export function IntegratedTableDemo({
       if (message.type === "joined" || message.accepted) {
         setRoomPending(false);
         setRoomStatus("");
+        setChipLimited(false);
       }
     };
     const disconnect = () => {
@@ -939,6 +949,7 @@ export function IntegratedTableDemo({
           !matchPlayer?.eliminated &&
           roomPhase !== "finished" && (
             <section className="integrated-controls">
+              {chipLimited && practicing && open && <ChipLimitNotice />}
               {hover && (
                 <div className="integrated-bet">
                   <b>{hover.label}</b>
@@ -1060,6 +1071,7 @@ export function IntegratedTableDemo({
           <p>
             BET確定 {practice.confirmed.length} / {practice.playerCount}
           </p>
+          <PracticeChipCount count={bets.filter((chip) => chip.owner === owner).length} />
           {roomPhase === "open" && (
             <button
               className="match-confirm"

@@ -423,5 +423,12 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "当たり目",
   ),
   roulette("liar-glow", "effect", "当選番号の光", ["src/game/board/liar-glow.ts"], "当選番号の光"),
+  roulette(
+    "chip-limit-notice",
+    "ui",
+    "チップ上限の表示",
+    ["src/game/presentation/chip-limit-notice/chip-limit-notice.tsx"],
+    "チップ上限の表示",
+  ),
   // scaffold:asset-registry
 ];

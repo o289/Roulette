@@ -1,0 +1,67 @@
+/* 操作欄のすぐ上に出す。操作欄の位置や大きさが変わっても付いていく。 */
+.chip-limit-notice {
+  position: absolute;
+  bottom: calc(100% + 18px);
+  left: 50%;
+  display: flex;
+  box-sizing: border-box;
+  width: min(600px, 92vw);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border: 1px solid #e0705a;
+  border-radius: 8px;
+  background: #1d0d0af5;
+  color: #f8e9df;
+  box-shadow: 0 12px 32px #000c;
+  transform: translateX(-50%);
+}
+.chip-limit-notice svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: #ffb4a2;
+  stroke-width: 1.8;
+}
+.chip-limit-notice strong {
+  color: #ffd2c5;
+  font-size: 16px;
+  font-weight: 700;
+}
+.chip-limit-notice p {
+  margin: 3px 0 0;
+  font-size: 13px;
+}
+.practice-chip-count p {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0 4px;
+}
+.practice-chip-count progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-bottom: 10px;
+  appearance: none;
+  border: 0;
+  background: #ffffff1f;
+}
+.practice-chip-count progress::-webkit-progress-bar {
+  background: #ffffff1f;
+}
+.practice-chip-count progress::-webkit-progress-value {
+  background: #caa460;
+}
+.practice-chip-count progress::-moz-progress-bar {
+  background: #caa460;
+}
+.practice-chip-count[data-full] p {
+  color: #ffb4a2;
+}
+.practice-chip-count[data-full] progress::-webkit-progress-value {
+  background: #e0705a;
+}
+.practice-chip-count[data-full] progress::-moz-progress-bar {
+  background: #e0705a;
+}
