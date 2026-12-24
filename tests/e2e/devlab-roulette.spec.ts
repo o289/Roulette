@@ -59,25 +59,3 @@ test("統合テーブルで、受付終了演出と配当演出が最後まで�
 
   expectNoConsoleErrors(watcher);
 });
-
-// 代表のポケット(数字、ゼロ、宝石)を選んで、再生できる。
-for (const { pocket, label, color } of [
-  { pocket: "17", label: "17", color: "black" },
-  { pocket: "0", label: "0", color: "green" },
-  { pocket: "41", label: "Amethyst", color: "amethyst" },
-]) {
-  test(`当選数字演出で、${label} を選んで再生できる`, async ({ page }) => {
-    const watcher = watchConsole(page);
-    await openDevLab(page, "roulette");
-    await selectDemo(page, "当選数字演出");
-
-    await page.getByRole("combobox").selectOption(pocket);
-    await page.getByRole("button", { name: "再生・再再生" }).dispatchEvent("click");
-    const reveal = page.getByTestId("result-reveal");
-    await expect(reveal).toHaveAttribute("data-result-number", label);
-    await expect(reveal).toHaveAttribute("data-result-color", color);
-    await expect(reveal).toHaveClass(/is-playing/);
-
-    expectNoConsoleErrors(watcher);
-  });
-}

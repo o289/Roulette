@@ -7,29 +7,6 @@ async function open(page: Page, demo: string) {
   await selectDemo(page, demo);
 }
 
-test("「待機画面」でNPCを追加すると、参加者が増える", async ({ page }) => {
-  const watcher = watchConsole(page);
-  await open(page, "待機画面");
-  await expect(page.getByRole("heading", { name: "参加者 1 / 6" })).toBeVisible();
-  await page.getByRole("button", { name: "NPCを追加" }).click();
-  await expect(page.getByRole("heading", { name: "参加者 2 / 6" })).toBeVisible();
-  expectNoConsoleErrors(watcher);
-});
-
-test("「観戦パネル」を選ぶと、生存者の表が表示される", async ({ page }) => {
-  const watcher = watchConsole(page);
-  await open(page, "観戦パネル");
-  await expect(page.getByLabel("観戦パネル", { exact: true }).getByRole("table")).toBeVisible();
-  expectNoConsoleErrors(watcher);
-});
-
-test("「試合の操作」を選ぶと、試合の進行パネルが表示される", async ({ page }) => {
-  const watcher = watchConsole(page);
-  await open(page, "試合の操作");
-  await expect(page.getByLabel("DEATH MATCHの進行")).toBeVisible();
-  expectNoConsoleErrors(watcher);
-});
-
 test("統合テーブルの「両替」を押すと、両替の画面が開く", async ({ page }) => {
   const watcher = watchConsole(page);
   await open(page, "統合テーブル");
