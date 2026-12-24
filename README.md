@@ -86,9 +86,9 @@ node --experimental-strip-types scripts/table-diagnostics.mjs
 ## Cloudflare deployment
 
 Pushes to `main` run [the deployment workflow](.github/workflows/deploy.yml).
-Front-end changes deploy Pages. Changes in `server/core/` or `server/prod/`
-deploy the Worker and its Durable Objects. Changes to code imported by both
-builds, including the BET and wheel rules, deploy both targets.
+Every push deploys both Pages and the Worker with its Durable Objects, so
+neither side is left behind. Deploying the Worker disconnects the players, who
+reconnect automatically, so merge into `main` when nobody is playing.
 
 The GitHub `production` Environment supplies `CLOUDFLARE_API_TOKEN` as a secret
 and `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_PAGES_PROJECT` as variables. The last
