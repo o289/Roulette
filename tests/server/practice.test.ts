@@ -305,14 +305,3 @@ test("練習のチップの上限は、1人ずつ数える", () => {
   guests[0]!.send({ type: "place", betId: "straight:0", values: chips(50) });
   assert.equal(state.ledger.bets.length, 100);
 });
-
-test("通常の試合には、盤に置くチップの枚数の上限がない", () => {
-  const { host, connect, state } = game();
-  connect();
-  host.send({ type: "startGame" });
-  const held = state.ledger.wallets.red.held;
-  const values = ([1, 10, 100] as const).flatMap((value) => Array(held[value]).fill(value));
-  assert.ok(values.length > 50);
-  host.send({ type: "place", betId: "straight:0", values: values.slice(0, 51) });
-  assert.equal(state.ledger.bets.length, 51);
-});

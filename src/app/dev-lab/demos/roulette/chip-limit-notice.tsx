@@ -3,6 +3,7 @@ import {
   ChipLimitNotice,
   PracticeChipCount,
 } from "../../../../game/presentation/chip-limit-notice/chip-limit-notice.tsx";
+import { MATCH_CHIP_LIMIT } from "../../../../../shared/chip-limits.ts";
 import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
 import { PRACTICE_CHIP_LIMIT } from "../../../../../shared/game-modes/practice.ts";
 
@@ -31,6 +32,10 @@ export default function ChipLimitNoticeDemo() {
           <section className="integrated-controls">
             <div style={{ height: 180 }} />
             <ChipLimitNotice />
+            <div style={{ height: 120 }} />
+            <div style={{ position: "relative", height: 1 }}>
+              <ChipLimitNotice limit={MATCH_CHIP_LIMIT} />
+            </div>
           </section>
         )}
       </main>

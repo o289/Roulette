@@ -36,7 +36,6 @@ import { openRankedRound } from "../game-modes/ranked/rules.ts";
 import { recordJewel } from "../game-modes/jewel-race/rules.ts";
 import {
   canClosePracticeBets,
-  exceedsPracticeChipLimit,
   canEndPractice,
   confirmPracticeBet,
   continuePractice,
@@ -50,6 +49,8 @@ import { broadcast } from "../websocket/broadcast.ts";
 import { parseRoomRequest } from "../websocket/handle-message.ts";
 import { applyBetCommand, canReleaseSeat, prepareSettlement, settleBets } from "./bets.ts";
 import { createRoomState, resetGameToWaiting, roomSnapshot, type RoomState } from "./room-state.ts";
+import { MATCH_CHIP_LIMIT } from "../../../shared/chip-limits.ts";
+import { PRACTICE_CHIP_LIMIT } from "../../../shared/game-modes/practice.ts";
 import { CASINO_GAMES } from "../../../shared/casino-games.ts";
 import { confirmRoomSettings } from "./room-settings.ts";
 import { createPlayerRound } from "../../../src/game/state/player-chip-wallet.ts";
@@ -1296,10 +1297,12 @@ export function createRoom(
               return;
             }
           }
+          const chipLimit = state.practice ? PRACTICE_CHIP_LIMIT : MATCH_CHIP_LIMIT;
           if (
-            state.practice &&
             command.type === "place" &&
-            exceedsPracticeChipLimit(state.ledger.bets, seat.owner, command.values.length)
+            state.ledger.bets.filter((chip) => chip.owner === seat!.owner).length +
+              command.values.length >
+              chipLimit
           ) {
             send({ type: "error", code: "chip_limit" });
             return;

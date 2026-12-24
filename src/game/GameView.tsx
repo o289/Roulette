@@ -44,6 +44,7 @@ import {
   RankedLeaderboard,
 } from "./presentation/standings/ranked-presentation.tsx";
 import { MatchControls } from "./presentation/deathmatch/match-controls.tsx";
+import { MATCH_CHIP_LIMIT } from "../../shared/chip-limits.ts";
 import {
   ChipLimitNotice,
   PracticeChipCount,
@@ -949,7 +950,9 @@ export function IntegratedTableDemo({
           !matchPlayer?.eliminated &&
           roomPhase !== "finished" && (
             <section className="integrated-controls">
-              {chipLimited && practicing && open && <ChipLimitNotice />}
+              {chipLimited && open && (
+                <ChipLimitNotice limit={practicing ? undefined : MATCH_CHIP_LIMIT} />
+              )}
               {hover && (
                 <div className="integrated-bet">
                   <b>{hover.label}</b>

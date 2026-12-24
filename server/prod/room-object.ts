@@ -16,6 +16,7 @@ import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 import { ROOM_ID } from "../../shared/protocol.ts";
 import { roundAlarmDelay, workerScheduler } from "./runtime.ts";
+import { unpackCheckpoint } from "./checkpoint-pack.ts";
 import { saveCheckpoint } from "./save-checkpoint.ts";
 
 declare const Response: typeof WorkerResponse;
@@ -40,7 +41,9 @@ export class RouletteRoom {
     private readonly env: Env,
   ) {
     void context.blockConcurrencyWhile(async () => {
-      const saved = await context.storage.get<Checkpoint>(STATE_KEY);
+      const saved = unpackCheckpoint(await context.storage.get(STATE_KEY)) as
+        | Checkpoint
+        | undefined;
       if (saved) {
         this.initialized = true;
         this.state = saved.state;

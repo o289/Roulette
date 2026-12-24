@@ -1,8 +1,8 @@
 import { PRACTICE_CHIP_LIMIT } from "../../../../shared/game-modes/practice.ts";
 import "../../../styles/chip-limit-notice.css";
 
-/** 練習でチップの上限を超える操作をした時の表示。 */
-export function ChipLimitNotice() {
+/** チップの上限を超える操作をした時の表示。 */
+export function ChipLimitNotice({ limit = PRACTICE_CHIP_LIMIT }: { limit?: number }) {
   return (
     <div className="chip-limit-notice" role="alert">
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -11,7 +11,7 @@ export function ChipLimitNotice() {
         <path d="M12 17.2v.1" />
       </svg>
       <div>
-        <strong>盤に置けるチップは{PRACTICE_CHIP_LIMIT}枚までです</strong>
+        <strong>盤に置けるチップは{limit}枚までです</strong>
         <p>今の操作は置かれていません。「1つ戻す」で減らすと、また置けます。</p>
       </div>
     </div>
