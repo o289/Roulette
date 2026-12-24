@@ -821,6 +821,7 @@ export function SplenderPlayTable({
           key={state.finishedAt ?? state.gameId}
           rows={resultRows}
           owner={state.me}
+          isHost={commonRoom.role === "host"}
           finishedAt={state.finishedAt}
           audio={betAudio.current}
           onVictory={showVictory}

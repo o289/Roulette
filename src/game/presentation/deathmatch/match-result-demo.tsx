@@ -29,6 +29,7 @@ export default function MatchResultDemo() {
   const [returned, setReturned] = useState(false);
   const [sound, setSound] = useState(true);
   const [volume, setVolume] = useState(0.35);
+  const [guest, setGuest] = useState(false);
 
   useEffect(
     () => () => {
@@ -65,6 +66,7 @@ export default function MatchResultDemo() {
             ? {
                 ...view,
                 statistics,
+                isHost: !guest,
                 audio: sound ? audio.current : null,
                 volume,
                 onReturnToWaiting: () => {
@@ -87,6 +89,14 @@ export default function MatchResultDemo() {
             <button data-lab-play onClick={() => preview("red", true)}>
               引き分け結果
             </button>
+            <label>
+              <input
+                type="checkbox"
+                checked={guest}
+                onChange={(event) => setGuest(event.target.checked)}
+              />
+              ゲストの表示
+            </label>
             <label>
               <input
                 type="checkbox"

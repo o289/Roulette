@@ -90,6 +90,7 @@ export default function RankedDemo() {
           key={started}
           match={match}
           owner="red"
+          isHost
           statistics={{ maxPayout: 7500, series: {} }}
           onReturnToWaiting={() => setView("standings")}
           onRematch={() => change("standings")}

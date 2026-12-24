@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { MATCH_OUTCOME_MS, MATCH_RESULTS_MS } from "../../../shared/round-timing.ts";
+import { MATCH_OUTCOME_MS } from "../../../shared/round-timing.ts";
 import { playMatchOutcome } from "./deathmatch/match-outcome-audio.ts";
+import { MatchResultActions, type MatchResultActionsProps } from "./match-result-actions.tsx";
 import "../../styles/match-results.css";
 
 /** 試合結果の表示の共通部分。ゲームの状態には依存せず、表示に必要な値だけを引数で受け取る。 */
@@ -100,7 +101,7 @@ export function MatchOutcomeFlow({
 }
 
 /**
- * 最終結果の外枠: 見出し(勝者)、結果の中身、下の帯(残り秒数、再対戦、ゲーム設定へ戻る、ロビーへ戻る、自動で戻る)。
+ * 最終結果の外枠: 見出し(勝者)、結果の中身、下の帯(`MatchResultActions`)。
  * 結果の中身(表など)は、ゲームごとに `children` で渡す。
  */
 export function MatchResultsShell({
@@ -108,50 +109,21 @@ export function MatchResultsShell({
   modeName,
   draw,
   winnerText,
-  resultsAt,
-  onReturnToWaiting,
-  returnStatus,
-  returnPending,
-  onRematch,
-  rematchDisabled,
-  onReturnToSettings,
   children,
-}: {
+  ...actions
+}: MatchResultActionsProps & {
   className: string;
   modeName: string;
   draw: boolean;
   /** 勝者の名前(複数のときは「 / 」で区切った文字列)。 */
   winnerText: string;
-  resultsAt: number;
-  onReturnToWaiting(): void;
-  returnStatus?: string;
-  returnPending?: boolean;
-  onRematch?: () => void;
-  rematchDisabled?: boolean;
-  /** 渡したときだけ「ゲーム設定へ戻る」を出す。 */
-  onReturnToSettings?: () => void;
   children: ReactNode;
 }) {
-  const remaining = () =>
-    Math.max(0, Math.ceil((resultsAt + MATCH_RESULTS_MS - Date.now()) / 1000));
-  const [seconds, setSeconds] = useState(remaining);
-  const exit = useRef(onReturnToWaiting);
-  exit.current = onReturnToWaiting;
   const results = useRef<HTMLElement>(null);
 
   useEffect(() => {
     results.current?.focus();
-    const deadline = resultsAt + MATCH_RESULTS_MS;
-    const countdown = window.setInterval(() => setSeconds(remaining()), 200);
-    const automaticExit = window.setTimeout(
-      () => exit.current(),
-      Math.max(0, deadline - Date.now()),
-    );
-    return () => {
-      window.clearInterval(countdown);
-      window.clearTimeout(automaticExit);
-    };
-  }, [resultsAt]);
+  }, [actions.resultsAt]);
 
   return (
     <section className={className} aria-label="最終結果" tabIndex={-1} ref={results}>
@@ -165,34 +137,7 @@ export function MatchResultsShell({
           </strong>
         </header>
         {children}
-        <footer className="match-results-footer">
-          <span role="timer" aria-label="ロビーに戻るまでの残り時間">
-            ロビーに戻るまで {seconds} 秒
-          </span>
-          <progress
-            aria-label="ロビーに戻るまでの残り時間"
-            value={seconds}
-            max={MATCH_RESULTS_MS / 1000}
-          />
-          {returnStatus && <span role="status">{returnStatus}</span>}
-          {onRematch && (
-            <button type="button" disabled={rematchDisabled || seconds === 0} onClick={onRematch}>
-              再対戦
-            </button>
-          )}
-          {onReturnToSettings && (
-            <button
-              type="button"
-              disabled={returnPending || seconds === 0}
-              onClick={onReturnToSettings}
-            >
-              ゲーム設定へ戻る
-            </button>
-          )}
-          <button type="button" disabled={returnPending} onClick={onReturnToWaiting}>
-            ロビーへ戻る
-          </button>
-        </footer>
+        <MatchResultActions {...actions} />
       </div>
     </section>
   );

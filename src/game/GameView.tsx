@@ -29,6 +29,7 @@ import {
   playerLabel,
   SpectatorPanel,
 } from "./presentation/deathmatch/elimination.tsx";
+import { createReturnGate } from "./presentation/match-result-actions-model.ts";
 import { MatchOutcome, type MatchPresentation } from "./presentation/deathmatch/match-results.tsx";
 import { withPayoutSummary } from "./presentation/payout-summary/payout-summary-flow.ts";
 import {
@@ -194,7 +195,7 @@ export function IntegratedTableDemo({
   const [sceneFailure, setSceneFailure] = useState(false);
   const [sceneRetry, setSceneRetry] = useState(0);
   const sceneRetryCount = useRef(0);
-  const returnToWaitingPending = useRef(false);
+  const [returnGate] = useState(createReturnGate);
   const bets = room?.bets ?? EMPTY_BETS;
   const roomRoundId = room?.round.id;
   const roomPhase = room?.round.phase;
@@ -260,7 +261,7 @@ export function IntegratedTableDemo({
         return;
       }
       if (message.type === "error") {
-        returnToWaitingPending.current = false;
+        returnGate.reset();
         resolveSettings(false);
         setRoomPending(false);
         setRoomStatus(message.code === "full" ? "満席です" : "操作を反映できませんでした");
@@ -301,15 +302,14 @@ export function IntegratedTableDemo({
         updateRound({ type: "clear", owner: message.state.owner });
       }
       if (message.type === "state" && message.accepted === "updateSettings") resolveSettings(true);
-      if (message.type === "state" && message.accepted === "returnToWaiting")
-        returnToWaitingPending.current = false;
+      if (message.type === "state") returnGate.settle(message.accepted);
       if (message.type === "joined" || message.accepted) {
         setRoomPending(false);
         setRoomStatus("");
       }
     };
     const disconnect = () => {
-      returnToWaitingPending.current = false;
+      returnGate.reset();
       resolveSettings(false);
       scene.current?.wheelFlow.pause();
       setRoom((current) => (current?.round.phase === "finished" ? current : undefined));
@@ -366,18 +366,17 @@ export function IntegratedTableDemo({
           owner: room.owner,
           statistics: room.statistics,
           audio: betCloseAudio.current,
+          isHost: room.role === "host",
           onReturnToWaiting: () => {
-            if (roomPending || returnToWaitingPending.current) return;
-            returnToWaitingPending.current = true;
-            if (
-              !sendRoomCommand({
+            if (roomPending) return;
+            returnGate.request(() => {
+              const sent = sendRoomCommand({
                 type: "returnToFloor",
                 transitionId: room.floor?.transitionId ?? 0,
-              })
-            ) {
-              returnToWaitingPending.current = false;
-              setRoomStatus("再接続してから待機画面へ戻ってください");
-            }
+              });
+              if (!sent) setRoomStatus("再接続してから待機画面へ戻ってください");
+              return sent;
+            });
           },
           returnStatus: roomStatus,
           returnPending: roomPending,

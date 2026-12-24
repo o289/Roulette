@@ -1,13 +1,7 @@
 import "../../styles/splender-match-result.css";
-import { CHIP_OWNERS } from "../state/chip-model.ts";
 import { MatchOutcomeFlow, MatchResultsShell } from "../presentation/match-result-frame.tsx";
-import { GEM_CHIP_KINDS } from "./gem-chip.ts";
-import {
-  SPLENDER_RESULT_GEMS,
-  SPLENDER_RESULT_LEVELS,
-  splenderWinners,
-  type SplenderResultRow,
-} from "./splender-result.ts";
+import { SplenderResultTable } from "./splender-result-table.tsx";
+import { splenderWinners, type SplenderResultRow } from "./splender-result.ts";
 
 const MODE_NAME = "SPLENDER ROULETTE";
 
@@ -18,6 +12,7 @@ const MODE_NAME = "SPLENDER ROULETTE";
 export function SplenderMatchOutcome({
   rows,
   owner,
+  isHost,
   finishedAt,
   audio,
   volume,
@@ -30,6 +25,7 @@ export function SplenderMatchOutcome({
 }: {
   rows: readonly SplenderResultRow[];
   owner: SplenderResultRow["id"];
+  isHost: boolean;
   finishedAt?: number;
   audio?: AudioContext | null;
   volume?: number;
@@ -61,6 +57,7 @@ export function SplenderMatchOutcome({
           modeName={MODE_NAME}
           draw={false}
           winnerText={winnerText}
+          isHost={isHost}
           resultsAt={resultsAt}
           onReturnToWaiting={onReturnToWaiting}
           returnStatus={returnStatus}
@@ -68,50 +65,7 @@ export function SplenderMatchOutcome({
           onRematch={onRematch}
           rematchDisabled={rematchDisabled}
         >
-          <table className="match-results-table splender-result-table">
-            <thead>
-              <tr>
-                <th scope="col">順位</th>
-                <th scope="col">プレイヤー</th>
-                <th scope="col">ポイント</th>
-                <th scope="col">宝石(種類別)</th>
-                <th scope="col">所有カード(Lv別)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const winner = row.rank === 1;
-                return (
-                  <tr key={row.id}>
-                    <td className={winner ? "match-winner" : undefined}>{row.rank}</td>
-                    <th scope="row">
-                      <i style={{ background: CHIP_OWNERS[row.id].color }} />
-                      {row.name}
-                    </th>
-                    <td className={winner ? "match-winner" : undefined}>{row.points}</td>
-                    <td className="splender-result-items">
-                      <div>
-                        {SPLENDER_RESULT_GEMS.map((gem) => (
-                          <span key={gem}>
-                            {GEM_CHIP_KINDS[gem].label} {row.gems[gem]}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="splender-result-items">
-                      <div>
-                        {SPLENDER_RESULT_LEVELS.map((level) => (
-                          <span key={level}>
-                            Lv{level} {row.cards[level]}枚
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <SplenderResultTable rows={rows} />
         </MatchResultsShell>
       )}
     </MatchOutcomeFlow>
