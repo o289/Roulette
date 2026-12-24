@@ -7,14 +7,16 @@ async function openPanel(page: Page) {
     route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8>" }),
   );
   await page.goto("/splender-waiting-test");
-  await page.addScriptTag({ type: "module", url: "/tests/e2e/helpers/splender-waiting-harness.tsx" });
+  await page.addScriptTag({
+    type: "module",
+    url: "/tests/e2e/helpers/splender-waiting-harness.tsx",
+  });
   await page.getByText("ゲームルール設定").click();
 }
 
 const update = (page: Page, change: PanelUpdate = {}) =>
   page.evaluate(
-    (value) =>
-      (window as unknown as { updatePanel(change: PanelUpdate): void }).updatePanel(value),
+    (value) => (window as unknown as { updatePanel(change: PanelUpdate): void }).updatePanel(value),
     change,
   );
 
