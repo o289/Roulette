@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,6 +14,8 @@ const registries = [catalog, screens, engines];
 
 async function fixture() {
   const root = await mkdtemp(path.join(tmpdir(), "roulette-game-scaffold-"));
+  // ゲームの定義は、モードの一覧を読み込む。定義を実際に読み込めるように、一緒に写す。
+  await cp(path.join(project, "shared"), path.join(root, "shared"), { recursive: true });
   for (const file of registries) {
     await mkdir(path.dirname(path.join(root, file)), { recursive: true });
     await writeFile(path.join(root, file), await readFile(path.join(project, file)));

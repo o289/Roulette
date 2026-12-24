@@ -1,15 +1,57 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { gameClient } from "../app/casino-game-screens.ts";
 import type { EnteredRoom } from "../network/room-client.ts";
-import { RouletteGame, type RouletteGameProps, type WaitingTableProps } from "./roulette-game.tsx";
+import type { GameViewProps, Lobby, SceneReport } from "./game-client.ts";
+import { ConnectionReplacedNotice } from "./presentation/connection-replaced/connection-replaced.tsx";
+import { WebglErrorScreen } from "./presentation/webgl-error/webgl-error.tsx";
+import { RoomFeedback } from "./room-feedback.tsx";
+import { nextFloorAttempt } from "./scene/scene-boot.ts";
+import { selectGameId } from "./select-game.ts";
 import { useRoomSession } from "./use-room-session.ts";
 
-export type { WaitingTableProps };
+const NOT_READY: SceneReport = { ready: false, failed: false };
 
-/** 全ゲーム共通の枠。部屋へつなぎ、ゲームの画面を描く。 */
-export function IntegratedTableDemo({
-  entry,
-  onLeave,
-  ...props
-}: RouletteGameProps & { entry?: EnteredRoom; onLeave?: () => void } = {}) {
+type ShellProps = Partial<
+  Pick<GameViewProps, "onDebugApi" | "onSceneReady" | "onSceneFailure" | "outcomePreview">
+> & { entry?: EnteredRoom; onLeave?: () => void; lobby?: Lobby };
+
+/** 全ゲーム共通の枠。部屋へつなぎ、ゲームの画面かカジノフロアを描く。 */
+export function IntegratedTableDemo({ entry, onLeave, lobby, ...props }: ShellProps = {}) {
   const session = useRoomSession({ entry, onLeave });
-  return <RouletteGame {...props} session={session} />;
+  const { room } = session;
+  const [scene, setScene] = useState(NOT_READY);
+  const [memory] = useState<GameViewProps["memory"]>(() => ({}));
+  const attempt = useRef<number | undefined>(undefined);
+  const gameId = selectGameId(room, Boolean(lobby));
+  const View = gameId && gameClient(gameId)?.View;
+  const reportScene = useCallback((report: SceneReport) => setScene(report), []);
+  // 画面を閉じた後も、3D の失敗の案内は、次に入り直すまで残す。
+  useEffect(() => {
+    if (!gameId) setScene((current) => ({ ...current, ready: false, leaveFloor: undefined }));
+  }, [gameId]);
+  useEffect(() => {
+    const next = nextFloorAttempt(attempt.current, room?.floor);
+    if (next === null) return;
+    attempt.current = next;
+    setScene(NOT_READY);
+  }, [room?.floor]);
+  const floorShown = lobby && room?.room && room.role && room.floor && room.floor.phase !== "game";
+
+  return (
+    <main className="integrated-demo">
+      {View && (
+        <View
+          {...props}
+          session={session}
+          lobby={lobby}
+          reportScene={reportScene}
+          memory={memory}
+        />
+      )}
+      {!gameId && <RoomFeedback session={session} />}
+      {floorShown && lobby.renderFloor(room, session, scene)}
+      {session.replaced && <ConnectionReplacedNotice />}
+      {scene.errorScreen && <WebglErrorScreen key={scene.errorScreen} kind={scene.errorScreen} />}
+    </main>
+  );
 }

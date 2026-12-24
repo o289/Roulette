@@ -15,7 +15,7 @@ type Preset = {
   unit?: string;
 };
 
-type GameModeDefinition = {
+export type GameModeDefinition = {
   id: string;
   name: string;
   rouletteVariants: readonly RouletteVariant[];

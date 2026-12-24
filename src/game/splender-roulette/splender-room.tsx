@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { readRoomToken } from "../../network/room-client.ts";
 import type { CasinoGameRoomProps } from "../casino-game-room.ts";
 import { SplenderRoomGame } from "./splender-live.tsx";
@@ -15,21 +15,28 @@ export function SplenderRoom({
   inviteStatus,
   inviteUrl,
   leaveError,
-  renderFloor,
+  reportScene,
 }: CasinoGameRoomProps) {
   const [sceneStatus, setSceneStatus] = useState<"loading" | "ready" | "error">("loading");
   const onSceneStatus = useCallback((status: "ready" | "error") => setSceneStatus(status), []);
   const transitionId = state.floor?.transitionId ?? 0;
   const target = state.floor?.targetGameId;
   const leave = () => onLeave(state.round.id);
+  const roundId = state.round.id;
+  // 準備の状況を枠へ知らせる。フロアは枠が表示する。
+  useEffect(() => {
+    reportScene({
+      ready: sceneStatus === "ready",
+      failed: sceneStatus === "error",
+      leaveFloor: () => onLeave(roundId),
+    });
+  }, [reportScene, sceneStatus, onLeave, roundId]);
   const onReturn = () => {
     if (state.floor) send({ type: "returnToFloor", transitionId: state.floor.transitionId });
   };
 
   return (
     <>
-      {state.floor?.phase !== "game" &&
-        renderFloor(sceneStatus === "ready", sceneStatus === "error", leave)}
       <div
         className={`splender-room-mount${state.floor?.phase === "game" ? " is-visible" : ""}`}
         data-splender-transition={transitionId}

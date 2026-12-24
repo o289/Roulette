@@ -5,7 +5,9 @@ import {
   npcPersonalityLabel,
   NPC_PERSONALITIES,
 } from "../../shared/game-modes/npc.ts";
+import { casinoFloorGame } from "../../shared/casino-games.ts";
 import type { CasinoGameRoomProps } from "./casino-game-room.ts";
+import { settingsButtonLabel } from "./settings-button.ts";
 import { GameSettingsDialog } from "./presentation/game-settings.tsx";
 import { playerLabel } from "./presentation/deathmatch/elimination.tsx";
 import { CHIP_OWNERS } from "./state/chip-model.ts";
@@ -29,6 +31,7 @@ export function RouletteRoom({
   const manageNpc = host && state.room.settings.mode !== "practice";
   const minimumPlayers = state.room.settings.mode === "bluff" ? 3 : 2;
   const canStart = !settingsOpen && !pending && count >= minimumPlayers;
+  const settingsLabel = settingsButtonLabel(casinoFloorGame("roulette").modes, host);
 
   return (
     <>
@@ -100,13 +103,15 @@ export function RouletteRoom({
           )}
         </section>
         <div className="room-waiting-actions">
-          <button
-            type="button"
-            onClick={() => setSettingsOpenedAt(state.round.id)}
-            disabled={pending}
-          >
-            {host ? "ゲームルール設定" : "ゲームルール確認"}
-          </button>
+          {settingsLabel && (
+            <button
+              type="button"
+              onClick={() => setSettingsOpenedAt(state.round.id)}
+              disabled={pending}
+            >
+              {settingsLabel}
+            </button>
+          )}
           {host && (
             <button
               type="button"

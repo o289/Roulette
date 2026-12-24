@@ -1,6 +1,10 @@
-type CasinoFloorGameDefinition = {
+import { GAME_MODES, type GameModeDefinition } from "./game-modes/settings.ts";
+
+export type CasinoFloorGameDefinition = {
   readonly id: string;
   readonly name: string;
+  /** 選べるモード。モードのないゲームは空の配列。 */
+  readonly modes: readonly GameModeDefinition[];
   readonly enterable: boolean;
   readonly summary: string;
   readonly playerCount: string;
@@ -28,6 +32,7 @@ export const CASINO_FLOOR_GAMES = [
   {
     id: "roulette",
     name: "ROULETTE",
+    modes: GAME_MODES,
     enterable: true,
     summary: "本格的なルーレットを楽しめるメインテーブルです。",
     playerCount: "2〜6人",
@@ -42,6 +47,7 @@ export const CASINO_FLOOR_GAMES = [
   {
     id: "splender-roulette",
     name: "SPLENDER ROULETTE",
+    modes: [],
     enterable: true,
     summary: "宝石を集めてカードと貴族を獲得する専用テーブルです。",
     playerCount: "2〜6人",
@@ -57,6 +63,7 @@ export const CASINO_FLOOR_GAMES = [
   {
     id: "craps",
     name: "CRAPS",
+    modes: [],
     enterable: false,
     summary: "ダイスゲーム専用のテーブルエリアです。",
     playerCount: "未定",
@@ -71,6 +78,7 @@ export const CASINO_FLOOR_GAMES = [
   {
     id: "blackjack",
     name: "BLACKJACK",
+    modes: [],
     enterable: false,
     summary: "カードテーブルが並ぶブラックジャックエリアです。",
     playerCount: "未定",
@@ -85,6 +93,7 @@ export const CASINO_FLOOR_GAMES = [
   {
     id: "baccarat",
     name: "BACCARAT",
+    modes: [],
     enterable: false,
     summary: "落ち着いた色調のバカラ専用エリアです。",
     playerCount: "未定",
@@ -99,6 +108,7 @@ export const CASINO_FLOOR_GAMES = [
   {
     id: "poker",
     name: "POKER",
+    modes: [],
     enterable: false,
     summary: "ポーカーテーブルが並ぶプライベートエリアです。",
     playerCount: "未定",
@@ -121,6 +131,7 @@ export function casinoFloorGame(id: CasinoFloorGameId): CasinoFloorGameDefinitio
 type CasinoGameDraft = {
   readonly id: string;
   readonly name: string;
+  readonly modes: readonly GameModeDefinition[];
   readonly enterable: false;
   readonly status: "COMING SOON";
 };

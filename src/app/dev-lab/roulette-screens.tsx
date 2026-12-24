@@ -58,11 +58,9 @@ export function WaitingRoomLab() {
           onInvite={() => {}}
           onLeave={() => {}}
           feedback=""
-          sceneReady
-          sceneFailure={false}
           inviteUrl=""
           leaveError={false}
-          renderFloor={() => null}
+          reportScene={() => {}}
         />
       )}
     </Screen>

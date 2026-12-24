@@ -13,14 +13,12 @@ import {
   useReducer,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import type { PlacedBetChip } from "./state/board-bets.ts";
-import { CHIP_PLAYER_NUMBERS, type ChipDenomination, type ChipOwner } from "./state/chip-model.ts";
+import { type ChipDenomination, type ChipOwner } from "./state/chip-model.ts";
 import type { RouletteBet } from "./board/board-model.ts";
 import { bootScene, nextFloorAttempt } from "./scene/scene-boot.ts";
 import { watchContextLoss } from "./scene/webgl-support.ts";
-import { WebglErrorScreen } from "./presentation/webgl-error/webgl-error.tsx";
 import { IntegratedTableScene, type TableFocus } from "./scene/integrated-scene.ts";
 import { ResultReveal, unlockResultAudio } from "./presentation/result-reveal.tsx";
 import { NoMoreBets, unlockBetCloseAudio } from "./presentation/no-more-bets.tsx";
@@ -32,7 +30,7 @@ import {
   playerLabel,
   SpectatorPanel,
 } from "./presentation/deathmatch/elimination.tsx";
-import { MatchOutcome, type MatchPresentation } from "./presentation/deathmatch/match-results.tsx";
+import { MatchOutcome } from "./presentation/deathmatch/match-results.tsx";
 import { withPayoutSummary } from "./presentation/payout-summary/payout-summary-flow.ts";
 import {
   roulettePayoutRows,
@@ -63,36 +61,15 @@ import {
 } from "./state/player-chip-wallet.ts";
 
 import { DEFAULT_ROULETTE_VARIANT, pocketLabel } from "../../shared/roulette.ts";
-import { getGameMode, type GameSettings } from "../../shared/game-modes/settings.ts";
-import {
-  ROOM_ID,
-  type RoomCommand,
-  type RoomRound,
-  type RoomSnapshot,
-} from "../../shared/protocol.ts";
-import { ConnectionReplacedNotice } from "./presentation/connection-replaced/connection-replaced.tsx";
-import { createTableDebugStore, type TableDebugApi } from "./table-debug.ts";
+import { getGameMode } from "../../shared/game-modes/settings.ts";
+import { createTableDebugStore } from "./table-debug.ts";
 import { settlementStep } from "./presentation/settlement-report.ts";
 import { serverNow } from "../network/server-clock.ts";
-import type { RoomSession } from "./use-room-session.ts";
+import { waitingRoomProps } from "./casino-game-room.ts";
+import type { GameViewProps } from "./game-client.ts";
+import { RoomFeedback } from "./room-feedback.tsx";
+import { RouletteRoom } from "./roulette-room.tsx";
 
-const ROUND_STATUS: Record<RoomRound["phase"], string> = {
-  bluffPreparing: "回転を準備中",
-  bluffRole: "役職通知",
-  bluffDiscussion: "推理フェーズ",
-  bluffVoting: "投票受付中",
-  bluffVotes: "投票結果",
-  bluffIdentity: "正体発表",
-  open: "BET受付中",
-  closed: "BET締切",
-  spinning: "回転中",
-  result: "結果発表",
-  settling: "精算中",
-  elimination: "脱落発表",
-  presentation: "順位発表",
-  retry: "回転をやり直せます",
-  finished: "ゲーム終了",
-};
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
 const EMPTY_SELECTION: readonly ChipDenomination[] = [];
 const BET_TAP_SLOP_PX = 8;
@@ -120,36 +97,10 @@ const SETTLEMENT_STATUS: Record<SettlementStage, string> = {
   tidy: "ディーラー在庫整理中",
 };
 
-export type WaitingTableProps = {
-  state: RoomSnapshot;
-  pending: boolean;
-  feedback: string;
-  sceneReady: boolean;
-  sceneFailure: boolean;
-  saveSettings(settings: GameSettings): Promise<boolean>;
-  send(command: RoomCommand): boolean;
-};
-
-export type RouletteGameProps = {
-  /** devlab(開発パネル)だけが渡す。開発時のみ、シーンを操作する入口を受け取る。 */
-  onDebugApi?: (api: TableDebugApi | null) => void;
-  onSceneReady?: () => void;
-  onSceneFailure?: () => void;
-  outcomePreview?: MatchPresentation;
-  renderWaiting?: (props: WaitingTableProps) => ReactNode;
-  replaceTable?: (state: RoomSnapshot) => boolean;
-};
-
 /** ROULETTE の卓の画面。3D、BET、精算、結果と、各モードの表示を持つ。 */
-export function RouletteGame({
-  session,
-  renderWaiting,
-  replaceTable,
-  outcomePreview,
-  onDebugApi,
-  onSceneReady,
-  onSceneFailure,
-}: RouletteGameProps & { session: RoomSession }) {
+export function RouletteGame(props: GameViewProps) {
+  const { session, reportScene, memory, outcomePreview, onDebugApi } = props;
+  const { onSceneReady, onSceneFailure } = props;
   const {
     entry,
     room,
@@ -157,13 +108,11 @@ export function RouletteGame({
     setRoomStatus,
     roomPending,
     chipLimited,
-    replaced,
     returnGate,
     connection: roomConnection,
     lastWheelFrame,
     listen,
     send: sendRoomCommand,
-    saveSettings,
   } = session;
   const host = useRef<HTMLDivElement>(null),
     scene = useRef<IntegratedTableScene | null>(null);
@@ -231,8 +180,7 @@ export function RouletteGame({
     }
   }, [room?.floor, sceneFailure]);
   const waiting = room?.room?.phase === "waiting" || awaitingRoom;
-  const tableReplaced = room && replaceTable?.(room);
-  const floorIdle = room?.floor?.phase === "floor" || tableReplaced;
+  const floorIdle = room?.floor?.phase === "floor";
   useEffect(
     () =>
       listen({
@@ -323,7 +271,7 @@ export function RouletteGame({
     !matchPlayer?.confirmed &&
     !matchPlayer?.eliminated;
   const [focus, setFocus] = useState<TableFocus>("table");
-  const selectedFocus = useRef<TableFocus>("board");
+  const selectedFocus = useRef<TableFocus>((memory.focus as TableFocus | undefined) ?? "board");
   const betControlsBlockedByCamera = useRef(false);
   const [hideBetControls, setHideBetControls] = useState(false);
   const chooseFocus = useCallback(
@@ -352,6 +300,7 @@ export function RouletteGame({
   );
   const selectFocus = (next: TableFocus) => {
     selectedFocus.current = next;
+    memory.focus = next;
     chooseFocus(next);
   };
   const hoveredBetId = chipHover?.bet.id;
@@ -831,35 +780,22 @@ export function RouletteGame({
       focus,
     });
   }, [debugStore, sceneReady, hasOutcome, open, closing, focus]);
-  const roomView =
-    room && (waiting || tableReplaced)
-      ? renderWaiting?.({
-          state: room,
-          pending: roomPending,
-          feedback: roomStatus,
-          sceneReady,
-          sceneFailure,
-          saveSettings,
-          send: sendRoomCommand,
-        })
+  // ホストとゲストがそろって卓に着いた後は、卓の上に待機画面を重ねる。
+  const waitingProps =
+    room && waiting && room.floor?.phase === "game" && room.floor.targetGameId === "roulette"
+      ? waitingRoomProps(props, room)
       : null;
-  const replacedNotice = replaced && <ConnectionReplacedNotice />;
-  const webglError = sceneFailure ? (
-    <WebglErrorScreen key="unavailable" kind="unavailable" />
-  ) : (
-    sceneInterrupted && <WebglErrorScreen key="interrupted" kind="interrupted" />
-  );
-  if (tableReplaced)
-    return (
-      <main className="integrated-demo">
-        {roomView}
-        {replacedNotice}
-        {webglError}
-      </main>
-    );
+  // 3D の準備の状況を、枠(フロアとエラーの案内)へ知らせる。
+  useEffect(() => {
+    reportScene({
+      ready: sceneReady,
+      failed: sceneFailure,
+      errorScreen: sceneFailure ? "unavailable" : sceneInterrupted ? "interrupted" : undefined,
+    });
+  }, [reportScene, sceneReady, sceneFailure, sceneInterrupted]);
 
   return (
-    <main className="integrated-demo" onPointerDown={room?.room ? unlockGameAudio : undefined}>
+    <div className="integrated-table" onPointerDown={room?.room ? unlockGameAudio : undefined}>
       <div
         className="integrated-game-layer"
         style={bluffOverlay ? { visibility: "hidden" } : undefined}
@@ -1001,7 +937,7 @@ export function RouletteGame({
           onExchange={(order) => sendRoomCommand({ type: "exchange", ...order })}
         />
       )}
-      {roomView}
+      {waitingProps && <RouletteRoom key={room?.floor?.transitionId} {...waitingProps} />}
       {outcomeShown && (
         <BetOutcomePanel
           bets={bets}
@@ -1090,22 +1026,14 @@ export function RouletteGame({
         />
       )}
       {!outcome && (
-        <div className="integrated-feedback" role="status">
-          卓 {entry?.roomId ?? ROOM_ID} ·{" "}
-          {roomStatus || `接続済み · Player ${CHIP_PLAYER_NUMBERS[owner]}`}
-          {room &&
-            room.room?.phase !== "waiting" &&
-            ` · ラウンド ${room.deathmatch?.roundNumber ?? practice?.roundNumber ?? room.round.id} · ${
-              room.round.phase === "spinning" && room.wheel?.finished
-                ? "着地済み・結果待ち"
-                : ROUND_STATUS[room.round.phase]
-            }`}
-          {room &&
-            "number" in room.round &&
-            room.round.number !== undefined &&
-            ` · 当選 ${pocketLabel(room.round.number)}`}
-          {(settlementError || settlementStatus) && ` · ${settlementError || settlementStatus}`}
-        </div>
+        <RoomFeedback
+          session={session}
+          detail={`${
+            room && "number" in room.round && room.round.number !== undefined
+              ? ` · 当選 ${pocketLabel(room.round.number)}`
+              : ""
+          }${settlementError || settlementStatus ? ` · ${settlementError || settlementStatus}` : ""}`}
+        />
       )}
       {chipHover && hoveredChips.length > 0 && !dragging && !closing && !settling && (
         <BetStackTooltip hover={chipHover} chips={hoveredChips} />
@@ -1156,9 +1084,7 @@ export function RouletteGame({
           onComplete={() => setRevealedRound(roomRoundId)}
         />
       )}
-      {replacedNotice}
-      {webglError}
-    </main>
+    </div>
   );
 }
 function isUiAt(x: number, y: number) {
