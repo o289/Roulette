@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
-import { type SplenderCommand, type SplenderPhase } from "../../../shared/splender-roulette.ts";
+import {
+  type SplenderSettings,
+  type SplenderCommand,
+  type SplenderPhase,
+} from "../../../shared/splender-roulette.ts";
 import { LabControls } from "../presentation/lab-controls.tsx";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
 import { SPLENDER_SCENARIOS } from "../../app/dev-lab/splender-scenarios.ts";
@@ -107,6 +111,8 @@ function SplenderLabTable({ local, room }: { local: LocalSplenderRoom; room: boo
     return () => clearInterval(timer);
   }, [paused]);
   const [waiting, setWaiting] = useState(false);
+  // 待機画面の確認で確定した設定。仮の部屋には送らず、この画面の中だけで持つ。
+  const [waitingSettings, setWaitingSettings] = useState<SplenderSettings>();
   const [labView, setLabView] = useState<{ view: (typeof SPLENDER_LAB_VIEWS)[number][0] }>();
   const [returned, setReturned] = useState(false);
   // ホストは常に「あなた」(red)。「他のプレイヤー」の視点は、ゲストとして見える。
@@ -139,7 +145,11 @@ function SplenderLabTable({ local, room }: { local: LocalSplenderRoom; room: boo
       <SplenderPlayTable
         key={state.gameId}
         room={room}
-        state={waiting ? { ...state, phase: "waiting" } : state}
+        state={
+          waiting
+            ? { ...state, phase: "waiting", settings: waitingSettings ?? state.settings }
+            : state
+        }
         labView={labView}
         frame={frame}
         incoming={incoming}
@@ -151,7 +161,10 @@ function SplenderLabTable({ local, room }: { local: LocalSplenderRoom; room: boo
         npcSettingsSynced
         starting={false}
         onStart={() => {}}
-        onSettings={() => true}
+        onSettings={(settings) => {
+          setWaitingSettings(settings);
+          return true;
+        }}
         sendCommon={() => true}
         inviteUrl=""
         leaveError={false}

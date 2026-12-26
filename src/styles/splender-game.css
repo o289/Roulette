@@ -45,32 +45,6 @@
   max-height: 24vh;
   overflow: auto;
 }
-.splender-waiting-settings {
-  margin: 8px 0;
-  padding: 7px;
-  border: 1px solid #caa46055;
-}
-.splender-waiting-settings summary {
-  cursor: pointer;
-  color: #f1d18c;
-}
-.splender-waiting-settings label {
-  display: grid;
-  grid-template-columns: 1fr 8.5rem;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-}
-.splender-waiting-settings select {
-  width: 100%;
-}
-.splender-waiting-settings output {
-  text-align: right;
-}
-.splender-waiting-settings p {
-  margin: 6px 0 0;
-  font-size: 11px;
-}
 .splender-connecting {
   position: relative;
   display: grid;
