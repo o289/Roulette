@@ -79,3 +79,46 @@ test("保存した設定が部屋に反映されると、「保存中…」が�
   assert.equal(saveButton().disabled, true);
   assert.equal(coins().matches(":disabled"), false);
 });
+
+/** 参加者と、そのうちのNPCを指定して、ホストの開始待機を表示する。 */
+function openWaiting(players: string[], npcs: Record<string, { preference: string }> = {}) {
+  render(
+    <SplenderWaitingPanel
+      room={
+        {
+          role: "host",
+          owner: "blue",
+          players,
+          npcs,
+          floor: { phase: "game" },
+        } as unknown as RoomSnapshot
+      }
+      game={{ host: "blue", me: "blue", phase: "waiting", settings: defaultSplenderSettings() }}
+      sceneReady
+      commonPending={false}
+      npcSettingsSynced
+      starting={false}
+      feedback=""
+      onStart={() => {}}
+      onSettings={() => true}
+      sendCommon={() => true}
+      onInvite={() => {}}
+      onLeave={() => {}}
+      onReturn={() => {}}
+      returnAllowed={false}
+    />,
+  );
+}
+const startButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "ゲーム開始" });
+
+test("SPLENDER待機画面: 人が1人でもNPCがいれば、開始ボタンを押せる", () => {
+  openWaiting(["blue", "red"], { red: { preference: "random" } });
+  assert.equal(startButton().disabled, false);
+  assert.ok(screen.getByText("ゲームを開始できます"));
+});
+
+test("SPLENDER待機画面: 1人だけの時は、NPCを足すように案内する", () => {
+  openWaiting(["blue"]);
+  assert.equal(startButton().disabled, true);
+  assert.ok(screen.getByText(/NPCを追加するか/));
+});

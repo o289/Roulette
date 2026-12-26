@@ -61,7 +61,6 @@ export function SplenderWaitingPanel({
 }) {
   const players = room.players ?? [];
   const host = room.role === "host" && game.host === game.me;
-  const humanCount = players.filter((owner) => !room.npcs?.[owner]).length;
   const canManageNpc = host && room.room?.settings.mode !== "practice";
   const canStart =
     host &&
@@ -70,7 +69,7 @@ export function SplenderWaitingPanel({
     !commonPending &&
     !starting &&
     npcSettingsSynced &&
-    humanCount >= 2;
+    players.length >= 2;
   const npcPreferences = game.settings.npcPreferences;
   // 自分で選んだ項目だけを覚える。選んでいない項目は、いつも保存されている値を表示する。
   const [edits, setEdits] = useState<Partial<Pick<SplenderSettings, SettingKey>>>({});
@@ -102,8 +101,8 @@ export function SplenderWaitingPanel({
         {starting
           ? "ゲームを開始しています…"
           : host
-            ? humanCount < 2
-              ? "開始にはプレイヤーが2人以上必要です"
+            ? players.length < 2
+              ? "開始するには、NPCを追加するか友達を招待してください"
               : "ゲームを開始できます"
             : "ホストのゲーム開始を待っています"}
       </p>

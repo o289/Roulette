@@ -55,8 +55,8 @@ export class SplenderRouletteRoom {
       if (
         !seed ||
         !Array.isArray(seed.members) ||
-        seed.members.length < 2 ||
         !isSplenderSettings(seed.settings) ||
+        seed.members.length + seed.settings.npcPreferences.length < 2 ||
         !seed.members.some((member) => member?.id === seed.host && typeof member.token === "string")
       ) {
         return new Response("Invalid seed", { status: 400 });

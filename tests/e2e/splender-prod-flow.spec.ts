@@ -18,7 +18,7 @@ test("SPLENDER ROULETTE: 入口から部屋を作り、2人で1ラウンド(BET�
   browser,
 }) => {
   const watcher = watchConsole(page);
-  // SPLENDER ROULETTE は、人間が2人以上いないと開始できない(NPCは人数に数えない)。
+  // ここでは、招待された人が入る流れも確かめるため、2人で遊ぶ(1人 + NPCでも開始できる)。
   // 描画の負荷を抑えるため、2人目の画面は小さくする。
   const guestContext = await browser.newContext({ viewport: { width: 400, height: 225 } });
   try {

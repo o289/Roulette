@@ -22,7 +22,6 @@ export function createSplenderGameRoom(transport: SplenderRoomTransport): Casino
     reset: () => transport.reset(),
     parseSettings: (settings) => (isSplenderSettings(settings) ? settings : undefined),
     async start({ host, members, npcs, settings: submittedSettings }) {
-      if (members.length < 2) return false;
       const settings = isSplenderSettings(submittedSettings)
         ? { ...submittedSettings }
         : defaultSplenderSettings();
@@ -30,6 +29,8 @@ export function createSplenderGameRoom(transport: SplenderRoomTransport): Casino
         const npc = npcs?.[owner];
         return npc ? [npc.preference] : [];
       });
+      // 人が1人以上で、NPCを含めて2人以上いれば開始できる。
+      if (members.length < 1 || members.length + settings.npcPreferences.length < 2) return false;
       await transport.start({
         host,
         members: owners.flatMap((owner, index) => {
