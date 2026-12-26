@@ -94,7 +94,10 @@ export function CasinoFloorView({
 
   return (
     <div className="casino-floor-view">
-      <CasinoMap onSelect={setDialog} />
+      {/* 準備中と失敗の表示の間は、裏の地図をキーボードでも操作できないようにする。 */}
+      <div inert={pendingFloor || floor?.status === "failed"}>
+        <CasinoMap onSelect={setDialog} />
+      </div>
       {dialog && dialog !== "room" && (
         <CasinoGameCard
           gameId={dialog}

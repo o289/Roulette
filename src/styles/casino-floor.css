@@ -28,6 +28,8 @@
 }
 .casino-map-art {
   display: block;
+  /* 16:9 より縦長の画面でも、床の下の端が切れないようにする。 */
+  overflow: visible;
   width: 100%;
   height: 100%;
 }
