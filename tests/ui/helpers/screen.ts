@@ -18,6 +18,13 @@ export function useScreenTest(): void {
     }));
     // jsdom には要素を動かす機能もないので、何もしない代わりを置く。
     Element.prototype.animate = () => ({ cancel() {} }) as unknown as Animation;
+    // jsdom にはダイアログを開く機能がないので、開閉の状態だけをまねる。
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
     // jsdom には、大きさの変化を知らせる機能がないので、何もしない代わりを置く。
     vi.stubGlobal(
       "ResizeObserver",
