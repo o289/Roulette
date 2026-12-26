@@ -445,5 +445,12 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "3D画面のエラー案内",
     { group: "other" },
   ),
+  splender(
+    "settings-dialog",
+    "ui",
+    "ルール設定",
+    [`${SPLENDER}/splender-settings-dialog.tsx`],
+    "ルール設定",
+  ),
   // scaffold:asset-registry
 ];

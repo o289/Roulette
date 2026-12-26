@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
 import {
   isNpcPreference,
@@ -6,21 +6,10 @@ import {
   npcPersonalityLabel,
   NPC_PERSONALITIES,
 } from "../../../shared/game-modes/npc.ts";
-import {
-  SPLENDER_PRESETS,
-  type SplenderPublicState,
-  type SplenderSettings,
-} from "../../../shared/splender-roulette.ts";
+import type { SplenderPublicState, SplenderSettings } from "../../../shared/splender-roulette.ts";
 import { CHIP_OWNERS } from "../state/chip-model.ts";
 import { playerLabel } from "../presentation/deathmatch/elimination.tsx";
-
-type SettingKey = "initialCoins" | "target" | "actionSeconds" | "betSeconds";
-const SETTINGS: ReadonlyArray<{ key: SettingKey; label: string; values: readonly number[] }> = [
-  { key: "initialCoins", label: "開始コイン", values: SPLENDER_PRESETS.initialCoins },
-  { key: "target", label: "目標ポイント", values: SPLENDER_PRESETS.target },
-  { key: "actionSeconds", label: "行動時間", values: SPLENDER_PRESETS.actions },
-  { key: "betSeconds", label: "BET時間", values: SPLENDER_PRESETS.bets },
-];
+import { SplenderSettingsDialog } from "./splender-settings-dialog.tsx";
 
 export function SplenderWaitingPanel({
   room,
@@ -70,29 +59,7 @@ export function SplenderWaitingPanel({
     !starting &&
     npcSettingsSynced &&
     players.length >= 2;
-  const npcPreferences = game.settings.npcPreferences;
-  // 自分で選んだ項目だけを覚える。選んでいない項目は、いつも保存されている値を表示する。
-  const [edits, setEdits] = useState<Partial<Pick<SplenderSettings, SettingKey>>>({});
-  const draft = { ...game.settings, ...edits };
-  const [saving, setSaving] = useState(false);
-  const dirty = SETTINGS.some(({ key }) => draft[key] !== game.settings[key]);
-
-  useEffect(() => setSaving(false), [game.settings]);
-
-  useEffect(() => {
-    if (feedback) setSaving(false);
-  }, [feedback]);
-
-  function changeSetting(key: SettingKey, value: number) {
-    if (!host || game.phase !== "waiting") return;
-    setEdits((current) => ({ ...current, [key]: value }));
-  }
-
-  function saveSettings() {
-    if (!host || !dirty || saving || !npcSettingsSynced) return;
-    const sent = onSettings({ ...draft, npcPreferences: game.settings.npcPreferences });
-    setSaving(sent);
-  }
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <aside className="room-waiting splender-room-waiting" aria-label="SPLENDER ROULETTEの開始待機">
@@ -169,42 +136,11 @@ export function SplenderWaitingPanel({
           </button>
         )}
       </section>
-      <details className="splender-waiting-settings">
-        <summary>ゲームルール設定</summary>
-        {SETTINGS.map(({ key, label, values }) => (
-          <label key={key}>
-            {label}
-            {host && game.phase === "waiting" ? (
-              <select
-                value={draft[key]}
-                disabled={starting || saving}
-                onChange={(event) => changeSetting(key, Number(event.currentTarget.value))}
-              >
-                {values.map((value) => (
-                  <option key={value} value={value}>
-                    {value.toLocaleString("ja-JP")}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <output>{game.settings[key].toLocaleString("ja-JP")}</output>
-            )}
-          </label>
-        ))}
-        {host && game.phase === "waiting" && (
-          <button
-            type="button"
-            disabled={!dirty || saving || !npcSettingsSynced}
-            onClick={saveSettings}
-          >
-            {saving ? "保存中…" : "設定を保存"}
-          </button>
-        )}
-        <p>NPCの人数と性格は参加者欄から設定します。数値を変更した後に保存してください。</p>
-        {npcPreferences.length > 0 && <p>NPC人数: {npcPreferences.length}</p>}
-        {feedback && <p role="alert">{feedback}</p>}
-      </details>
+      {feedback && <p role="alert">{feedback}</p>}
       <div className="room-waiting-actions">
+        <button type="button" disabled={starting} onClick={() => setSettingsOpen(true)}>
+          {host ? "ゲームルール設定" : "ゲームルール確認"}
+        </button>
         {host && (
           <button type="button" disabled={!canStart} onClick={onStart}>
             ゲーム開始
@@ -235,6 +171,17 @@ export function SplenderWaitingPanel({
         />
       )}
       {leaveError && <span role="alert">再接続してから退出してください</span>}
+      {settingsOpen && (
+        <SplenderSettingsDialog
+          key={host ? "host" : "participant"}
+          settings={game.settings}
+          editable={host && game.phase === "waiting"}
+          feedback={feedback}
+          confirmDisabled={starting || !npcSettingsSynced}
+          onDismiss={() => setSettingsOpen(false)}
+          onSettings={onSettings}
+        />
+      )}
     </aside>
   );
 }
