@@ -1,5 +1,6 @@
 import { CASINO_FLOOR_GAMES, type CasinoFloorGameId } from "../../../shared/casino-games.ts";
-import { CasinoMapBackdrop, StarrySky } from "./casino-map-backdrop.tsx";
+import { StarrySky } from "./casino-decor.tsx";
+import { CasinoMapBackdrop } from "./casino-map-backdrop.tsx";
 import { GAME_MARKS } from "./casino-table-art.tsx";
 
 /** 2D のカジノの地図。卓の上の吹き出しを押すと、そのゲームを選ぶ。 */

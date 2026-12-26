@@ -4,46 +4,104 @@
   height: 100%;
   overflow: hidden;
   isolation: isolate;
-  background: #100c0a;
+  container-type: size;
+  background: linear-gradient(#100818, #23102c);
   color: #f1d7ac;
 }
 .casino-entry:fullscreen {
   width: 100vw;
   height: 100dvh;
 }
-.casino-entry-scene {
+/* 16:9 の絵を、1画面に収める。中の大きさは、絵の横幅の 1%(--u)を単位にする。 */
+.casino-entry-stage {
+  --u: min(1cqw, 1.7778cqh);
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--u) * 100);
+  height: calc(var(--u) * 56.25);
+  transform: translate(-50%, -50%);
 }
-.casino-entry-scene canvas {
+.casino-entry-art {
   display: block;
   width: 100%;
   height: 100%;
+  /* 16:9 でない画面では、余った所まで壁と床を広げる。 */
+  overflow: visible;
 }
-.casino-entry-scene.is-door {
+.casino-entry-doors {
   cursor: pointer;
 }
-
-.casino-entry-door-key {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.casino-entry-door {
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition: transform var(--door-ms) ease-in;
 }
-.casino-entry-door-key:focus-visible {
-  clip-path: none;
-  width: auto;
-  height: auto;
-  padding: 9px 15px;
-  border: 1px solid #e5bb72;
-  background: #1f150e;
-  color: #fae2b0;
+.casino-entry-door[data-side="right"] {
+  transform-origin: right center;
+}
+.casino-entry[data-phase="opening"] .casino-entry-door {
+  transform: scaleX(0.08);
+}
+.casino-entry[data-phase="opening"] .casino-entry-bubble {
+  visibility: hidden;
+}
+
+.casino-entry-bubble {
+  position: absolute;
+  top: 61%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 3.4) calc(var(--u) * 0.6) calc(var(--u) * 0.6);
+  border: 3px solid #d9b25c;
+  border-radius: 99px;
+  background: #fdf8ec;
+  color: #2a140f;
+  font:
+    700 calc(var(--u) * 1.4) / 1.4 Georgia,
+    "Times New Roman",
+    serif;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px #0008;
+  cursor: pointer;
+  translate: -50% calc(-100% - var(--u) * 1.1);
+  transition: scale 0.12s ease;
+}
+.casino-entry-bubble::after {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  width: calc(var(--u) * 1.4);
+  height: calc(var(--u) * 1.1);
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  content: "";
+  translate: -50% 0;
+}
+.casino-entry-bubble i {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 2.9);
+  height: calc(var(--u) * 2.9);
+  border-radius: 50%;
+  background: #a3121f;
+  color: #fff;
+  font-style: normal;
+}
+.casino-entry-bubble small {
+  color: #8a6212;
+  font-size: calc(var(--u) * 0.8);
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+.casino-entry-bubble:hover,
+.casino-entry-bubble:focus-visible {
+  scale: 1.06;
 }
 
 .casino-entry-fullscreen {
@@ -69,39 +127,65 @@
 
 .casino-entry-placard {
   position: absolute;
-  display: grid;
-  gap: 1px;
-  place-content: center;
-  container-type: inline-size;
-  padding: 0;
-  border: 1px solid #b48a4a;
-  border-radius: 3px;
+  top: 65%;
+  left: 36.3%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(var(--u) * 23);
+  height: calc(var(--u) * 17.8);
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 1) 0;
+  border: 3px solid #d9b25c;
+  border-radius: calc(var(--u) * 0.9);
   outline-offset: 3px;
-  color: #f1d39c;
-  background: linear-gradient(160deg, #282017, #130e0b 54%, #21170e);
-  box-shadow: inset 0 0 0 2px #a87b382b;
-  font:
-    600 16px/1.13 Georgia,
-    serif;
+  background: #fdf8ec;
+  color: #2a140f;
+  box-shadow:
+    inset 0 0 0 4px #fdf8ec,
+    inset 0 0 0 5px #d9b25c88,
+    0 10px 28px #0009;
+  font: inherit;
+  translate: -50% -50%;
   cursor: pointer;
   animation: entry-placard-appear 0.2s ease-out both;
 }
+.casino-entry-placard[data-action="join"] {
+  left: 63.7%;
+}
+.casino-entry-placard i {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 4.5);
+  height: calc(var(--u) * 4.5);
+  border-radius: 50%;
+  background: #a3121f;
+  color: #fff;
+  font-size: calc(var(--u) * 2.3);
+  font-style: normal;
+}
 .casino-entry-placard span {
-  font-size: clamp(10px, 8cqw, 27px);
-  letter-spacing: 0.075em;
+  margin-top: calc(var(--u) * 0.9);
+  font-size: calc(var(--u) * 1.9);
+  font-weight: 700;
 }
 .casino-entry-placard small {
+  color: #8a6212;
   font:
-    500 clamp(8px, 5.6cqw, 17px)/1.15 system-ui,
-    sans-serif;
+    italic calc(var(--u) * 1) / 1.4 Georgia,
+    serif;
+  letter-spacing: 0.2em;
+}
+.casino-entry-placard em {
+  margin-top: calc(var(--u) * 1);
+  font-size: calc(var(--u) * 1);
+  font-style: normal;
 }
 .casino-entry-placard:hover:not(:disabled) {
+  background: #fff;
   border-color: #ffd497;
-  color: #fff0cb;
-  background: linear-gradient(160deg, #4c3520, #25180f);
 }
 .casino-entry-placard:active:not(:disabled) {
-  background: #482e16;
+  background: #f3e6c8;
 }
 .casino-entry-placard:disabled {
   cursor: default;
@@ -198,6 +282,10 @@
 @media (prefers-reduced-motion: reduce) {
   .casino-entry-placard {
     animation: none;
+  }
+  .casino-entry-door,
+  .casino-entry-bubble {
+    transition: none;
   }
 }
 

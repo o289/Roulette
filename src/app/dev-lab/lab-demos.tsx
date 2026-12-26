@@ -83,6 +83,7 @@ const VIEWS: Views = {
   // ゲームに属さない共通のデモと、まだゲームごとの形に移していないデモ。
   other: {
     カジノフロア: lazy(() => import("./demos/roulette/casino-map.tsx")),
+    入口と受付: lazy(() => import("./demos/roulette/casino-entrance.tsx")),
     カジノ背景: integratedTable(true),
     "ルール設定（ホスト）": lazy(() =>
       import("../../game/presentation/game-settings-demo.tsx").then(

@@ -1,0 +1,11 @@
+/* 夜空の小さな光(地図と入口で使う)。 */
+.casino-sky {
+  position: absolute;
+  inset: 0;
+}
+.casino-sky i {
+  position: absolute;
+  border-radius: 50%;
+  background: #e8cf8f;
+  opacity: 0.55;
+}
