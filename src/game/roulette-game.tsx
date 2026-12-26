@@ -903,20 +903,7 @@ export function RouletteGame(props: GameViewProps) {
             </section>
           )}
         {!hideBetControls && matchPlayer?.eliminated && match && !match.result && (
-          <SpectatorPanel
-            match={match}
-            onLeave={
-              match.npcs &&
-              Object.entries(match.players).every(
-                ([seat, player]) => match.npcs?.[seat as ChipOwner] || player.eliminated,
-              )
-                ? () => {
-                    if (!roomConnection.current?.leave())
-                      setRoomStatus("再接続してから退出してください");
-                  }
-                : undefined
-            }
-          />
+          <SpectatorPanel match={match} />
         )}
       </div>
       {exchangeOpen && exchangeAvailable && (

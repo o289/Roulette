@@ -464,22 +464,29 @@ test("ゲストが待機中に退出すると席を解放する", () => {
   assert.equal(connect().snapshot().owner, "blue");
 });
 
-test("BET中に退出したゲストを試合から外す", () => {
+test("試合中はゲストの退出を断り、参加者と順位表に残す", () => {
   const { host, connect, state } = game();
   const guest = connect();
-  const other = connect();
+  connect();
   host.send({ type: "startGame" });
   guest.send({ type: "place", betId: BOARD_BETS[0].id, values: [1000] });
   guest.receive({ type: "leave" });
+  assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
+  assert.ok(state.sessions.blue);
+  assert.ok(state.deathmatch?.players.blue);
+  assert.equal(state.ledger.bets.length, 1);
+  assert.equal(host.snapshot().room?.phase, "playing");
+});
+
+test("脱落したゲストは、試合中でも退出できる", () => {
+  const { host, connect, state } = game();
+  const guest = connect();
+  connect();
+  host.send({ type: "startGame" });
+  Object.assign(state.deathmatch!.players.blue!, { eliminated: true });
+  guest.receive({ type: "leave" });
   assert.deepEqual(guest.last(), { type: "left" });
   assert.equal(state.sessions.blue, undefined);
-  assert.equal(state.deathmatch?.players.blue, undefined);
-  assert.deepEqual(state.ledger.bets, []);
-  assert.deepEqual(other.snapshot().players, ["red", "green"]);
-  assert.equal(other.snapshot().room?.phase, "playing");
-  other.receive({ type: "leave" });
-  assert.equal(host.snapshot().room?.phase, "finished");
-  assert.deepEqual(host.snapshot().deathmatch?.result, { kind: "win", winners: ["red"] });
 });
 
 test("ホストの明示的な退出で待機中・試合中の部屋を閉じる", () => {

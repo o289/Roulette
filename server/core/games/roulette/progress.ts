@@ -74,6 +74,16 @@ export function createRouletteProgress(room: RoomHost) {
     return Boolean(spectator) || rankedResults;
   }
 
+  /**
+   * 試合中のゲストの退出は断る。抜けると、投票先・最少人数・順位表が崩れる。
+   * 脱落した人は結果に関わらないので抜けられる。練習には崩れる結果がない。
+   */
+  const forbidsLeave = (seat: Seat) =>
+    state.room?.phase === "playing" &&
+    !state.practice &&
+    seat.token !== state.hostToken &&
+    !state.deathmatch?.players[seat.owner]?.eliminated;
+
   /** 抜けた参加者を試合から外す。状態の配信まで済んだ場合は true。 */
   function playerLeft(owner: ChipOwner, wasAwaiting: boolean) {
     const removeBets = () => {
@@ -177,6 +187,7 @@ export function createRouletteProgress(room: RoomHost) {
     suspend,
     prepareRound,
     keepsRoomOnLeave,
+    forbidsLeave,
     playerLeft,
     playerDisconnected,
     dropPlayback,

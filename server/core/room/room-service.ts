@@ -264,7 +264,8 @@ export function createRoom(
           if (command.type === "leave") {
             if (
               !state.room ||
-              (command.roundId !== undefined && command.roundId !== state.round.id)
+              (command.roundId !== undefined && command.roundId !== state.round.id) ||
+              roulette.forbidsLeave(seat)
             )
               return reject();
             const departing = seat;

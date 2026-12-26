@@ -218,28 +218,28 @@ test("練習のBET受付中に退出すると、その人のBETが消え、残�
   assert.deepEqual(game.spins, [game.state.round.id]);
 });
 
-test("BLUFFの投票中に退出すると、その人への未確定の票が取り消される", () => {
-  const { state, host, guests } = voting(4);
+test("BLUFFの投票中はゲストの退出を断り、参加者と票をそのまま残す", () => {
+  const { state, host, guests } = voting(3);
   const [blue, leaver] = guests;
   const target = state.bluff!.evidence[2]!.owner;
   blue!.send({ type: "selectBluffVote", choice: target });
   host.send({ type: "selectBluffVote", choice: null });
   host.send({ type: "confirmBluffVote" });
   leaver!.leave();
-  assert.equal(state.bluff?.votes.blue?.choice, null);
+  assert.deepEqual(leaver!.last(), { type: "error", code: "rejected" });
+  assert.ok(state.sessions.green);
+  assert.equal(state.bluff?.votes.blue?.choice, target);
   assert.equal(state.round.phase, "bluffVoting");
 });
 
-test("BLUFFの投票中に退出して、残りが全員確定済みなら開票する", () => {
-  const { state, host, guests } = voting(3);
-  const [blue, leaver] = guests;
-  for (const player of [host, blue!]) {
-    player.send({ type: "selectBluffVote", choice: null });
-    player.send({ type: "confirmBluffVote" });
-  }
-  assert.equal(state.round.phase, "bluffVoting");
-  leaver!.leave();
-  assert.equal(state.round.phase, "bluffVotes");
+test("BLUFFのうそつきは、試合中に退出して投票先から抜けることができない", () => {
+  const { state, guests } = voting(3);
+  Object.assign(state.bluff!, { liar: "blue" });
+  const evidence = [...state.bluff!.evidence];
+  guests[0]!.leave();
+  assert.deepEqual(guests[0]!.last(), { type: "error", code: "rejected" });
+  assert.ok(state.sessions.blue);
+  assert.deepEqual(state.bluff!.evidence, evidence);
 });
 
 test("BLUFFで投票する人がNPCだけになると、すぐ開票する", () => {

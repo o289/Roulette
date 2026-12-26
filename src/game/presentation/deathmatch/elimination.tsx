@@ -163,13 +163,7 @@ export function EliminationOverlay({
   );
 }
 
-export function SpectatorPanel({
-  match,
-  onLeave,
-}: {
-  match: DeathmatchState;
-  onLeave?: () => void;
-}) {
+export function SpectatorPanel({ match }: { match: DeathmatchState }) {
   const survivors = Object.entries(match.players).filter(([, player]) => !player.eliminated);
   return (
     <section className="spectator-panel" aria-label="観戦パネル">
@@ -181,11 +175,6 @@ export function SpectatorPanel({
         <p>
           最低BET {format.format(match.minimumBet)} · 次回 {format.format(match.nextMinimumBet)}
         </p>
-        {onLeave && (
-          <button type="button" onClick={onLeave}>
-            ロビーに戻る
-          </button>
-        )}
       </header>
       <table>
         <thead>
