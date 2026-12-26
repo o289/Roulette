@@ -62,6 +62,7 @@ assert.deepEqual(PAYOUT_MULTIPLIERS, {
   zeroTrio: 11,
   zeroFour: 8,
   courtesy: 17,
+  jewelPool: 20,
 });
 assert.equal(BET_GUIDE.length, 12);
 assert.equal(BET_GUIDE.filter((entry) => entry.inside).length, 7);
