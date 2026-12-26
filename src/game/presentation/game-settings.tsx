@@ -119,7 +119,7 @@ function SettingsDialog({
                 value={
                   (key === "liarFrequency"
                     ? bluffFrequencyLabel(values[key])
-                    : numberFormat.format(values[key])) + preset.unit
+                    : numberFormat.format(values[key])) + (preset.unit ?? "")
                 }
                 disabled={pending}
                 onStep={

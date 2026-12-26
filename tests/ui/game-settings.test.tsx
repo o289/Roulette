@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { test } from "vite-plus/test";
 import { DEFAULT_GAME_SETTINGS, type GameSettings } from "../../shared/game-modes/settings.ts";
 import { GameSettingsDialog } from "../../src/game/presentation/game-settings.tsx";
@@ -59,4 +59,10 @@ test("ルール設定: キャンセルすると、何も送らずに閉じる", 
   await click("キャンセル");
   assert.deepEqual(log.sent, []);
   assert.equal(log.dismissed, 1);
+});
+
+test("ルール設定: 単位のない項目は、数値だけを表示する", () => {
+  openDialog();
+  const assets = within(screen.getByRole("group", { name: "初期資産" })).getByRole("status");
+  assert.equal(assets.textContent, "5,000");
 });
