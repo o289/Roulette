@@ -6,7 +6,7 @@ import {
   clickBoard,
   createRoomFromEntrance,
   enterGame,
-  walkToGame,
+  openGame,
 } from "./helpers/prod-flow.ts";
 
 // 描画が遅い環境でも、1ラウンド(BET → 回転 → 結果発表 → 精算 → 次のBET)を最後まで待てる長さ。
@@ -18,7 +18,7 @@ test("ROULETTE: 入口から部屋を作り、NPCと1ラウンド(BET・回転�
   const watcher = watchConsole(page);
 
   await createRoomFromEntrance(page);
-  await walkToGame(page, "roulette");
+  await openGame(page, "roulette");
   await enterGame(page, page.getByRole("button", { name: "NPCを追加" }));
   await addNpcAndStart(page);
 

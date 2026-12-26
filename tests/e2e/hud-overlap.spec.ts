@@ -6,7 +6,7 @@ import {
   joinRoomFromEntrance,
   readRoomId,
   selectGameMode,
-  walkToGame,
+  openGame,
 } from "./helpers/prod-flow.ts";
 
 // BET受付中の画面で、順位表や中央の表示が、BET盤とチップ置き場を隠さないことを確かめる。
@@ -22,7 +22,7 @@ const CASES = [
 for (const { mode, npcs, selectors } of CASES) {
   test(`${mode}: BET受付中の表示が、BET盤にかからない`, async ({ page }) => {
     await createRoomFromEntrance(page);
-    await walkToGame(page, "roulette");
+    await openGame(page, "roulette");
     await enterGame(page, page.getByRole("button", { name: "NPCを追加" }));
     await selectGameMode(page, mode, { longestBetTime: true });
     for (let count = 0; count < npcs; count++) {
@@ -48,7 +48,7 @@ test("BLUFF: BET受付中の順位表と、うそつきへの表示が、BET盤�
   try {
     await createRoomFromEntrance(page);
     const roomId = await readRoomId(page);
-    await walkToGame(page, "roulette");
+    await openGame(page, "roulette");
     const start = page.getByRole("button", { name: "ゲーム開始" });
     await page.setViewportSize({ width: 640, height: 360 });
     await enterGame(page, start);

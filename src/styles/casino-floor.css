@@ -2,18 +2,120 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #17130e;
+  container-type: size;
+  background: #140a1c;
   color: #f2e8d4;
 }
-.casino-floor-canvas {
+.casino-map-sky {
   position: absolute;
   inset: 0;
-  touch-action: manipulation;
 }
-.casino-floor-canvas canvas {
+.casino-map-sky i {
+  position: absolute;
+  border-radius: 50%;
+  background: #e8cf8f;
+  opacity: 0.55;
+}
+/* 16:9 の地図を、1画面に収める。中の大きさは、地図の横幅の 1%(--u)を単位にする。 */
+.casino-map {
+  --u: min(1cqw, 1.7778cqh);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--u) * 100);
+  height: calc(var(--u) * 56.25);
+  transform: translate(-50%, -50%);
+}
+.casino-map-art {
   display: block;
+  /* 16:9 より縦長の画面でも、床の下の端が切れないようにする。 */
+  overflow: visible;
   width: 100%;
   height: 100%;
+}
+.casino-map-closed {
+  filter: saturate(0.4) brightness(0.95);
+}
+.casino-map-title {
+  position: absolute;
+  top: calc(var(--u) * 1.5);
+  left: calc(var(--u) * 1.8);
+  margin: 0;
+  padding: calc(var(--u) * 1) calc(var(--u) * 4);
+  border: 2px solid #c59a43;
+  border-radius: 99px;
+  background: #2a0b14;
+  color: #f6dc97;
+  font:
+    400 calc(var(--u) * 1.9) / 1.3 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: 0.3em;
+  white-space: nowrap;
+}
+.casino-map-bubble {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  padding: calc(var(--u) * 0.3) calc(var(--u) * 1.4) calc(var(--u) * 0.3) calc(var(--u) * 0.4);
+  border: 3px solid #d9b25c;
+  border-radius: 99px;
+  background: #c9c1b4;
+  color: #2a140f;
+  font:
+    700 calc(var(--u) * 1.1) / 1 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px #0008;
+  cursor: pointer;
+  /* 位置の指定は卓の中心。吹き出しは、その少し上に出す。 */
+  translate: -50% calc(-50% - var(--u) * 6.4);
+  transition: scale 0.12s ease;
+}
+.casino-map-bubble::after {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  width: calc(var(--u) * 1.2);
+  height: calc(var(--u) * 1);
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  content: "";
+  translate: -50% 0;
+}
+.casino-map-bubble i {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 2.6);
+  height: calc(var(--u) * 2.6);
+  border-radius: 50%;
+  background: #6d655a;
+  color: #fff;
+  font-size: calc(var(--u) * 1.5);
+  font-style: normal;
+}
+.casino-map-bubble[data-open="true"] {
+  background: #fdf8ec;
+}
+.casino-map-bubble[data-open="true"] i {
+  background: #a3121f;
+}
+.casino-map-bubble:active,
+.casino-map-bubble[data-open="true"]:active {
+  background: #a3121f;
+  color: #fff;
+  scale: 1.08;
+}
+.casino-map-bubble:hover,
+.casino-map-bubble:focus-visible {
+  scale: 1.08;
+}
+.casino-map-bubble:focus-visible {
+  outline: 3px solid #ffe5a2;
+  outline-offset: 3px;
 }
 .casino-floor-toolbar {
   position: absolute;
@@ -25,7 +127,6 @@
 }
 .casino-floor-toolbar button,
 .casino-modal button,
-.casino-floor-sign button,
 .casino-floor-loading button {
   min-height: 42px;
   padding: 9px 17px;
@@ -40,90 +141,12 @@
   cursor: pointer;
   box-shadow: 0 5px 18px #0007;
 }
+.casino-floor-toolbar button {
+  border-radius: 99px;
+}
 .casino-floor-toolbar button:hover,
-.casino-modal button:hover,
-.casino-floor-sign button:hover {
+.casino-modal button:hover {
   background: #3b2b17;
-}
-.casino-floor-sign {
-  position: absolute;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: clamp(3px, 0.45vw, 8px);
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 0;
-  padding: clamp(8px, 0.7vw, 14px);
-  border: 1px solid #dbb866;
-  background: linear-gradient(145deg, #13100def, #090806ed);
-  box-shadow: inset 0 0 0 2px #b28a4933;
-  color: #eee2c9;
-  pointer-events: auto;
-  overflow: hidden;
-}
-.casino-floor-sign-kicker {
-  margin: 0;
-  color: #caa75c;
-  font-size: clamp(8px, 0.65vw, 12px);
-  letter-spacing: 0.2em;
-}
-.casino-floor-sign h1 {
-  margin: 0;
-  color: #f4d58e;
-  font:
-    600 clamp(11px, 0.9vw, 17px)/1.1 Georgia,
-    "Times New Roman",
-    serif;
-  letter-spacing: 0.08em;
-}
-.casino-floor-sign > p:not(.casino-floor-sign-kicker) {
-  margin: 0;
-  font-size: clamp(9px, 0.68vw, 13px);
-  line-height: 1.35;
-}
-.casino-floor-sign-meta {
-  display: flex;
-  gap: 8px;
-  color: #d9bd81;
-  font-size: clamp(8px, 0.58vw, 11px);
-  letter-spacing: 0.08em;
-}
-.casino-floor-sign-rules {
-  color: #c8bda8;
-}
-.casino-floor-sign button {
-  align-self: stretch;
-  min-height: clamp(28px, 2vw, 38px);
-  margin-top: 2px;
-  padding: 4px 8px;
-  background: #4a3419ef;
-  font-size: clamp(9px, 0.7vw, 13px);
-}
-.casino-floor-sign .casino-floor-return {
-  background: #17130fdd;
-  color: #e3d2ad;
-}
-.casino-floor-sign-guest {
-  color: #e3ca93;
-  font-size: 12px;
-}
-.casino-floor-hint {
-  position: absolute;
-  z-index: 2;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 9px 16px;
-  border: 1px solid #c8a45f77;
-  background: #100d0bd9;
-  color: #e6d5b2;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  pointer-events: none;
-  white-space: nowrap;
 }
 .casino-floor-alert {
   position: absolute;
@@ -218,6 +241,90 @@
   outline: 2px solid #ffe5a2;
   outline-offset: 3px;
 }
+.casino-game-card {
+  width: min(520px, 92vw);
+  max-height: 92vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 24px 36px 28px;
+  border: 3px solid #d9b25c;
+  border-radius: 18px;
+  background: #fdf8ec;
+  color: #2a140f;
+  text-align: center;
+  box-shadow: 0 20px 70px #000c;
+}
+.casino-game-card svg {
+  display: block;
+  width: 56%;
+  margin: 0 auto;
+}
+.casino-game-card h2 {
+  margin: 10px 0 6px;
+  color: #7d1526;
+  font:
+    400 30px/1.2 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: 0.2em;
+}
+.casino-game-card-summary {
+  margin: 0 0 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #d9b25c99;
+  font-size: 15px;
+}
+.casino-game-card dl {
+  display: grid;
+  grid-template-columns: 6.5em 1fr;
+  gap: 10px 16px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+}
+.casino-game-card dt {
+  color: #8a6212;
+  font-weight: 700;
+}
+.casino-game-card dd {
+  margin: 0;
+}
+.casino-game-card-note {
+  margin: 10px 0;
+  color: #7d1526;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.casino-game-card-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+.casino-game-card button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid #8a6212;
+  border-radius: 99px;
+  background: transparent;
+  color: #2a140f;
+  font: inherit;
+  cursor: pointer;
+}
+.casino-game-card .casino-game-card-enter {
+  flex: 1.8;
+  background: #a3121f;
+  color: #fff;
+  font-weight: 700;
+}
+.casino-game-card button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.casino-game-card :focus-visible {
+  outline: 3px solid #1d4fb8;
+  outline-offset: 2px;
+}
 .casino-floor-demo {
   position: fixed;
   inset: 0;
@@ -292,17 +399,10 @@
     left: 12px;
     bottom: 12px;
   }
-  .casino-floor-sign {
-    min-width: min(260px, 68vw);
-    max-width: 72vw;
-  }
-  .casino-floor-hint {
-    bottom: 14px;
-    font-size: 11px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .casino-floor-demo-map {
+  .casino-floor-demo-map,
+  .casino-map-bubble {
     transition: none;
   }
   .casino-floor-loading i {

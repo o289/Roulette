@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CasinoGameId } from "../../../shared/casino-games.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
-import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
-import { CasinoFloorView } from "../../features/lobby/casino-floor-view.tsx";
-import { LabControls } from "../../game/presentation/lab-controls.tsx";
-import { LocalIntegratedTable } from "./local-table.tsx";
+import { DEFAULT_GAME_SETTINGS } from "../../../../../shared/game-modes/settings.ts";
+import type { RoomCommand, RoomSnapshot } from "../../../../../shared/protocol.ts";
+import { CasinoFloorView } from "../../../../features/lobby/casino-floor-view.tsx";
+import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
+import { LocalIntegratedTable } from "../../local-table.tsx";
 
 /** カジノフロアの開発用の画面。ゲームの卓は、ブラウザの中だけで動く卓につないで開く。 */
-export default function CasinoFloorDemo() {
+export default function CasinoMapDemo() {
   const [hostRole, setHostRole] = useState(true);
   const [floor, setFloor] = useState<NonNullable<RoomSnapshot["floor"]>>({
     phase: "floor",
@@ -22,9 +21,7 @@ export default function CasinoFloorDemo() {
   const [previewMounted, setPreviewMounted] = useState(false);
   const [previewGeneration, setPreviewGeneration] = useState(0);
   const [inviteStatus, setInviteStatus] = useState<"copied" | "manual">();
-  const lastGame = useRef<CasinoGameId | undefined>(undefined);
   const returnTimer = useRef<number | undefined>(undefined);
-  if (floor.targetGameId) lastGame.current = floor.targetGameId;
   const onSceneReady = useCallback(() => setSceneReady(true), []);
   const onSceneFailure = useCallback(() => setSceneFailure(true), []);
   const send = useCallback(
@@ -108,7 +105,6 @@ export default function CasinoFloorDemo() {
           leaveError={false}
           inviteStatus={inviteStatus}
           inviteUrl="https://example.invalid/?room=DEMO42"
-          returnFrom={lastGame.current}
         />
       </div>
       {floor.phase !== "game" && (

@@ -7,7 +7,7 @@ import {
   enterGame,
   joinRoomFromEntrance,
   readRoomId,
-  walkToGame,
+  openGame,
 } from "./helpers/prod-flow.ts";
 
 // 描画が遅い環境でも、BET → 回転 → 結果発表 → 配当 → アクション選択まで待てる長さ。
@@ -24,7 +24,7 @@ test("SPLENDER ROULETTE: 入口から部屋を作り、2人で1ラウンド(BET�
   try {
     await createRoomFromEntrance(page);
     const roomId = await readRoomId(page);
-    await walkToGame(page, "splender-roulette");
+    await openGame(page, "splender-roulette");
     const start = page.getByRole("button", { name: "ゲーム開始" });
     // テーブルの準備は、全員が20秒以内に終える決まり。描画の遅い環境でも間に合うように、
     // 準備の間だけ、ホストの画面を小さくして、描画の負荷を下げる。
