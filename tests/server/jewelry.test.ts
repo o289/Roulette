@@ -337,3 +337,29 @@ test("練習モードとDEATH MATCHで既定設定を変えずにジュエリー
   const parsed = readGameSettings({ ...DEFAULT_GAME_SETTINGS, variant });
   assert.equal(parsed?.variant, variant);
 });
+
+test("ジュエリーのBET説明の例は、すべてジュエリーの盤に置ける", () => {
+  const examples = betGuide("jewelry").flatMap((entry) => entry.examples);
+  const missing = examples.filter(({ bet }) => !getBoardBet(bet.id, "jewelry"));
+  assert.deepEqual(
+    missing.map(({ bet }) => bet.id),
+    [],
+  );
+});
+
+test("ジュエリーの盤にある賭け方は、すべてBET説明の例に載る", () => {
+  const explained = new Set(
+    betGuide("jewelry").flatMap((entry) => entry.examples.map(({ bet }) => bet.type)),
+  );
+  const unexplained = new Set(
+    boardBets("jewelry")
+      .map((bet) => bet.type)
+      .filter((type) => !explained.has(type)),
+  );
+  assert.deepEqual([...unexplained], []);
+});
+
+test("ジュエリーのストレートの説明に、00の例が載る", () => {
+  const straight = betGuide("jewelry").find(({ id }) => id === "straight");
+  assert.ok(straight?.examples.some(({ label }) => label === "00"));
+});

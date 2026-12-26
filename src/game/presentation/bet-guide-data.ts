@@ -204,15 +204,17 @@ const AMERICAN_BET_GUIDE: readonly GuideEntry[] = [
   ...outsideAndSixLine,
 ];
 
+const [americanStraight, ...americanRest] = AMERICAN_BET_GUIDE;
+// ジュエリーの盤はアメリカンの盤に宝石のマスを足したものなので、説明もアメリカン用を土台にする。
 const JEWELRY_BET_GUIDE: readonly GuideEntry[] = [
   {
-    ...BET_GUIDE[0],
+    ...americanStraight,
     placement:
       "通常の番号マス、または番号欄の上にある6つの宝石マスのうち1つにコインを置きます。同じ枠への追加BETはできます。",
     condition:
-      "数字は通常のストレート配当です。宝石ストレートは選んだ宝石だけが当選し、同じ枠への追加BETもできます。別の宝石や通常BETとは併用できません。宝石ストレートは元金込み54倍です。",
+      "数字は通常のストレート配当で、0と00は別々の番号として扱います。宝石ストレートは選んだ宝石だけが当選し、同じ枠への追加BETもできます。別の宝石や通常BETとは併用できません。宝石ストレートは元金込み54倍です。",
     examples: [
-      BET_GUIDE[0].examples[0],
+      ...americanStraight.examples,
       ...JEWEL_POCKETS.map(({ id, name }) => sample(name, `straight:${id}`, "jewelry")),
     ],
   },
@@ -226,7 +228,7 @@ const JEWELRY_BET_GUIDE: readonly GuideEntry[] = [
       "6種類の宝石のどれかが出ると当選です。受取は元金込み21倍で、純利益はBET額の20倍です。通常BETや個別の宝石ストレートとは併用できません。",
     examples: [sample("6種類すべて", ALL_JEWELS_BET_ID, "jewelry")],
   },
-  ...BET_GUIDE.slice(1),
+  ...americanRest,
 ];
 
 export function betGuide(variant: RouletteVariant): readonly GuideEntry[] {
