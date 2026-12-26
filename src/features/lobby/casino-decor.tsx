@@ -23,6 +23,68 @@ export function GlowGradient() {
   );
 }
 
+/** 入口と受付の、壁の柄(`url(#casino-wall)`)と絨毯の柄(`url(#casino-rug)`)。 */
+export function WallAndRugPatterns() {
+  return (
+    <>
+      <pattern id="casino-wall" width="90" height="90" patternUnits="userSpaceOnUse">
+        <rect width="90" height="90" fill="#49101f" />
+        <path d="M45 10Q75 45 45 80Q15 45 45 10Z" fill="none" stroke="#6e3128" strokeWidth="3" />
+      </pattern>
+      <pattern id="casino-rug" width="72" height="72" patternUnits="userSpaceOnUse">
+        <rect width="72" height="72" fill="#7d1526" />
+        <path d="M36 4 68 36 36 68 4 36Z" fill="#8c1b2d" stroke="#b9773c" />
+        <circle cx="36" cy="36" r="7" fill="none" stroke="#b9773c" strokeWidth="3" />
+      </pattern>
+    </>
+  );
+}
+
+/** 電球の付いた看板。 */
+export function Sign({ text, y, width }: { text: string; y: number; width: number }) {
+  const left = 800 - width / 2;
+  return (
+    <g>
+      <rect
+        x={left}
+        y={y}
+        width={width}
+        height="86"
+        rx="43"
+        fill="#2a0b14"
+        stroke="url(#casino-gold)"
+        strokeWidth="6"
+      />
+      {Array.from({ length: Math.floor((width - 80) / 32) + 1 }, (_, index) => (
+        <g key={index} fill="#ffe9ae">
+          <circle cx={left + 40 + index * 32} cy={y} r="4.5" />
+          <circle cx={left + 40 + index * 32} cy={y + 86} r="4.5" />
+        </g>
+      ))}
+      <text
+        x="800"
+        y={y + 60}
+        textAnchor="middle"
+        fontSize="48"
+        letterSpacing="7"
+        fill="#f6dc97"
+        fontFamily="Georgia, 'Times New Roman', serif"
+      >
+        {text}
+      </text>
+    </g>
+  );
+}
+
+export function Lamp({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <circle r="66" fill="url(#casino-glow)" />
+      <path d="M-7-19H6L12 1 6 20H-6L-12 0Z" fill="#ffe4a0" />
+    </g>
+  );
+}
+
 /** 金色の鉢の植物。原点は鉢の中ほど。 */
 export function Plant({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
   return (

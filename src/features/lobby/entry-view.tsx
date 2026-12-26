@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import type { CreatedRoom } from "../../../shared/protocol.ts";
 import { isRoomId, ROOM_CODE_LENGTH } from "../../../shared/protocol.ts";
 import {
@@ -109,7 +109,13 @@ export function EntryView({
   }
 
   return (
-    <main className="casino-entry" ref={host} aria-label="カジノの入口" data-phase={phase}>
+    <main
+      className="casino-entry"
+      ref={host}
+      aria-label="カジノの入口"
+      data-phase={phase}
+      style={{ "--door-ms": `${DOOR_MS}ms` } as CSSProperties}
+    >
       {phase !== "reception" && <StarrySky />}
       <div className="casino-entry-stage">
         {phase !== "reception" ? (

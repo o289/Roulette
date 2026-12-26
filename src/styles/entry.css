@@ -5,7 +5,7 @@
   overflow: hidden;
   isolation: isolate;
   container-type: size;
-  background: #140a1c;
+  background: linear-gradient(#100818, #23102c);
   color: #f1d7ac;
 }
 .casino-entry:fullscreen {
@@ -35,7 +35,7 @@
 .casino-entry-door {
   transform-box: fill-box;
   transform-origin: left center;
-  transition: transform 1s ease-in;
+  transition: transform var(--door-ms) ease-in;
 }
 .casino-entry-door[data-side="right"] {
   transform-origin: right center;

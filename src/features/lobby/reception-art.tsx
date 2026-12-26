@@ -1,5 +1,11 @@
-import { GlowGradient, GoldGradient, Plant } from "./casino-decor.tsx";
-import { Lamp, Sign } from "./entrance-art.tsx";
+import {
+  WallAndRugPatterns,
+  GlowGradient,
+  GoldGradient,
+  Lamp,
+  Plant,
+  Sign,
+} from "./casino-decor.tsx";
 
 const gold = "url(#casino-gold)";
 
@@ -10,20 +16,16 @@ export function ReceptionArt() {
       <defs>
         <GoldGradient />
         <GlowGradient />
-        <pattern id="casino-reception-wall" width="90" height="90" patternUnits="userSpaceOnUse">
-          <rect width="90" height="90" fill="#49101f" />
-          <path d="M45 10Q75 45 45 80Q15 45 45 10Z" fill="none" stroke="#6e3128" strokeWidth="3" />
-        </pattern>
-        <pattern id="casino-reception-rug" width="72" height="72" patternUnits="userSpaceOnUse">
-          <rect width="72" height="72" fill="#7d1526" />
-          <path d="M36 4 68 36 36 68 4 36Z" fill="#8c1b2d" stroke="#b9773c" />
-          <circle cx="36" cy="36" r="7" fill="none" stroke="#b9773c" strokeWidth="3" />
-        </pattern>
+        <WallAndRugPatterns />
+        <linearGradient id="casino-counter" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0" stopColor="#6b3016" />
+          <stop offset="1" stopColor="#33150a" />
+        </linearGradient>
       </defs>
       <rect x="-800" y="-600" width="3200" height="710" fill="#1b050b" />
-      <rect x="-800" y="108" width="3200" height="480" fill="url(#casino-reception-wall)" />
+      <rect x="-800" y="108" width="3200" height="480" fill="url(#casino-wall)" />
       <rect x="-800" y="108" width="3200" height="6" fill={gold} />
-      <rect x="-800" y="587" width="3200" height="900" fill="url(#casino-reception-rug)" />
+      <rect x="-800" y="587" width="3200" height="900" fill="url(#casino-rug)" />
       <Sign text="RECEPTION" y={145} width={550} />
       <path
         d="M639 520V380a161 118 0 0 1 322 0V520Z"
@@ -45,7 +47,7 @@ export function ReceptionArt() {
         width="976"
         height="233"
         rx="14"
-        fill="#4a1f0d"
+        fill="url(#casino-counter)"
         stroke={gold}
         strokeWidth="7"
       />

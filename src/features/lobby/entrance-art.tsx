@@ -1,51 +1,13 @@
-import { GlowGradient, GoldGradient, Plant } from "./casino-decor.tsx";
+import {
+  WallAndRugPatterns,
+  GlowGradient,
+  GoldGradient,
+  Lamp,
+  Plant,
+  Sign,
+} from "./casino-decor.tsx";
 
 const gold = "url(#casino-gold)";
-
-/** 電球の付いた看板。 */
-export function Sign({ text, y, width }: { text: string; y: number; width: number }) {
-  const left = 800 - width / 2;
-  return (
-    <g>
-      <rect
-        x={left}
-        y={y}
-        width={width}
-        height="86"
-        rx="43"
-        fill="#2a0b14"
-        stroke={gold}
-        strokeWidth="6"
-      />
-      {Array.from({ length: Math.floor((width - 80) / 32) + 1 }, (_, index) => (
-        <g key={index} fill="#ffe9ae">
-          <circle cx={left + 40 + index * 32} cy={y} r="4.5" />
-          <circle cx={left + 40 + index * 32} cy={y + 86} r="4.5" />
-        </g>
-      ))}
-      <text
-        x="800"
-        y={y + 60}
-        textAnchor="middle"
-        fontSize="48"
-        letterSpacing="7"
-        fill="#f6dc97"
-        fontFamily="Georgia, 'Times New Roman', serif"
-      >
-        {text}
-      </text>
-    </g>
-  );
-}
-
-export function Lamp({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`}>
-      <circle r="66" fill="url(#casino-glow)" />
-      <path d="M-7-19H6L12 1 6 20H-6L-12 0Z" fill="#ffe4a0" />
-    </g>
-  );
-}
 
 function Pillar({ x }: { x: number }) {
   return (
@@ -60,7 +22,15 @@ function Pillar({ x }: { x: number }) {
 function Door({ x, side }: { x: number; side: "left" | "right" }) {
   return (
     <g className="casino-entry-door" data-side={side}>
-      <rect x={x} y="214" width="219" height="548" fill="#6d1322" stroke={gold} strokeWidth="6" />
+      <rect
+        x={x}
+        y="214"
+        width="219"
+        height="548"
+        fill="url(#casino-door)"
+        stroke={gold}
+        strokeWidth="6"
+      />
       {[237, 410, 582].map((y) => (
         <g key={y} fill="none" stroke={gold}>
           <rect x={x + 22} y={y} width="175" height="150" rx="8" strokeWidth="5" />
@@ -96,15 +66,8 @@ export function EntranceArt({ onDoor }: { onDoor(): void }) {
       <defs>
         <GoldGradient />
         <GlowGradient />
-        <pattern id="casino-wall" width="90" height="90" patternUnits="userSpaceOnUse">
-          <rect width="90" height="90" fill="#49101f" />
-          <path d="M45 10Q75 45 45 80Q15 45 45 10Z" fill="none" stroke="#6e3128" strokeWidth="3" />
-        </pattern>
-        <pattern id="casino-rug" width="72" height="72" patternUnits="userSpaceOnUse">
-          <rect width="72" height="72" fill="#7d1526" />
-          <path d="M36 4 68 36 36 68 4 36Z" fill="#8c1b2d" stroke="#b9773c" />
-          <circle cx="36" cy="36" r="7" fill="none" stroke="#b9773c" strokeWidth="3" />
-        </pattern>
+        <WallAndRugPatterns />
+        <DoorGradient />
       </defs>
       <rect x="-800" y="762" width="3200" height="600" fill="#1c0a12" />
       <rect
@@ -120,7 +83,7 @@ export function EntranceArt({ onDoor }: { onDoor(): void }) {
         <Pillar key={x} x={x} />
       ))}
       <path
-        d="M537 762V470a263 235 0 0 1 526 0V762Z"
+        d="M537 762V410a263 254 0 0 1 526 0V762Z"
         fill="#1b050b"
         stroke={gold}
         strokeWidth="15"
@@ -155,5 +118,15 @@ export function EntranceArt({ onDoor }: { onDoor(): void }) {
       <Plant x={375} y={752} scale={1.6} />
       <Plant x={1225} y={752} scale={1.6} />
     </svg>
+  );
+}
+
+function DoorGradient() {
+  return (
+    <linearGradient id="casino-door">
+      <stop offset="0" stopColor="#560e19" />
+      <stop offset="0.5" stopColor="#8a1a2b" />
+      <stop offset="1" stopColor="#560e19" />
+    </linearGradient>
   );
 }
