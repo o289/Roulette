@@ -186,3 +186,10 @@ test("SPLENDER待機画面: 1人だけの時は、NPCを足すように案内す
   assert.equal(startButton().disabled, true);
   assert.ok(screen.getByText(/NPCを追加するか/));
 });
+
+test("SPLENDERのルール設定: 待機欄の見た目を受けないように、設定画面は待機欄の外に開く", async () => {
+  openPanel();
+  await click("ゲームルール設定");
+  // 要素そのものを比べると、失敗した時の差分が大きすぎるので、有無だけを比べる。
+  assert.ok(!dialog()!.closest(".room-waiting"), "設定画面が待機欄の中にある");
+});

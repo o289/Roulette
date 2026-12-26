@@ -7,14 +7,14 @@ export const SETTINGS_READONLY_NOTE = "閲覧専用。設定はホストが変�
 /** ルール設定のダイアログの枠。開閉、保存中、失敗の表示、下のボタンを持ち、ゲームの内容は知らない。 */
 export function SettingsDialogFrame({
   editable,
-  confirmDisabled = false,
+  confirmDisabled,
   single = false,
   onDismiss,
   onConfirm,
   children,
 }: {
   editable: boolean;
-  confirmDisabled?: boolean;
+  confirmDisabled: boolean;
   /** 内容が設定の1列だけの場合。 */
   single?: boolean;
   onDismiss(): void;
