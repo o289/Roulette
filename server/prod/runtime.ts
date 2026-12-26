@@ -3,6 +3,9 @@ import { BET_CLOSE_MS, RESULT_REVEAL_MS } from "../../shared/round-timing.ts";
 import { MAX_SETTLEMENT_WAIT_MS } from "../../shared/round-timing.ts";
 import type { RoomRound } from "../../shared/protocol.ts";
 
+/** 接続している人がいない部屋の保存データは、この時間が過ぎたら消す。 */
+export const ROOM_IDLE_MS = 24 * 60 * 60 * 1000;
+
 export const workerScheduler: Scheduler = {
   now: () => performance.now(),
   after(delayMs, callback) {

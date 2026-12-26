@@ -100,6 +100,14 @@ build the Pages WebSocket URL and allows the production `pages.dev` origin
 on the Worker. The account needs an active `workers.dev` subdomain, and the
 token needs permission to read the subdomain, deploy Workers, and manage Pages.
 
+Production rooms are limited as follows. The fixed development table
+(`/?room=roulette`) is not served. A room with nobody connected for 24 hours is
+deleted with its saved data. Creating rooms is limited to 5 per minute for each
+client IP address by the Workers Rate Limiting binding (`ratelimits` in
+`server/prod/wrangler.jsonc`, Wrangler 4.36.0 or later). Its counts are
+approximate and kept per Cloudflare location, and people who share an address
+share the limit.
+
 Open `/` on the deployed Pages project to enter the casino. Click the VIP doors and use the reception desk to create a room or join using its ID. Demos and debug controls are available in development.
 The Durable Object saves bets, balances, and reconnect tokens. If the runtime
 restarts mid-spin, the table keeps its bets and offers a retry.

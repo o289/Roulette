@@ -1,6 +1,7 @@
 import type {
   DurableObjectNamespace,
   ExportedHandler,
+  RateLimit,
   Response as WorkerResponse,
 } from "@cloudflare/workers-types";
 import { generateRoomId, ROOM_ID_ATTEMPTS } from "../core/room/room-id.ts";
@@ -14,6 +15,8 @@ interface Env {
   ROOMS: DurableObjectNamespace;
   SPLENDER_ROOMS: DurableObjectNamespace;
   PAGES_ORIGIN?: string;
+  /** 部屋の作成回数の制限。数値は wrangler.jsonc。 */
+  ROOM_CREATE_LIMIT: RateLimit;
 }
 
 export default {
@@ -43,6 +46,11 @@ export default {
       });
     }
     if (path === ROOMS_PATH && request.method === "POST") {
+      // 数は Cloudflare の拠点ごとの概数なので、上限を少し超えることがある。
+      const { success } = await env.ROOM_CREATE_LIMIT.limit({
+        key: request.headers.get("CF-Connecting-IP") ?? "unknown",
+      });
+      if (!success) return new Response("Too many rooms", { status: 429, headers: cors });
       const token = crypto.randomUUID();
       for (let attempt = 0; attempt < ROOM_ID_ATTEMPTS; attempt++) {
         const roomId = generateRoomId();

@@ -15,7 +15,7 @@ import type { ChipOwner } from "../../src/game/state/chip-model.ts";
 import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 import { ROOM_ID } from "../../shared/protocol.ts";
-import { roundAlarmDelay, workerScheduler } from "./runtime.ts";
+import { ROOM_IDLE_MS, roundAlarmDelay, workerScheduler } from "./runtime.ts";
 import { unpackCheckpoint } from "./checkpoint-pack.ts";
 import { saveCheckpoint } from "./save-checkpoint.ts";
 
@@ -26,13 +26,16 @@ interface Env {
 }
 
 const STATE_KEY = "room";
-type Checkpoint = { state: RoomState; alarmAt: number | null };
+type Checkpoint = { state: RoomState; alarmAt: number | null; expiresAt?: number };
 type GameRoom = ReturnType<typeof createRoom>;
 
 export class RouletteRoom {
   private state = createRoomState();
   private initialized = false;
   private alarmAt: number | null = null;
+  /** この時刻に誰も接続していなければ、部屋を消す。 */
+  private expiresAt = 0;
+  private connections = new Set<object>();
   private room!: GameRoom;
   private runtime!: ReturnType<typeof createWheelRuntime>;
 
@@ -48,6 +51,7 @@ export class RouletteRoom {
         this.initialized = true;
         this.state = saved.state;
         this.alarmAt = saved.alarmAt;
+        this.expiresAt = saved.expiresAt ?? Date.now() + ROOM_IDLE_MS;
       }
       this.state.floor ??= {
         phase: "floor",
@@ -79,6 +83,8 @@ export class RouletteRoom {
       }
       const phase = this.state.round.phase;
       this.bindRoom();
+      // 期限のない時に保存した部屋は、起きたこの時点から期限を数える。
+      if (saved && saved.expiresAt === undefined) await this.schedule();
       // 復元したWASMシミュレーションは回転途中から再開できない。固定済みBETを残して再試行する。
       if (phase === "spinning") {
         if (this.room.bluffSpin(this.state.round.id))
@@ -107,13 +113,9 @@ export class RouletteRoom {
                   ? (match?.competition?.presentation?.endsAt ?? null)
                   : (this.room.bluffTransitionTime() ??
                     (delay === undefined ? null : Date.now() + delay));
-          if (this.alarmAt === null) void this.context.storage.deleteAlarm();
-          else void this.context.storage.setAlarm(this.alarmAt);
+          void this.schedule();
         }
-        void saveCheckpoint<Checkpoint>(this.context.storage, STATE_KEY, {
-          state,
-          alarmAt: this.alarmAt,
-        });
+        void this.save(state);
       },
       {
         casinoGames: {
@@ -151,22 +153,47 @@ export class RouletteRoom {
             },
           },
         },
-        onDelete: () => {
-          this.initialized = false;
-          this.alarmAt = null;
-          this.runtime.dispose();
-          if (roomId)
-            void this.env.SPLENDER_ROOMS.getByName(roomId)
-              .fetch("https://splender.internal/reset", { method: "POST" })
-              .catch(() => {});
-          void this.context.blockConcurrencyWhile(async () => {
-            await this.context.storage.deleteAlarm();
-            await this.context.storage.deleteAll();
-          });
-        },
+        onDelete: () => void this.destroy(),
       },
     );
     this.runtime = createWheelRuntime(this.room, console, workerScheduler);
+  }
+
+  private save(state: RoomState) {
+    return saveCheckpoint<Checkpoint>(this.context.storage, STATE_KEY, {
+      state,
+      alarmAt: this.alarmAt,
+      expiresAt: this.expiresAt,
+    });
+  }
+
+  /** 予約は1つしか持てないので、段階の時刻と部屋の期限の早い方で起こしてもらう。 */
+  private schedule() {
+    return this.context.storage.setAlarm(Math.min(this.alarmAt ?? Infinity, this.expiresAt));
+  }
+
+  /** 接続が増減したら、期限を数え直す。 */
+  private async extend() {
+    if (!this.initialized) return;
+    this.expiresAt = Date.now() + ROOM_IDLE_MS;
+    await this.save(this.state);
+    await this.schedule();
+  }
+
+  private async destroy() {
+    this.initialized = false;
+    this.alarmAt = null;
+    this.connections.clear();
+    this.runtime.dispose();
+    const roomId = this.context.id.name;
+    if (roomId)
+      void this.env.SPLENDER_ROOMS.getByName(roomId)
+        .fetch("https://splender.internal/reset", { method: "POST" })
+        .catch(() => {});
+    await this.context.blockConcurrencyWhile(async () => {
+      await this.context.storage.deleteAlarm();
+      await this.context.storage.deleteAll();
+    });
   }
 
   async fetch(request: Request): Promise<WorkerResponse> {
@@ -178,29 +205,39 @@ export class RouletteRoom {
       this.initialized = true;
       this.runtime.dispose();
       this.bindRoom();
-      await this.context.storage.put(STATE_KEY, {
-        state: this.state,
-        alarmAt: null,
-      } satisfies Checkpoint);
+      await this.extend();
       return new Response(null, { status: 201 });
     }
-    if (!this.initialized && path !== `/api/rooms/${ROOM_ID}/ws`) {
+    // 固定の共有卓は開発用。本番は、作成した部屋だけを受け付ける。
+    if (!this.initialized || path === `/api/rooms/${ROOM_ID}/ws`) {
       return upgradeRoomConnection((send) => {
         send({ type: "error", code: "not_found" });
         return { receive() {}, disconnect() {} };
       });
     }
-    return upgradeRoomConnection((send) =>
-      this.room.connect(send, (id) => this.runtime.playRound(id)),
-    );
+    return upgradeRoomConnection((send) => {
+      const connection = this.room.connect(send, (id) => this.runtime.playRound(id));
+      this.connections.add(connection);
+      void this.extend();
+      return {
+        receive: (raw) => connection.receive(raw),
+        disconnect: () => {
+          connection.disconnect();
+          // 切断の知らせは2回届くことがある。
+          if (this.connections.delete(connection)) void this.extend();
+        },
+      };
+    });
   }
 
   async alarm() {
-    if (this.alarmAt === null) return;
-    if (Date.now() < this.alarmAt) {
-      await this.context.storage.setAlarm(this.alarmAt);
-      return;
+    if (!this.initialized) return;
+    if (Date.now() >= this.expiresAt) {
+      if (this.connections.size === 0) return this.destroy();
+      await this.extend();
     }
+    const due = this.alarmAt;
+    if (due === null || Date.now() < due) return this.schedule();
     const { phase, id } = this.state.round;
     switch (phase) {
       case "open":
@@ -239,5 +276,8 @@ export class RouletteRoom {
         this.room.expireSettlement(id);
         break;
     }
+    // 段階が変わらなかった時は、使った予約を残さず、部屋の期限だけを予約し直す。
+    if (this.alarmAt === due) this.alarmAt = null;
+    if (this.initialized) await this.schedule();
   }
 }

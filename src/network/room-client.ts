@@ -48,6 +48,8 @@ export async function createRoom(signal?: AbortSignal): Promise<CreatedRoom> {
   if (url.protocol === "wss:") url.protocol = "https:";
   if (url.protocol === "ws:") url.protocol = "http:";
   const response = await fetch(url, { method: "POST", signal });
+  if (response.status === 429)
+    throw new RoomAdmissionError("部屋の作成が続いています。1分ほど待ってから作り直してください。");
   if (!response.ok) throw new Error(`Room creation failed: ${response.status}`);
   const created = (await response.json()) as CreatedRoom;
   try {
