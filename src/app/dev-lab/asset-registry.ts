@@ -109,6 +109,18 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "カジノフロア",
     { group: "other" },
   ),
+  roulette(
+    "casino-entrance",
+    "ui",
+    "入口と受付",
+    [
+      "src/features/lobby/entry-view.tsx",
+      "src/features/lobby/entrance-art.tsx",
+      "src/features/lobby/reception-art.tsx",
+    ],
+    "入口と受付",
+    { group: "other" },
+  ),
   // ROULETTE: 演出
   roulette(
     "roulette-result-reveal",

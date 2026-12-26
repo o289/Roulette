@@ -6,16 +6,6 @@
   background: #140a1c;
   color: #f2e8d4;
 }
-.casino-map-sky {
-  position: absolute;
-  inset: 0;
-}
-.casino-map-sky i {
-  position: absolute;
-  border-radius: 50%;
-  background: #e8cf8f;
-  opacity: 0.55;
-}
 /* 16:9 の地図を、1画面に収める。中の大きさは、地図の横幅の 1%(--u)を単位にする。 */
 .casino-map {
   --u: min(1cqw, 1.7778cqh);

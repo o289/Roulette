@@ -102,6 +102,7 @@ export const LAB_CATALOG = [
     label: "その他",
     buttons: [
       button("カジノフロア"),
+      button("入口と受付"),
       button("カジノ背景"),
       button("ルール設定（ホスト）"),
       button("ルール確認（参加者）"),

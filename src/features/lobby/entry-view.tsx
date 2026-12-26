@@ -7,15 +7,31 @@ import {
   RoomAdmissionError,
   type EnteredRoom,
 } from "../../network/room-client.ts";
-import { EntranceScene, type Placard, type PlacardLayout } from "./entrance-scene.ts";
-import type { EntrancePhase } from "./entrance-motion.ts";
+import { StarrySky } from "./casino-decor.tsx";
+import { EntranceArt } from "./entrance-art.tsx";
+import { ReceptionArt } from "./reception-art.tsx";
 import "../../styles/entry.css";
 import { ENTRANCE_NOTE } from "../../game/presentation/webgl-error/webgl-error.tsx";
 
-const PLACARDS: readonly { action: Placard; label: string; english: string }[] = [
-  { action: "create", label: "部屋を作成", english: "CREATE ROOM" },
-  { action: "join", label: "部屋に参加", english: "JOIN ROOM" },
-];
+/** 扉が開いて、受付に切り替わるまでの時間。 */
+const DOOR_MS = 1000;
+
+const PLACARDS = [
+  {
+    action: "create",
+    label: "部屋を作成",
+    english: "CREATE ROOM",
+    mark: "♛",
+    note: "自分の部屋を作って、友達を招待する",
+  },
+  {
+    action: "join",
+    label: "部屋に参加",
+    english: "JOIN ROOM",
+    mark: "♣",
+    note: "部屋IDを入れて、友達の部屋に入る",
+  },
+] as const;
 
 function readRoomId(input: string) {
   const trimmed = input.trim();
@@ -31,66 +47,29 @@ export function EntryView({
   invitedRoomId: string | null;
 }) {
   const host = useRef<HTMLElement>(null);
-  const viewport = useRef<HTMLDivElement>(null);
-  const scene = useRef<EntranceScene | null>(null);
   const request = useRef<AbortController | null>(null);
   const created = useRef<CreatedRoom | null>(null);
-  const [phase, setPhase] = useState<EntrancePhase>("door");
-  const [ready, setReady] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [activeDoor, setActiveDoor] = useState(false);
-  const [layout, setLayout] = useState<PlacardLayout>();
-  const [placardsReady, setPlacardsReady] = useState(false);
+  const [phase, setPhase] = useState<"door" | "opening" | "reception">("door");
   const [join, setJoin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const element = viewport.current;
-      if (!element) return;
-      try {
-        const instance = new EntranceScene(element, setPhase, setLayout);
-        scene.current = instance;
-        void instance
-          .load()
-          .then(() => {
-            if (scene.current === instance) setReady(true);
-          })
-          .catch(() => {
-            if (scene.current === instance) {
-              instance.dispose();
-              scene.current = null;
-              setLoadFailed(true);
-            }
-          });
-      } catch {
-        setLoadFailed(true);
-      }
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      scene.current?.dispose();
-      scene.current = null;
-      request.current?.abort();
-    };
-  }, []);
+  useEffect(() => () => request.current?.abort(), []);
 
   useEffect(() => {
-    if (phase !== "reception") return;
-    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 210;
-    const timer = window.setTimeout(() => setPlacardsReady(true), delay);
+    if (phase !== "opening") return;
+    const timer = window.setTimeout(() => setPhase("reception"), DOOR_MS);
     return () => window.clearTimeout(timer);
   }, [phase]);
 
   function openDoor() {
-    if (!ready) return;
-    setActiveDoor(false);
-    scene.current?.enter();
+    if (phase !== "door") return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setPhase(reduced ? "reception" : "opening");
   }
 
   async function admit(roomId?: string) {
-    if (request.current || !placardsReady) return;
+    if (request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setMessage("");
@@ -130,75 +109,66 @@ export function EntryView({
   }
 
   return (
-    <main
-      className="casino-entry"
-      ref={host}
-      aria-label="カジノの入口"
-      data-phase={ready ? phase : "loading"}
-    >
-      <div
-        ref={viewport}
-        className={activeDoor ? "casino-entry-scene is-door" : "casino-entry-scene"}
-        onPointerMove={(event) => {
-          if (ready && phase === "door")
-            setActiveDoor(scene.current?.isDoorAt(event.clientX, event.clientY) ?? false);
+    <main className="casino-entry" ref={host} aria-label="カジノの入口" data-phase={phase}>
+      {phase !== "reception" && <StarrySky />}
+      <div className="casino-entry-stage">
+        {phase !== "reception" ? (
+          <>
+            <EntranceArt onDoor={openDoor} />
+            <button
+              type="button"
+              className="casino-entry-bubble"
+              aria-label="VIP専用扉を開く"
+              onClick={openDoor}
+            >
+              <i aria-hidden="true">♦</i>
+              <span>VIP専用扉を開く</span>
+              <small>VIP DOOR</small>
+            </button>
+          </>
+        ) : (
+          <>
+            <ReceptionArt />
+            {PLACARDS.map(({ action, label, english, mark, note }) => (
+              <button
+                key={action}
+                type="button"
+                className="casino-entry-placard"
+                data-action={action}
+                aria-label={label}
+                disabled={busy || join}
+                onClick={() => {
+                  if (action === "create") void admit();
+                  else {
+                    setMessage("");
+                    setJoin(true);
+                  }
+                }}
+              >
+                <i aria-hidden="true">{mark}</i>
+                <span>{label}</span>
+                <small>{english}</small>
+                <em>{note}</em>
+              </button>
+            ))}
+          </>
+        )}
+      </div>
+      {phase === "door" && <p className="casino-entry-note">{ENTRANCE_NOTE}</p>}
+      <button
+        className="casino-entry-fullscreen"
+        type="button"
+        aria-label="全画面の切り替え"
+        title="全画面の切り替え"
+        onClick={() => {
+          const element = host.current;
+          if (document.fullscreenElement === element)
+            void document.exitFullscreen().catch(() => {});
+          else void element?.requestFullscreen().catch(() => {});
         }}
-        onPointerLeave={() => {
-          if (activeDoor) setActiveDoor(false);
-        }}
-        onClick={(event) => {
-          if (scene.current?.isDoorAt(event.clientX, event.clientY)) openDoor();
-        }}
-      />
-      {loadFailed && (
-        <p className="casino-entry-status" role="alert">
-          入口を表示できませんでした。ページを再読み込みしてください。
-        </p>
-      )}
-      {!loadFailed && phase === "door" && <p className="casino-entry-note">{ENTRANCE_NOTE}</p>}
-      {ready && phase === "door" && (
-        <button type="button" className="casino-entry-door-key" onClick={openDoor}>
-          VIP専用扉を開く
-        </button>
-      )}
-      {ready && (
-        <button
-          className="casino-entry-fullscreen"
-          type="button"
-          aria-label="全画面の切り替え"
-          title="全画面の切り替え"
-          onClick={() => {
-            const element = host.current;
-            if (document.fullscreenElement === element)
-              void document.exitFullscreen().catch(() => {});
-            else void element?.requestFullscreen().catch(() => {});
-          }}
-        >
-          ⛶
-        </button>
-      )}
-      {phase === "reception" &&
-        layout &&
-        PLACARDS.map(({ action, label, english }) => (
-          <button
-            key={action}
-            type="button"
-            className="casino-entry-placard"
-            style={layout[action]}
-            aria-label={label}
-            disabled={!placardsReady || busy || join}
-            onClick={() => {
-              if (action === "create") void admit();
-              else {
-                setMessage("");
-                setJoin(true);
-              }
-            }}
-          >
-            <span>{english}</span>
-            <small>{label}</small>
-          </button>
-        ))}
+      >
+        ⛶
+      </button>
       {phase === "reception" && !join && message && (
         <p className="casino-entry-status" role="alert">
           {message}

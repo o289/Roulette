@@ -12,26 +12,6 @@ vi.mock("../../src/network/room-client.ts", () => ({
   RoomAdmissionError: class extends Error {},
 }));
 
-// 今の入口は3Dなので、jsdom では、すぐ受付に着く代わりの部品を使う。
-vi.mock("../../src/features/lobby/entrance-scene.ts", () => ({
-  EntranceScene: class {
-    constructor(
-      _viewport: unknown,
-      private readonly onPhase: (phase: string) => void,
-      private readonly onLayout: (layout: object) => void,
-    ) {}
-    async load() {}
-    enter() {
-      this.onPhase("reception");
-      this.onLayout({ create: {}, join: {} });
-    }
-    isDoorAt() {
-      return false;
-    }
-    dispose() {}
-  },
-}));
-
 useScreenTest();
 
 const entered = { roomId: "ABC234", connection: { close() {} } };

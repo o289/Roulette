@@ -15,7 +15,7 @@ async function clickBasePoint(page: Page, x: number, y: number): Promise<void> {
 /** 入口の扉を開けて、部屋を作成し、カジノの地図に入るまで進める。 */
 export async function createRoomFromEntrance(page: Page): Promise<void> {
   await page.goto("/?demo=prod");
-  // 扉のボタンは、キーボード用に見えない形で置かれている。キーボードで押す。
+  // 扉のボタンは、キーボードで押す。
   const door = page.getByRole("button", { name: "VIP専用扉を開く" });
   await door.focus();
   await door.press("Enter");

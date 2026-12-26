@@ -13,7 +13,6 @@ const PENDING: Record<string, string> = {};
 
 /** 登録表に載せない本番の部品のファイルと、その理由。 */
 const EXCLUDED: Record<string, string> = {
-  "src/features/lobby/entrance-scene.ts": "入口は、本番プレビュー(/?demo=prod)で確認する",
   "src/game/presentation/chip-benchmark-scene.ts": "描画の計測用の道具で、ゲームのアセットではない",
 };
 
