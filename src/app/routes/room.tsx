@@ -1,5 +1,4 @@
-import { useCallback, useRef, useState } from "react";
-import type { CasinoGameId } from "../../../shared/casino-games.ts";
+import { useCallback, useState } from "react";
 import { CasinoFloorView } from "../../features/lobby/casino-floor-view.tsx";
 import { IntegratedTableDemo } from "../../game/GameView.tsx";
 import type { Lobby } from "../../game/game-client.ts";
@@ -9,7 +8,6 @@ import "../../styles/room.css";
 export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }) {
   const [leaveError, setLeaveError] = useState(false);
   const [inviteStatus, setInviteStatus] = useState<"copied" | "manual">();
-  const lastGame = useRef<CasinoGameId | undefined>(undefined);
   const url = new URL("/", window.location.origin);
   url.searchParams.set("room", entry.roomId);
   const inviteUrl = url.href;
@@ -33,7 +31,6 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
     onInvite,
     onLeave: leave,
     renderFloor(state, session, scene) {
-      if (state.floor?.targetGameId) lastGame.current = state.floor.targetGameId;
       return (
         <CasinoFloorView
           state={state}
@@ -48,7 +45,6 @@ export function Room({ entry, onLeave }: { entry: EnteredRoom; onLeave(): void }
           leaveError={leaveError}
           inviteStatus={inviteStatus}
           inviteUrl={inviteUrl}
-          returnFrom={lastGame.current}
         />
       );
     },

@@ -43,7 +43,7 @@ const base = {
   summary: "",
   playerCount: "",
   basicRules: "",
-  placement: casinoFloorGame("roulette").placement,
+  placement: { left: 36, top: 49 },
 } as const;
 // @ts-expect-error modes は省略できない
 export const omitted: CasinoFloorGameDefinition = base;

@@ -5,20 +5,6 @@ import { test, vi } from "vite-plus/test";
 import { openFloor } from "./helpers/casino-floor.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
-// 今のフロアは3Dなので、jsdom では、読み込みと移動がすぐ終わる代わりの部品を使う。
-vi.mock("../../src/features/lobby/casino-floor-scene.ts", () => ({
-  CasinoFloorScene: class {
-    async load() {}
-    async moveTo() {}
-    setLocation() {}
-    setNavigationActions() {}
-    projectSign() {
-      return undefined;
-    }
-    dispose() {}
-  },
-}));
-
 useScreenTest();
 
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));

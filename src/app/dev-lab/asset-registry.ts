@@ -97,10 +97,15 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     group: "other",
   }),
   roulette(
-    "roulette-casino-floor",
-    "3d",
+    "casino-map",
+    "ui",
     "カジノフロア",
-    ["src/features/lobby/casino-floor-scene.ts"],
+    [
+      "src/features/lobby/casino-map.tsx",
+      "src/features/lobby/casino-map-backdrop.tsx",
+      "src/features/lobby/casino-table-art.tsx",
+      "src/features/lobby/casino-game-card.tsx",
+    ],
     "カジノフロア",
     { group: "other" },
   ),

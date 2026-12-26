@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** 3D のフロアは、描画面(canvas)の中の位置で選ぶ。基準にしたのは、1280×720 の画面。 */
+/** 3D の盤面は、描画面(canvas)の中の位置で選ぶ。基準にしたのは、1280×720 の画面。 */
 const BASE = { width: 1280, height: 720 } as const;
 
 /** 画面の大きさに合わせて、基準の位置(1280×720)を、クリックする位置に直す。 */
@@ -12,7 +12,7 @@ async function clickBasePoint(page: Page, x: number, y: number): Promise<void> {
   await page.mouse.click(px, py);
 }
 
-/** 入口の扉を開けて、部屋を作成し、カジノフロアに入るまで進める。 */
+/** 入口の扉を開けて、部屋を作成し、カジノの地図に入るまで進める。 */
 export async function createRoomFromEntrance(page: Page): Promise<void> {
   await page.goto("/?demo=prod");
   // 扉のボタンは、キーボード用に見えない形で置かれている。キーボードで押す。
@@ -27,31 +27,15 @@ export async function createRoomFromEntrance(page: Page): Promise<void> {
   });
 }
 
-function floorLocation(page: Page) {
-  return page.locator(".casino-floor-view");
-}
-
-async function moveTo(page: Page, location: string, x: number, y: number): Promise<void> {
-  await expect(async () => {
-    await clickBasePoint(page, x, y);
-    await expect(floorLocation(page)).toHaveAttribute("data-floor-location", location, {
-      timeout: 4_000,
-    });
-  }).toPass({ timeout: 60_000, intervals: [1_000, 2_000] });
-}
-
-/** フロアの床の矢印を選んで、ゲームの看板の前まで移動する。 */
-export async function walkToGame(page: Page, gameId: "roulette" | "splender-roulette") {
-  await expect(floorLocation(page)).toHaveAttribute("data-floor-location", "hall:0", {
-    timeout: 60_000,
-  });
-  // 矢印は、左がゲーム、中央が「奥へ」。ROULETTE は、最初の地点の左にある。
-  if (gameId === "splender-roulette") await moveTo(page, "hall:1", 715, 410);
-  await moveTo(page, `game:${gameId}`, 400, 485);
+/** 地図の吹き出しを押して、ゲームの説明画面を開く。 */
+export async function openGame(page: Page, gameId: "roulette" | "splender-roulette") {
+  const name = gameId === "roulette" ? "ROULETTE" : "SPLENDER ROULETTE";
+  await page.getByRole("button", { name, exact: true }).dispatchEvent("click");
+  await expect(page.getByRole("dialog", { name, exact: true })).toBeVisible();
 }
 
 /**
- * 看板の「ゲームに入る」を押して、待機画面を開く。
+ * 説明画面の「ゲームに入る」を押して、待機画面を開く。
  * サーバーは、全員が20秒以内にテーブルを準備できないと、読み込み失敗にして「再試行」を出す。
  * 描画の遅い環境でも、ホストが「再試行」を押せば進めるので、その操作も行う。
  */

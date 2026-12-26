@@ -5,8 +5,8 @@ import { test, vi } from "vite-plus/test";
 import DevLab from "../../src/app/routes/dev-lab.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
-// 「その他」で最初に選ばれているデモ(カジノフロア)は3Dなので、jsdom では空の画面に置き換える。
-vi.mock("../../src/app/dev-lab/casino-floor-demo.tsx", () => ({ default: () => null }));
+// 「その他」で最初に選ばれているデモ(カジノフロア)は、jsdom では空の画面に置き換える。
+vi.mock("../../src/app/dev-lab/demos/roulette/casino-map.tsx", () => ({ default: () => null }));
 
 useScreenTest();
 
