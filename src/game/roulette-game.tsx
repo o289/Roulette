@@ -858,7 +858,7 @@ export function RouletteGame(props: GameViewProps) {
         />
       )}
       <ModeOverlays
-        room={room}
+        session={session}
         owner={owner}
         bets={bets}
         audio={betCloseAudio.current}
@@ -866,9 +866,6 @@ export function RouletteGame(props: GameViewProps) {
         outcomeShown={outcomeShown}
         resultShown={Boolean(outcome)}
         canBet={betInputReady && !dragging}
-        pending={roomPending}
-        error={roomStatus}
-        send={sendRoomCommand}
       />
       {guideOpen && betInputReady && open && !hideBetControls && !settling && (
         <BetGuide

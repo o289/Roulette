@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { DeathmatchState } from "../../../shared/public-room-state.ts";
-import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
+import type { RoomSnapshot } from "../../../shared/protocol.ts";
+import type { RoomSession } from "../use-room-session.ts";
 import {
   TargetAssets,
   showTargetAssets,
@@ -76,7 +77,7 @@ export function PracticePanel({
  * - MatchControls: デスマッチの操作欄を出す(hidesMatchControls が隠すかを決める)
  */
 export function ModeOverlays({
-  room,
+  session,
   owner,
   bets,
   audio,
@@ -84,11 +85,8 @@ export function ModeOverlays({
   outcomeShown,
   resultShown,
   canBet,
-  pending,
-  error,
-  send,
 }: {
-  room: RoomSnapshot | undefined;
+  session: Pick<RoomSession, "room" | "roomPending" | "roomStatus" | "send">;
   owner: ChipOwner;
   bets: readonly PlacedBetChip[];
   audio: AudioContext | null;
@@ -99,10 +97,8 @@ export function ModeOverlays({
   /** 試合結果の画面を出しているか。 */
   resultShown: boolean;
   canBet: boolean;
-  pending: boolean;
-  error: string;
-  send(command: RoomCommand): boolean;
 }) {
+  const { room, roomPending, roomStatus, send } = session;
   const roomPhase = room?.round.phase;
   const match: DeathmatchState | undefined = room?.deathmatch;
   const ranked = match?.competition;
@@ -140,8 +136,8 @@ export function ModeOverlays({
           pocket={"number" in room.round ? room.round.number : undefined}
           active={match?.players[room.owner]?.eliminated === false}
           host={room.role === "host"}
-          pending={pending}
-          error={error}
+          pending={roomPending}
+          error={roomStatus}
           send={send}
           audio={audio}
         />
