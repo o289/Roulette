@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CARD_LEVELS, type CardFace } from "./card-artwork.ts";
+import { CARD_LEVELS, type CardFace } from "../../../shared/games/splender-roulette/card-face.ts";
 import { CARD_THICKNESS, type CardVisuals } from "./card-visual.ts";
 
 export type CardDemoView = "front" | "back" | "deck";

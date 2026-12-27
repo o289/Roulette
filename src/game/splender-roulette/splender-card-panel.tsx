@@ -1,5 +1,9 @@
 import type { SplenderPublicPlayer } from "../../../shared/splender-roulette.ts";
-import { CARD_GEM_ORDER, type CardFace, type CardLevel } from "./card-artwork.ts";
+import {
+  CARD_GEM_ORDER,
+  type CardFace,
+  type CardLevel,
+} from "../../../shared/games/splender-roulette/card-face.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import {
   SplenderActionPanel,

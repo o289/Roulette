@@ -10,6 +10,7 @@ import {
   type ChipRecord,
 } from "../../../shared/games/common/state/chip-model.ts";
 import { createRetryingAsset } from "./chip-asset.ts";
+import type { StackSpec } from "../../../shared/games/common/board/stack-spec.ts";
 
 const OWNER_KEYS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const CHIP_ASSET_URL = "/chips/casino-chip.glb";
@@ -186,13 +187,6 @@ export class ChipDemoScene {
   }
 }
 
-export type StackSpec = {
-  chips: readonly ChipRecord[];
-  x: number;
-  z: number;
-  uprightY?: number;
-  baseY?: number;
-};
 type DrawPose = ReturnType<typeof chipPose> & { upright?: boolean };
 type Primitive = {
   geometry: THREE.BufferGeometry;

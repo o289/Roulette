@@ -3,11 +3,11 @@ import type {
   CardFace,
   CardGemKind,
   CardLevel,
-} from "../../../src/game/splender-roulette/card-artwork.ts";
+} from "../../../shared/games/splender-roulette/card-face.ts";
 import type {
   NobleFace,
   NoblePortrait,
-} from "../../../src/game/splender-roulette/noble-artwork.ts";
+} from "../../../shared/games/splender-roulette/noble-face.ts";
 
 type PickRandom = () => number;
 const LEVELS = [1, 2, 3] as const;

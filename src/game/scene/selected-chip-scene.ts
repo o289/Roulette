@@ -5,7 +5,8 @@ import {
   type ChipDenomination,
   type ChipOwner,
 } from "../../../shared/games/common/state/chip-model.ts";
-import type { ChipLayoutFactory, StackSpec } from "./chip-scene.ts";
+import type { ChipLayoutFactory } from "./chip-scene.ts";
+import type { StackSpec } from "../../../shared/games/common/board/stack-spec.ts";
 import { ChipSettlementMotion } from "./chip-settlement-motion.ts";
 import { ROULETTE_SELECTED_CHIP_LAYOUT, type SelectedChipLayout } from "./selected-chip-layout.ts";
 import { TABLE_SIZE } from "./table-model.ts";

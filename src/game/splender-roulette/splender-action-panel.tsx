@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { purseTotal } from "../../../shared/chip-purse.ts";
 import type { SplenderBalance } from "../../../shared/splender-roulette.ts";
-import { GEM_CHIP_KINDS, GEM_CHIP_ORDER, type GemChipKind } from "./gem-chip.ts";
+import { GEM_CHIP_KINDS } from "./gem-chip.ts";
+import {
+  GEM_CHIP_ORDER,
+  type GemChipKind,
+} from "../../../shared/games/splender-roulette/gem-kinds.ts";
 
 export function SplenderActionPanel({
   name,

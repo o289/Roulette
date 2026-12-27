@@ -38,7 +38,7 @@ import {
   type SplenderReply,
   type SplenderSeat,
 } from "../../shared/splender-roulette.ts";
-import type { CardFace, CardLevel } from "../../src/game/splender-roulette/card-artwork.ts";
+import type { CardFace, CardLevel } from "../../shared/games/splender-roulette/card-face.ts";
 
 const random = () => 0.42;
 const sit: SplenderSeat[] = [

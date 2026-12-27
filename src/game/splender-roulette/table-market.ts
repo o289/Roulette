@@ -1,12 +1,24 @@
 import * as THREE from "three";
-import { CARD_LEVELS, type CardFace, type CardGemKind } from "./card-artwork.ts";
+import {
+  CARD_LEVELS,
+  type CardFace,
+  type CardGemKind,
+} from "../../../shared/games/splender-roulette/card-face.ts";
 import { CARD_LENGTH, CARD_WIDTH, type CardVisuals } from "./card-visual.ts";
-import { GEM_CHIP_ORDER, type GemChipKind, type GemChipVisuals } from "./gem-chip.ts";
+import {
+  GEM_CHIP_ORDER,
+  type GemChipKind,
+} from "../../../shared/games/splender-roulette/gem-kinds.ts";
+import { type GemChipVisuals } from "./gem-chip.ts";
 import {
   CHIP_DIAMETER_M,
   CHIP_THICKNESS_M,
 } from "../../../shared/games/common/state/chip-model.ts";
-import { NOBLE_PORTRAITS, NOBLE_TILE_WIDTH, type NobleFace } from "./noble-artwork.ts";
+import {
+  NOBLE_PORTRAITS,
+  type NobleFace,
+} from "../../../shared/games/splender-roulette/noble-face.ts";
+import { NOBLE_TILE_WIDTH } from "./noble-artwork.ts";
 import type { NobleVisuals } from "./noble-visual.ts";
 import { SPLENDER_TABLE_LAYOUT } from "./table-camera.ts";
 

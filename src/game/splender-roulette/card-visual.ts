@@ -2,12 +2,10 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
   CARD_LEVELS,
-  cardBackUrl,
-  drawCardFront,
-  loadCardImage,
   type CardFace,
   type CardLevel,
-} from "./card-artwork.ts";
+} from "../../../shared/games/splender-roulette/card-face.ts";
+import { cardBackUrl, drawCardFront, loadCardImage } from "./card-artwork.ts";
 
 export const CARD_WIDTH = 0.063;
 export const CARD_LENGTH = 0.088;

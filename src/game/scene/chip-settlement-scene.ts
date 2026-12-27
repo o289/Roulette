@@ -15,7 +15,8 @@ import {
   type ChipOwner,
   type ChipRecord,
 } from "../../../shared/games/common/state/chip-model.ts";
-import type { ChipLayoutFactory, StackSpec } from "./chip-scene.ts";
+import type { ChipLayoutFactory } from "./chip-scene.ts";
+import type { StackSpec } from "../../../shared/games/common/board/stack-spec.ts";
 import { ChipSettlementMotion, type CoinPoint } from "./chip-settlement-motion.ts";
 import bounds from "./dealer-tray-layout.json" with { type: "json" };
 import {

@@ -5,6 +5,7 @@ import { CASINO_GAMES, type CasinoGameId } from "../../../shared/casino-games.ts
 // ROULETTE は #201 まで共通の部屋で動くため、ここから読み取りを呼ぶ。
 import { parseRouletteRequest } from "./parse-roulette-request.ts";
 
+/** 受け取った文字列を、部屋への命令として読み取る。形が違う時は null。 */
 export function parseRoomRequest(raw: string): RoomRequest | null {
   let message: unknown;
   try {

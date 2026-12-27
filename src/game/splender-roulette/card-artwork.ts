@@ -1,25 +1,18 @@
-import { GEM_CHIP_KINDS, GEM_CHIP_ORDER, type GemChipKind } from "./gem-chip.ts";
+import {
+  CARD_GEM_ORDER,
+  type CardFace,
+  type CardGemKind,
+  type CardLevel,
+} from "../../../shared/games/splender-roulette/card-face.ts";
+import type { GemChipKind } from "../../../shared/games/splender-roulette/gem-kinds.ts";
+import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 
-export const CARD_LEVELS = [1, 2, 3] as const;
-export type CardLevel = (typeof CARD_LEVELS)[number];
-export type CardGemKind = Exclude<GemChipKind, "wild">;
-export const CARD_GEM_ORDER = GEM_CHIP_ORDER.filter((kind): kind is CardGemKind => kind !== "wild");
 export const CARD_ART_SIZE = { width: 504, height: 704 };
 const CARD_ART = {
   1: ["mine", "river", "quarry"],
   2: ["workshop", "harbor", "market"],
   3: ["palace", "treasury", "city"],
 } as const satisfies Record<CardLevel, readonly string[]>;
-
-export type CardFace = Readonly<{
-  id: string;
-  level: CardLevel;
-  points: number;
-  discount: CardGemKind;
-  gemCost: Readonly<Partial<Record<CardGemKind, number>>>;
-  coinCost: number;
-  artwork?: string;
-}>;
 
 export function gemImageUrl(kind: GemChipKind) {
   return `/splender-roulette/gems/${kind}.png`;

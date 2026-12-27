@@ -2,12 +2,11 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import "../../styles/splender-gem-demo.css";
 import { betKindName, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
 import { addBetChip, undoBetChip } from "../../../shared/games/common/state/board-bets.ts";
+import { GEM_CHIP_KINDS, loadGemChipVisuals } from "./gem-chip.ts";
 import {
-  GEM_CHIP_KINDS,
   GEM_CHIP_ORDER,
-  loadGemChipVisuals,
   type GemChipKind,
-} from "./gem-chip.ts";
+} from "../../../shared/games/splender-roulette/gem-kinds.ts";
 import { GemDemoScene, type GemPlacedChip } from "./gem-demo-scene.ts";
 import { LabControls } from "../presentation/lab-controls.tsx";
 

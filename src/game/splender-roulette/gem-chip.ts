@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { StackSpec } from "../scene/chip-scene.ts";
+import type { StackSpec } from "../../../shared/games/common/board/stack-spec.ts";
+import {
+  GEM_CHIP_ORDER,
+  type GemChipKind,
+} from "../../../shared/games/splender-roulette/gem-kinds.ts";
 import type { ChipRecord } from "../../../shared/games/common/state/chip-model.ts";
 import { CHIP_THICKNESS_M } from "../../../shared/games/common/state/chip-model.ts";
 
@@ -53,10 +57,7 @@ export const GEM_CHIP_KINDS = {
     ior: 1.56,
     roughness: 0.12,
   },
-} as const;
-
-export type GemChipKind = keyof typeof GEM_CHIP_KINDS;
-export const GEM_CHIP_ORDER = Object.keys(GEM_CHIP_KINDS) as GemChipKind[];
+} as const satisfies Record<GemChipKind, object>;
 
 export async function loadGemChipVisuals() {
   const asset = (await new GLTFLoader().loadAsync("/splender-roulette/gem-chip.glb")).scene;

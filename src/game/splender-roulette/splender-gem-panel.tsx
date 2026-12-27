@@ -1,6 +1,7 @@
 import type { SplenderBalance } from "../../../shared/splender-roulette.ts";
-import type { CardGemKind } from "./card-artwork.ts";
-import { GEM_CHIP_KINDS, GEM_CHIP_ORDER } from "./gem-chip.ts";
+import type { CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
+import { GEM_CHIP_KINDS } from "./gem-chip.ts";
+import { GEM_CHIP_ORDER } from "../../../shared/games/splender-roulette/gem-kinds.ts";
 import {
   SplenderActionPanel,
   SplenderBalanceLine,

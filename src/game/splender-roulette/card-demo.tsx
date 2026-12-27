@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import "../../styles/splender-card-demo.css";
-import { CARD_GEM_ORDER, CARD_LEVELS, type CardFace, type CardLevel } from "./card-artwork.ts";
+import {
+  CARD_GEM_ORDER,
+  CARD_LEVELS,
+  type CardFace,
+  type CardLevel,
+} from "../../../shared/games/splender-roulette/card-face.ts";
 import { CardDemoScene, type CardDemoView } from "./card-demo-scene.ts";
 import { loadCardVisuals } from "./card-visual.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";

@@ -5,7 +5,11 @@ import {
   SPLENDER_GEMS,
   type SplenderPublicPlayer,
 } from "../../../shared/splender-roulette.ts";
-import type { CardFace, CardGemKind, CardLevel } from "./card-artwork.ts";
+import type {
+  CardFace,
+  CardGemKind,
+  CardLevel,
+} from "../../../shared/games/splender-roulette/card-face.ts";
 
 export type CardGemPayment = Partial<Record<CardGemKind, number>>;
 type Buyer = Pick<SplenderPublicPlayer, "balance" | "owned" | "reserved" | "discountStage">;

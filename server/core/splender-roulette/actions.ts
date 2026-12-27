@@ -6,8 +6,8 @@ import {
   type ReservedCard,
   type SplenderAction,
 } from "../../../shared/splender-roulette.ts";
-import type { CardFace, CardGemKind } from "../../../src/game/splender-roulette/card-artwork.ts";
-import type { NobleFace } from "../../../src/game/splender-roulette/noble-artwork.ts";
+import type { CardFace, CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
+import type { NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
 import { payFromPurse } from "../../../shared/chip-purse.ts";
 import { coinTotal, type Balance } from "./betting.ts";
 

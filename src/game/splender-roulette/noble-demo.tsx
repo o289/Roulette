@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import "../../styles/splender-card-demo.css";
+import { allocateNoblePortraits } from "./noble-artwork.ts";
 import {
-  allocateNoblePortraits,
   NOBLE_PORTRAIT_LABELS,
   type NobleFace,
   type NobleRequirement,
-} from "./noble-artwork.ts";
+} from "../../../shared/games/splender-roulette/noble-face.ts";
 import { NobleDemoScene } from "./noble-demo-scene.ts";
 import { loadNobleVisuals } from "./noble-visual.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
-import type { CardGemKind } from "./card-artwork.ts";
+import type { CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
 import { LabControls } from "../presentation/lab-controls.tsx";
 
 const CHOICES: readonly (readonly CardGemKind[])[] = [

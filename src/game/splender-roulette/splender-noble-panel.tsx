@@ -1,6 +1,10 @@
 import type { SplenderPublicState } from "../../../shared/splender-roulette.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
-import { NOBLE_PORTRAIT_LABELS, noblePortraitUrl, type NobleFace } from "./noble-artwork.ts";
+import {
+  NOBLE_PORTRAIT_LABELS,
+  type NobleFace,
+} from "../../../shared/games/splender-roulette/noble-face.ts";
+import { noblePortraitUrl } from "./noble-artwork.ts";
 import { SplenderActionPanel, SplenderGemMark } from "./splender-action-panel.tsx";
 import { useSplenderHud } from "./splender-status-hud.tsx";
 

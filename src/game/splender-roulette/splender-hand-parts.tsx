@@ -1,5 +1,5 @@
 import { gemImageUrl } from "./card-artwork.ts";
-import type { GemChipKind } from "./gem-chip.ts";
+import type { GemChipKind } from "../../../shared/games/splender-roulette/gem-kinds.ts";
 
 export function SplenderGemImage({ kind, label }: { kind: GemChipKind; label: string }) {
   return <img className="splender-hand-gem" src={gemImageUrl(kind)} alt={label} />;

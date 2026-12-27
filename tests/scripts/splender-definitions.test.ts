@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { CARD_GEM_ORDER, CARD_LEVELS } from "../../src/game/splender-roulette/card-artwork.ts";
-import { GEM_CHIP_KINDS, GEM_CHIP_ORDER } from "../../src/game/splender-roulette/gem-chip.ts";
+import { CARD_GEM_ORDER, CARD_LEVELS } from "../../shared/games/splender-roulette/card-face.ts";
+import { GEM_CHIP_KINDS } from "../../src/game/splender-roulette/gem-chip.ts";
+import { GEM_CHIP_ORDER } from "../../shared/games/splender-roulette/gem-kinds.ts";
 import {
   NOBLE_PORTRAIT_LABELS,
   NOBLE_PORTRAITS,
-} from "../../src/game/splender-roulette/noble-artwork.ts";
+} from "../../shared/games/splender-roulette/noble-face.ts";
 
 test("宝石の一覧は、決まった順番と名前で並ぶ", () => {
   assert.deepEqual(

@@ -4,7 +4,7 @@ import {
   type SplenderPublicPlayer,
   type SplenderPublicState,
 } from "../../../shared/splender-roulette.ts";
-import type { CardFace, CardGemKind } from "./card-artwork.ts";
+import type { CardFace, CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
 import { splenderCardPayment } from "./splender-card-payment.ts";
 
 export type ReservedSlot = {

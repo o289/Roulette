@@ -37,6 +37,7 @@ type Voice = {
   filter: BiquadFilterNode;
   master: GainNode;
 };
+/** ブラウザの音を使える状態にする。利用者の操作の中で呼ぶ。 */
 export function unlockResultAudio() {
   try {
     audioContext ??= new window.AudioContext();
@@ -110,6 +111,7 @@ function playCue(kind: "frame" | "impact" | "tail", volume = 0.32) {
   return null;
 }
 
+/** 当選番号の演出を出し、決まった時間で終える。 */
 export function ResultReveal({
   number,
   onFadeStart,

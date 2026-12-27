@@ -23,8 +23,8 @@ import {
   RESULT_REVEAL_MS,
   MAX_SETTLEMENT_WAIT_MS,
 } from "../../../shared/round-timing.ts";
-import type { CardFace, CardLevel } from "../../../src/game/splender-roulette/card-artwork.ts";
-import type { NobleFace } from "../../../src/game/splender-roulette/noble-artwork.ts";
+import type { CardFace, CardLevel } from "../../../shared/games/splender-roulette/card-face.ts";
+import type { NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
 import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import type { NpcPersonality } from "../../../shared/game-modes/npc.ts";
 import { availableActions, applyAction, eligibleNobles, type Account } from "./actions.ts";

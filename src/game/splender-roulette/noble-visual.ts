@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { loadCardImage } from "./card-artwork.ts";
 import { cardTexture } from "./card-visual.ts";
-import { drawNobleFront, nobleBackUrl, type NobleFace } from "./noble-artwork.ts";
+import { drawNobleFront, nobleBackUrl } from "./noble-artwork.ts";
+import { type NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
 
 export async function loadNobleVisuals() {
   const [{ scene: template }, backside] = await Promise.all([

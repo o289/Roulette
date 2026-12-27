@@ -1,12 +1,8 @@
 import { SIMPLE } from "./game-modes/simple.ts";
 import type { BetStake } from "./bet-command.ts";
 import { isNpcPreference, type NpcPersonality, type NpcPreference } from "./game-modes/npc.ts";
-import type {
-  CardFace,
-  CardGemKind,
-  CardLevel,
-} from "../src/game/splender-roulette/card-artwork.ts";
-import type { NobleFace } from "../src/game/splender-roulette/noble-artwork.ts";
+import type { CardFace, CardGemKind, CardLevel } from "./games/splender-roulette/card-face.ts";
+import type { NobleFace } from "./games/splender-roulette/noble-face.ts";
 import type { BetKind, RouletteBet } from "./games/common/board/board-model.ts";
 import type { ChipDenomination, ChipOwner } from "./games/common/state/chip-model.ts";
 import type { ChipPurse } from "./chip-purse.ts";

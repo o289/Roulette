@@ -7,12 +7,11 @@ import {
   CHIP_THICKNESS_M,
 } from "../../../shared/games/common/state/chip-model.ts";
 import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
+import { createGemBoardVisuals, type GemChipVisuals } from "./gem-chip.ts";
 import {
-  createGemBoardVisuals,
   GEM_CHIP_ORDER,
   type GemChipKind,
-  type GemChipVisuals,
-} from "./gem-chip.ts";
+} from "../../../shared/games/splender-roulette/gem-kinds.ts";
 
 export type GemPlacedChip = PlacedBetChip & { kind: GemChipKind };
 

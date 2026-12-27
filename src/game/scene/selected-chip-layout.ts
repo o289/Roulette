@@ -4,7 +4,7 @@ import {
   type ChipOwner,
   type ChipRecord,
 } from "../../../shared/games/common/state/chip-model.ts";
-import type { StackSpec } from "./chip-scene.ts";
+import type { StackSpec } from "../../../shared/games/common/board/stack-spec.ts";
 import { TABLE_ANCHORS, TABLE_SIZE } from "./table-model.ts";
 
 export const SELECTED_CHIPS_PER_STACK = 10;

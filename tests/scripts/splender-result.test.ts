@@ -7,7 +7,7 @@ import {
   splenderResultRows,
   splenderWinners,
 } from "../../src/game/splender-roulette/splender-result.ts";
-import type { CardFace } from "../../src/game/splender-roulette/card-artwork.ts";
+import type { CardFace } from "../../shared/games/splender-roulette/card-face.ts";
 
 const seats: SplenderSeat[] = [
   { id: "red", name: "ホスト", connected: true },

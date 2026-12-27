@@ -5,7 +5,8 @@ import {
   type ChipDenomination,
   type ChipOwner,
 } from "../../../shared/games/common/state/chip-model.ts";
-import type { StackSpec, createChipVisualFactory } from "./chip-scene.ts";
+import type { StackSpec } from "../../../shared/games/common/board/stack-spec.ts";
+import type { createChipVisualFactory } from "./chip-scene.ts";
 import {
   EMPTY_CHIP_COUNTS,
   type ChipCounts,

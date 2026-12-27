@@ -8,8 +8,8 @@ import {
   type SplenderPublicPlayer,
 } from "../../../shared/splender-roulette.ts";
 import type { NpcPersonality } from "../../../shared/game-modes/npc.ts";
-import type { CardFace, CardGemKind } from "../../../src/game/splender-roulette/card-artwork.ts";
-import type { NobleFace } from "../../../src/game/splender-roulette/noble-artwork.ts";
+import type { CardFace, CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
+import type { NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
 import { availableActions, countCards, discountedCost } from "./actions.ts";
 import { assetAmount, coinTotal, outsideBet, returnMultiplier } from "./betting.ts";
 import { publicPlayer, type Match, type Player } from "./state.ts";

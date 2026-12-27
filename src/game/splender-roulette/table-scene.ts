@@ -4,11 +4,8 @@ import { RouletteWheel, type SceneSnapshot } from "../wheel/wheel-component.ts";
 import { createWheelFlow, snapFirstAndStopped } from "../wheel/wheel-flow.ts";
 import { loadDealerTray, disposeObjectTree } from "../scene/table-assets.ts";
 import { TABLE_ANCHORS, TABLE_SIZE } from "../scene/table-model.ts";
-import {
-  createChipVisualFactory,
-  type ChipLayoutFactory,
-  type StackSpec,
-} from "../scene/chip-scene.ts";
+import { createChipVisualFactory, type ChipLayoutFactory } from "../scene/chip-scene.ts";
+import { type StackSpec } from "../../../shared/games/common/board/stack-spec.ts";
 import { createSelectedChipLayout, PLAYER_CHIP_EXIT_Z } from "../scene/selected-chip-layout.ts";
 import { ChipSettlementScene, type SettlementGeometry } from "../scene/chip-settlement-scene.ts";
 import { DollyScene } from "../scene/dolly-scene.ts";
@@ -26,11 +23,13 @@ import {
 import {
   createGemBoardVisuals,
   GEM_CHIP_KINDS,
-  GEM_CHIP_ORDER,
   loadGemChipVisuals,
-  type GemChipKind,
   type GemChipVisuals,
 } from "./gem-chip.ts";
+import {
+  GEM_CHIP_ORDER,
+  type GemChipKind,
+} from "../../../shared/games/splender-roulette/gem-kinds.ts";
 import { loadCardVisuals, type CardVisuals } from "./card-visual.ts";
 import { loadNobleVisuals, type NobleVisuals } from "./noble-visual.ts";
 import { loadSplenderTableModel } from "./table-materials.ts";
@@ -42,8 +41,8 @@ import {
   type TableMarketData,
 } from "./table-market.ts";
 import { loadSplenderRoom } from "./splender-room.ts";
-import type { CardFace, CardLevel } from "./card-artwork.ts";
-import type { NobleFace } from "./noble-artwork.ts";
+import type { CardFace, CardLevel } from "../../../shared/games/splender-roulette/card-face.ts";
+import type { NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
 import dealerTray from "../scene/dealer-tray-layout.json" with { type: "json" };
 import { planSplenderSettlement } from "./splender-settlement.ts";
 import {
