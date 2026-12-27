@@ -1,9 +1,3 @@
-import type { NpcRoster } from "../../shared/game-modes/npc.ts";
-import {
-  TargetAssets,
-  showTargetAssets,
-} from "./presentation/target-race/target-race-presentation.tsx";
-import { BluffPresentation } from "./presentation/bluff/bluff-presentation.tsx";
 import { secretPocket } from "./state/secret-pocket.ts";
 import {
   useCallback,
@@ -20,16 +14,12 @@ import type { RouletteBet } from "./board/board-model.ts";
 import { bootScene, nextFloorAttempt } from "./scene/scene-boot.ts";
 import { watchContextLoss } from "./scene/webgl-support.ts";
 import { IntegratedTableScene, type TableFocus } from "./scene/integrated-scene.ts";
-import { ResultReveal, unlockResultAudio } from "./presentation/result-reveal.tsx";
-import { NoMoreBets, unlockBetCloseAudio } from "./presentation/no-more-bets.tsx";
+import { unlockResultAudio } from "./presentation/result-reveal.tsx";
+import { unlockBetCloseAudio } from "./presentation/no-more-bets.tsx";
 import { ChipExchangeDialog } from "./presentation/chip-exchange-dialog.tsx";
 import { chipValue } from "./state/chip-exchange.ts";
 import { BetAmountControls } from "./presentation/bet-amount-controls.tsx";
-import {
-  EliminationOverlay,
-  playerLabel,
-  SpectatorPanel,
-} from "./presentation/deathmatch/elimination.tsx";
+import { playerLabel, SpectatorPanel } from "./presentation/deathmatch/elimination.tsx";
 import { MatchOutcome } from "./presentation/deathmatch/match-results.tsx";
 import { withPayoutSummary } from "./presentation/payout-summary/payout-summary-flow.ts";
 import {
@@ -38,19 +28,9 @@ import {
 } from "./presentation/payout-summary/payout-summary-model.ts";
 import { PayoutSummaryPresentation } from "./presentation/payout-summary/payout-summary-presentation.tsx";
 import { usePayoutSummary } from "./presentation/payout-summary/use-payout-summary.ts";
-import { JewelCounter, JewelReveal } from "./presentation/jewel-race/jewel-presentation.tsx";
-import {
-  FinalRoundBanner,
-  RankedLeaderboard,
-} from "./presentation/standings/ranked-presentation.tsx";
-import { MatchControls } from "./presentation/deathmatch/match-controls.tsx";
 import { MATCH_CHIP_LIMIT } from "../../shared/chip-limits.ts";
-import {
-  ChipLimitNotice,
-  PracticeChipCount,
-} from "./presentation/chip-limit-notice/chip-limit-notice.tsx";
+import { ChipLimitNotice } from "./presentation/chip-limit-notice/chip-limit-notice.tsx";
 import { BetOutcomePanel } from "./presentation/bet-outcome/bet-outcome-panel.tsx";
-import { hidesMatchControls } from "./presentation/bet-outcome/bet-outcome-layout.ts";
 import { BetGuide } from "./presentation/bet-guide.tsx";
 import { BetStackTooltip, type BetStackHover } from "./presentation/bet-stack-tooltip.tsx";
 import type { SettlementStage } from "./scene/chip-settlement-scene.ts";
@@ -62,13 +42,15 @@ import {
 
 import { DEFAULT_ROULETTE_VARIANT, pocketLabel } from "../../shared/roulette.ts";
 import { getGameMode } from "../../shared/game-modes/settings.ts";
-import { createTableDebugStore } from "./table-debug.ts";
 import { settlementStep } from "./presentation/settlement-report.ts";
 import { serverNow } from "../network/server-clock.ts";
 import { waitingRoomProps } from "./casino-game-room.ts";
 import type { GameViewProps } from "./game-client.ts";
 import { RoomFeedback } from "./room-feedback.tsx";
 import { RouletteRoom } from "./roulette-room.tsx";
+import { ModeOverlays, PracticePanel } from "./roulette/mode-overlays.tsx";
+import { RoundEffects } from "./roulette/round-effects.tsx";
+import { useTableDebug } from "./roulette/use-table-debug.ts";
 
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
 const EMPTY_SELECTION: readonly ChipDenomination[] = [];
@@ -210,9 +192,7 @@ export function RouletteGame(props: GameViewProps) {
   const practiceConfirmed = Boolean(room && practice?.confirmed.includes(room.owner));
   const match = room?.deathmatch;
   const matchPlayer = room && match?.players[room.owner];
-  const elimination = match?.elimination;
   const ranked = match?.competition;
-  const presentation = ranked?.presentation;
   const startingRanked = Boolean(
     ranked &&
     match?.roundNumber === 1 &&
@@ -221,14 +201,6 @@ export function RouletteGame(props: GameViewProps) {
   );
   const bluffView = room?.bluff;
   const bluffOverlay = Boolean(bluffView && bluffView.stage !== "betting");
-  const jewels = ranked?.jewels;
-  const showJewel = showRoomResult && jewels?.reveal?.roundId === roomRoundId;
-  const showJewelCounter =
-    jewels &&
-    (roomPhase === "open" ||
-      roomPhase === "spinning" ||
-      showJewel ||
-      presentation?.kind === "standings");
   const outcome =
     outcomePreview ??
     (room && match?.result && roomPhase === "finished"
@@ -703,83 +675,18 @@ export function RouletteGame(props: GameViewProps) {
       練習を終了
     </button>
   );
-  // devlab(開発パネル)へ渡す「デバッグ用の入口」。開発時だけ、`onDebugApi` を渡された場合に作る。
-  // シーンの操作と状態の読み取りだけを持ち、結果(出目、勝敗、配当額)を指定する関数は持たない。
   const unlockGameAudio = () => {
     betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
     scene.current?.prepareSpinAudio();
     unlockResultAudio();
   };
-  const debugStore = useMemo(createTableDebugStore, []);
-  const debugActions = useRef<{
-    previewBetClose(): void;
-    previewNpcBet(): void;
-    unlockAudio(): void;
-    selectFocus(focus: TableFocus): void;
-  } | null>(null);
-  const npcPreview = useRef({ round: 0, timer: 0, bets });
-  npcPreview.current.bets = bets;
-  useEffect(() => () => window.clearTimeout(npcPreview.current.timer), []);
-  /** NPC がチップを置く動きを、サンプルのチップで見せて、元の表示へ戻す。 */
-  const previewNpcBet = () => {
-    const preview = npcPreview.current;
-    window.clearTimeout(preview.timer);
-    // 本番のラウンド番号と重ならない番号を使い、毎回、置く前の状態から始める。
-    const roster: NpcRoster = { blue: { number: 1, preference: "random" } };
-    const round = { id: --preview.round, roster };
-    const sample = [17, 0, 32].map((number) => ({
-      id: `npc-preview-${-preview.round}-${number}`,
-      batchId: `npc-preview-${-preview.round}`,
-      owner: "blue" as const,
-      betId: `straight:${number}`,
-      amount: 100 as const,
-    }));
-    scene.current?.setBets([], round);
-    scene.current?.setBets(sample, round);
-    preview.timer = window.setTimeout(() => scene.current?.setBets(preview.bets), 2000);
-  };
-  debugActions.current = {
-    previewBetClose,
-    previewNpcBet,
-    unlockAudio: unlockGameAudio,
-    selectFocus,
-  };
-  useEffect(() => {
-    if (!import.meta.env.DEV || !onDebugApi) return;
-    const actions = () => debugActions.current;
-    onDebugApi({
-      subscribe: debugStore.subscribe,
-      getSnapshot: debugStore.getSnapshot,
-      getMetrics: () => scene.current?.getMetrics(),
-      previewBetClose: () => actions()?.previewBetClose(),
-      previewNpcBet: () => actions()?.previewNpcBet(),
-      unlockAudio: () => actions()?.unlockAudio(),
-      captureImage: () => scene.current?.captureImage(),
-      setBoardOverlay: (enabled) => scene.current?.setBoardDebug(enabled),
-      selectFocus: (next) => actions()?.selectFocus(next),
-      environment: {
-        setBackgroundVisible: (enabled) => scene.current?.setBackgroundVisible(enabled),
-        setVipVisible: (enabled) => scene.current?.setVipVisible(enabled),
-        setCasinoFloorVisible: (enabled) => scene.current?.setCasinoFloorVisible(enabled),
-        setBackgroundLighting: (enabled, brightness) =>
-          scene.current?.setBackgroundLighting(enabled, brightness),
-        setTableLighting: (brightness) => scene.current?.setTableLighting(brightness),
-        setBackgroundFog: (enabled, strength) => scene.current?.setBackgroundFog(enabled, strength),
-        setBackgroundWireframe: (enabled) => scene.current?.setBackgroundWireframe(enabled),
-      },
-    });
-    return () => onDebugApi(null);
-  }, [onDebugApi, debugStore]);
-  const hasOutcome = Boolean(outcome);
-  useEffect(() => {
-    debugStore.publish({
-      ready: sceneReady,
-      hidden: hasOutcome,
-      open,
-      closing,
-      focus,
-    });
-  }, [debugStore, sceneReady, hasOutcome, open, closing, focus]);
+  useTableDebug({
+    scene,
+    bets,
+    onDebugApi,
+    actions: { previewBetClose, unlockAudio: unlockGameAudio, selectFocus },
+    snapshot: { ready: sceneReady, hidden: Boolean(outcome), open, closing, focus },
+  });
   // ホストとゲストがそろって卓に着いた後は、卓の上に待機画面を重ねる。
   const waitingProps =
     room && waiting && room.floor?.phase === "game" && room.floor.targetGameId === "roulette"
@@ -936,74 +843,33 @@ export function RouletteGame(props: GameViewProps) {
         />
       )}
       {practice && (
-        <aside className="match-controls practice-controls" aria-label="プラクティスモード">
-          <h2>PRACTICE MODE</h2>
-          <p>プラクティスモード</p>
-          <p>
-            BET確定 {practice.confirmed.length} / {practice.playerCount}
-          </p>
-          <PracticeChipCount count={bets.filter((chip) => chip.owner === owner).length} />
-          {roomPhase === "open" && (
-            <button
-              className="match-confirm"
-              type="button"
-              disabled={!betInputReady || dragging || !open || hideBetControls}
-              onClick={() => {
-                unlockGameAudio();
-                sendRoomCommand({ type: "confirmBet" });
-              }}
-            >
-              {practiceConfirmed ? "BET確定済み" : "BETを確定"}
-            </button>
-          )}
-          {endPracticeButton}
-        </aside>
-      )}
-      {match &&
-        ranked?.targetAssets !== undefined &&
-        showTargetAssets(roomPhase, presentation?.kind === "standings") && (
-          <TargetAssets amount={ranked.targetAssets} round={match.roundNumber} />
-        )}
-      {match && ranked && (
-        <RankedLeaderboard
+        <PracticePanel
+          practice={practice}
+          bets={bets}
           owner={owner}
-          match={match}
-          visible={
-            !outcome && !elimination && (roomPhase === "open" || presentation?.kind === "standings")
-          }
-          audio={betCloseAudio.current}
+          betting={roomPhase === "open"}
+          confirmed={practiceConfirmed}
+          confirmDisabled={!betInputReady || dragging || !open || hideBetControls}
+          onConfirm={() => {
+            unlockGameAudio();
+            sendRoomCommand({ type: "confirmBet" });
+          }}
+          endButton={endPracticeButton}
         />
       )}
-      {presentation?.kind === "finalRound" && (
-        <FinalRoundBanner
-          key={presentation.id}
-          event={presentation}
-          audio={betCloseAudio.current}
-        />
-      )}
-      {room && bluffView && (
-        <BluffPresentation
-          view={bluffView}
-          owner={room.owner}
-          npcs={room.npcs}
-          round={match?.roundNumber ?? 1}
-          pocket={"number" in room.round ? room.round.number : undefined}
-          active={matchPlayer?.eliminated === false}
-          host={room.role === "host"}
-          pending={roomPending}
-          error={roomStatus}
-          send={sendRoomCommand}
-          audio={betCloseAudio.current}
-        />
-      )}
-      {room?.deathmatch &&
-        !bluffOverlay &&
-        !elimination &&
-        !outcome &&
-        !presentation &&
-        !hidesMatchControls({ outcomeShown, ranked: Boolean(ranked), bets, owner }) && (
-          <MatchControls state={room} canBet={betInputReady && !dragging} send={sendRoomCommand} />
-        )}
+      <ModeOverlays
+        room={room}
+        owner={owner}
+        bets={bets}
+        audio={betCloseAudio.current}
+        bluffOverlay={bluffOverlay}
+        outcomeShown={outcomeShown}
+        resultShown={Boolean(outcome)}
+        canBet={betInputReady && !dragging}
+        pending={roomPending}
+        error={roomStatus}
+        send={sendRoomCommand}
+      />
       {guideOpen && betInputReady && open && !hideBetControls && !settling && (
         <BetGuide
           key={variant}
@@ -1033,44 +899,15 @@ export function RouletteGame(props: GameViewProps) {
           onVictory={showVictory}
         />
       )}
-      {room && match && elimination && (
-        <EliminationOverlay
-          key={elimination.id}
-          match={match}
-          event={elimination}
-          owner={owner}
-          audio={betCloseAudio.current}
-        />
-      )}
-      {roomPhase === "closed" && <NoMoreBets context={betCloseAudio.current} />}
-      {betPhase === "presenting" && (
-        <NoMoreBets
-          context={betCloseAudio.current}
-          onComplete={handleBetClosePresentationComplete}
-        />
-      )}
-      {showJewelCounter && (
-        <JewelCounter
-          key={"jewel-count-" + (showJewel ? roomRoundId : "total")}
-          progress={jewels}
-          revealing={showJewel}
-        />
-      )}
-      {showJewel && jewels && (
-        <JewelReveal
-          key={roomRoundId}
-          progress={jewels}
-          audio={betCloseAudio.current}
-          onComplete={() => setRevealedRound(roomRoundId)}
-        />
-      )}
-      {showRoomResult && !showJewel && (
-        <ResultReveal
-          key={roomRoundId}
-          number={roomResult}
-          onComplete={() => setRevealedRound(roomRoundId)}
-        />
-      )}
+      <RoundEffects
+        room={room}
+        owner={owner}
+        audio={betCloseAudio.current}
+        previewingBetClose={betPhase === "presenting"}
+        onBetCloseComplete={handleBetClosePresentationComplete}
+        resultNumber={showRoomResult ? roomResult : null}
+        onRevealed={() => setRevealedRound(roomRoundId)}
+      />
     </div>
   );
 }
