@@ -11,7 +11,7 @@ export const RESULT_REVEAL_TIMING = {
   holdMs: 2400,
   fadeMs: 500,
 } as const;
-export type ResultRevealProps = {
+type ResultRevealProps = {
   number: number;
   onFadeStart?: () => void;
   onComplete?: () => void;

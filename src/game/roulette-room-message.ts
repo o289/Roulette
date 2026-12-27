@@ -24,6 +24,7 @@ export function rouletteMessageUpdate(message: RoomMessage): RouletteUpdate | nu
   return null;
 }
 
+/** 状態の知らせから、ROULETTE の画面がすること(BET中か、選択中のチップを消すか、設定が保存されたか)を決める。 */
 export function rouletteStateChanges(
   message: Of<"joined"> | Of<"state">,
   state: RoomSnapshot,

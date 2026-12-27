@@ -2,7 +2,13 @@ import type { RouletteVariant } from "../../../shared/roulette.ts";
 import { RouletteBoardComponent } from "./board-component.ts";
 import { drawLiarGlow } from "./liar-glow.ts";
 
-/** BLUFF の嘘の光を重ねられる盤。 */
+/**
+ * BLUFF の嘘の光を重ねられる盤。
+ *
+ * 使う部品:
+ * - RouletteBoardComponent: 継承する共通の盤
+ * - drawLiarGlow: 当選番号の光を描く
+ */
 export class LiarBoardComponent extends RouletteBoardComponent {
   private secretPocket: number | null = null;
 

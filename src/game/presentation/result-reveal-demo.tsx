@@ -9,6 +9,7 @@ import { ResultReveal, unlockResultAudio } from "./result-reveal.tsx";
  *
  * 使う部品:
  * - ResultReveal: 本番の演出
+ * - unlockResultAudio: 再生し直す時に、音を有効にする
  * - LabControls: 開発パネルの操作欄の場所へ出す
  */
 export function ResultRevealDemo({ number }: { number: number }) {
