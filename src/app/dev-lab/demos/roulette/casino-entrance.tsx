@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { EntryView } from "../../../../features/lobby/entry-view.tsx";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
 
 /** 入口と受付の確認画面。部屋の作成と参加は、開発サーバーの部屋につながる。 */
 export default function CasinoEntranceDemo() {

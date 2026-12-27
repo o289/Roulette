@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RoomCommand, RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
 import { connectRoom, type EnteredRoom } from "../network/room-client.ts";
-import { createReturnGate } from "./presentation/match-result-actions-model.ts";
+import { createReturnGate } from "../games/common/presentation/match-result-actions-model.ts";
 import {
   interpretRoomMessage,
   nextRoomState,
@@ -9,7 +9,11 @@ import {
   type RoomUpdate,
 } from "./room-message.ts";
 // ROULETTE は #201 まで共通の画面で動くため、ここから ROULETTE だけの状態を読む。
-import { receiveWheel, useRouletteRoom, type RouletteRoomListener } from "./use-roulette-room.ts";
+import {
+  receiveWheel,
+  useRouletteRoom,
+  type RouletteRoomListener,
+} from "../games/roulette/use-roulette-room.ts";
 
 /** ゲームの画面が、知らせや切断に合わせて行う後片付け。 */
 export type RoomListener = RouletteRoomListener & {

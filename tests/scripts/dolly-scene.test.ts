@@ -7,7 +7,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 // ブラウザの外なので、3Dモデルの読み込みと「動きを減らす設定」は代わりのものを使う。
 GLTFLoader.prototype.loadAsync = (async () => ({ scene: new THREE.Group() })) as never;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false }) });
-const { DollyScene } = await import("../../src/game/scene/dolly-scene.ts");
+const { DollyScene } = await import("../../src/games/common/scene/dolly-scene.ts");
 
 const HOME = { x: 0.45, y: 0, z: -0.66 };
 const NUMBER = { x: -0.2, y: 0, z: 0.05 };
@@ -68,7 +68,7 @@ test("出発点を指定しないROULETTEのドリーは、盤の右の待機場
 test("SPLENDERのドリーの出発点は、ディーラートレイの奥で、カードの場所より左にある", () => {
   const layout = JSON.parse(
     readFileSync(
-      new URL("../../src/game/splender-roulette/splender-table-layout.json", import.meta.url),
+      new URL("../../src/games/splender-roulette/splender-table-layout.json", import.meta.url),
       "utf8",
     ),
   ) as {

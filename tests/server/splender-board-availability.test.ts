@@ -14,8 +14,8 @@ import {
   COURTESY_ZONE,
   getBoardBet,
 } from "../../shared/games/common/board/board-model.ts";
-import * as texture from "../../src/game/board/board-texture.ts";
-import * as selection from "../../src/game/splender-roulette/splender-chip-selection.ts";
+import * as texture from "../../src/games/common/board/board-texture.ts";
+import * as selection from "../../src/games/splender-roulette/splender-chip-selection.ts";
 
 const all = boardBets("jewelry");
 const outside = all.filter(isOutsideBet);

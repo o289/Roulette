@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { test } from "vite-plus/test";
 import { DEFAULT_GAME_SETTINGS, type GameSettings } from "../../shared/games/roulette/settings.ts";
-import { GameSettingsDialog } from "../../src/game/presentation/game-settings.tsx";
+import { GameSettingsDialog } from "../../src/games/roulette/presentation/game-settings.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
 useScreenTest();

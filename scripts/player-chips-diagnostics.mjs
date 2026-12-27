@@ -13,8 +13,12 @@ import {
   displayedStackSizes,
   playerTrayLanding,
   playerTrayStackPoint,
-} from "../src/game/scene/player-tray-layout.ts";
-import { TABLE_ANCHORS, TRAY_SLOT_INSET, TRAY_SURFACE_Y } from "../src/game/scene/table-model.ts";
+} from "../src/games/common/scene/player-tray-layout.ts";
+import {
+  TABLE_ANCHORS,
+  TRAY_SLOT_INSET,
+  TRAY_SURFACE_Y,
+} from "../src/games/common/scene/table-model.ts";
 import { planSettlement } from "../shared/games/common/state/roulette-settlement.ts";
 
 let round = createPlayerRound();

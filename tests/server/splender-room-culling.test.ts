@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "vite-plus/test";
-import { splenderPixelRatio } from "../../src/game/splender-roulette/room-visibility.ts";
+import { splenderPixelRatio } from "../../src/games/splender-roulette/room-visibility.ts";
 
 test("ラウンジGLBはすべてのメッシュにベイク済み頂点色と非照明マテリアルを持つ", () => {
   const source = readFileSync(

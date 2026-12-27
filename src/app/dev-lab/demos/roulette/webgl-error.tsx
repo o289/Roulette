@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
 import {
   ENTRANCE_NOTE,
   WebglErrorScreen,

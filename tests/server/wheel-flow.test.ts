@@ -5,7 +5,7 @@ import {
   createWheelFlow,
   snapAtStart,
   snapFirstAndStopped,
-} from "../../src/game/wheel/wheel-flow.ts";
+} from "../../src/games/common/wheel/wheel-flow.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 
 function fakeWheel() {

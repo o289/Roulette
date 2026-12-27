@@ -11,7 +11,7 @@ import {
 import {
   SplenderPhaseAnnounce,
   usePhaseAnnouncement,
-} from "../../src/game/splender-roulette/splender-phase-announce.tsx";
+} from "../../src/games/splender-roulette/splender-phase-announce.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
 useScreenTest();

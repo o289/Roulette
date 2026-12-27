@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
-import { SplenderDiscountUpgradePanel } from "../../../../game/splender-roulette/splender-discount-upgrade-panel.tsx";
-import { splenderDiscountUpgrade } from "../../../../game/splender-roulette/splender-hand-model.ts";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
+import { SplenderDiscountUpgradePanel } from "../../../../games/splender-roulette/splender-discount-upgrade-panel.tsx";
+import { splenderDiscountUpgrade } from "../../../../games/splender-roulette/splender-hand-model.ts";
 import { sampleHandState } from "./hand-sample.ts";
 import "../../../../styles/splender-ui.css";
 

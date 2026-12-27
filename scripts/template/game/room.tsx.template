@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { GameViewProps } from "../game-client.ts";
+import type { GameViewProps } from "../../game/game-client.ts";
 
 export function {{Pascal}}Game({ session, lobby, reportScene }: GameViewProps) {
   // 3Dの卓を作る場合は、準備ができてから ready にする。

@@ -11,9 +11,9 @@ import {
   roulettePayoutRows,
   showsPayoutSummary,
   splenderPayoutRows,
-} from "../../src/game/presentation/payout-summary/payout-summary-model.ts";
-import { withPayoutSummary } from "../../src/game/presentation/payout-summary/payout-summary-flow.ts";
-import { presentPayout } from "../../src/game/splender-roulette/payout-report.ts";
+} from "../../src/games/common/presentation/payout-summary/payout-summary-model.ts";
+import { withPayoutSummary } from "../../src/games/common/presentation/payout-summary/payout-summary-flow.ts";
+import { presentPayout } from "../../src/games/splender-roulette/payout-report.ts";
 
 const [first, second, third] = Object.keys(CHIP_OWNERS) as ChipOwner[];
 

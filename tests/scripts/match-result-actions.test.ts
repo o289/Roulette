@@ -16,7 +16,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 afterAll(() => server.close());
-const load = (path: string) => server.ssrLoadModule(`/src/game/presentation/${path}`);
+const load = (path: string) => server.ssrLoadModule(`/src/games/common/presentation/${path}`);
 
 async function footer(props: Record<string, unknown>) {
   const { MatchResultActions } = await load("match-result-actions.tsx");

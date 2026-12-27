@@ -14,8 +14,8 @@ import {
   dealerChannelRoom,
   dealerChannelX,
   dealerStackBackZ,
-} from "../../src/game/scene/dealer-tray-layout.ts";
-import { TABLE_ANCHORS, TRAY_SLOT_INSET } from "../../src/game/scene/table-model.ts";
+} from "../../src/games/common/scene/dealer-tray-layout.ts";
+import { TABLE_ANCHORS, TRAY_SLOT_INSET } from "../../src/games/common/scene/table-model.ts";
 
 test("dealer tray has one channel per owner and denomination", () => {
   assert.equal(DEALER_TRAY.groups, Object.keys(CHIP_OWNERS).length);

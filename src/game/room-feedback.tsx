@@ -1,6 +1,6 @@
 import { ROOM_ID } from "../../shared/protocol.ts";
 // ROULETTE は #201 まで共通の画面で動くため、ここから段階の表示を読む。
-import { rouletteRoundStatus } from "./roulette-round-status.ts";
+import { rouletteRoundStatus } from "../games/roulette/roulette-round-status.ts";
 import { CHIP_PLAYER_NUMBERS } from "../../shared/games/common/state/chip-model.ts";
 import type { RoomSession } from "./use-room-session.ts";
 

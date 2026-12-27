@@ -13,7 +13,7 @@ import {
   undoSelection,
   type ChipSelection,
   type SelectedChip,
-} from "../../src/game/splender-roulette/splender-chip-selection.ts";
+} from "../../src/games/splender-roulette/splender-chip-selection.ts";
 import type { SplenderBalance } from "../../shared/games/splender-roulette/splender-roulette.ts";
 
 const held: SplenderBalance = {

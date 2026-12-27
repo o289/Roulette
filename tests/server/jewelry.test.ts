@@ -28,7 +28,7 @@ import {
 import { addBetBatch, undoBetChip } from "../../shared/games/common/state/board-bets.ts";
 import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
 import { DEFAULT_GAME_SETTINGS, readGameSettings } from "../../shared/games/roulette/settings.ts";
-import { betGuide } from "../../src/game/presentation/bet-guide-data.ts";
+import { betGuide } from "../../src/games/common/presentation/bet-guide-data.ts";
 
 const variant: RouletteVariant = "jewelry";
 

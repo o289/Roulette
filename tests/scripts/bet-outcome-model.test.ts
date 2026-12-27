@@ -5,7 +5,7 @@ import type { PlacedBetChip } from "../../shared/games/common/state/board-bets.t
 import type { ChipDenomination, ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 
 // 実装前でもテストを1件ずつ失敗させるため、対象はテストの中で読み込む。
-const load = () => import("../../src/game/state/bet-outcome.ts");
+const load = () => import("../../src/games/common/state/bet-outcome.ts");
 
 let id = 0;
 const chip = (

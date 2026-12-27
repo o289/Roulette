@@ -7,7 +7,7 @@ import type {
   SplenderPublicState,
 } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardFace } from "../../shared/games/splender-roulette/card-face.ts";
-import { splenderReservedHand } from "../../src/game/splender-roulette/splender-hand-model.ts";
+import { splenderReservedHand } from "../../src/games/splender-roulette/splender-hand-model.ts";
 import { ASSET_REGISTRY } from "../../src/app/dev-lab/asset-registry.ts";
 
 test("「reserved-hand」は、splender-roulette のアセットとして登録表に載り、ファイルがある", () => {

@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { test, vi } from "vite-plus/test";
-import SplenderTableDemo from "../../src/game/splender-roulette/table-demo.tsx";
+import SplenderTableDemo from "../../src/games/splender-roulette/table-demo.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
 vi.mock(
-  "../../src/game/splender-roulette/table-scene.ts",
+  "../../src/games/splender-roulette/table-scene.ts",
   () => import("./helpers/fake-table-scene.ts"),
 );
 

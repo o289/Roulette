@@ -12,7 +12,7 @@ const SPECIFIER = /(?:\bfrom\s+|\bimport\s+|\bimport\(\s*)["']([^"']+)["']/g;
 /** 画面からサーバーを読んでよい、開発・確認用のファイル。 */
 const SERVER_READERS = [
   "src/app/dev-lab/splender-scenarios.ts",
-  "src/game/presentation/game-settings-demo.tsx",
+  "src/games/roulette/presentation/game-settings-demo.tsx",
   "src/network/local-room.ts",
   "src/network/local-splender-room.ts",
   "src/network/pausable-scheduler.ts",

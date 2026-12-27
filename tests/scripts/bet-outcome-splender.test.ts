@@ -5,8 +5,8 @@ import {
   planSplenderSettlement,
   splenderBoardChips,
   type SplenderPlacedChip,
-} from "../../src/game/splender-roulette/splender-settlement.ts";
-import { betOutcomes } from "../../src/game/state/bet-outcome.ts";
+} from "../../src/games/splender-roulette/splender-settlement.ts";
+import { betOutcomes } from "../../src/games/common/state/bet-outcome.ts";
 
 const view = (bets: readonly Bet[]) =>
   betOutcomes(

@@ -1,6 +1,6 @@
 import type { GameClient, GameClients } from "../game/game-client.ts";
-import { RouletteGame } from "../game/roulette-game.tsx";
-import { SplenderGame } from "../game/splender-roulette/splender-game.tsx";
+import { RouletteGame } from "../games/roulette/roulette-game.tsx";
+import { SplenderGame } from "../games/splender-roulette/splender-game.tsx";
 // scaffold:game-screen-imports
 
 /** ゲームのIDと、画面の対応表。 */

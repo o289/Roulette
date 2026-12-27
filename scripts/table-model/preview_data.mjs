@@ -3,7 +3,7 @@ import {
   TABLE_ANCHORS,
   TRAY_SURFACE_Y,
   traySlotAnchors,
-} from "../../src/game/scene/table-model.ts";
+} from "../../src/games/common/scene/table-model.ts";
 import {
   BOARD,
   BOARD_TEXTURE_SIZE,

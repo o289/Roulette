@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
-import { SplenderSettingsDialog } from "../../../../game/splender-roulette/splender-settings-dialog.tsx";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
+import { SplenderSettingsDialog } from "../../../../games/splender-roulette/splender-settings-dialog.tsx";
 import { defaultSplenderSettings } from "../../../../../shared/games/splender-roulette/modes/simple.ts";
 
 /** SPLENDER ROULETTE のルール設定の確認画面。確定した値は、この画面の中だけで保持する。 */

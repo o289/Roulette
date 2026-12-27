@@ -4,7 +4,7 @@ import {
   actionSound,
   actionSoundParts,
   type ActionSound,
-} from "../../src/game/splender-roulette/action-sound.ts";
+} from "../../src/games/splender-roulette/action-sound.ts";
 
 const KINDS: readonly ActionSound[] = ["gem", "buy", "reserve", "upgrade"];
 

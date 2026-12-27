@@ -29,7 +29,7 @@ const NAMES: Record<string, string> = {
 
 test("どの盤のどのBETでも、当たり目の一覧に種類名が表示される", async () => {
   const { BetOutcomePanel } = await server.ssrLoadModule(
-    "/src/game/presentation/bet-outcome/bet-outcome-panel.tsx",
+    "/src/games/common/presentation/bet-outcome/bet-outcome-panel.tsx",
   );
   const { boardBets } = await server.ssrLoadModule("/shared/games/common/board/board-model.ts");
   const missing: string[] = [];

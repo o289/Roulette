@@ -14,7 +14,7 @@ afterAll(() => server.close());
 const load = (path: string) => server.ssrLoadModule(path);
 const SCREEN = "/src/game/presentation/webgl-error/webgl-error.tsx";
 const SUPPORT = "/src/game/scene/webgl-support.ts";
-const BOOT = "/src/game/scene/scene-boot.ts";
+const BOOT = "/src/games/common/scene/scene-boot.ts";
 
 async function renderGate(supported: boolean) {
   const { WebglGate } = await load(SCREEN);

@@ -1,4 +1,4 @@
-import { makeCardCanvas } from "../../src/game/splender-roulette/card-artwork.ts";
+import { makeCardCanvas } from "../../src/games/splender-roulette/card-artwork.ts";
 
 export function drawNobleBack() {
   const { canvas, context } = makeCardCanvas({ width: 512, height: 512 });

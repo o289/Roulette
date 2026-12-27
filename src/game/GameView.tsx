@@ -5,7 +5,7 @@ import type { GameViewProps, Lobby, SceneReport } from "./game-client.ts";
 import { ConnectionReplacedNotice } from "./presentation/connection-replaced/connection-replaced.tsx";
 import { WebglErrorScreen } from "./presentation/webgl-error/webgl-error.tsx";
 import { RoomFeedback } from "./room-feedback.tsx";
-import { nextFloorAttempt } from "./scene/scene-boot.ts";
+import { nextFloorAttempt } from "../games/common/scene/scene-boot.ts";
 import { selectGameId } from "./select-game.ts";
 import { useRoomSession } from "./use-room-session.ts";
 

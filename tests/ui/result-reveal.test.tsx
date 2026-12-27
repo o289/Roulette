@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, test, vi } from "vite-plus/test";
-import { ResultRevealDemo } from "../../src/game/presentation/result-reveal-demo.tsx";
+import { ResultRevealDemo } from "../../src/games/common/presentation/result-reveal-demo.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
 useScreenTest();

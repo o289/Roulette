@@ -4,13 +4,13 @@ import { act, render } from "@testing-library/react";
 import { beforeEach, test, vi } from "vite-plus/test";
 import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
-import { RouletteGame } from "../../src/game/roulette-game.tsx";
+import { RouletteGame } from "../../src/games/roulette/roulette-game.tsx";
 import type { RoomSession } from "../../src/game/use-room-session.ts";
 import { tableScene } from "./helpers/fake-integrated-scene.ts";
 import { useScreenTest } from "./helpers/screen.ts";
 
 vi.mock(
-  "../../src/game/scene/integrated-scene.ts",
+  "../../src/games/roulette/scene/integrated-scene.ts",
   () => import("./helpers/fake-integrated-scene.ts"),
 );
 

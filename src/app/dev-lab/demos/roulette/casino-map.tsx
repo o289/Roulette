@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_GAME_SETTINGS } from "../../../../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../../../shared/protocol.ts";
 import { CasinoFloorView } from "../../../../features/lobby/casino-floor-view.tsx";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
 import { LocalIntegratedTable } from "../../local-table.tsx";
 
 /** カジノフロアの開発用の画面。ゲームの卓は、ブラウザの中だけで動く卓につないで開く。 */

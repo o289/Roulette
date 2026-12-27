@@ -1,5 +1,5 @@
 import type { CasinoGameId } from "../../../shared/casino-games.ts";
-import { SPLENDER_VIEWS } from "../../game/splender-roulette/table-camera.ts";
+import { SPLENDER_VIEWS } from "../../games/splender-roulette/table-camera.ts";
 
 /**
  * devlab のグループとボタンの一覧。表示の部品は `lab-demos.tsx` で結びつける。

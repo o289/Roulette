@@ -5,7 +5,7 @@ import {
   rouletteStateChanges,
   type RouletteStateChanges,
   type RouletteUpdate,
-} from "./roulette-room-message.ts";
+} from "../games/roulette/roulette-room-message.ts";
 
 type Of<T extends RoomMessage["type"]> = Extract<RoomMessage, { type: T }>;
 

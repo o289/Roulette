@@ -1,8 +1,8 @@
 import { useRef } from "react";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
-import type { PayoutSummaryRow } from "../../../../game/presentation/payout-summary/payout-summary-model.ts";
-import { PayoutSummaryPresentation } from "../../../../game/presentation/payout-summary/payout-summary-presentation.tsx";
-import { usePayoutSummary } from "../../../../game/presentation/payout-summary/use-payout-summary.ts";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
+import type { PayoutSummaryRow } from "../../../../games/common/presentation/payout-summary/payout-summary-model.ts";
+import { PayoutSummaryPresentation } from "../../../../games/common/presentation/payout-summary/payout-summary-presentation.tsx";
+import { usePayoutSummary } from "../../../../games/common/presentation/payout-summary/use-payout-summary.ts";
 
 const ROWS: PayoutSummaryRow[] = [
   {

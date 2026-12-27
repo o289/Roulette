@@ -38,7 +38,7 @@ import {
   BET_GUIDE,
   betGuide,
   grossBetMultiplier,
-} from "../src/game/presentation/bet-guide-data.ts";
+} from "../src/games/common/presentation/bet-guide-data.ts";
 
 const byId = new Map(BOARD_BETS.map((bet) => [bet.id, bet]));
 const pointFor = (bet: RouletteBet) => bet.anchor;

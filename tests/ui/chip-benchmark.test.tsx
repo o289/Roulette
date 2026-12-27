@@ -2,12 +2,12 @@
 import assert from "node:assert/strict";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { test, vi } from "vite-plus/test";
-import type { ChipBenchmarkMetrics } from "../../src/game/presentation/chip-benchmark-scene.ts";
-import { ChipBenchmark } from "../../src/game/presentation/chip-benchmark.tsx";
+import type { ChipBenchmarkMetrics } from "../../src/games/roulette/presentation/chip-benchmark-scene.ts";
+import { ChipBenchmark } from "../../src/games/roulette/presentation/chip-benchmark.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
 const scene = vi.hoisted(() => ({ report: (_metrics: unknown) => {}, resets: 0 }));
-vi.mock("../../src/game/presentation/chip-benchmark-scene.ts", () => ({
+vi.mock("../../src/games/roulette/presentation/chip-benchmark-scene.ts", () => ({
   ChipBenchmarkScene: class {
     constructor(_host: unknown, report: (metrics: unknown) => void) {
       scene.report = report;

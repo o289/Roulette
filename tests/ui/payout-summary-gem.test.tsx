@@ -5,12 +5,12 @@ import { test, vi } from "vite-plus/test";
 import { SPLENDER_SCENARIOS } from "../../src/app/dev-lab/splender-scenarios.ts";
 import { matchView } from "../../server/core/games/splender-roulette/state.ts";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
-import { SplenderRoomGame } from "../../src/game/splender-roulette/splender-live.tsx";
+import { SplenderRoomGame } from "../../src/games/splender-roulette/splender-live.tsx";
 import SplenderPayoutSummaryDemo from "../../src/app/dev-lab/demos/splender-roulette/splender-payout-summary.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
 vi.mock(
-  "../../src/game/splender-roulette/table-scene.ts",
+  "../../src/games/splender-roulette/table-scene.ts",
   () => import("./helpers/fake-table-scene.ts"),
 );
 const server = vi.hoisted(() => ({ reply: (_reply: unknown) => {} }));

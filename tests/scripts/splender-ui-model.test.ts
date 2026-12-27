@@ -9,7 +9,7 @@ import {
   splenderHud,
   splenderPlayerCards,
   splenderUiDensity,
-} from "../../src/game/splender-roulette/splender-ui-model.ts";
+} from "../../src/games/splender-roulette/splender-ui-model.ts";
 
 const player: SplenderPublicPlayer = {
   id: "red",

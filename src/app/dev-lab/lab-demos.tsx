@@ -26,34 +26,36 @@ const VIEWS: Views = {
   roulette: {
     統合テーブル: integratedTable(),
     ホイール: lazy(() =>
-      import("../../game/presentation/roulette-app.tsx").then(({ RouletteApp }) => ({
+      import("../../games/roulette/presentation/roulette-app.tsx").then(({ RouletteApp }) => ({
         default: () => <RouletteApp profile />,
       })),
     ),
     BETボード: lazy(() =>
-      import("../../game/board/board-app.tsx").then(({ BoardDemo }) => ({
+      import("../../games/roulette/board/board-app.tsx").then(({ BoardDemo }) => ({
         default: BoardDemo,
       })),
     ),
     コイン: lazy(() =>
-      import("../../game/presentation/chip-app.tsx").then(({ ChipDemo }) => ({
+      import("../../games/roulette/presentation/chip-app.tsx").then(({ ChipDemo }) => ({
         default: ChipDemo,
       })),
     ),
     テーブル: lazy(() =>
-      import("../../game/presentation/table-app.tsx").then(({ TableDemo }) => ({
+      import("../../games/roulette/presentation/table-app.tsx").then(({ TableDemo }) => ({
         default: TableDemo,
       })),
     ),
     コイン描画計測: lazy(() =>
-      import("../../game/presentation/chip-benchmark.tsx").then(({ ChipBenchmark }) => ({
+      import("../../games/roulette/presentation/chip-benchmark.tsx").then(({ ChipBenchmark }) => ({
         default: ChipBenchmark,
       })),
     ),
     当選数字演出: lazy(() =>
-      import("../../game/presentation/result-reveal-demo.tsx").then(({ ResultRevealDemo }) => ({
-        default: () => <ResultRevealDemo number={0} />,
-      })),
+      import("../../games/common/presentation/result-reveal-demo.tsx").then(
+        ({ ResultRevealDemo }) => ({
+          default: () => <ResultRevealDemo number={0} />,
+        }),
+      ),
     ),
     待機画面: rouletteScreen("WaitingRoomLab"),
     観戦パネル: rouletteScreen("SpectatorLab"),
@@ -67,11 +69,11 @@ const VIEWS: Views = {
     // scaffold:asset-view:roulette
   },
   "splender-roulette": {
-    専用室: lazy(() => import("../../game/splender-roulette/splender-room-demo.tsx")),
-    専用卓: lazy(() => import("../../game/splender-roulette/table-demo.tsx")),
-    貴族タイル: lazy(() => import("../../game/splender-roulette/noble-demo.tsx")),
-    カード: lazy(() => import("../../game/splender-roulette/card-demo.tsx")),
-    宝石チップ: lazy(() => import("../../game/splender-roulette/gem-demo.tsx")),
+    専用室: lazy(() => import("../../games/splender-roulette/splender-room-demo.tsx")),
+    専用卓: lazy(() => import("../../games/splender-roulette/table-demo.tsx")),
+    貴族タイル: lazy(() => import("../../games/splender-roulette/noble-demo.tsx")),
+    カード: lazy(() => import("../../games/splender-roulette/card-demo.tsx")),
+    宝石チップ: lazy(() => import("../../games/splender-roulette/gem-demo.tsx")),
     フェーズ切り替えの案内: lazy(() => import("./demos/splender-roulette/phase-announce.tsx")),
     予約カードの欄: lazy(() => import("./demos/splender-roulette/reserved-hand.tsx")),
     割引強化: lazy(() => import("./demos/splender-roulette/discount-upgrade.tsx")),
@@ -86,32 +88,36 @@ const VIEWS: Views = {
     入口と受付: lazy(() => import("./demos/roulette/casino-entrance.tsx")),
     カジノ背景: integratedTable(true),
     "ルール設定（ホスト）": lazy(() =>
-      import("../../game/presentation/game-settings-demo.tsx").then(
+      import("../../games/roulette/presentation/game-settings-demo.tsx").then(
         ({ default: SettingsDemo }) => ({
           default: () => <SettingsDemo participant={false} />,
         }),
       ),
     ),
     "ルール確認（参加者）": lazy(() =>
-      import("../../game/presentation/game-settings-demo.tsx").then(
+      import("../../games/roulette/presentation/game-settings-demo.tsx").then(
         ({ default: SettingsDemo }) => ({
           default: () => <SettingsDemo participant />,
         }),
       ),
     ),
     デスマッチの試合結果: lazy(
-      () => import("../../game/presentation/deathmatch/match-result-demo.tsx"),
+      () => import("../../games/roulette/presentation/deathmatch/match-result-demo.tsx"),
     ),
-    "JEWEL RACEの宝石演出": lazy(() => import("../../game/presentation/jewel-race/jewel-demo.tsx")),
+    "JEWEL RACEの宝石演出": lazy(
+      () => import("../../games/roulette/presentation/jewel-race/jewel-demo.tsx"),
+    ),
     "TARGET RACEの目標資産額": lazy(
-      () => import("../../game/presentation/target-race/target-race-demo.tsx"),
+      () => import("../../games/roulette/presentation/target-race/target-race-demo.tsx"),
     ),
-    "BLUFFの役職・投票演出": lazy(() => import("../../game/presentation/bluff/bluff-demo.tsx")),
+    "BLUFFの役職・投票演出": lazy(
+      () => import("../../games/roulette/presentation/bluff/bluff-demo.tsx"),
+    ),
     "SIMPLEの順位・試合結果": lazy(
-      () => import("../../game/presentation/standings/ranked-demo.tsx"),
+      () => import("../../games/roulette/presentation/standings/ranked-demo.tsx"),
     ),
     デスマッチの脱落演出: lazy(
-      () => import("../../game/presentation/deathmatch/elimination-demo.tsx"),
+      () => import("../../games/roulette/presentation/deathmatch/elimination-demo.tsx"),
     ),
     "3D画面のエラー案内": lazy(() => import("./demos/roulette/webgl-error.tsx")),
   },

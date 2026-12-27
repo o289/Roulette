@@ -6,7 +6,7 @@ import {
   initialGemTakeSelection,
   setGemTakeMode,
   toggleGemTakeColor,
-} from "../../src/game/splender-roulette/splender-gem-selection.ts";
+} from "../../src/games/splender-roulette/splender-gem-selection.ts";
 
 test("異なる3色を各5個。選択と解除ができ、4色目は選べない", () => {
   const selection = (["ruby", "onyx", "sapphire"] as const).reduce(

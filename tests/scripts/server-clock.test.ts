@@ -42,7 +42,7 @@ test("端末の時計が40秒進んでいても、最終結果がすぐ閉じな
   const serverTime = Date.now() - 40_000;
   clock.syncServerClock(serverTime);
   const { MatchResultActions } = await vite.ssrLoadModule(
-    "/src/game/presentation/match-result-actions.tsx",
+    "/src/games/common/presentation/match-result-actions.tsx",
   );
   const markup = renderToStaticMarkup(
     createElement(MatchResultActions, {

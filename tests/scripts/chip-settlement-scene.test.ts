@@ -20,9 +20,10 @@ Object.assign(globalThis, {
     createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => context }),
   },
 });
-const { ChipSettlementScene } = await import("../../src/game/scene/chip-settlement-scene.ts");
+const { ChipSettlementScene } =
+  await import("../../src/games/common/scene/chip-settlement-scene.ts");
 const { planSettlement } = await import("../../shared/games/common/state/roulette-settlement.ts");
-import type { SettlementGeometry } from "../../src/game/scene/chip-settlement-scene.ts";
+import type { SettlementGeometry } from "../../src/games/common/scene/chip-settlement-scene.ts";
 import type { PlacedBetChip } from "../../shared/games/common/state/board-bets.ts";
 
 const round = (value: number) => Number(value.toFixed(4));

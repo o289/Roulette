@@ -5,7 +5,7 @@ import { test } from "vite-plus/test";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
 import { type SplenderSettings } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
-import { SplenderWaitingPanel } from "../../src/game/splender-roulette/splender-waiting-panel.tsx";
+import { SplenderWaitingPanel } from "../../src/games/splender-roulette/splender-waiting-panel.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
 useScreenTest();

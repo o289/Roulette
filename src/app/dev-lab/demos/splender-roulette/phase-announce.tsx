@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
-import { unlockBetCloseAudio } from "../../../../game/presentation/no-more-bets.tsx";
-import type { PhaseAnnouncement } from "../../../../game/splender-roulette/phase-announce.ts";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
+import { unlockBetCloseAudio } from "../../../../games/common/presentation/no-more-bets.tsx";
+import type { PhaseAnnouncement } from "../../../../games/splender-roulette/phase-announce.ts";
 import {
   announceItem,
   SplenderPhaseAnnounce,
   type PhaseAnnounceItem,
-} from "../../../../game/splender-roulette/splender-phase-announce.tsx";
+} from "../../../../games/splender-roulette/splender-phase-announce.tsx";
 
 /** 「フェーズ切り替えの案内」の確認画面。本番と同じ部品を、何度でも再生できる。 */
 export default function PhaseAnnounceDemo() {

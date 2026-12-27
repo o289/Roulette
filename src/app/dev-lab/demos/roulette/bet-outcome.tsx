@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { BetOutcomePanel } from "../../../../game/presentation/bet-outcome/bet-outcome-panel.tsx";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
+import { BetOutcomePanel } from "../../../../games/common/presentation/bet-outcome/bet-outcome-panel.tsx";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
 import type { PlacedBetChip } from "../../../../../shared/games/common/state/board-bets.ts";
 import type { RouletteVariant } from "../../../../../shared/games/common/roulette.ts";
 

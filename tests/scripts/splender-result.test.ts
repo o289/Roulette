@@ -7,7 +7,7 @@ import { defaultSplenderSettings } from "../../shared/games/splender-roulette/mo
 import {
   splenderResultRows,
   splenderWinners,
-} from "../../src/game/splender-roulette/splender-result.ts";
+} from "../../src/games/splender-roulette/splender-result.ts";
 import type { CardFace } from "../../shared/games/splender-roulette/card-face.ts";
 
 const seats: SplenderSeat[] = [

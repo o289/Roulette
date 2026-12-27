@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { render, screen } from "@testing-library/react";
 import { test, vi } from "vite-plus/test";
-import { SpectatorPanel } from "../../src/game/presentation/deathmatch/elimination.tsx";
+import { SpectatorPanel } from "../../src/games/roulette/presentation/deathmatch/elimination.tsx";
 import { createRoom } from "../../src/network/room-client.ts";
 import { useScreenTest } from "./helpers/screen.ts";
 

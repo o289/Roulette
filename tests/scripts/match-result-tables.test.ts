@@ -13,10 +13,10 @@ const server = await createServer({
 });
 afterAll(() => server.close());
 const { MatchOutcome } = await server.ssrLoadModule(
-  "/src/game/presentation/deathmatch/match-results.tsx",
+  "/src/games/roulette/presentation/deathmatch/match-results.tsx",
 );
 const { SplenderMatchOutcome } = await server.ssrLoadModule(
-  "/src/game/splender-roulette/splender-match-result.tsx",
+  "/src/games/splender-roulette/splender-match-result.tsx",
 );
 
 /** 表の中身を、行ごとの文字列にする。 */

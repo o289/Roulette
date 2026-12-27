@@ -5,7 +5,7 @@ import type { CardFace } from "../../shared/games/splender-roulette/card-face.ts
 import {
   splenderCardPayment,
   splenderReservation,
-} from "../../src/game/splender-roulette/splender-card-payment.ts";
+} from "../../src/games/splender-roulette/splender-card-payment.ts";
 
 const card: CardFace = {
   id: "market",

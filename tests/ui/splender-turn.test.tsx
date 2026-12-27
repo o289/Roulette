@@ -9,11 +9,11 @@ import type {
   SplenderPublicState,
   SplenderReply,
 } from "../../shared/games/splender-roulette/splender-roulette.ts";
-import { SplenderRoomGame } from "../../src/game/splender-roulette/splender-live.tsx";
+import { SplenderRoomGame } from "../../src/games/splender-roulette/splender-live.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
 vi.mock(
-  "../../src/game/splender-roulette/table-scene.ts",
+  "../../src/games/splender-roulette/table-scene.ts",
   () => import("./helpers/fake-table-scene.ts"),
 );
 const server = vi.hoisted(() => ({ reply: (_reply: unknown) => {} }));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { presentPayout } from "../../src/game/splender-roulette/payout-report.ts";
+import { presentPayout } from "../../src/games/splender-roulette/payout-report.ts";
 
 function screen({ status = "ready" as "ready" | "error", hidden = false } = {}) {
   const log: string[] = [];

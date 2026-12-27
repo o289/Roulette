@@ -1,9 +1,9 @@
 import { useRef } from "react";
-import { gemImageUrl } from "../../../../game/splender-roulette/card-artwork.ts";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
-import type { PayoutSummaryRow } from "../../../../game/presentation/payout-summary/payout-summary-model.ts";
-import { PayoutSummaryPresentation } from "../../../../game/presentation/payout-summary/payout-summary-presentation.tsx";
-import { usePayoutSummary } from "../../../../game/presentation/payout-summary/use-payout-summary.ts";
+import { gemImageUrl } from "../../../../games/splender-roulette/card-artwork.ts";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
+import type { PayoutSummaryRow } from "../../../../games/common/presentation/payout-summary/payout-summary-model.ts";
+import { PayoutSummaryPresentation } from "../../../../games/common/presentation/payout-summary/payout-summary-presentation.tsx";
+import { usePayoutSummary } from "../../../../games/common/presentation/payout-summary/use-payout-summary.ts";
 
 const ROWS: PayoutSummaryRow[] = [
   {

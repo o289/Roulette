@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { BOARD_TEXTURE_SIZE } from "../../../../../shared/games/common/board/board-model.ts";
-import { createBoardTextureCanvas } from "../../../../game/board/board-texture.ts";
-import { drawLiarGlow } from "../../../../game/board/liar-glow.ts";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
+import { createBoardTextureCanvas } from "../../../../games/common/board/board-texture.ts";
+import { drawLiarGlow } from "../../../../games/roulette/board/liar-glow.ts";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
 import {
   pocketLabel,
   pocketOrder,

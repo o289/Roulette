@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { SpectatorPanel } from "../../game/presentation/deathmatch/elimination.tsx";
-import { MatchControls } from "../../game/presentation/deathmatch/match-controls.tsx";
-import { RouletteRoom } from "../../game/roulette-room.tsx";
+import { SpectatorPanel } from "../../games/roulette/presentation/deathmatch/elimination.tsx";
+import { MatchControls } from "../../games/roulette/presentation/deathmatch/match-controls.tsx";
+import { RouletteRoom } from "../../games/roulette/roulette-room.tsx";
 import { createLocalRoom, type LocalRoom } from "../../network/local-room.ts";
 import { DEATHMATCH } from "../../../shared/games/roulette/modes/deathmatch.ts";
 import { selectGameMode } from "../../../shared/games/roulette/settings.ts";

@@ -1,8 +1,8 @@
 import type { ComponentType, ReactNode } from "react";
 import type { CasinoGameId } from "../../shared/casino-games.ts";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
-import type { MatchPresentation } from "./presentation/deathmatch/match-results.tsx";
-import type { TableDebugApi } from "./table-debug.ts";
+import type { MatchPresentation } from "../games/roulette/presentation/deathmatch/match-results.tsx";
+import type { TableDebugApi } from "../games/roulette/table-debug.ts";
 import type { RoomSession } from "./use-room-session.ts";
 
 /** ゲームの画面が、枠へ知らせる 3D の準備の状況。 */

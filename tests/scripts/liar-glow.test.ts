@@ -15,7 +15,7 @@ import {
 import { DOUBLE_ZERO, type RouletteVariant } from "../../shared/games/common/roulette.ts";
 
 const { LiarBoardComponent: RouletteBoardComponent } =
-  await import("../../src/game/board/liar-board-component.ts");
+  await import("../../src/games/roulette/board/liar-board-component.ts");
 
 type Stroke = Rect & { color: string };
 
@@ -110,7 +110,7 @@ test("うそつきのBET中は、当選番号のマスの周りに濃赤の光�
 });
 
 test("当選番号を知らない人と、BET中でない時は、光が描かれない", async () => {
-  const { secretPocket } = await import("../../src/game/state/secret-pocket.ts");
+  const { secretPocket } = await import("../../src/games/roulette/state/secret-pocket.ts");
   const round = { since: 0, liar: "red", spin: { seed: 1, pocket: 17 } } as BluffRound;
   assert.equal(secretPocket(publicBluff(round, "open", "red", true)), 17);
   assert.equal(secretPocket(publicBluff(round, "open", "blue", true)), null);

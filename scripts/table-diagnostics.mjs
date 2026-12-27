@@ -6,7 +6,7 @@ import {
   TABLE_SIZE,
   TRAY_SURFACE_Y,
   traySlotAnchors,
-} from "../src/game/scene/table-model.ts";
+} from "../src/games/common/scene/table-model.ts";
 import {
   CHIP_DIAMETER_M,
   CHIP_THICKNESS_M,

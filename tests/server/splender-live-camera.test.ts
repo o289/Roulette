@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   LIVE_CAMERA_PHASES,
   ownTurnView,
-} from "../../src/game/splender-roulette/live-camera-phases.ts";
-import { DEMO_PHASES } from "../../src/game/splender-roulette/table-camera.ts";
+} from "../../src/games/splender-roulette/live-camera-phases.ts";
+import { DEMO_PHASES } from "../../src/games/splender-roulette/table-camera.ts";
 
 test("ライブ対戦の各フェーズを既定カメラへ自動で割り当てる", () => {
   assert.equal(LIVE_CAMERA_PHASES.waiting, "waiting");

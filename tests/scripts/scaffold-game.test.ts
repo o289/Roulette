@@ -20,7 +20,7 @@ async function fixture() {
     await mkdir(path.dirname(path.join(root, file)), { recursive: true });
     await writeFile(path.join(root, file), await readFile(path.join(project, file)));
   }
-  await mkdir(path.join(root, "src/game"), { recursive: true });
+  await mkdir(path.join(root, "src/games"), { recursive: true });
   await mkdir(path.join(root, "server/core/games"), { recursive: true });
   return root;
 }
@@ -74,7 +74,7 @@ test("最後の登録書き込みが失敗した場合に登録表と出力先�
     /書き込み試験のエラー/,
   );
   assert.deepEqual(await readFiles(root, registries), before);
-  assert.deepEqual(await readdir(path.join(root, "src/game")), []);
+  assert.deepEqual(await readdir(path.join(root, "src/games")), []);
   assert.deepEqual(await readdir(path.join(root, "server/core/games")), []);
   assert.deepEqual(await readdir(root), originalRoot);
 });
@@ -89,6 +89,6 @@ test("同じ作業ツリーで並行生成が一方の登録を上書きする�
   assert.equal(result.filter((entry) => entry.status === "fulfilled").length, 1);
   const failed = result.find((entry) => entry.status === "rejected");
   assert.match(String(failed?.reason), /別のゲーム雛形を生成中です/);
-  assert.equal((await readdir(path.join(root, "src/game"))).length, 1);
+  assert.equal((await readdir(path.join(root, "src/games"))).length, 1);
   assert.equal((await readdir(path.join(root, "server/core/games"))).length, 1);
 });

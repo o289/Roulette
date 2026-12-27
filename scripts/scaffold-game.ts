@@ -50,7 +50,7 @@ export async function scaffoldGame(
     throw new Error("別のゲーム雛形を生成中です", { cause: error });
   }
   try {
-    const screenFile = `src/game/${id}/room.tsx`;
+    const screenFile = `src/games/${id}/room.tsx`;
     const engineFile = `server/core/games/${id}/engine.ts`;
     const readProject = (file: string) => readFile(path.join(project, file), "utf8");
     const readTemplate = (file: string) =>
@@ -94,7 +94,7 @@ export async function scaffoldGame(
       insert(
         screens,
         "// scaffold:game-screen-imports",
-        `import { ${pascal}Game as ${screenBinding} } from "../game/${id}/room.tsx";`,
+        `import { ${pascal}Game as ${screenBinding} } from "../games/${id}/room.tsx";`,
       ),
       "  // scaffold:game-screens",
       `  "${id}": { View: ${screenBinding} },`,

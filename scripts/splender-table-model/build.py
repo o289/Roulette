@@ -6,7 +6,7 @@ import json
 import bpy
 
 ROOT = Path(__file__).resolve().parents[2]
-D = json.loads((ROOT / "src/game/splender-roulette/splender-table-layout.json").read_text())
+D = json.loads((ROOT / "src/games/splender-roulette/splender-table-layout.json").read_text())
 o = D["outline"]
 L, R, H, C = o["leftAnchor"], o["right"], o["halfDepth"], o["rightCorner"]
 
