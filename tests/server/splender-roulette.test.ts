@@ -8,12 +8,12 @@ import {
   finishSpin,
   invalidateMatch,
   matchView,
-} from "../../server/core/splender-roulette/state.ts";
+} from "../../server/core/games/splender-roulette/state.ts";
 import {
   applyAction,
   discountedCost,
   eligibleNobles,
-} from "../../server/core/splender-roulette/actions.ts";
+} from "../../server/core/games/splender-roulette/actions.ts";
 import {
   assetAmount,
   canAddBet,
@@ -21,14 +21,14 @@ import {
   evaluateBets,
   returnMultiplier,
   type Bet,
-} from "../../server/core/splender-roulette/betting.ts";
-import { dealNobles, drawSplenderCard } from "../../server/core/splender-roulette/market.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+} from "../../server/core/games/splender-roulette/betting.ts";
+import { dealNobles, drawSplenderCard } from "../../server/core/games/splender-roulette/market.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
 import {
   createSplenderRoom,
   newSplenderRoom,
   newSplenderRoomFromSeed,
-} from "../../server/core/splender-roulette/room.ts";
+} from "../../server/core/games/splender-roulette/room.ts";
 import {
   purseFromTotal,
   purseTotal,

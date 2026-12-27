@@ -11,7 +11,7 @@ import {
   type RoomState,
 } from "../core/room/room-state.ts";
 import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
-import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
+import { createWheelRuntime } from "../core/games/roulette/wheel-runtime.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 import { ROOM_ID } from "../../shared/protocol.ts";
 import { ROOM_IDLE_MS, workerScheduler } from "./runtime.ts";

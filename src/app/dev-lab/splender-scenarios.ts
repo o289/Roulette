@@ -1,6 +1,6 @@
-import { emptyBalance } from "../../../server/core/splender-roulette/betting.ts";
-import { drawSplenderCard } from "../../../server/core/splender-roulette/market.ts";
-import { splenderNpc } from "../../../server/core/splender-roulette/npc.ts";
+import { emptyBalance } from "../../../server/core/games/splender-roulette/betting.ts";
+import { drawSplenderCard } from "../../../server/core/games/splender-roulette/market.ts";
+import { splenderNpc } from "../../../server/core/games/splender-roulette/npc.ts";
 import {
   commandMatch,
   createMatch,
@@ -8,7 +8,7 @@ import {
   invalidateMatch,
   type Match,
   type Player,
-} from "../../../server/core/splender-roulette/state.ts";
+} from "../../../server/core/games/splender-roulette/state.ts";
 import {
   SPLENDER_GEMS,
   type SplenderSeat,

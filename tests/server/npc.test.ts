@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import { applyBetCommand } from "../../server/core/room/bets.ts";
-import { fundStake, startMatch } from "../../server/core/game-modes/deathmatch/rules.ts";
+import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
+import { fundStake, startMatch } from "../../server/core/games/roulette/modes/deathmatch/rules.ts";
 import {
   chooseNpcPlan,
   projectedAssets,
-} from "../../server/core/game-modes/deathmatch/npc-strategy.ts";
+} from "../../server/core/games/roulette/modes/deathmatch/npc-strategy.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";

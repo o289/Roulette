@@ -1,11 +1,11 @@
 // SPLENDER ROULETTEは、人が1人でもNPCを含めて2人以上なら開始できる。
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createSplenderGameRoom } from "../../server/core/splender-roulette/common-room.ts";
+import { createSplenderGameRoom } from "../../server/core/games/splender-roulette/common-room.ts";
 import {
   createSplenderRoom,
   newSplenderRoomFromSeed,
-} from "../../server/core/splender-roulette/room.ts";
+} from "../../server/core/games/splender-roulette/room.ts";
 import { SplenderRouletteRoom } from "../../server/prod/splender-room-object.ts";
 import { type SplenderRoomSeed } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";

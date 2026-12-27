@@ -1,8 +1,11 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { createMatch } from "../../server/core/splender-roulette/state.ts";
-import { createSplenderRoom, newSplenderRoom } from "../../server/core/splender-roulette/room.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+import { createMatch } from "../../server/core/games/splender-roulette/state.ts";
+import {
+  createSplenderRoom,
+  newSplenderRoom,
+} from "../../server/core/games/splender-roulette/room.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
 import {
   type SplenderPhase,
   type SplenderReply,

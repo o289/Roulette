@@ -1,7 +1,7 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { createMatch, matchView } from "../../server/core/splender-roulette/state.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+import { createMatch, matchView } from "../../server/core/games/splender-roulette/state.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
 import {
   SPLENDER_GEMS,
   type SplenderSeat,

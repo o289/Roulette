@@ -13,9 +13,9 @@ import {
   minimumBet,
   startMatch,
   updateStake,
-} from "../../server/core/game-modes/deathmatch/rules.ts";
+} from "../../server/core/games/roulette/modes/deathmatch/rules.ts";
 import { BOARD_BETS } from "../../shared/games/common/board/board-model.ts";
-import { applyBetCommand } from "../../server/core/room/bets.ts";
+import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { ELIMINATION_MS, SHOWDOWN_MS } from "../../shared/round-timing.ts";

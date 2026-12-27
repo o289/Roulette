@@ -3,20 +3,20 @@ import { MATCH_CHIP_LIMIT } from "../../../../shared/games/roulette/chip-limits.
 import { requiredStake } from "../../../../shared/games/roulette/public-room-state.ts";
 import type { RoomCommand } from "../../../../shared/protocol.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
-import { chooseLiarPlan } from "../../game-modes/bluff/npc-strategy.ts";
-import { createNpcDirector } from "../../game-modes/deathmatch/npc-director.ts";
-import { chooseNpcPlan, type NpcWager } from "../../game-modes/deathmatch/npc-strategy.ts";
+import { chooseLiarPlan } from "./modes/bluff/npc-strategy.ts";
+import { createNpcDirector } from "./modes/deathmatch/npc-director.ts";
+import { chooseNpcPlan, type NpcWager } from "./modes/deathmatch/npc-strategy.ts";
 import {
   closeBetting,
   exchangeChips,
   fundStake,
   participants,
   updateStake,
-} from "../../game-modes/deathmatch/rules.ts";
-import { canClosePracticeBets, confirmPracticeBet } from "../../game-modes/practice/rules.ts";
-import { getServerGameModeRules } from "../../game-modes/registry.ts";
+} from "./modes/deathmatch/rules.ts";
+import { canClosePracticeBets, confirmPracticeBet } from "./modes/practice/rules.ts";
+import { getServerGameModeRules } from "./modes/registry.ts";
 import type { CancelTimer } from "../../ports/scheduler.ts";
-import { applyBetCommand } from "../../room/bets.ts";
+import { applyBetCommand } from "./bets.ts";
 import type { RoomContext, Seat } from "./context.ts";
 
 /** BETの受付と締め切り、NPCの賭け。 */

@@ -8,7 +8,7 @@ import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import { selectGameMode, type GameSettings } from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { ELIMINATION_MS, MAX_SETTLEMENT_WAIT_MS, STANDINGS_MS } from "../../shared/round-timing.ts";
-import type { SplenderRoomTransport } from "../../server/core/splender-roulette/common-room.ts";
+import type { SplenderRoomTransport } from "../../server/core/games/splender-roulette/common-room.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 

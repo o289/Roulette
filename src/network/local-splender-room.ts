@@ -1,13 +1,13 @@
 import type { Scheduler } from "../../server/core/ports/scheduler.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
-import { createSplenderRoom } from "../../server/core/splender-roulette/room.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
+import { createSplenderRoom } from "../../server/core/games/splender-roulette/room.ts";
 import {
   createMatch,
   expireMatch,
   finishSpin,
   matchView,
   type Match,
-} from "../../server/core/splender-roulette/state.ts";
+} from "../../server/core/games/splender-roulette/state.ts";
 import {
   type SplenderCommand,
   type SplenderPhase,

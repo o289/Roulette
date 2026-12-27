@@ -9,8 +9,8 @@ import {
   expireMatch,
   finishSpin,
   matchView,
-} from "../../server/core/splender-roulette/state.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+} from "../../server/core/games/splender-roulette/state.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
 import { type SplenderSeat } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 
@@ -255,7 +255,7 @@ test("当たったBETは、賭けた額面と配当が額面の枚数で保有�
 });
 
 test("カード購入などの支払いは、額面の枚数から払い、おつりが戻る", async () => {
-  const actions = await import("../../server/core/splender-roulette/actions.ts");
+  const actions = await import("../../server/core/games/splender-roulette/actions.ts");
   const applyAction = actions.applyAction as (...args: unknown[]) => unknown;
   // 宝石3色を獲得する(250 コイン)。100×3 しかない場合は 300 を払い、10×5 が戻る。
   const account = {

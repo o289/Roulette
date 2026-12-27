@@ -9,16 +9,16 @@ import {
 } from "../../../../shared/round-timing.ts";
 import { createPlayerRound } from "../../../../shared/games/common/state/player-chip-wallet.ts";
 import type { WheelPhysicsState } from "../../../../shared/games/common/wheel/wheel-physics.ts";
-import { distributeBluff, type BluffRound } from "../../game-modes/bluff/round.ts";
-import { participants } from "../../game-modes/deathmatch/rules.ts";
-import { recordSettlement } from "../../game-modes/deathmatch/statistics.ts";
-import { recordJewel } from "../../game-modes/jewel-race/rules.ts";
-import { continuePractice } from "../../game-modes/practice/rules.ts";
-import { openRankedRound } from "../../game-modes/ranked/rules.ts";
-import { settleGameMode } from "../../game-modes/registry.ts";
+import { distributeBluff, type BluffRound } from "./modes/bluff/round.ts";
+import { participants } from "./modes/deathmatch/rules.ts";
+import { recordSettlement } from "./modes/deathmatch/statistics.ts";
+import { recordJewel } from "./modes/jewel-race/rules.ts";
+import { continuePractice } from "./modes/practice/rules.ts";
+import { openRankedRound } from "./modes/ranked/rules.ts";
+import { settleGameMode } from "./modes/registry.ts";
 import type { CancelTimer } from "../../ports/scheduler.ts";
-import { prepareSettlement, settleBets } from "../../room/bets.ts";
-import { advanceRound, type RoundAction } from "../../room/round.ts";
+import { prepareSettlement, settleBets } from "./bets.ts";
+import { advanceRound, type RoundAction } from "./round.ts";
 import { broadcast } from "../../websocket/broadcast.ts";
 import type { RoomContext, Seat } from "./context.ts";
 

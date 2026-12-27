@@ -1,6 +1,6 @@
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/games/roulette/settings.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
-import { canEndPractice, endPracticeSettings } from "../game-modes/practice/rules.ts";
+import { canEndPractice, endPracticeSettings } from "../games/roulette/modes/practice/rules.ts";
 import { nextNpcNumber } from "./npc-roster.ts";
 import type { RoomConnection, SendRoomMessage } from "../ports/connection.ts";
 import type { CancelTimer } from "../ports/scheduler.ts";
@@ -12,10 +12,10 @@ import {
   type Seat,
 } from "../games/roulette/progress.ts";
 import { parseRoomRequest } from "../websocket/handle-message.ts";
-import { canReleaseSeat } from "./bets.ts";
+import { canReleaseSeat } from "../games/roulette/bets.ts";
 import { createRoomState, resetGameToWaiting, roomSnapshot, type RoomState } from "./room-state.ts";
 import { CASINO_GAMES } from "../../../shared/casino-games.ts";
-import { confirmRoomSettings } from "./room-settings.ts";
+import { confirmRoomSettings } from "../games/roulette/room-settings.ts";
 import {
   createCasinoGameRooms,
   DEFAULT_CASINO_GAME_ID,

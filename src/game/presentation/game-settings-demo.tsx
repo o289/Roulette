@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LabControls } from "./lab-controls.tsx";
-import { confirmRoomSettings } from "../../../server/core/room/room-settings.ts";
+import { confirmRoomSettings } from "../../../server/core/games/roulette/room-settings.ts";
 import {
   DEFAULT_GAME_SETTINGS,
   readGameSettings,

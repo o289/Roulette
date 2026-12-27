@@ -8,7 +8,10 @@ import {
   jewelCellRect,
   type Rect,
 } from "../../shared/games/common/board/board-model.ts";
-import { publicBluff, type BluffRound } from "../../server/core/game-modes/bluff/round.ts";
+import {
+  publicBluff,
+  type BluffRound,
+} from "../../server/core/games/roulette/modes/bluff/round.ts";
 import { DOUBLE_ZERO, type RouletteVariant } from "../../shared/games/common/roulette.ts";
 
 const { LiarBoardComponent: RouletteBoardComponent } =

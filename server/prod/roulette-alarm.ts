@@ -6,7 +6,7 @@ import {
 } from "../../shared/round-timing.ts";
 import type { createRoom } from "../core/room/room-service.ts";
 import type { RoomState } from "../core/room/room-state.ts";
-import type { createWheelRuntime } from "../core/room/wheel-runtime.ts";
+import type { createWheelRuntime } from "../core/games/roulette/wheel-runtime.ts";
 
 type GameRoom = ReturnType<typeof createRoom>;
 type Runtime = ReturnType<typeof createWheelRuntime>;

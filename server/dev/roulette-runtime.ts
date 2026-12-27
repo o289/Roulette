@@ -1,5 +1,5 @@
 import type { createRoom } from "../core/room/room-service.ts";
-import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
+import { createWheelRuntime } from "../core/games/roulette/wheel-runtime.ts";
 import { nodeScheduler } from "./runtime.ts";
 
 /**

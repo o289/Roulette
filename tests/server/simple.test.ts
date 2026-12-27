@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import { rankPlayers } from "../../server/core/game-modes/ranked/rules.ts";
+import { rankPlayers } from "../../server/core/games/roulette/modes/ranked/rules.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import { selectGameMode, readGameSettings } from "../../shared/games/roulette/settings.ts";
-import { closeBetting } from "../../server/core/game-modes/deathmatch/rules.ts";
+import { closeBetting } from "../../server/core/games/roulette/modes/deathmatch/rules.ts";
 import {
   ELIMINATION_MS,
   FINAL_ROUND_MS,
@@ -14,7 +14,7 @@ import {
 } from "../../shared/round-timing.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
-import { chooseSimplePlan } from "../../server/core/game-modes/simple/npc-strategy.ts";
+import { chooseSimplePlan } from "../../server/core/games/roulette/modes/simple/npc-strategy.ts";
 
 const defaults = selectGameMode(undefined, SIMPLE);
 const redBet = "outside:1-3-5-7-9-12-14-16-18-19-21-23-25-27-30-32-34-36";

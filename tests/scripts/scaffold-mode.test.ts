@@ -13,10 +13,10 @@ async function fixture() {
   await cp(path.join(project, "shared/games/roulette"), path.join(root, "shared/games/roulette"), {
     recursive: true,
   });
-  await mkdir(path.join(root, "server/core/game-modes"), { recursive: true });
+  await mkdir(path.join(root, "server/core/games/roulette/modes"), { recursive: true });
   await cp(
-    path.join(project, "server/core/game-modes/registry.ts"),
-    path.join(root, "server/core/game-modes/registry.ts"),
+    path.join(project, "server/core/games/roulette/modes/registry.ts"),
+    path.join(root, "server/core/games/roulette/modes/registry.ts"),
   );
   await mkdir(path.join(root, "tests/server"), { recursive: true });
   await mkdir(path.join(root, "tests/scripts"), { recursive: true });
@@ -34,7 +34,7 @@ async function changedFiles(root: string) {
   const files = [
     "package.json",
     "shared/games/roulette/settings.ts",
-    "server/core/game-modes/registry.ts",
+    "server/core/games/roulette/modes/registry.ts",
     "AGENTS.md",
     "rules/アーキテクチャ.md",
   ];
@@ -58,13 +58,16 @@ test("モード雛形生成で登録済みの実行可能な3ファイルを作�
     const outputs = await scaffoldMode(root, "time-attack");
     assert.equal(outputs.length, 3);
     const shared = await readFile(path.join(root, "shared/games/roulette/settings.ts"), "utf8");
-    const registry = await readFile(path.join(root, "server/core/game-modes/registry.ts"), "utf8");
+    const registry = await readFile(
+      path.join(root, "server/core/games/roulette/modes/registry.ts"),
+      "utf8",
+    );
     const mode = await readFile(
       path.join(root, "shared/games/roulette/modes/time-attack.ts"),
       "utf8",
     );
     const rules = await readFile(
-      path.join(root, "server/core/game-modes/time-attack/rules.ts"),
+      path.join(root, "server/core/games/roulette/modes/time-attack/rules.ts"),
       "utf8",
     );
     const testFile = await readFile(path.join(root, "tests/server/time-attack.test.ts"), "utf8");
@@ -77,7 +80,10 @@ test("モード雛形生成で登録済みの実行可能な3ファイルを作�
     assert.match(rules, /chooseNpcPlan: chooseSimplePlan/);
     assert.match(testFile, /開始・精算・NPCルールに登録される/);
     assert.match(testFile, /順位戦を1ラウンド精算する/);
-    assert.equal(await exists(path.join(root, "server/core/game-modes/time-attack")), true);
+    assert.equal(
+      await exists(path.join(root, "server/core/games/roulette/modes/time-attack")),
+      true,
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -108,7 +114,7 @@ test("不正ID・重複ID・使用済み出力先を登録情報を変えずに�
 test("共有側とサーバー側の登録不一致を一切書き込む前に拒否する", async () => {
   const root = await fixture();
   try {
-    const registryPath = path.join(root, "server/core/game-modes/registry.ts");
+    const registryPath = path.join(root, "server/core/games/roulette/modes/registry.ts");
     const registry = await readFile(registryPath, "utf8");
     await writeFile(registryPath, registry.replace("  practice: practiceRules,\n", ""));
     const before = await changedFiles(root);
@@ -150,7 +156,10 @@ test("途中失敗時に先行したファイル書き込みをすべて元に�
       await exists(path.join(root, "shared/games/roulette/modes/time-attack.ts")),
       false,
     );
-    assert.equal(await exists(path.join(root, "server/core/game-modes/time-attack")), false);
+    assert.equal(
+      await exists(path.join(root, "server/core/games/roulette/modes/time-attack")),
+      false,
+    );
     assert.equal(await exists(path.join(root, "tests/server/time-attack.test.ts")), false);
   } finally {
     await rm(root, { recursive: true, force: true });

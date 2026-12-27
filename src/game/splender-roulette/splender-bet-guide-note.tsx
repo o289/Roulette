@@ -1,7 +1,7 @@
 /**
  * BETガイドに足す、SPLENDER ROULETTE だけのルールの説明。
  * ROULETTE と共通のガイドの本文は変えず、この説明だけを足す。
- * 内容は、サーバーのルール(`server/core/splender-roulette/betting.ts`)に合わせている。
+ * 内容は、サーバーのルール(`server/core/games/splender-roulette/betting.ts`)に合わせている。
  */
 export function SplenderBetGuideNote() {
   return (

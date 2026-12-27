@@ -3,7 +3,7 @@ import { test } from "vite-plus/test";
 import {
   createSplenderRoom,
   newSplenderRoomFromSeed,
-} from "../../server/core/splender-roulette/room.ts";
+} from "../../server/core/games/splender-roulette/room.ts";
 import { type SplenderReply } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";

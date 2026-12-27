@@ -8,8 +8,8 @@ import {
   continuePractice,
   endPracticeSettings,
   startPractice,
-} from "../../server/core/game-modes/practice/rules.ts";
-import { startGameMode } from "../../server/core/game-modes/registry.ts";
+} from "../../server/core/games/roulette/modes/practice/rules.ts";
+import { startGameMode } from "../../server/core/games/roulette/modes/registry.ts";
 import {
   DEFAULT_GAME_SETTINGS,
   GAME_MODES,

@@ -9,13 +9,13 @@ import {
   commandMatch,
   expireMatch,
   restartSpin,
-} from "../../server/core/splender-roulette/state.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+} from "../../server/core/games/splender-roulette/state.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
 import {
   createSplenderRoom,
   newSplenderRoomFromSeed,
   type SplenderRoomCheckpoint,
-} from "../../server/core/splender-roulette/room.ts";
+} from "../../server/core/games/splender-roulette/room.ts";
 import {
   type SplenderPhase,
   type SplenderReply,

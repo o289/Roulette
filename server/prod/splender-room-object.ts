@@ -7,7 +7,7 @@ import {
   createSplenderRoom,
   newSplenderRoomFromSeed,
   type SplenderRoomCheckpoint,
-} from "../core/splender-roulette/room.ts";
+} from "../core/games/splender-roulette/room.ts";
 import {
   isSplenderSettings,
   type SplenderReply,

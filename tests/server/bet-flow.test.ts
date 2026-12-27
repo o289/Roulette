@@ -6,12 +6,12 @@ import { chipStake, type BetCommand } from "../../shared/games/common/bet-comman
 import { JEWEL_POCKETS } from "../../shared/games/common/roulette.ts";
 import { ALL_JEWELS_BET_ID } from "../../shared/games/common/roulette-rules.ts";
 import { canTargetBet, runBetCommand, type BetBook } from "../../server/core/betting/bet-flow.ts";
-import { applyBetCommand } from "../../server/core/room/bets.ts";
+import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
 import {
   splenderBook,
   emptyBalance,
   type Wallet,
-} from "../../server/core/splender-roulette/betting.ts";
+} from "../../server/core/games/splender-roulette/betting.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import type { SplenderGemAsset } from "../../shared/games/splender-roulette/splender-roulette.ts";
 

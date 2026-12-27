@@ -7,20 +7,20 @@ import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
-import { applyBetCommand } from "../../server/core/room/bets.ts";
+import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import {
   commandMatch,
   createMatch,
   expireMatch,
   matchView,
-} from "../../server/core/splender-roulette/state.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+} from "../../server/core/games/splender-roulette/state.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
 import { type SplenderSeat } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import { BET_CLOSE_MS } from "../../shared/round-timing.ts";
 
-// ---------- ROULETTE(台帳。`server/core/room/bets.ts` の `applyBetCommand`) ----------
+// ---------- ROULETTE(台帳。`server/core/games/roulette/bets.ts` の `applyBetCommand`) ----------
 
 const place = (betId: string, values: readonly (1 | 10 | 100 | 1000)[]) =>
   ({ type: "place", betId, values }) as const;
@@ -148,7 +148,7 @@ test("ROULETTE: 部屋は、BET受付中だけ置く・取り消すを受け付�
   assert.equal(player.snapshot().bets.length, 1);
 });
 
-// ---------- SPLENDER ROULETTE(`server/core/splender-roulette/state.ts` の `commandMatch`) ----------
+// ---------- SPLENDER ROULETTE(`server/core/games/splender-roulette/state.ts` の `commandMatch`) ----------
 
 const random = () => 0.42;
 const sit: SplenderSeat[] = [

@@ -3,16 +3,16 @@ import type { ChipOwner } from "../../../../shared/games/common/state/chip-model
 import type { RoomRound } from "../../../../shared/games/roulette/roulette-protocol.ts";
 import { MAX_SETTLEMENT_WAIT_MS } from "../../../../shared/round-timing.ts";
 import { chipValue } from "../../../../shared/games/common/state/chip-exchange.ts";
-import { inferBluffVote } from "../../game-modes/bluff/npc-strategy.ts";
+import { inferBluffVote } from "../../games/roulette/modes/bluff/npc-strategy.ts";
 import {
   collectEvidence,
   pickLiar,
   settleBluff,
   type BluffRound,
   type PreparedSpin,
-} from "../../game-modes/bluff/round.ts";
+} from "../../games/roulette/modes/bluff/round.ts";
 import type { CancelTimer } from "../../ports/scheduler.ts";
-import type { RoundAction } from "../../room/round.ts";
+import type { RoundAction } from "./round.ts";
 import type { RoomContext, Seat } from "./context.ts";
 
 type BluffDependencies = {
@@ -21,7 +21,7 @@ type BluffDependencies = {
   scheduleDeadline(): void;
 };
 
-/** BLUFFの段階の進行。配当と開票の計算は game-modes/bluff にある。 */
+/** BLUFFの段階の進行。配当と開票の計算は games/roulette/modes/bluff にある。 */
 export function createBluffFlow(
   context: RoomContext,
   { advance, awaitingPlaybackCount, scheduleDeadline }: BluffDependencies,

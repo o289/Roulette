@@ -2,7 +2,7 @@ import type { CasinoGameId } from "../../../shared/casino-games.ts";
 import {
   createSplenderGameRoom,
   type SplenderRoomTransport,
-} from "../splender-roulette/common-room.ts";
+} from "../games/splender-roulette/common-room.ts";
 import { createRouletteGameRoom, type RouletteRoomBindings } from "../games/roulette/engine.ts";
 import type { CasinoGameRoom } from "./game-room.ts";
 // scaffold:game-engine-imports

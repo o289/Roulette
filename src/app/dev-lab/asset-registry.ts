@@ -55,7 +55,7 @@ const state = (id: string, scenario: string) =>
     id,
     "state",
     scenario,
-    [PLAY_TABLE, "server/core/splender-roulette/state.ts"],
+    [PLAY_TABLE, "server/core/games/splender-roulette/state.ts"],
     "専用卓",
     {
       control: scenario,

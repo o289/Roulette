@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { evaluateBets, type Bet } from "../../server/core/splender-roulette/betting.ts";
+import { evaluateBets, type Bet } from "../../server/core/games/splender-roulette/betting.ts";
 import {
   planSplenderSettlement,
   splenderBoardChips,

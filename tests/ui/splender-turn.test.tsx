@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { test, vi } from "vite-plus/test";
 import { SPLENDER_SCENARIOS } from "../../src/app/dev-lab/splender-scenarios.ts";
-import { matchView } from "../../server/core/splender-roulette/state.ts";
+import { matchView } from "../../server/core/games/splender-roulette/state.ts";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
 import type {
   SplenderPublicState,

@@ -175,14 +175,14 @@ export async function scaffoldMode(root: string, id: string, io: FileIo = { writ
   const paths = {
     package: path.join(root, "package.json"),
     settings: path.join(root, "shared/games/roulette/settings.ts"),
-    registry: path.join(root, "server/core/game-modes/registry.ts"),
+    registry: path.join(root, "server/core/games/roulette/modes/registry.ts"),
     agents: path.join(root, "AGENTS.md"),
     architecture: path.join(root, "rules/アーキテクチャ.md"),
     sharedDirectory: path.join(root, "shared/games/roulette/modes"),
-    modeDirectory: path.join(root, `server/core/game-modes/${id}`),
+    modeDirectory: path.join(root, `server/core/games/roulette/modes/${id}`),
     testsDirectory: path.join(root, "tests/server"),
     outputMode: path.join(root, `shared/games/roulette/modes/${id}.ts`),
-    outputRules: path.join(root, `server/core/game-modes/${id}/rules.ts`),
+    outputRules: path.join(root, `server/core/games/roulette/modes/${id}/rules.ts`),
     outputTest: path.join(root, `tests/server/${id}.test.ts`),
   };
   const [packageText, settingsText, registryText, agentsText, architectureText] = await Promise.all(

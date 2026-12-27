@@ -1,8 +1,8 @@
 import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
-import { canReleaseSeat } from "../core/room/bets.ts";
+import { canReleaseSeat } from "../core/games/roulette/bets.ts";
 import type { createRoom } from "../core/room/room-service.ts";
 import type { RoomState } from "../core/room/room-state.ts";
-import type { createWheelRuntime } from "../core/room/wheel-runtime.ts";
+import type { createWheelRuntime } from "../core/games/roulette/wheel-runtime.ts";
 
 /**
  * 保存した部屋を読み直した時に、ROULETTE の試合から見て席を空けてよいかを返す。

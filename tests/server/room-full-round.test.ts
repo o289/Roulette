@@ -3,7 +3,7 @@ import { test } from "vite-plus/test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import type { RoomMessage, RoomRequest, RoomSnapshot } from "../../shared/protocol.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWheelRuntime } from "../../server/core/room/wheel-runtime.ts";
+import { createWheelRuntime } from "../../server/core/games/roulette/wheel-runtime.ts";
 import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
