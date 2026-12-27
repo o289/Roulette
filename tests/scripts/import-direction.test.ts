@@ -25,11 +25,16 @@ function reads(folders: string[], forbidden: string) {
       .filter((name) => /\.tsx?$/.test(name))
       .flatMap((name) => {
         const file = join(folder, name);
-        return [...readFileSync(join(ROOT, file), "utf8").matchAll(SPECIFIER)]
-          .filter(([, spec]) => spec.startsWith("."))
-          .map(([, spec]) => relative(ROOT, join(ROOT, dirname(file), spec)))
-          .filter((target) => target.startsWith(forbidden + "/"))
-          .map((target) => `${file} -> ${target}`);
+        return (
+          [...readFileSync(join(ROOT, file), "utf8").matchAll(SPECIFIER)]
+            .filter(([, spec]) => spec.startsWith(".") || spec.startsWith("/"))
+            // `/` で始まる指定は、ルートからの場所。
+            .map(([, spec]) =>
+              relative(ROOT, join(ROOT, spec.startsWith("/") ? "." : dirname(file), spec)),
+            )
+            .filter((target) => target.startsWith(forbidden + "/"))
+            .map((target) => `${file} -> ${target}`)
+        );
       }),
   );
 }
