@@ -332,7 +332,7 @@ export function RouletteGame(props: GameViewProps) {
         <BetStackTooltip hover={chipHover} chips={hoveredChips} />
       )}
       {!outcome && room?.room?.phase !== "waiting" && (
-        <PayoutSummaryPresentation data={payoutData} />
+        <PayoutSummaryPresentation gemImage={undefined} data={payoutData} />
       )}
       {outcome && (
         <MatchOutcome

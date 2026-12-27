@@ -1,22 +1,39 @@
-import { gemImageUrl } from "../../splender-roulette/card-artwork.ts";
 import { CHIP_OWNERS } from "../../../../shared/games/common/state/chip-model.ts";
+import type { SplenderGemAsset } from "../../../../shared/games/splender-roulette/splender-roulette.ts";
 import { summaryAmount, summaryChange, type PayoutSummaryRow } from "./payout-summary-model.ts";
 import type { PayoutSummaryData } from "./use-payout-summary.ts";
 import "../../../styles/payout-summary.css";
 
-function Amount({ asset, value }: { asset: PayoutSummaryRow["asset"]; value: number | null }) {
+/** 宝石の画像の場所。宝石を使わないゲームでは `undefined`。 */
+type GemImage = ((asset: SplenderGemAsset) => string) | undefined;
+
+function Amount({
+  asset,
+  value,
+  gemImage,
+}: {
+  asset: PayoutSummaryRow["asset"];
+  value: number | null;
+  gemImage: GemImage;
+}) {
   if (value === null) return <span>—</span>;
   if (value === 0) return <span>0</span>;
   return (
     <span>
-      {asset !== "coin" && <img src={gemImageUrl(asset)} alt={asset} />}
+      {asset !== "coin" && gemImage && <img src={gemImage(asset)} alt={asset} />}
       {summaryAmount(asset, value)}
     </span>
   );
 }
 
 /** 配当の後の精算表。ROULETTE と SPLENDER ROULETTE で共通。 */
-export function PayoutSummaryPresentation({ data }: { data: PayoutSummaryData | null }) {
+export function PayoutSummaryPresentation({
+  data,
+  gemImage,
+}: {
+  data: PayoutSummaryData | null;
+  gemImage: GemImage;
+}) {
   if (!data) return null;
   return (
     <div key={data.id} className="payout-summary">
@@ -51,14 +68,14 @@ export function PayoutSummaryPresentation({ data }: { data: PayoutSummaryData | 
                       {row.self ? "あなた" : row.name}
                     </th>
                     <td>
-                      <Amount asset={row.asset} value={row.bet} />
+                      <Amount asset={row.asset} value={row.bet} gemImage={gemImage} />
                     </td>
                     <td>
-                      <Amount asset={row.asset} value={row.back} />
+                      <Amount asset={row.asset} value={row.back} gemImage={gemImage} />
                     </td>
                     <td className={`payout-summary-change is-${diff.tone}`}>{diff.text}</td>
                     <td>
-                      <Amount asset={row.asset} value={row.holding} />
+                      <Amount asset={row.asset} value={row.holding} gemImage={gemImage} />
                     </td>
                   </tr>
                 );

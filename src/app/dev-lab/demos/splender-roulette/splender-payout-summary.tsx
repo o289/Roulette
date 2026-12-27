@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { gemImageUrl } from "../../../../game/splender-roulette/card-artwork.ts";
 import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
 import type { PayoutSummaryRow } from "../../../../game/presentation/payout-summary/payout-summary-model.ts";
 import { PayoutSummaryPresentation } from "../../../../game/presentation/payout-summary/payout-summary-presentation.tsx";
@@ -85,7 +86,7 @@ export default function SplenderPayoutSummaryDemo() {
         </button>
       </LabControls>
       <main style={{ height: "100dvh", background: "#1f4d33" }}>
-        <PayoutSummaryPresentation data={summary.data} />
+        <PayoutSummaryPresentation data={summary.data} gemImage={gemImageUrl} />
       </main>
     </>
   );

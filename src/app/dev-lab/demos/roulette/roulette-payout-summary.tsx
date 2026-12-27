@@ -85,7 +85,7 @@ export default function RoulettePayoutSummaryDemo() {
         </button>
       </LabControls>
       <main style={{ height: "100dvh", background: "#1f4d33" }}>
-        <PayoutSummaryPresentation data={summary.data} />
+        <PayoutSummaryPresentation data={summary.data} gemImage={undefined} />
       </main>
     </>
   );
