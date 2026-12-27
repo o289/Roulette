@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from "react";
 import type { ChipCounts } from "../state/player-chip-wallet.ts";
-import type { PlacedBetChip } from "../state/board-bets.ts";
 import type { ChipDenomination, ChipOwner } from "../state/chip-model.ts";
 import type { RoomSession } from "../use-room-session.ts";
 import type { useBetState } from "./use-bet-state.ts";
@@ -30,19 +29,33 @@ export function useBetInput({
   send,
   owner,
   held,
-  bets,
   betInputReady,
   unlimited,
   enableBetCloseAudio,
   clearSettlementError,
 }: {
-  bet: ReturnType<typeof useBetState>;
-  table: ReturnType<typeof useTableSceneState>;
-  camera: ReturnType<typeof useTableCamera>;
+  bet: Pick<
+    ReturnType<typeof useBetState>,
+    | "pointer"
+    | "setDragging"
+    | "setChipHover"
+    | "cancelBetPointer"
+    | "phase"
+    | "changeBetPhase"
+    | "closing"
+    | "guideOpen"
+    | "exchangeOpen"
+    | "round"
+    | "updateRound"
+  >;
+  table: Pick<ReturnType<typeof useTableSceneState>, "scene" | "sceneReady">;
+  camera: Pick<
+    ReturnType<typeof useTableCamera>,
+    "chooseFocus" | "selectedFocus" | "betControlsBlockedByCamera"
+  >;
   send: RoomSession["send"];
   owner: ChipOwner;
   held: ChipCounts;
-  bets: readonly PlacedBetChip[];
   betInputReady: boolean;
   unlimited: boolean;
   enableBetCloseAudio(): void;

@@ -174,7 +174,6 @@ export function RouletteGame(props: GameViewProps) {
     send: sendRoomCommand,
     owner,
     held,
-    bets,
     betInputReady,
     unlimited: practicing,
     enableBetCloseAudio,

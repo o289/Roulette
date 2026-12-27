@@ -64,9 +64,12 @@ export function useRoundSettlement({
   variant,
   betCloseAudio,
 }: {
-  settlement: ReturnType<typeof useSettlementState>;
-  table: ReturnType<typeof useTableSceneState>;
-  camera: ReturnType<typeof useTableCamera>;
+  settlement: Pick<
+    ReturnType<typeof useSettlementState>,
+    "setSettling" | "setSettlementStatus" | "setSettlementError" | "presentedSettlement"
+  >;
+  table: Pick<ReturnType<typeof useTableSceneState>, "scene" | "sceneFailure">;
+  camera: Pick<ReturnType<typeof useTableCamera>, "chooseFocus">;
   session: Pick<RoomSession, "room" | "connection">;
   bets: readonly PlacedBetChip[];
   variant: RouletteVariant;

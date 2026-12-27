@@ -34,9 +34,20 @@ export function TableControls({
   enableGameAudio,
 }: {
   session: Pick<RoomSession, "room" | "roomPending" | "chipLimited" | "send" | "setRoomStatus">;
-  bet: ReturnType<typeof useBetState>;
-  input: ReturnType<typeof useBetInput>;
-  camera: ReturnType<typeof useTableCamera>;
+  bet: Pick<
+    ReturnType<typeof useBetState>,
+    | "open"
+    | "dragging"
+    | "round"
+    | "updateRound"
+    | "phase"
+    | "pointer"
+    | "setExchangeOpen"
+    | "setChipHover"
+    | "setGuideOpen"
+  >;
+  input: Pick<ReturnType<typeof useBetInput>, "addCoin" | "undo">;
+  camera: Pick<ReturnType<typeof useTableCamera>, "hideBetControls" | "betControlsBlockedByCamera">;
   hover: ReturnType<typeof useTableSceneState>["hover"];
   owner: ChipOwner;
   held: ChipCounts;
