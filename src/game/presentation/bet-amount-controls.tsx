@@ -4,8 +4,11 @@ import {
   CHIP_OWNERS,
   type ChipDenomination,
   type ChipOwner,
-} from "../state/chip-model.ts";
-import { countChips, type ChipCounts } from "../state/player-chip-wallet.ts";
+} from "../../../shared/games/common/state/chip-model.ts";
+import {
+  countChips,
+  type ChipCounts,
+} from "../../../shared/games/common/state/player-chip-wallet.ts";
 
 /** 額面ボタンの後ろに足すボタン(SPLENDER ROULETTE の宝石チップなど)。 */
 export type BetChipOption = {

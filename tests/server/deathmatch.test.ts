@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { chipValue, exchangeStep, quoteExchange } from "../../src/game/state/chip-exchange.ts";
+import {
+  chipValue,
+  exchangeStep,
+  quoteExchange,
+} from "../../shared/games/common/state/chip-exchange.ts";
 import {
   closeBetting,
   exchangeChips,
@@ -10,15 +14,18 @@ import {
   startMatch,
   updateStake,
 } from "../../server/core/game-modes/deathmatch/rules.ts";
-import { BOARD_BETS } from "../../src/game/board/board-model.ts";
+import { BOARD_BETS } from "../../shared/games/common/board/board-model.ts";
 import { applyBetCommand } from "../../server/core/room/bets.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { ELIMINATION_MS, SHOWDOWN_MS } from "../../shared/round-timing.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
-import { createPlayerRound, updatePlayerRound } from "../../src/game/state/player-chip-wallet.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
+import {
+  createPlayerRound,
+  updatePlayerRound,
+} from "../../shared/games/common/state/player-chip-wallet.ts";
 
 const defaults = DEFAULT_GAME_SETTINGS.values;
 const completedSpin: WheelPhysicsState = {

@@ -7,7 +7,7 @@ import {
   zeroCells,
   jewelCellRect,
   type Rect,
-} from "../../src/game/board/board-model.ts";
+} from "../../shared/games/common/board/board-model.ts";
 import { publicBluff, type BluffRound } from "../../server/core/game-modes/bluff/round.ts";
 import { DOUBLE_ZERO, type RouletteVariant } from "../../shared/roulette.ts";
 

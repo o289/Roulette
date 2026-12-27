@@ -1,20 +1,20 @@
 import * as THREE from "three";
-import type { PlacedBetChip } from "../state/board-bets.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import {
   chipsByPlayer,
   layoutBetChips,
   type StraightPayoutLayout,
-} from "../board/board-chip-layout.ts";
+} from "../../../shared/games/common/board/board-chip-layout.ts";
 import type { RouletteVariant } from "../../../shared/roulette.ts";
-import { getBoardBet, type RouletteBet } from "../board/board-model.ts";
-import { boardAnchorToLocal } from "../board/board-world.ts";
+import { getBoardBet, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
+import { boardAnchorToLocal } from "../../../shared/games/common/board/board-world.ts";
 import {
   CHIP_DIAMETER_M,
   CHIP_THICKNESS_M,
   type ChipDenomination,
   type ChipOwner,
   type ChipRecord,
-} from "../state/chip-model.ts";
+} from "../../../shared/games/common/state/chip-model.ts";
 import type { ChipLayoutFactory, StackSpec } from "./chip-scene.ts";
 import { ChipSettlementMotion, type CoinPoint } from "./chip-settlement-motion.ts";
 import bounds from "./dealer-tray-layout.json" with { type: "json" };
@@ -34,7 +34,7 @@ import {
   type LosingBet,
   type SettlementCoin,
   type WinningBet,
-} from "../state/roulette-settlement.ts";
+} from "../../../shared/games/common/state/roulette-settlement.ts";
 import { PLAYER_CHIP_EXIT_Z } from "./selected-chip-layout.ts";
 import { TABLE_ANCHORS, TABLE_SIZE } from "./table-model.ts";
 

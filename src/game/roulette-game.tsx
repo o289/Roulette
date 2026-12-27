@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo } from "react";
-import type { PlacedBetChip } from "./state/board-bets.ts";
-import type { ChipOwner } from "./state/chip-model.ts";
+import type { PlacedBetChip } from "../../shared/games/common/state/board-bets.ts";
+import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import { ChipExchangeDialog } from "./presentation/chip-exchange-dialog.tsx";
-import { chipValue } from "./state/chip-exchange.ts";
+import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 import { MatchOutcome } from "./presentation/deathmatch/match-results.tsx";
 import { PayoutSummaryPresentation } from "./presentation/payout-summary/payout-summary-presentation.tsx";
 import { BetOutcomePanel } from "./presentation/bet-outcome/bet-outcome-panel.tsx";
 import { BetGuide } from "./presentation/bet-guide.tsx";
 import { BetStackTooltip } from "./presentation/bet-stack-tooltip.tsx";
-import { EMPTY_CHIP_COUNTS } from "./state/player-chip-wallet.ts";
+import { EMPTY_CHIP_COUNTS } from "../../shared/games/common/state/player-chip-wallet.ts";
 
 import { DEFAULT_ROULETTE_VARIANT, pocketLabel } from "../../shared/roulette.ts";
 import { waitingRoomProps } from "./casino-game-room.ts";

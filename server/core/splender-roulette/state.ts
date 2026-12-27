@@ -25,14 +25,14 @@ import {
 } from "../../../shared/round-timing.ts";
 import type { CardFace, CardLevel } from "../../../src/game/splender-roulette/card-artwork.ts";
 import type { NobleFace } from "../../../src/game/splender-roulette/noble-artwork.ts";
-import type { ChipOwner } from "../../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import type { NpcPersonality } from "../../../shared/game-modes/npc.ts";
 import { availableActions, applyAction, eligibleNobles, type Account } from "./actions.ts";
 import { emptyBalance, evaluateBets, splenderBook, stakeFromPayload, type Bet } from "./betting.ts";
 import type { BetCommand } from "../../../shared/bet-command.ts";
 import { runBetCommand } from "../betting/bet-flow.ts";
-import { quoteExchange } from "../../../src/game/state/chip-exchange.ts";
-import { makeDenominations } from "../../../src/game/state/roulette-settlement.ts";
+import { quoteExchange } from "../../../shared/games/common/state/chip-exchange.ts";
+import { makeDenominations } from "../../../shared/games/common/state/roulette-settlement.ts";
 import { dealMarket, dealNobles, drawSplenderCard, shuffled } from "./market.ts";
 
 export type Player = SplenderSeat &

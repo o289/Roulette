@@ -1,8 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LabControls } from "../../game/presentation/lab-controls.tsx";
 import { ChipExchangeDialog } from "../../game/presentation/chip-exchange-dialog.tsx";
-import { chipValue, quoteExchange } from "../../game/state/chip-exchange.ts";
-import type { ChipCounts } from "../../game/state/player-chip-wallet.ts";
+import { chipValue, quoteExchange } from "../../../shared/games/common/state/chip-exchange.ts";
+import type { ChipCounts } from "../../../shared/games/common/state/player-chip-wallet.ts";
 import type { TableFocus } from "../../game/scene/integrated-scene.ts";
 import type { TableDebugApi, TableMetrics } from "../../game/table-debug.ts";
 import type { LocalRoom } from "../../network/local-room.ts";

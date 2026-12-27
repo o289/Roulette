@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 import {
   createRoomState,
   createWaitingRoomState,
@@ -12,7 +12,7 @@ import { PRACTICE } from "../../shared/game-modes/practice.ts";
 import { selectGameMode } from "../../shared/game-modes/settings.ts";
 import { DOUBLE_ZERO, JEWEL_POCKETS } from "../../shared/roulette.ts";
 import { ALL_JEWELS_BET_ID } from "../../shared/game-modes/roulette-rules.ts";
-import { planSettlement } from "../../src/game/state/roulette-settlement.ts";
+import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
 
 const MOVING_WHEEL: WheelPhysicsState = {
   elapsed: 0.5,

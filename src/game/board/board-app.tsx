@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { RouletteBoardScene } from "./board-scene.ts";
-import { betKindName, type RouletteBet } from "./board-model.ts";
-import { CHIP_OWNERS, type ChipOwner } from "../state/chip-model.ts";
-import { addBetChip, undoBetChip, type PlacedBetChip } from "../state/board-bets.ts";
+import { betKindName, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
+import {
+  addBetChip,
+  undoBetChip,
+  type PlacedBetChip,
+} from "../../../shared/games/common/state/board-bets.ts";
 import { LabControls } from "../presentation/lab-controls.tsx";
 
 export function BoardDemo() {

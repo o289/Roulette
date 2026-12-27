@@ -31,7 +31,7 @@ test("どの盤のどのBETでも、当たり目の一覧に種類名が表示�
   const { BetOutcomePanel } = await server.ssrLoadModule(
     "/src/game/presentation/bet-outcome/bet-outcome-panel.tsx",
   );
-  const { boardBets } = await server.ssrLoadModule("/src/game/board/board-model.ts");
+  const { boardBets } = await server.ssrLoadModule("/shared/games/common/board/board-model.ts");
   const missing: string[] = [];
   for (const variant of ["european", "american", "jewelry"])
     for (const bet of boardBets(variant)) {

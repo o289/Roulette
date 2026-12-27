@@ -18,7 +18,7 @@ import {
 } from "../../../shared/splender-roulette.ts";
 import { purseTotal } from "../../../shared/chip-purse.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
-import type { ChipDenomination } from "../state/chip-model.ts";
+import type { ChipDenomination } from "../../../shared/games/common/state/chip-model.ts";
 import { BetAmountControls, type BetChipOption } from "../presentation/bet-amount-controls.tsx";
 import { BetGuide } from "../presentation/bet-guide.tsx";
 import { ChipExchangeDialog } from "../presentation/chip-exchange-dialog.tsx";
@@ -38,8 +38,8 @@ import {
   type ChipSelection,
   type SelectedChip,
 } from "./splender-chip-selection.ts";
-import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
-import type { RouletteBet } from "../board/board-model.ts";
+import type { WheelPhysicsState } from "../../../shared/games/common/wheel/wheel-physics.ts";
+import type { RouletteBet } from "../../../shared/games/common/board/board-model.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import { SplenderBetGuideNote } from "./splender-bet-guide-note.tsx";
 import { SplenderMatchOutcome } from "./splender-match-result.tsx";

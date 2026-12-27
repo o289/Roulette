@@ -1,4 +1,4 @@
-import { CHIP_OWNERS } from "../state/chip-model.ts";
+import { CHIP_OWNERS } from "../../../shared/games/common/state/chip-model.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import {
   SPLENDER_RESULT_GEMS,

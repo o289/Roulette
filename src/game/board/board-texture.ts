@@ -10,7 +10,7 @@ import {
   jewelCellRect,
   numberCellRect,
   zeroCells,
-} from "./board-model.ts";
+} from "../../../shared/games/common/board/board-model.ts";
 import {
   DEFAULT_ROULETTE_VARIANT,
   JEWEL_POCKETS,

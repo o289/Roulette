@@ -1,10 +1,10 @@
 import { MATCH_CHIP_LIMIT } from "../../../shared/chip-limits.ts";
-import type { ChipCounts } from "../state/player-chip-wallet.ts";
+import type { ChipCounts } from "../../../shared/games/common/state/player-chip-wallet.ts";
 import { BetAmountControls } from "../presentation/bet-amount-controls.tsx";
 import { ChipLimitNotice } from "../presentation/chip-limit-notice/chip-limit-notice.tsx";
 import { SpectatorPanel } from "../presentation/deathmatch/elimination.tsx";
-import type { PlacedBetChip } from "../state/board-bets.ts";
-import type { ChipOwner } from "../state/chip-model.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import type { RoomSession } from "../use-room-session.ts";
 import type { useBetInput } from "./use-bet-input.ts";
 import type { useBetState } from "./use-bet-state.ts";

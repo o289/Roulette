@@ -2,19 +2,19 @@ import type { DeathmatchSettings } from "../../../../shared/game-modes/deathmatc
 import { requiredStake, type DeathmatchState } from "../../../../shared/public-room-state.ts";
 import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from "../../../../shared/roulette.ts";
 import { compatibleAutoBetTargets } from "../../../../shared/game-modes/roulette-rules.ts";
-import { boardBets } from "../../../../src/game/board/board-model.ts";
+import { boardBets } from "../../../../shared/games/common/board/board-model.ts";
 import {
   CHIP_DENOMINATIONS,
   type ChipDenomination,
   type ChipOwner,
-} from "../../../../src/game/state/chip-model.ts";
-import { chipValue, exchangeStep } from "../../../../src/game/state/chip-exchange.ts";
+} from "../../../../shared/games/common/state/chip-model.ts";
+import { chipValue, exchangeStep } from "../../../../shared/games/common/state/chip-exchange.ts";
 import {
   createPlayerRound,
   EMPTY_CHIP_COUNTS,
   updatePlayerRound,
   type ChipCounts,
-} from "../../../../src/game/state/player-chip-wallet.ts";
+} from "../../../../shared/games/common/state/player-chip-wallet.ts";
 import { applyBetCommand, type BetLedger } from "../../room/bets.ts";
 
 const descending = [...CHIP_DENOMINATIONS].reverse();

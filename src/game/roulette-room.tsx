@@ -10,7 +10,7 @@ import type { CasinoGameRoomProps } from "./casino-game-room.ts";
 import { settingsButtonLabel } from "./settings-button.ts";
 import { GameSettingsDialog } from "./presentation/game-settings.tsx";
 import { playerLabel } from "./presentation/deathmatch/elimination.tsx";
-import { CHIP_OWNERS } from "./state/chip-model.ts";
+import { CHIP_OWNERS } from "../../shared/games/common/state/chip-model.ts";
 
 export function RouletteRoom({
   state,

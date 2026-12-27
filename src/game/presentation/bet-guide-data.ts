@@ -1,4 +1,8 @@
-import { BOARD_BETS, getBoardBet, type RouletteBet } from "../board/board-model.ts";
+import {
+  BOARD_BETS,
+  getBoardBet,
+  type RouletteBet,
+} from "../../../shared/games/common/board/board-model.ts";
 import { DOUBLE_ZERO, JEWEL_POCKETS, type RouletteVariant } from "../../../shared/roulette.ts";
 import { ALL_JEWELS_BET_ID } from "../../../shared/game-modes/roulette-rules.ts";
 

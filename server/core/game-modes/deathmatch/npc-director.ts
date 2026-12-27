@@ -1,8 +1,8 @@
 import type { NpcPersonality, NpcRoster } from "../../../../shared/game-modes/npc.ts";
 import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
 import type { RouletteVariant } from "../../../../shared/roulette.ts";
-import type { PlacedBetChip } from "../../../../src/game/state/board-bets.ts";
-import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
+import type { PlacedBetChip } from "../../../../shared/games/common/state/board-bets.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import type { CancelTimer, Scheduler } from "../../ports/scheduler.ts";
 import { aggregateNpcBets, chooseNpcPlan, type NpcWager } from "./npc-strategy.ts";
 

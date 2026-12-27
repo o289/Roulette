@@ -5,7 +5,7 @@ import {
   BOARD_TEXTURE_SIZE,
   type Rect,
   type RouletteBet,
-} from "../board/board-model.ts";
+} from "../../../shared/games/common/board/board-model.ts";
 import { createBoardTextureCanvas, drawBoardHighlight } from "../board/board-texture.ts";
 import { betGuide, BET_GUIDE_EXAMPLE_STAKE, grossBetMultiplier } from "./bet-guide-data.ts";
 import {

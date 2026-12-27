@@ -8,7 +8,7 @@ import { test } from "vite-plus/test";
 import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { applyBetCommand } from "../../server/core/room/bets.ts";
-import { createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
+import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import {
   commandMatch,
   createMatch,

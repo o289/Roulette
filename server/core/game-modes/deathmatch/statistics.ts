@@ -2,8 +2,8 @@ import type {
   DeathmatchState,
   DeathmatchStatistics,
 } from "../../../../shared/public-room-state.ts";
-import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
-import type { SettlementPlan } from "../../../../src/game/state/roulette-settlement.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
+import type { SettlementPlan } from "../../../../shared/games/common/state/roulette-settlement.ts";
 import { participants } from "./rules.ts";
 
 export function startStatistics(match: DeathmatchState, funds: number): DeathmatchStatistics {

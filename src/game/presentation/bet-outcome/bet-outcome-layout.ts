@@ -1,4 +1,4 @@
-import type { ChipOwner } from "../../state/chip-model.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 
 /**
  * 順位表のあるモードは、情報パネルが「当たり目」と同じ右側に出る。

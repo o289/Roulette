@@ -2,8 +2,8 @@ import { useEffect, type RefObject } from "react";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import type { RouletteVariant } from "../../../shared/roulette.ts";
 import type { IntegratedTableScene } from "../scene/integrated-scene.ts";
-import type { PlacedBetChip } from "../state/board-bets.ts";
-import type { ChipDenomination, ChipOwner } from "../state/chip-model.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
+import type { ChipDenomination, ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import { secretPocket } from "../state/secret-pocket.ts";
 
 const EMPTY_SELECTION: readonly ChipDenomination[] = [];

@@ -5,7 +5,7 @@ import {
   planSplenderSettlement,
   splenderBoardChips,
 } from "../../src/game/splender-roulette/splender-settlement.ts";
-import type { ChipDenomination } from "../../src/game/state/chip-model.ts";
+import type { ChipDenomination } from "../../shared/games/common/state/chip-model.ts";
 
 const coinBet = (id: string, betId: string, values: ChipDenomination[]): Bet => ({
   id,

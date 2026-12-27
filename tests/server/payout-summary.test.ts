@@ -5,8 +5,8 @@ import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import type { SplenderPublicPlayer } from "../../shared/splender-roulette.ts";
 import { purseFromTotal } from "../../shared/chip-purse.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
-import { CHIP_OWNERS, type ChipOwner } from "../../src/game/state/chip-model.ts";
-import { planSettlement } from "../../src/game/state/roulette-settlement.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../shared/games/common/state/chip-model.ts";
+import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
 import {
   roulettePayoutRows,
   showsPayoutSummary,

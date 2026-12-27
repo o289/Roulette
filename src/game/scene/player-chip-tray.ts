@@ -1,8 +1,15 @@
 import { Group, type Ray } from "three";
-import { stackRayDistance } from "../board/board-chip-layout.ts";
-import { CHIP_DENOMINATIONS, type ChipDenomination, type ChipOwner } from "../state/chip-model.ts";
+import { stackRayDistance } from "../../../shared/games/common/board/board-chip-layout.ts";
+import {
+  CHIP_DENOMINATIONS,
+  type ChipDenomination,
+  type ChipOwner,
+} from "../../../shared/games/common/state/chip-model.ts";
 import type { StackSpec, createChipVisualFactory } from "./chip-scene.ts";
-import { EMPTY_CHIP_COUNTS, type ChipCounts } from "../state/player-chip-wallet.ts";
+import {
+  EMPTY_CHIP_COUNTS,
+  type ChipCounts,
+} from "../../../shared/games/common/state/player-chip-wallet.ts";
 import {
   displayedStackSizes,
   playerTrayLanding,

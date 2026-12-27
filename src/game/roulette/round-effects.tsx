@@ -3,7 +3,7 @@ import { EliminationOverlay } from "../presentation/deathmatch/elimination.tsx";
 import { NoMoreBets } from "../presentation/no-more-bets.tsx";
 import { JewelCounter, JewelReveal } from "../presentation/jewel-race/jewel-presentation.tsx";
 import { ResultReveal } from "../presentation/result-reveal.tsx";
-import type { ChipOwner } from "../state/chip-model.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 
 /**
  * ラウンドの演出を、脱落、受付終了、宝石、当選番号の順で出す。

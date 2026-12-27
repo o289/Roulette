@@ -3,7 +3,7 @@ import {
   type ChipDenomination,
   type ChipOwner,
   type ChipRecord,
-} from "../state/chip-model.ts";
+} from "../../../shared/games/common/state/chip-model.ts";
 import type { StackSpec } from "./chip-scene.ts";
 import { TABLE_ANCHORS, TABLE_SIZE } from "./table-model.ts";
 

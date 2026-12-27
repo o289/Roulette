@@ -13,7 +13,7 @@ import {
   STANDINGS_MS,
 } from "../../shared/round-timing.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import { createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
+import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import { chooseSimplePlan } from "../../server/core/game-modes/simple/npc-strategy.ts";
 
 const defaults = selectGameMode(undefined, SIMPLE);

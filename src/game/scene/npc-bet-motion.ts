@@ -1,9 +1,9 @@
 import type { NpcRoster } from "../../../shared/game-modes/npc.ts";
 import type { RouletteVariant } from "../../../shared/roulette.ts";
-import { layoutBetChips } from "../board/board-chip-layout.ts";
-import { getBoardBet } from "../board/board-model.ts";
-import type { PlacedBetChip } from "../state/board-bets.ts";
-import { CHIP_THICKNESS_M } from "../state/chip-model.ts";
+import { layoutBetChips } from "../../../shared/games/common/board/board-chip-layout.ts";
+import { getBoardBet } from "../../../shared/games/common/board/board-model.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
+import { CHIP_THICKNESS_M } from "../../../shared/games/common/state/chip-model.ts";
 import type { createChipVisualFactory } from "./chip-scene.ts";
 import { ChipSettlementMotion } from "./chip-settlement-motion.ts";
 import { TABLE_ANCHORS, TABLE_SIZE } from "./table-model.ts";

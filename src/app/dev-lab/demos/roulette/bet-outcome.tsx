@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BetOutcomePanel } from "../../../../game/presentation/bet-outcome/bet-outcome-panel.tsx";
 import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
-import type { PlacedBetChip } from "../../../../game/state/board-bets.ts";
+import type { PlacedBetChip } from "../../../../../shared/games/common/state/board-bets.ts";
 import type { RouletteVariant } from "../../../../../shared/roulette.ts";
 
 const sample: PlacedBetChip[] = [

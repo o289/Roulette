@@ -1,5 +1,5 @@
 import { MathUtils, Quaternion } from "three";
-import type { WheelPhysicsState } from "./wheel-physics.ts";
+import type { WheelPhysicsState } from "../../../shared/games/common/wheel/wheel-physics.ts";
 
 const PLAYBACK_DELAY_MS = 75;
 const MAX_FRAMES = 12;

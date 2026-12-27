@@ -1,4 +1,4 @@
-import type { ChipDenomination } from "../src/game/state/chip-model.ts";
+import type { ChipDenomination } from "./games/common/state/chip-model.ts";
 
 /**
  * BETフェーズの命令の、共通の形。ROULETTE と SPLENDER ROULETTE が使う。

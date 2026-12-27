@@ -14,8 +14,8 @@ import { BluffPresentation } from "../presentation/bluff/bluff-presentation.tsx"
 import { MatchControls } from "../presentation/deathmatch/match-controls.tsx";
 import { hidesMatchControls } from "../presentation/bet-outcome/bet-outcome-layout.ts";
 import { PracticeChipCount } from "../presentation/chip-limit-notice/chip-limit-notice.tsx";
-import type { PlacedBetChip } from "../state/board-bets.ts";
-import type { ChipOwner } from "../state/chip-model.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 
 /**
  * 練習モードの欄(BET確定の人数、置いた枚数、確定と終了のボタン)を出す。

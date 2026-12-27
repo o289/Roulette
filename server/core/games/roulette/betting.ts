@@ -2,7 +2,7 @@ import { PRACTICE_CHIP_LIMIT } from "../../../../shared/game-modes/practice.ts";
 import { MATCH_CHIP_LIMIT } from "../../../../shared/chip-limits.ts";
 import { requiredStake } from "../../../../shared/public-room-state.ts";
 import type { RoomCommand } from "../../../../shared/protocol.ts";
-import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { chooseLiarPlan } from "../../game-modes/bluff/npc-strategy.ts";
 import { createNpcDirector } from "../../game-modes/deathmatch/npc-director.ts";
 import { chooseNpcPlan, type NpcWager } from "../../game-modes/deathmatch/npc-strategy.ts";

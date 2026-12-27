@@ -1,4 +1,4 @@
-import { boardBets } from "../../../src/game/board/board-model.ts";
+import { boardBets } from "../../../shared/games/common/board/board-model.ts";
 import { pocketOrder } from "../../../shared/roulette.ts";
 import {
   SPLENDER_ASSETS,

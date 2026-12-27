@@ -2,7 +2,7 @@ import type {
   DeathmatchState,
   DeathmatchStatistics,
 } from "../../../../shared/public-room-state.ts";
-import type { ChipOwner } from "../../state/chip-model.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { playerLabel } from "./elimination.tsx";
 import { RankedResultDetails } from "../standings/ranked-presentation.tsx";
 import { DeathmatchResultDetails } from "./deathmatch-result-details.tsx";

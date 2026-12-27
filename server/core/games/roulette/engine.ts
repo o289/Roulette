@@ -1,5 +1,5 @@
 import { readGameSettings } from "../../../../shared/game-modes/settings.ts";
-import { CHIP_OWNERS, type ChipOwner } from "../../../../src/game/state/chip-model.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import type { CasinoGameRoom } from "../../casino-games/game-room.ts";
 import { startStatistics } from "../../game-modes/deathmatch/statistics.ts";
 import { startGameMode } from "../../game-modes/registry.ts";

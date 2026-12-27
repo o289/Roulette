@@ -2,8 +2,11 @@ import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from "../../../shared/
 import * as THREE from "three";
 import { disposeMeshes, loadRouletteModel } from "./roulette-model.ts";
 import { WheelPlayback } from "./wheel-playback.ts";
-import { openingWheelState } from "./wheel-launch-pose.ts";
-import type { WheelPhysics, WheelPhysicsState } from "./wheel-physics.ts";
+import { openingWheelState } from "../../../shared/games/common/wheel/wheel-launch-pose.ts";
+import type {
+  WheelPhysics,
+  WheelPhysicsState,
+} from "../../../shared/games/common/wheel/wheel-physics.ts";
 import {
   createTickCounter,
   enteredPocketRegion,
@@ -75,7 +78,8 @@ export class RouletteWheel {
     this.ballVisual.add(model.sphere);
     try {
       if (!this.playback) {
-        const { WheelPhysics } = await import("./wheel-physics.ts");
+        const { WheelPhysics } =
+          await import("../../../shared/games/common/wheel/wheel-physics.ts");
         if (!this.disposed) this.physics = await WheelPhysics.create(this.variant);
       }
     } catch (error) {

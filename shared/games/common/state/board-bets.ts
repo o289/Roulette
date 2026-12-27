@@ -4,9 +4,9 @@ import {
   type ChipDenomination,
   type ChipOwner,
 } from "./chip-model.ts";
-import type { RouletteVariant } from "../../../shared/roulette.ts";
+import type { RouletteVariant } from "../../../roulette.ts";
 import { getBoardBet } from "../board/board-model.ts";
-import { canPlaceVariantBet } from "../../../shared/game-modes/roulette-rules.ts";
+import { canPlaceVariantBet } from "../../../game-modes/roulette-rules.ts";
 
 export type PlacedBetChip = Readonly<{
   id: string;

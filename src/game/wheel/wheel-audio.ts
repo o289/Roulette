@@ -1,4 +1,4 @@
-import geometry from "./wheel-geometry.json" with { type: "json" };
+import geometry from "../../../shared/games/common/wheel/wheel-geometry.json" with { type: "json" };
 import {
   DEFAULT_ROULETTE_VARIANT,
   JEWELRY_WHEEL_SCALE,

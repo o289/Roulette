@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ChipRecord } from "../state/chip-model.ts";
+import type { ChipRecord } from "../../../shared/games/common/state/chip-model.ts";
 import type { ChipLayoutFactory, StackSpec } from "./chip-scene.ts";
 
 export type CoinPoint = { x: number; y: number; z: number };

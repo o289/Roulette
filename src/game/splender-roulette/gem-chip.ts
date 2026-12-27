@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { StackSpec } from "../scene/chip-scene.ts";
-import type { ChipRecord } from "../state/chip-model.ts";
-import { CHIP_THICKNESS_M } from "../state/chip-model.ts";
+import type { ChipRecord } from "../../../shared/games/common/state/chip-model.ts";
+import { CHIP_THICKNESS_M } from "../../../shared/games/common/state/chip-model.ts";
 
 export const GEM_CHIP_KINDS = {
   emerald: {

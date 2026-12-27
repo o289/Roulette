@@ -7,8 +7,8 @@ import type {
   CardLevel,
 } from "../src/game/splender-roulette/card-artwork.ts";
 import type { NobleFace } from "../src/game/splender-roulette/noble-artwork.ts";
-import type { BetKind, RouletteBet } from "../src/game/board/board-model.ts";
-import type { ChipDenomination, ChipOwner } from "../src/game/state/chip-model.ts";
+import type { BetKind, RouletteBet } from "./games/common/board/board-model.ts";
+import type { ChipDenomination, ChipOwner } from "./games/common/state/chip-model.ts";
 import type { ChipPurse } from "./chip-purse.ts";
 
 export const SPLENDER_GEMS = [
@@ -190,6 +190,6 @@ export type SplenderReply =
       type: "wheel";
       gameId: string;
       roundId: number;
-      frame: import("../src/game/wheel/wheel-physics.ts").WheelPhysicsState;
+      frame: import("./games/common/wheel/wheel-physics.ts").WheelPhysicsState;
     }
   | { type: "error"; code: "not_found" | "full" | "rejected" | "disconnected" };

@@ -1,5 +1,5 @@
 import type { BluffView } from "../../../../shared/game-modes/bluff.ts";
-import type { ChipOwner } from "../../state/chip-model.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 
 type Row = readonly [ChipOwner, string, number, number, number];
 

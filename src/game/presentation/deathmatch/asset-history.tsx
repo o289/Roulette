@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { NpcRoster } from "../../../../shared/game-modes/npc.ts";
 import type { AssetPoint, DeathmatchStatistics } from "../../../../shared/public-room-state.ts";
-import { CHIP_OWNERS, type ChipOwner } from "../../state/chip-model.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { playerLabel } from "./elimination.tsx";
 
 const format = new Intl.NumberFormat("ja-JP");

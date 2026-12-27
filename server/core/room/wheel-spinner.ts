@@ -1,6 +1,9 @@
 import type { RouletteVariant } from "../../../shared/roulette.ts";
 import type { CancelTimer, Scheduler } from "../ports/scheduler.ts";
-import { WheelPhysics, type WheelPhysicsState } from "../../../src/game/wheel/wheel-physics.ts";
+import {
+  WheelPhysics,
+  type WheelPhysicsState,
+} from "../../../shared/games/common/wheel/wheel-physics.ts";
 
 const BROADCAST_INTERVAL_MS = 1000 / 30;
 

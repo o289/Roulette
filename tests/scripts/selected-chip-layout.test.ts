@@ -1,4 +1,4 @@
-import type { ChipOwner } from "../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {

@@ -2,7 +2,7 @@ import {
   runConcurrentInitializationCheck,
   runConsecutiveDiagnostics,
   runPhysicsDiagnostics,
-} from "../src/game/wheel/wheel-physics.ts";
+} from "../shared/games/common/wheel/wheel-physics.ts";
 
 const frameRates = [30, 60, 144];
 let passed = true;

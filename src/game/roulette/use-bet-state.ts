@@ -2,8 +2,11 @@ import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } 
 import { serverNow } from "../../network/server-clock.ts";
 import type { BetStackHover } from "../presentation/bet-stack-tooltip.tsx";
 import type { IntegratedTableScene } from "../scene/integrated-scene.ts";
-import type { ChipDenomination, ChipOwner } from "../state/chip-model.ts";
-import { createPlayerRound, updatePlayerRound } from "../state/player-chip-wallet.ts";
+import type { ChipDenomination, ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
+import {
+  createPlayerRound,
+  updatePlayerRound,
+} from "../../../shared/games/common/state/player-chip-wallet.ts";
 
 type BetPhase = "open" | "focusing" | "presenting" | "closed";
 type BetPointer = {

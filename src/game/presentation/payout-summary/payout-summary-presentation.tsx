@@ -1,5 +1,5 @@
 import { gemImageUrl } from "../../splender-roulette/card-artwork.ts";
-import { CHIP_OWNERS } from "../../state/chip-model.ts";
+import { CHIP_OWNERS } from "../../../../shared/games/common/state/chip-model.ts";
 import { summaryAmount, summaryChange, type PayoutSummaryRow } from "./payout-summary-model.ts";
 import type { PayoutSummaryData } from "./use-payout-summary.ts";
 import "../../../styles/payout-summary.css";

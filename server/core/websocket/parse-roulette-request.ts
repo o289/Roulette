@@ -4,7 +4,7 @@ import {
   CHIP_OWNERS,
   type ChipOwner,
   isChipDenomination,
-} from "../../../src/game/state/chip-model.ts";
+} from "../../../shared/games/common/state/chip-model.ts";
 
 /**
  * ROULETTE だけの命令(BET、回転、精算、ROULETTE のモード)を読み取る。違う形なら null。

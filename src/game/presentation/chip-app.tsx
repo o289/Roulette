@@ -9,7 +9,7 @@ import {
   chipStackHeight,
   type ChipOwner,
   type ChipRecord,
-} from "../state/chip-model.ts";
+} from "../../../shared/games/common/state/chip-model.ts";
 import { LabControls } from "./lab-controls.tsx";
 
 const OWNERS = Object.keys(CHIP_OWNERS) as ChipOwner[];

@@ -4,11 +4,7 @@ import {
   trackLaunchPose,
   wheelGeometryForVariant,
 } from "./wheel-launch-pose.ts";
-import {
-  DEFAULT_ROULETTE_VARIANT,
-  pocketOrder,
-  type RouletteVariant,
-} from "../../../shared/roulette.ts";
+import { DEFAULT_ROULETTE_VARIANT, pocketOrder, type RouletteVariant } from "../../../roulette.ts";
 import geometry from "./wheel-geometry.json" with { type: "json" };
 
 const TAU = Math.PI * 2;

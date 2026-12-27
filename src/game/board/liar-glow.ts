@@ -1,5 +1,9 @@
 import { jewelPocket, type RouletteVariant } from "../../../shared/roulette.ts";
-import { jewelCellRect, numberCellRect, zeroCells } from "./board-model.ts";
+import {
+  jewelCellRect,
+  numberCellRect,
+  zeroCells,
+} from "../../../shared/games/common/board/board-model.ts";
 
 /** 光の色と大きさ(盤の絵の座標)。 */
 const GLOW = {

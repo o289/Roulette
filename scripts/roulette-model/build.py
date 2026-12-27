@@ -14,7 +14,7 @@ from geometry import (axial_detail, bead, bevel, deflector, fret, group, mesh,
 from textures import hdr_environment, wood_maps
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "src/game/wheel"
+SOURCE = ROOT / "shared/games/common/wheel"
 DEFAULT_OUTPUT = ROOT / "public" / "roulette"
 DEFAULT_REVIEW = ROOT / "assets" / "roulette-review"
 SIZE = json.loads((SOURCE / "wheel-geometry.json").read_text())

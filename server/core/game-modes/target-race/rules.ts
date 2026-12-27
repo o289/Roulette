@@ -1,4 +1,4 @@
-import { chipValue } from "../../../../src/game/state/chip-exchange.ts";
+import { chipValue } from "../../../../shared/games/common/state/chip-exchange.ts";
 import { participants } from "../deathmatch/rules.ts";
 import { createRankedMatch, settleRankedRound } from "../ranked/rules.ts";
 import type { ServerGameModeRules } from "../registry.ts";

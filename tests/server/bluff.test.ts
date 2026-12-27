@@ -15,11 +15,14 @@ import { simulateBluffSpin } from "../../server/core/game-modes/bluff/spin.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { applyBetCommand } from "../../server/core/room/bets.ts";
-import { createPlayerRound, updatePlayerRound } from "../../src/game/state/player-chip-wallet.ts";
-import { chipValue } from "../../src/game/state/chip-exchange.ts";
+import {
+  createPlayerRound,
+  updatePlayerRound,
+} from "../../shared/games/common/state/player-chip-wallet.ts";
+import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 import { fundStake } from "../../server/core/game-modes/deathmatch/rules.ts";
 import { pocketOrder } from "../../shared/roulette.ts";
-import type { ChipOwner } from "../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import type { BluffVote } from "../../shared/game-modes/bluff.ts";
 import { inferBluffVote } from "../../server/core/game-modes/bluff/npc-strategy.ts";
 

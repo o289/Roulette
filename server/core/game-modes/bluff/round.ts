@@ -5,13 +5,13 @@ import type {
   BluffVote,
 } from "../../../../shared/game-modes/bluff.ts";
 import { pocketOrder, type RouletteVariant } from "../../../../shared/roulette.ts";
-import { getBoardBet } from "../../../../src/game/board/board-model.ts";
-import type { PlacedBetChip } from "../../../../src/game/state/board-bets.ts";
-import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
+import { getBoardBet } from "../../../../shared/games/common/board/board-model.ts";
+import type { PlacedBetChip } from "../../../../shared/games/common/state/board-bets.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import {
   makeDenominations,
   type SettlementPlan,
-} from "../../../../src/game/state/roulette-settlement.ts";
+} from "../../../../shared/games/common/state/roulette-settlement.ts";
 import { aggregateNpcBets } from "../deathmatch/npc-strategy.ts";
 
 export type PreparedSpin = { seed: number; pocket: number };

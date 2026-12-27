@@ -12,7 +12,7 @@ import {
   emptyBalance,
   type Wallet,
 } from "../../server/core/splender-roulette/betting.ts";
-import { createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
+import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import type { SplenderGemAsset } from "../../shared/splender-roulette.ts";
 
 const ruby = `straight:${JEWEL_POCKETS[0].id}`;

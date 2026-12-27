@@ -8,7 +8,7 @@ import {
   type ChipDenomination,
   type ChipOwner,
   type ChipRecord,
-} from "../state/chip-model.ts";
+} from "../../../shared/games/common/state/chip-model.ts";
 import { createRetryingAsset } from "./chip-asset.ts";
 
 const OWNER_KEYS = Object.keys(CHIP_OWNERS) as ChipOwner[];

@@ -1,5 +1,5 @@
 import type { NpcRoster } from "../../../shared/game-modes/npc.ts";
-import type { ChipOwner } from "../../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 
 export type CasinoGameMember = { owner: ChipOwner; token: string };
 

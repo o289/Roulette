@@ -1,5 +1,5 @@
 import layout from "./dealer-tray-layout.json" with { type: "json" };
-import { CHIP_THICKNESS_M } from "../state/chip-model.ts";
+import { CHIP_THICKNESS_M } from "../../../shared/games/common/state/chip-model.ts";
 
 // ディーラートレイの溝は、色ごとのグループ（横並び）× 額面（グループ内）で並ぶ。
 // 各溝は奥行き方向に長く、コインは縦（円盤の面が奥行き方向）に並べて保管する。

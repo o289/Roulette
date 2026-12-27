@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { createChipVisualFactory } from "../scene/chip-scene.ts";
-import { CHIP_OWNERS, type ChipOwner, type ChipRecord } from "../state/chip-model.ts";
+import {
+  CHIP_OWNERS,
+  type ChipOwner,
+  type ChipRecord,
+} from "../../../shared/games/common/state/chip-model.ts";
 
 export type ChipBenchmarkMetrics = {
   fps: number;

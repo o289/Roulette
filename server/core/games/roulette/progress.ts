@@ -1,5 +1,5 @@
 import { DEFAULT_ROULETTE_VARIANT } from "../../../../shared/roulette.ts";
-import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { participants } from "../../game-modes/deathmatch/rules.ts";
 import { createBetting } from "./betting.ts";
 import { createBluffFlow } from "./bluff-flow.ts";

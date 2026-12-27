@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { PlacedBetChip } from "../state/board-bets.ts";
-import { chipsByPlayer } from "../board/board-chip-layout.ts";
-import { betKindName, type RouletteBet } from "../board/board-model.ts";
-import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS } from "../state/chip-model.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
+import { chipsByPlayer } from "../../../shared/games/common/board/board-chip-layout.ts";
+import { betKindName, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
+import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS } from "../../../shared/games/common/state/chip-model.ts";
 
 export type BetStackHover = { bet: RouletteBet; x: number; y: number };
 const format = new Intl.NumberFormat("ja-JP");

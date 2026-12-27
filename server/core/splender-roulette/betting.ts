@@ -18,12 +18,12 @@ import {
   type SplenderBetPayload,
   type SplenderGemAsset,
 } from "../../../shared/splender-roulette.ts";
-import { getBoardBet, type RouletteBet } from "../../../src/game/board/board-model.ts";
+import { getBoardBet, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
 import {
   isChipDenomination,
   type ChipDenomination,
   type ChipOwner,
-} from "../../../src/game/state/chip-model.ts";
+} from "../../../shared/games/common/state/chip-model.ts";
 
 /** 保有。コインは額面別の枚数、宝石は個数。BETで置いた分は引かれている。 */
 export type Balance = SplenderBalance;

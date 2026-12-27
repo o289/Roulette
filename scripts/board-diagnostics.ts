@@ -13,26 +13,26 @@ import {
   getBoardBet,
   hitTestBoard,
   resolveBoardBet,
-} from "../src/game/board/board-model.ts";
+} from "../shared/games/common/board/board-model.ts";
 import {
   addBetBatch,
   addBetChip,
   undoBetChip,
   type PlacedBetChip,
-} from "../src/game/state/board-bets.ts";
+} from "../shared/games/common/state/board-bets.ts";
 import {
   isOutsideBet,
   layoutBetChips,
   stackRayDistance,
-} from "../src/game/board/board-chip-layout.ts";
-import { BOARD_METERS, BOARD_TEXTURE_SIZE } from "../src/game/board/board-model.ts";
-import { boardAnchorToLocal } from "../src/game/board/board-world.ts";
+} from "../shared/games/common/board/board-chip-layout.ts";
+import { BOARD_METERS, BOARD_TEXTURE_SIZE } from "../shared/games/common/board/board-model.ts";
+import { boardAnchorToLocal } from "../shared/games/common/board/board-world.ts";
 import {
   CHIP_DIAMETER_M,
   CHIP_THICKNESS_M,
   type ChipOwner,
   type ChipDenomination,
-} from "../src/game/state/chip-model.ts";
+} from "../shared/games/common/state/chip-model.ts";
 import { DOUBLE_ZERO, EUROPEAN_RED_NUMBERS } from "../shared/roulette.ts";
 import {
   BET_GUIDE,

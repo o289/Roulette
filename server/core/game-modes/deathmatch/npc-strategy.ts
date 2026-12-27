@@ -9,9 +9,9 @@ import {
   boardBets,
   getBoardBet,
   type RouletteBet,
-} from "../../../../src/game/board/board-model.ts";
-import type { PlacedBetChip } from "../../../../src/game/state/board-bets.ts";
-import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
+} from "../../../../shared/games/common/board/board-model.ts";
+import type { PlacedBetChip } from "../../../../shared/games/common/state/board-bets.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 
 export type NpcWager = { betId: string; amount: number };
 type Plan = { wagers: readonly NpcWager[]; score: number };

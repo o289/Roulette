@@ -1,6 +1,10 @@
 import * as THREE from "three";
-import { stackRayDistance } from "../board/board-chip-layout.ts";
-import { CHIP_THICKNESS_M, type ChipDenomination, type ChipOwner } from "../state/chip-model.ts";
+import { stackRayDistance } from "../../../shared/games/common/board/board-chip-layout.ts";
+import {
+  CHIP_THICKNESS_M,
+  type ChipDenomination,
+  type ChipOwner,
+} from "../../../shared/games/common/state/chip-model.ts";
 import type { ChipLayoutFactory, StackSpec } from "./chip-scene.ts";
 import { ChipSettlementMotion } from "./chip-settlement-motion.ts";
 import { ROULETTE_SELECTED_CHIP_LAYOUT, type SelectedChipLayout } from "./selected-chip-layout.ts";

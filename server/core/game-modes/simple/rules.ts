@@ -1,6 +1,6 @@
 import type { GameSettings } from "../../../../shared/game-modes/settings.ts";
 import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
-import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import type { BetLedger } from "../../room/bets.ts";
 import { createRankedMatch, settleRankedRound } from "../ranked/rules.ts";
 

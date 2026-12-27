@@ -6,11 +6,11 @@ import {
   pocketLabel,
   type RouletteVariant,
 } from "../../../../shared/roulette.ts";
-import { betKindName, getBoardBet } from "../../board/board-model.ts";
+import { betKindName, getBoardBet } from "../../../../shared/games/common/board/board-model.ts";
 import { betOutcomes, type BetOutcome } from "../../state/bet-outcome.ts";
-import type { PlacedBetChip } from "../../state/board-bets.ts";
-import type { ChipOwner } from "../../state/chip-model.ts";
-import type { SettlementPlan } from "../../state/roulette-settlement.ts";
+import type { PlacedBetChip } from "../../../../shared/games/common/state/board-bets.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
+import type { SettlementPlan } from "../../../../shared/games/common/state/roulette-settlement.ts";
 import { BET_GUIDE } from "../bet-guide-data.ts";
 import "../../../styles/bet-outcome.css";
 

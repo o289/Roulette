@@ -1,5 +1,5 @@
 import type { RouletteWheel } from "./wheel-component.ts";
-import type { WheelPhysicsState } from "./wheel-physics.ts";
+import type { WheelPhysicsState } from "../../../shared/games/common/wheel/wheel-physics.ts";
 
 /** 回転の流れが、ホイールに求める操作。 */
 export type FlowWheel = Pick<

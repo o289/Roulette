@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import "../../styles/splender-gem-demo.css";
-import { betKindName, type RouletteBet } from "../board/board-model.ts";
-import { addBetChip, undoBetChip } from "../state/board-bets.ts";
+import { betKindName, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
+import { addBetChip, undoBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import {
   GEM_CHIP_KINDS,
   GEM_CHIP_ORDER,

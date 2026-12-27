@@ -1,5 +1,8 @@
 import type { RouletteVariant } from "../../../../shared/roulette.ts";
-import { WheelPhysics, type WheelPhysicsState } from "../../../../src/game/wheel/wheel-physics.ts";
+import {
+  WheelPhysics,
+  type WheelPhysicsState,
+} from "../../../../shared/games/common/wheel/wheel-physics.ts";
 import type { PreparedSpin } from "./round.ts";
 
 export const BLUFF_FRAME_MS = 1000 / 30;

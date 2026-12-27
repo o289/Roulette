@@ -1,4 +1,4 @@
-import { CHIP_OWNERS, type ChipOwner } from "../state/chip-model.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import layout from "./table-layout.json" with { type: "json" };
 
 export const TABLE_SIZE = Object.freeze(layout.size);

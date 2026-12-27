@@ -4,8 +4,8 @@ import { packCheckpoint, unpackCheckpoint } from "../../server/prod/checkpoint-p
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import type { RoomCommand, RoomMessage } from "../../shared/protocol.ts";
-import { createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
+import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 
 const completedSpin: WheelPhysicsState = {
   elapsed: 20,

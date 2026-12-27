@@ -1,5 +1,5 @@
 import type { JewelRaceProgress } from "./jewel-race.ts";
-import type { ChipOwner } from "../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../games/common/state/chip-model.ts";
 
 export type Standing = Readonly<{
   owner: ChipOwner;

@@ -2,7 +2,11 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { npcLabel, npcPersonalityLabel, type NpcSeat } from "../../../../shared/game-modes/npc.ts";
 import type { DeathmatchState, EliminationEvent } from "../../../../shared/public-room-state.ts";
 import { ELIMINATION_MS } from "../../../../shared/round-timing.ts";
-import { CHIP_OWNERS, CHIP_PLAYER_NUMBERS, type ChipOwner } from "../../state/chip-model.ts";
+import {
+  CHIP_OWNERS,
+  CHIP_PLAYER_NUMBERS,
+  type ChipOwner,
+} from "../../../../shared/games/common/state/chip-model.ts";
 import { playEliminationCue } from "./elimination-audio.ts";
 import "../../../styles/elimination.css";
 import { serverNow } from "../../../network/server-clock.ts";

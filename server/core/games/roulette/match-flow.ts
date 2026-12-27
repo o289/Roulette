@@ -7,8 +7,8 @@ import {
   SHOWDOWN_MS,
   STANDINGS_MS,
 } from "../../../../shared/round-timing.ts";
-import { createPlayerRound } from "../../../../src/game/state/player-chip-wallet.ts";
-import type { WheelPhysicsState } from "../../../../src/game/wheel/wheel-physics.ts";
+import { createPlayerRound } from "../../../../shared/games/common/state/player-chip-wallet.ts";
+import type { WheelPhysicsState } from "../../../../shared/games/common/wheel/wheel-physics.ts";
 import { distributeBluff, type BluffRound } from "../../game-modes/bluff/round.ts";
 import { participants } from "../../game-modes/deathmatch/rules.ts";
 import { recordSettlement } from "../../game-modes/deathmatch/statistics.ts";

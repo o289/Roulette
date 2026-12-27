@@ -8,7 +8,7 @@ import {
   isChipDenomination,
   type ChipOwner,
 } from "../state/chip-model.ts";
-import type { StackSpec } from "../scene/chip-scene.ts";
+import type { StackSpec } from "../../../../src/game/scene/chip-scene.ts";
 
 const STACK_DIAMETER = CHIP_DIAMETER_M + 0.001; // Allow the existing chip pose variation.
 const STACK_GAP = 0.004;

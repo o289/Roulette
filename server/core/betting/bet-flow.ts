@@ -1,8 +1,8 @@
 import type { BetCommand, BetStake } from "../../../shared/bet-command.ts";
 import { canPlaceVariantBet } from "../../../shared/game-modes/roulette-rules.ts";
 import type { RouletteVariant } from "../../../shared/roulette.ts";
-import { getBoardBet } from "../../../src/game/board/board-model.ts";
-import type { ChipOwner } from "../../../src/game/state/chip-model.ts";
+import { getBoardBet } from "../../../shared/games/common/board/board-model.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 
 /**
  * BETフェーズの共通の流れ(置く、取り消す、確定)。ROULETTE と SPLENDER ROULETTE が、同じ関数を呼ぶ。

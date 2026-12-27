@@ -6,8 +6,12 @@ import {
   type SplenderBetPayload,
   type SplenderGemAsset,
 } from "../../../shared/splender-roulette.ts";
-import { boardBets, getBoardBet, type RouletteBet } from "../board/board-model.ts";
-import type { ChipDenomination } from "../state/chip-model.ts";
+import {
+  boardBets,
+  getBoardBet,
+  type RouletteBet,
+} from "../../../shared/games/common/board/board-model.ts";
+import type { ChipDenomination } from "../../../shared/games/common/state/chip-model.ts";
 
 /** 選択した1枚。コインは額面、宝石は種類(1個を1単位とする)。 */
 export type SelectedChip = { kind: "coin"; value: ChipDenomination } | { kind: SplenderGemAsset };

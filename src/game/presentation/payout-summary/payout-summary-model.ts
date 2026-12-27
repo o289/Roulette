@@ -5,8 +5,11 @@ import type {
   SplenderPublicState,
 } from "../../../../shared/splender-roulette.ts";
 import { purseTotal } from "../../../../shared/chip-purse.ts";
-import { CHIP_PLAYER_NUMBERS, type ChipOwner } from "../../state/chip-model.ts";
-import type { SettlementPlan } from "../../state/roulette-settlement.ts";
+import {
+  CHIP_PLAYER_NUMBERS,
+  type ChipOwner,
+} from "../../../../shared/games/common/state/chip-model.ts";
+import type { SettlementPlan } from "../../../../shared/games/common/state/roulette-settlement.ts";
 
 /** 精算表の1行。賭けていない人は、bet・back・change が null。 */
 export type PayoutSummaryRow = {

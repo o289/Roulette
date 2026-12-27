@@ -1,4 +1,4 @@
-import type { ChipOwner } from "../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../games/common/state/chip-model.ts";
 import { SIMPLE } from "./simple.ts";
 
 export const BLUFF = {

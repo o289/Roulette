@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ChipOwner } from "../state/chip-model.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import {
   defaultSplenderSettings,
   isSplenderSettings,

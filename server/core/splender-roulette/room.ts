@@ -20,7 +20,7 @@ import {
   CHIP_OWNERS,
   isChipDenomination,
   type ChipOwner,
-} from "../../../src/game/state/chip-model.ts";
+} from "../../../shared/games/common/state/chip-model.ts";
 import type { Scheduler } from "../ports/scheduler.ts";
 import { createWheelSpinner } from "../room/wheel-spinner.ts";
 import {

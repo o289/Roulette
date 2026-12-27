@@ -4,7 +4,7 @@ import { selectGameMode } from "../../shared/game-modes/settings.ts";
 import { BLUFF } from "../../shared/game-modes/bluff.ts";
 import { SIMPLE } from "../../shared/game-modes/simple.ts";
 import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
-import { WheelPhysics } from "../../src/game/wheel/wheel-physics.ts";
+import { WheelPhysics } from "../../shared/games/common/wheel/wheel-physics.ts";
 import { prodRoom } from "./helpers/prod-room.ts";
 
 // ホイールの計算(WASM)の最初の読み込みは時間がかかるので、時計を偽物にする前に済ませる。

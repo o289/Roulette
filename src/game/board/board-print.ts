@@ -1,6 +1,6 @@
 import type { RouletteVariant } from "../../../shared/roulette.ts";
 import * as THREE from "three";
-import { BOARD_METERS } from "./board-model.ts";
+import { BOARD_METERS } from "../../../shared/games/common/board/board-model.ts";
 import { createBoardTextureCanvas } from "./board-texture.ts";
 import { TABLE_ANCHORS } from "../scene/table-model.ts";
 

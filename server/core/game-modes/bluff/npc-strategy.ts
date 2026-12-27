@@ -1,8 +1,8 @@
 import type { BluffEvidence, BluffVote } from "../../../../shared/game-modes/bluff.ts";
 import { compatibleAutoBetTargets } from "../../../../shared/game-modes/roulette-rules.ts";
 import type { NpcPersonality } from "../../../../shared/game-modes/npc.ts";
-import { boardBets } from "../../../../src/game/board/board-model.ts";
-import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
+import { boardBets } from "../../../../shared/games/common/board/board-model.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { aggregateNpcBets, type NpcDecision } from "../deathmatch/npc-strategy.ts";
 import { chooseSimplePlan } from "../simple/npc-strategy.ts";
 

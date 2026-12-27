@@ -9,7 +9,7 @@ import {
 import { usePayoutSummary } from "../presentation/payout-summary/use-payout-summary.ts";
 import { settlementStep } from "../presentation/settlement-report.ts";
 import type { SettlementStage } from "../scene/chip-settlement-scene.ts";
-import type { PlacedBetChip } from "../state/board-bets.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import type { RoomSession } from "../use-room-session.ts";
 import type { useTableCamera } from "./use-table-camera.ts";
 import type { useTableSceneState } from "./use-table-stage.ts";

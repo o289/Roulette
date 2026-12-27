@@ -7,13 +7,13 @@ import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
 import type { NpcRoster } from "../../../shared/game-modes/npc.ts";
 import type { CasinoFloorSnapshot, RoomSnapshot } from "../../../shared/protocol.ts";
 import type { RoomRound } from "../../../shared/roulette-protocol.ts";
-import type { ChipOwner } from "../../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import {
   createPlayerRound,
   EMPTY_CHIP_COUNTS,
-} from "../../../src/game/state/player-chip-wallet.ts";
-import type { SettlementPlan } from "../../../src/game/state/roulette-settlement.ts";
-import type { WheelPhysicsState } from "../../../src/game/wheel/wheel-physics.ts";
+} from "../../../shared/games/common/state/player-chip-wallet.ts";
+import type { SettlementPlan } from "../../../shared/games/common/state/roulette-settlement.ts";
+import type { WheelPhysicsState } from "../../../shared/games/common/wheel/wheel-physics.ts";
 import { publicBluff, type BluffRound } from "../game-modes/bluff/round.ts";
 import { purseTotal } from "../../../shared/chip-purse.ts";
 import { settleBets, type BetLedger } from "./bets.ts";

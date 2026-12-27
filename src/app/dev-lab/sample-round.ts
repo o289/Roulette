@@ -1,5 +1,5 @@
-import { BOARD_BETS, type BetKind } from "../../game/board/board-model.ts";
-import type { ChipDenomination } from "../../game/state/chip-model.ts";
+import { BOARD_BETS, type BetKind } from "../../../shared/games/common/board/board-model.ts";
+import type { ChipDenomination } from "../../../shared/games/common/state/chip-model.ts";
 import type { LocalRoom } from "../../network/local-room.ts";
 
 /** 配当の演出のために置く、複数の枠。盤面の枠を種類ごとに無作為に選ぶ(出目は指定しない)。 */

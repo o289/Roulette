@@ -11,10 +11,17 @@ import {
   CHIP_DIAMETER_M,
   CHIP_THICKNESS_M,
   validateChipStack,
-} from "../src/game/state/chip-model.ts";
-import { BOARD_METERS, getBoardBet, resolveBoardBet } from "../src/game/board/board-model.ts";
-import { boardAnchorToLocal, boardTexturePointFromLocal } from "../src/game/board/board-world.ts";
-import { runPhysicsDiagnostics } from "../src/game/wheel/wheel-physics.ts";
+} from "../shared/games/common/state/chip-model.ts";
+import {
+  BOARD_METERS,
+  getBoardBet,
+  resolveBoardBet,
+} from "../shared/games/common/board/board-model.ts";
+import {
+  boardAnchorToLocal,
+  boardTexturePointFromLocal,
+} from "../shared/games/common/board/board-world.ts";
+import { runPhysicsDiagnostics } from "../shared/games/common/wheel/wheel-physics.ts";
 
 const exists = async (path) => {
   await access(path);

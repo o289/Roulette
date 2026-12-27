@@ -1,4 +1,4 @@
-import type { ChipOwner } from "../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import { canReleaseSeat } from "../core/room/bets.ts";
 import type { createRoom } from "../core/room/room-service.ts";
 import type { RoomState } from "../core/room/room-state.ts";

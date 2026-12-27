@@ -2,16 +2,19 @@ import { chipStake, type BetCommand } from "../../../shared/bet-command.ts";
 import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from "../../../shared/roulette.ts";
 import { runBetCommand, type BetBook } from "../betting/bet-flow.ts";
 import type { RoomCommand } from "../../../shared/protocol.ts";
-import { CHIP_DENOMINATIONS, type ChipOwner } from "../../../src/game/state/chip-model.ts";
+import {
+  CHIP_DENOMINATIONS,
+  type ChipOwner,
+} from "../../../shared/games/common/state/chip-model.ts";
 import {
   createPlayerRound,
   placePlayerBet,
   updatePlayerRound,
-} from "../../../src/game/state/player-chip-wallet.ts";
+} from "../../../shared/games/common/state/player-chip-wallet.ts";
 import {
   planSettlement,
   type SettlementPlan,
-} from "../../../src/game/state/roulette-settlement.ts";
+} from "../../../shared/games/common/state/roulette-settlement.ts";
 
 export type BetLedger = ReturnType<typeof createPlayerRound>;
 type RoomBetCommand = Extract<RoomCommand, { type: "place" }> | { type: "undo" };

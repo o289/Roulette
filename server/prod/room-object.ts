@@ -10,7 +10,7 @@ import {
   createWaitingRoomState,
   type RoomState,
 } from "../core/room/room-state.ts";
-import type { ChipOwner } from "../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 import { ROOM_ID } from "../../shared/protocol.ts";

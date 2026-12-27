@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { WheelPhysics, type WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
+import {
+  WheelPhysics,
+  type WheelPhysicsState,
+} from "../../shared/games/common/wheel/wheel-physics.ts";
 import type { RouletteVariant } from "../../shared/roulette.ts";
 
 const VARIANTS: readonly RouletteVariant[] = ["european", "american", "jewelry"];

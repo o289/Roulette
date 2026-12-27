@@ -21,9 +21,9 @@ Object.assign(globalThis, {
   },
 });
 const { ChipSettlementScene } = await import("../../src/game/scene/chip-settlement-scene.ts");
-const { planSettlement } = await import("../../src/game/state/roulette-settlement.ts");
+const { planSettlement } = await import("../../shared/games/common/state/roulette-settlement.ts");
 import type { SettlementGeometry } from "../../src/game/scene/chip-settlement-scene.ts";
-import type { PlacedBetChip } from "../../src/game/state/board-bets.ts";
+import type { PlacedBetChip } from "../../shared/games/common/state/board-bets.ts";
 
 const round = (value: number) => Number(value.toFixed(4));
 

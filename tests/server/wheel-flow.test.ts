@@ -6,7 +6,7 @@ import {
   snapAtStart,
   snapFirstAndStopped,
 } from "../../src/game/wheel/wheel-flow.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 
 function fakeWheel() {
   const calls: string[] = [];

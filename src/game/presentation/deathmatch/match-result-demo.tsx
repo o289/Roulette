@@ -4,7 +4,7 @@ import type {
   DeathmatchState,
   DeathmatchStatistics,
 } from "../../../../shared/public-room-state.ts";
-import type { ChipOwner } from "../../state/chip-model.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { LocalIntegratedTable } from "../../../app/dev-lab/local-table.tsx";
 import { unlockBetCloseAudio } from "../no-more-bets.tsx";
 

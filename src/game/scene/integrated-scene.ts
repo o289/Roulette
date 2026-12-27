@@ -5,7 +5,7 @@ import { loadVictoryCoins, type VictoryCoins } from "./victory-coins.ts";
 import { PMREMGenerator } from "three";
 import { TABLE_ANCHORS } from "./table-model.ts";
 import { tableCameraEase } from "./table-camera-ease.ts";
-import type { ChipDenomination, ChipOwner } from "../state/chip-model.ts";
+import type { ChipDenomination, ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import { createChipVisualFactory } from "./chip-scene.ts";
 import { RouletteWheel, type SceneSnapshot } from "../wheel/wheel-component.ts";
 import { createWheelFlow, snapAtStart } from "../wheel/wheel-flow.ts";
@@ -16,11 +16,11 @@ import { ChipSettlementScene, type SettlementStage } from "./chip-settlement-sce
 import { disposeObjectTree, loadCasinoTable, loadDealerTray } from "./table-assets.ts";
 import { addTableLights } from "./table-lighting.ts";
 import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from "./casino-background.ts";
-import type { PlacedBetChip } from "../state/board-bets.ts";
-import type { SettlementPlan } from "../state/roulette-settlement.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
+import type { SettlementPlan } from "../../../shared/games/common/state/roulette-settlement.ts";
 import { DollyScene } from "./dolly-scene.ts";
 import { ROULETTE_SELECTED_CHIPS, SelectedChipScene } from "./selected-chip-scene.ts";
-import wheelGeometry from "../wheel/wheel-geometry.json" with { type: "json" };
+import wheelGeometry from "../../../shared/games/common/wheel/wheel-geometry.json" with { type: "json" };
 
 const WHEEL_FRAME_FRACTION = 0.9;
 const WHEEL_TRANSITION_MS = 1000;
@@ -90,7 +90,9 @@ export class IntegratedTableScene {
   constructor(
     private host: HTMLElement,
     onSnapshot: (snapshot: SceneSnapshot) => void,
-    private onHover?: (bet: import("../board/board-model.ts").RouletteBet | null) => void,
+    private onHover?: (
+      bet: import("../../../shared/games/common/board/board-model.ts").RouletteBet | null,
+    ) => void,
     remoteWheel = false,
     readonly variant?: RouletteVariant,
   ) {

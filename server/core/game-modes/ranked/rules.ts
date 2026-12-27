@@ -1,7 +1,10 @@
 import type { CompetitionGoal, Standing } from "../../../../shared/game-modes/standings.ts";
 import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
-import { CHIP_PLAYER_NUMBERS, type ChipOwner } from "../../../../src/game/state/chip-model.ts";
-import { chipValue } from "../../../../src/game/state/chip-exchange.ts";
+import {
+  CHIP_PLAYER_NUMBERS,
+  type ChipOwner,
+} from "../../../../shared/games/common/state/chip-model.ts";
+import { chipValue } from "../../../../shared/games/common/state/chip-exchange.ts";
 import type { BetLedger } from "../../room/bets.ts";
 import { createMatch, participants } from "../deathmatch/rules.ts";
 

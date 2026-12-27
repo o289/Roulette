@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { BOARD_METERS } from "./board-model.ts";
-import type { RouletteBet } from "./board-model.ts";
+import { BOARD_METERS } from "../../../shared/games/common/board/board-model.ts";
+import type { RouletteBet } from "../../../shared/games/common/board/board-model.ts";
 import { RouletteBoardComponent } from "./board-component.ts";
 import { createChipVisualFactory } from "../scene/chip-scene.ts";
-import type { ChipOwner } from "../state/chip-model.ts";
-import type { PlacedBetChip } from "../state/board-bets.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 
 type OnBetChange = (bet: RouletteBet | null) => void;
 

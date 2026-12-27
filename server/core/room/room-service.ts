@@ -1,5 +1,5 @@
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
-import { CHIP_OWNERS, type ChipOwner } from "../../../src/game/state/chip-model.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import { canEndPractice, endPracticeSettings } from "../game-modes/practice/rules.ts";
 import { nextNpcNumber } from "./npc-roster.ts";
 import type { RoomConnection, SendRoomMessage } from "../ports/connection.ts";

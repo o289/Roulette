@@ -2,7 +2,7 @@ import type { RankedCompetition } from "./game-modes/standings.ts";
 import type { NpcRoster } from "./game-modes/npc.ts";
 import type { GameSettings } from "./game-modes/settings.ts";
 
-import type { ChipOwner } from "../src/game/state/chip-model.ts";
+import type { ChipOwner } from "./games/common/state/chip-model.ts";
 
 export type RoomRole = "host" | "participant";
 

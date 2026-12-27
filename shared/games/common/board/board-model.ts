@@ -5,12 +5,12 @@ import {
   JEWEL_POCKETS,
   pocketLabel,
   type RouletteVariant,
-} from "../../../shared/roulette.ts";
+} from "../../../roulette.ts";
 import {
   ALL_JEWELS_BET_ID,
   JEWELRY_VARIANT_RULES,
   isJewelryBetId,
-} from "../../../shared/game-modes/roulette-rules.ts";
+} from "../../../game-modes/roulette-rules.ts";
 
 export const BOARD_TEXTURE_SIZE = { width: 3200, height: 1400 } as const;
 export const BOARD_METERS = { width: 1.55, height: 0.678 } as const;

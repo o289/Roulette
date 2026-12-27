@@ -15,10 +15,13 @@ import { chooseTargetRacePlan } from "../../server/core/game-modes/target-race/n
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { closeBetting } from "../../server/core/game-modes/deathmatch/rules.ts";
-import { countChips, createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
-import { makeDenominations } from "../../src/game/state/roulette-settlement.ts";
-import { getBoardBet } from "../../src/game/board/board-model.ts";
-import type { ChipOwner } from "../../src/game/state/chip-model.ts";
+import {
+  countChips,
+  createPlayerRound,
+} from "../../shared/games/common/state/player-chip-wallet.ts";
+import { makeDenominations } from "../../shared/games/common/state/roulette-settlement.ts";
+import { getBoardBet } from "../../shared/games/common/board/board-model.ts";
+import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import { NPC_PERSONALITIES } from "../../shared/game-modes/npc.ts";
 
 const defaults = selectGameMode(undefined, TARGET_RACE);

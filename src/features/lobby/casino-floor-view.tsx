@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CASINO_FLOOR_GAMES, type CasinoFloorGameId } from "../../../shared/casino-games.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
-import { CHIP_OWNERS, type ChipOwner } from "../../game/state/chip-model.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import { CasinoGameCard } from "./casino-game-card.tsx";
 import { CasinoMap } from "./casino-map.tsx";
 import "../../styles/casino-floor.css";

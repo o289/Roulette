@@ -10,11 +10,11 @@ import {
 } from "../../server/core/game-modes/deathmatch/npc-strategy.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import { chipValue } from "../../src/game/state/chip-exchange.ts";
+import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 import { JEWEL_POCKETS } from "../../shared/roulette.ts";
 import { ALL_JEWELS_BET_ID, jewelryBetCategory } from "../../shared/game-modes/roulette-rules.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
-import type { PlacedBetChip } from "../../src/game/state/board-bets.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
+import type { PlacedBetChip } from "../../shared/games/common/state/board-bets.ts";
 
 function setup(npcRandom = () => 0.33) {
   let time = 100;

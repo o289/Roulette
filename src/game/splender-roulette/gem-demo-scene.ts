@@ -1,9 +1,12 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RouletteBoardComponent } from "../board/board-component.ts";
-import { BOARD_METERS, type RouletteBet } from "../board/board-model.ts";
-import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from "../state/chip-model.ts";
-import type { PlacedBetChip } from "../state/board-bets.ts";
+import { BOARD_METERS, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
+import {
+  CHIP_DIAMETER_M,
+  CHIP_THICKNESS_M,
+} from "../../../shared/games/common/state/chip-model.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import {
   createGemBoardVisuals,
   GEM_CHIP_ORDER,

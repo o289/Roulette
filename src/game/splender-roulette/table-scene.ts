@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { WheelPhysicsState } from "../wheel/wheel-physics.ts";
+import type { WheelPhysicsState } from "../../../shared/games/common/wheel/wheel-physics.ts";
 import { RouletteWheel, type SceneSnapshot } from "../wheel/wheel-component.ts";
 import { createWheelFlow, snapFirstAndStopped } from "../wheel/wheel-flow.ts";
 import { loadDealerTray, disposeObjectTree } from "../scene/table-assets.ts";
@@ -15,14 +15,14 @@ import { DollyScene } from "../scene/dolly-scene.ts";
 import { SelectedChipScene } from "../scene/selected-chip-scene.ts";
 import { loadVictoryCoins, type VictoryCoins } from "../scene/victory-coins.ts";
 import { RouletteBoardComponent } from "../board/board-component.ts";
-import { BOARD_METERS, type RouletteBet } from "../board/board-model.ts";
-import type { PlacedBetChip } from "../state/board-bets.ts";
+import { BOARD_METERS, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import {
   CHIP_DIAMETER_M,
   CHIP_THICKNESS_M,
   type ChipOwner,
   type ChipRecord,
-} from "../state/chip-model.ts";
+} from "../../../shared/games/common/state/chip-model.ts";
 import {
   createGemBoardVisuals,
   GEM_CHIP_KINDS,

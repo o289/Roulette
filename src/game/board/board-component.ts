@@ -7,7 +7,7 @@ import {
   resolveBoardBet,
   type Point,
   type RouletteBet,
-} from "./board-model.ts";
+} from "../../../shared/games/common/board/board-model.ts";
 import {
   blockedJewelryBetCategories,
   jewelryBetCategory,
@@ -20,16 +20,20 @@ import {
   drawBoardDebugOverlay,
 } from "./board-texture.ts";
 import { createChipVisualFactory } from "../scene/chip-scene.ts";
-import type { ChipOwner } from "../state/chip-model.ts";
-import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination } from "../state/chip-model.ts";
-import { boardTexturePointFromLocal } from "./board-world.ts";
-import type { PlacedBetChip } from "../state/board-bets.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
+import {
+  CHIP_DIAMETER_M,
+  CHIP_THICKNESS_M,
+  type ChipDenomination,
+} from "../../../shared/games/common/state/chip-model.ts";
+import { boardTexturePointFromLocal } from "../../../shared/games/common/board/board-world.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import {
   layoutBetChips,
   stackRayDistance,
   type BetStackLayout,
   type StraightPayoutLayout,
-} from "./board-chip-layout.ts";
+} from "../../../shared/games/common/board/board-chip-layout.ts";
 
 type BoardChipVisuals = Pick<
   ReturnType<typeof createChipVisualFactory>,

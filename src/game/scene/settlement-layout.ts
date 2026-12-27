@@ -2,11 +2,11 @@ import {
   isOutsideBet,
   layoutBetChips,
   type StraightPayoutLayout,
-} from "../board/board-chip-layout.ts";
-import { BOARD_METERS, type RouletteBet } from "../board/board-model.ts";
-import { boardAnchorToLocal } from "../board/board-world.ts";
-import { CHIP_DIAMETER_M } from "../state/chip-model.ts";
-import type { WinningBet } from "../state/roulette-settlement.ts";
+} from "../../../shared/games/common/board/board-chip-layout.ts";
+import { BOARD_METERS, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
+import { boardAnchorToLocal } from "../../../shared/games/common/board/board-world.ts";
+import { CHIP_DIAMETER_M } from "../../../shared/games/common/state/chip-model.ts";
+import type { WinningBet } from "../../../shared/games/common/state/roulette-settlement.ts";
 
 export function groupPayouts(winning: readonly WinningBet[]) {
   const outside: WinningBet[] = [];

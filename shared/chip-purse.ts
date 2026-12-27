@@ -1,5 +1,5 @@
-import { CHIP_DENOMINATIONS, type ChipDenomination } from "../src/game/state/chip-model.ts";
-import { makeDenominations } from "../src/game/state/roulette-settlement.ts";
+import { CHIP_DENOMINATIONS, type ChipDenomination } from "./games/common/state/chip-model.ts";
+import { makeDenominations } from "./games/common/state/roulette-settlement.ts";
 
 /** 額面別のコインの枚数。ROULETTE の保有(`ChipCounts`)と同じ形。 */
 export type ChipPurse = Readonly<Record<ChipDenomination, number>>;

@@ -4,8 +4,8 @@ import {
   CHIP_DIAMETER_M,
   CHIP_OWNERS,
   CHIP_DENOMINATIONS,
-} from "../../src/game/state/chip-model.ts";
-import { DEALER_STOCK_LIMITS } from "../../src/game/state/roulette-settlement.ts";
+} from "../../shared/games/common/state/chip-model.ts";
+import { DEALER_STOCK_LIMITS } from "../../shared/games/common/state/roulette-settlement.ts";
 import {
   DEALER_CHANNEL_LENGTH_M,
   DEALER_CHANNEL_PITCH_M,

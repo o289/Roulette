@@ -24,9 +24,9 @@ import {
   jewelCellRect,
   numberCellRect,
   boardBets,
-} from "../../src/game/board/board-model.ts";
-import { addBetBatch, undoBetChip } from "../../src/game/state/board-bets.ts";
-import { planSettlement } from "../../src/game/state/roulette-settlement.ts";
+} from "../../shared/games/common/board/board-model.ts";
+import { addBetBatch, undoBetChip } from "../../shared/games/common/state/board-bets.ts";
+import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
 import { DEFAULT_GAME_SETTINGS, readGameSettings } from "../../shared/game-modes/settings.ts";
 import { betGuide } from "../../src/game/presentation/bet-guide-data.ts";
 

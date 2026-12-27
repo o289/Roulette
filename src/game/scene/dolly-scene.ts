@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { BOARD } from "../board/board-model.ts";
-import { boardAnchorToLocal } from "../board/board-world.ts";
+import { BOARD } from "../../../shared/games/common/board/board-model.ts";
+import { boardAnchorToLocal } from "../../../shared/games/common/board/board-world.ts";
 import { TABLE_ANCHORS, TABLE_SIZE } from "./table-model.ts";
 import { disposeObjectTree } from "./table-assets.ts";
 import type { CoinPoint } from "./chip-settlement-motion.ts";

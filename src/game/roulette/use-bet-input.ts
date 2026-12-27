@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
-import type { ChipCounts } from "../state/player-chip-wallet.ts";
-import type { ChipDenomination, ChipOwner } from "../state/chip-model.ts";
+import type { ChipCounts } from "../../../shared/games/common/state/player-chip-wallet.ts";
+import type { ChipDenomination, ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import type { RoomSession } from "../use-room-session.ts";
 import type { useBetState } from "./use-bet-state.ts";
 import type { useTableCamera } from "./use-table-camera.ts";

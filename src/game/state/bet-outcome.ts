@@ -1,8 +1,11 @@
 import { pocketOrder, type RouletteVariant } from "../../../shared/roulette.ts";
-import { getBoardBet } from "../board/board-model.ts";
-import type { PlacedBetChip } from "./board-bets.ts";
-import type { ChipOwner } from "./chip-model.ts";
-import { planSettlement, type SettlementPlan } from "./roulette-settlement.ts";
+import { getBoardBet } from "../../../shared/games/common/board/board-model.ts";
+import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
+import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
+import {
+  planSettlement,
+  type SettlementPlan,
+} from "../../../shared/games/common/state/roulette-settlement.ts";
 
 /** win は収支がプラス、partial は一部でも戻るがプラスではない、lose は何も戻らない。 */
 export type BetOutcome = {

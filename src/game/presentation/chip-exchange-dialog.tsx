@@ -4,9 +4,12 @@ import {
   CHIP_OWNERS,
   type ChipDenomination,
   type ChipOwner,
-} from "../state/chip-model.ts";
-import { exchangeStep, quoteExchange } from "../state/chip-exchange.ts";
-import { countChips, type ChipCounts } from "../state/player-chip-wallet.ts";
+} from "../../../shared/games/common/state/chip-model.ts";
+import { exchangeStep, quoteExchange } from "../../../shared/games/common/state/chip-exchange.ts";
+import {
+  countChips,
+  type ChipCounts,
+} from "../../../shared/games/common/state/player-chip-wallet.ts";
 import { MatchCountdown } from "./deathmatch/match-countdown.tsx";
 import "../../styles/chip-exchange.css";
 

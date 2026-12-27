@@ -9,8 +9,8 @@ import { selectGameMode, type GameSettings } from "../../shared/game-modes/setti
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { ELIMINATION_MS, MAX_SETTLEMENT_WAIT_MS, STANDINGS_MS } from "../../shared/round-timing.ts";
 import type { SplenderRoomTransport } from "../../server/core/splender-roulette/common-room.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
-import { createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
+import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 
 const spun = (result: number): WheelPhysicsState => ({
   elapsed: 20,

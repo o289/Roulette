@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { LabControls } from "../lab-controls.tsx";
 import type { DeathmatchPlayer, DeathmatchState } from "../../../../shared/public-room-state.ts";
 import { ELIMINATION_MS, SHOWDOWN_MS } from "../../../../shared/round-timing.ts";
-import type { ChipOwner } from "../../state/chip-model.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { unlockBetCloseAudio } from "../no-more-bets.tsx";
 import { EliminationOverlay, SpectatorPanel } from "./elimination.tsx";
 

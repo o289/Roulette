@@ -13,7 +13,7 @@ import { selectGameMode, readGameSettings } from "../../shared/game-modes/settin
 import { DOUBLE_ZERO, JEWEL_POCKETS } from "../../shared/roulette.ts";
 import { ELIMINATION_MS, STANDINGS_MS } from "../../shared/round-timing.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import { createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
+import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import { chooseJewelRacePlan } from "../../server/core/game-modes/jewel-race/npc-strategy.ts";
 
 const settings = selectGameMode(undefined, JEWEL_RACE);

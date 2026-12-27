@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import type { RouletteVariant } from "../../../shared/roulette.ts";
-import type { RouletteBet } from "../board/board-model.ts";
+import type { RouletteBet } from "../../../shared/games/common/board/board-model.ts";
 import { bootScene, nextFloorAttempt } from "../scene/scene-boot.ts";
 import { watchContextLoss } from "../scene/webgl-support.ts";
 import { IntegratedTableScene } from "../scene/integrated-scene.ts";

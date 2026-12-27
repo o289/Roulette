@@ -3,8 +3,8 @@ import {
   type GameSettings,
 } from "../../../../shared/game-modes/settings.ts";
 import type { RoomRound } from "../../../../shared/roulette-protocol.ts";
-import type { ChipOwner } from "../../../../src/game/state/chip-model.ts";
-import { createPlayerRound } from "../../../../src/game/state/player-chip-wallet.ts";
+import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
+import { createPlayerRound } from "../../../../shared/games/common/state/player-chip-wallet.ts";
 import type { RoomState } from "../../room/room-state.ts";
 
 export type PracticeState = NonNullable<RoomState["practice"]>;

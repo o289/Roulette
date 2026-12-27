@@ -30,8 +30,8 @@ import {
   newSplenderRoomFromSeed,
 } from "../../server/core/splender-roulette/room.ts";
 import { purseFromTotal, purseTotal, type ChipPurse } from "../../shared/chip-purse.ts";
-import { makeDenominations } from "../../src/game/state/roulette-settlement.ts";
-import { getBoardBet, boardBets } from "../../src/game/board/board-model.ts";
+import { makeDenominations } from "../../shared/games/common/state/roulette-settlement.ts";
+import { getBoardBet, boardBets } from "../../shared/games/common/board/board-model.ts";
 import {
   defaultSplenderSettings,
   SPLENDER_GEMS,

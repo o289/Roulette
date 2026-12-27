@@ -1,7 +1,7 @@
 import { getGameMode } from "../../../../shared/game-modes/settings.ts";
 import { requiredStake } from "../../../../shared/public-room-state.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../../shared/protocol.ts";
-import { CHIP_OWNERS, type ChipOwner } from "../../state/chip-model.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { playerLabel } from "./elimination.tsx";
 import { MatchCountdown } from "./match-countdown.tsx";
 import "../../../styles/deathmatch.css";
