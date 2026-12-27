@@ -5,7 +5,7 @@ import {
   npcPersonalityLabel,
   NPC_PERSONALITIES,
 } from "../../shared/games/common/npc.ts";
-import { casinoFloorGame } from "../../shared/casino-games.ts";
+import { GAME_MODES } from "../../shared/games/roulette/settings.ts";
 import type { CasinoGameRoomProps } from "./casino-game-room.ts";
 import { settingsButtonLabel } from "./settings-button.ts";
 import { GameSettingsDialog } from "./presentation/game-settings.tsx";
@@ -31,7 +31,7 @@ export function RouletteRoom({
   const manageNpc = host && state.room.settings.mode !== "practice";
   const minimumPlayers = state.room.settings.mode === "bluff" ? 3 : 2;
   const canStart = !settingsOpen && !pending && count >= minimumPlayers;
-  const settingsLabel = settingsButtonLabel(casinoFloorGame("roulette").modes, host);
+  const settingsLabel = settingsButtonLabel(GAME_MODES, host);
 
   return (
     <>
