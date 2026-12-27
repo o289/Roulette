@@ -1,4 +1,4 @@
-import type { RoomRound } from "../../../../shared/protocol.ts";
+import type { RoomRound } from "../../../../shared/roulette-protocol.ts";
 import "../../../styles/ranked-goal.css";
 
 const amount = new Intl.NumberFormat("ja-JP");

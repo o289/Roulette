@@ -1,4 +1,5 @@
-import { ROOM_ID, type RoomRound } from "../../shared/protocol.ts";
+import { ROOM_ID } from "../../shared/protocol.ts";
+import type { RoomRound } from "../../shared/roulette-protocol.ts";
 import { CHIP_PLAYER_NUMBERS } from "./state/chip-model.ts";
 import type { RoomSession } from "./use-room-session.ts";
 

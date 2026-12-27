@@ -9,6 +9,8 @@ import {
   type RoomRequest,
 } from "../../shared/protocol.ts";
 import { resetServerClock, syncServerClock } from "./server-clock.ts";
+// ROULETTE は #201 まで共通の部屋で動くため、ここで足す。
+import { rouletteActions, withWheelFrame } from "./roulette-room-client.ts";
 
 const ACTIVE_ROOM_KEY = "roulette-active-room";
 
@@ -146,6 +148,13 @@ export function connectRoom(
     };
   }
 
+  /** 参加済みでつながっている時だけ送る。返事は待たない。 */
+  function post(request: RoomRequest) {
+    if (!joined || socket.readyState !== WebSocket.OPEN) return false;
+    socket.send(JSON.stringify(request));
+    return true;
+  }
+
   connect();
   return {
     send(command: RoomCommand, roundId: number) {
@@ -154,20 +163,9 @@ export function connectRoom(
       timeout = window.setTimeout(() => socket.close(), 8000);
       return true;
     },
-    endPractice() {
-      if (!joined || socket.readyState !== WebSocket.OPEN) return false;
-      socket.send(JSON.stringify({ type: "endPractice" } satisfies RoomRequest));
-      return true;
-    },
+    ...rouletteActions(post),
     leave(roundId?: number) {
-      if (!joined || socket.readyState !== WebSocket.OPEN) return false;
-      socket.send(JSON.stringify({ type: "leave", roundId } satisfies RoomRequest));
-      return true;
-    },
-    completeSettlement(roundId: number) {
-      if (joined && socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ type: "settlementDone", roundId } satisfies RoomRequest));
-      }
+      return post({ type: "leave", roundId });
     },
     close() {
       stopped = true;
@@ -266,8 +264,8 @@ export function enterRoom(
           }
         } else if (message.type === "left" || message.type === "roomClosed") {
           terminal = message;
-        } else if (message.type === "wheel" && snapshot?.state.round.id === message.roundId) {
-          snapshot = { ...snapshot, state: { ...snapshot.state, wheel: message.frame } };
+        } else if (message.type === "wheel" && snapshot) {
+          snapshot = { ...snapshot, state: withWheelFrame(snapshot.state, message) };
         } else if (message.type === "state" && snapshot) {
           snapshot = { ...snapshot, state: message.state };
         } else if (!admitted && message.type === "error") {

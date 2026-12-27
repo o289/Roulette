@@ -5,7 +5,8 @@ import type {
 } from "../../../shared/public-room-state.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
 import type { NpcRoster } from "../../../shared/game-modes/npc.ts";
-import type { CasinoFloorSnapshot, RoomRound, RoomSnapshot } from "../../../shared/protocol.ts";
+import type { CasinoFloorSnapshot, RoomSnapshot } from "../../../shared/protocol.ts";
+import type { RoomRound } from "../../../shared/roulette-protocol.ts";
 import type { ChipOwner } from "../../../src/game/state/chip-model.ts";
 import {
   createPlayerRound,

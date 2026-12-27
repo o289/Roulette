@@ -1,6 +1,6 @@
 import { pocketOrder } from "../../../../shared/roulette.ts";
 import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
-import type { RoomRound } from "../../../../shared/protocol.ts";
+import type { RoomRound } from "../../../../shared/roulette-protocol.ts";
 import {
   ELIMINATION_MS,
   FINAL_ROUND_MS,
