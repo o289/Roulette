@@ -1,5 +1,5 @@
-import type { BluffView } from "../../../../shared/game-modes/bluff.ts";
-import type { NpcRoster } from "../../../../shared/game-modes/npc.ts";
+import type { BluffView } from "../../../../shared/games/roulette/modes/bluff.ts";
+import type { NpcRoster } from "../../../../shared/games/common/npc.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { playerLabel } from "../deathmatch/elimination.tsx";
 import "../../../styles/bluff.css";

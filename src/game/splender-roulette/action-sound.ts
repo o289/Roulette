@@ -1,4 +1,4 @@
-import type { SplenderPhase } from "../../../shared/splender-roulette.ts";
+import type { SplenderPhase } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 
 export type ActionSound = "gem" | "buy" | "reserve" | "upgrade";
 

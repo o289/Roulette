@@ -1,5 +1,5 @@
 import type { RoomRequest } from "../../../shared/protocol.ts";
-import { readGameSettings } from "../../../shared/game-modes/settings.ts";
+import { readGameSettings } from "../../../shared/games/roulette/settings.ts";
 import {
   CHIP_OWNERS,
   type ChipOwner,

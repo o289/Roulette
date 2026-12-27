@@ -13,7 +13,7 @@ import {
   pocketColor,
   pocketLabel,
   type RouletteVariant,
-} from "../../../shared/roulette.ts";
+} from "../../../shared/games/common/roulette.ts";
 
 const format = new Intl.NumberFormat("ja-JP");
 const CLOSE_MS = 150;

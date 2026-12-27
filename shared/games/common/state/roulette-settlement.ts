@@ -1,4 +1,4 @@
-import { DEFAULT_ROULETTE_VARIANT, pocketOrder, type RouletteVariant } from "../../../roulette.ts";
+import { DEFAULT_ROULETTE_VARIANT, pocketOrder, type RouletteVariant } from "../roulette.ts";
 import { getBoardBet, type RouletteBet } from "../board/board-model.ts";
 import type { PlacedBetChip } from "./board-bets.ts";
 import { chipsByPlayer } from "../board/board-chip-layout.ts";

@@ -3,9 +3,9 @@ import {
   BLUFF_TIMING,
   type BluffView,
   type BluffVote,
-} from "../../../../shared/game-modes/bluff.ts";
-import type { NpcRoster } from "../../../../shared/game-modes/npc.ts";
-import { pocketLabel } from "../../../../shared/roulette.ts";
+} from "../../../../shared/games/roulette/modes/bluff.ts";
+import type { NpcRoster } from "../../../../shared/games/common/npc.ts";
+import { pocketLabel } from "../../../../shared/games/common/roulette.ts";
 import type { RoomCommand } from "../../../../shared/protocol.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { playerLabel } from "../deathmatch/elimination.tsx";

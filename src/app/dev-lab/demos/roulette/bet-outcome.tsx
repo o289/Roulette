@@ -2,7 +2,7 @@ import { useState } from "react";
 import { BetOutcomePanel } from "../../../../game/presentation/bet-outcome/bet-outcome-panel.tsx";
 import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
 import type { PlacedBetChip } from "../../../../../shared/games/common/state/board-bets.ts";
-import type { RouletteVariant } from "../../../../../shared/roulette.ts";
+import type { RouletteVariant } from "../../../../../shared/games/common/roulette.ts";
 
 const sample: PlacedBetChip[] = [
   ["outside:1-3-5-7-9-12-14-16-18-19-21-23-25-27-30-32-34-36", 500],

@@ -1,6 +1,6 @@
-import type { GameSettings } from "../../../../shared/game-modes/settings.ts";
-import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
-import { jewelPocket } from "../../../../shared/roulette.ts";
+import type { GameSettings } from "../../../../shared/games/roulette/settings.ts";
+import type { DeathmatchState } from "../../../../shared/games/roulette/public-room-state.ts";
+import { jewelPocket } from "../../../../shared/games/common/roulette.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import type { BetLedger } from "../../room/bets.ts";
 import { createRankedMatch, settleRankedRound } from "../ranked/rules.ts";

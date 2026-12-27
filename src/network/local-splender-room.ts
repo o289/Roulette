@@ -14,7 +14,7 @@ import {
   type SplenderPhase,
   type SplenderPublicState,
   type SplenderReply,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { createPausableScheduler } from "./pausable-scheduler.ts";
 
 export type SplenderLabViewer = "red" | "blue";

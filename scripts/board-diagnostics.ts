@@ -33,7 +33,7 @@ import {
   type ChipOwner,
   type ChipDenomination,
 } from "../shared/games/common/state/chip-model.ts";
-import { DOUBLE_ZERO, EUROPEAN_RED_NUMBERS } from "../shared/roulette.ts";
+import { DOUBLE_ZERO, EUROPEAN_RED_NUMBERS } from "../shared/games/common/roulette.ts";
 import {
   BET_GUIDE,
   betGuide,

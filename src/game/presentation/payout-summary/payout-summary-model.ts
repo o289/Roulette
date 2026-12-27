@@ -3,8 +3,8 @@ import type {
   SplenderGemAsset,
   SplenderPublicPlayer,
   SplenderPublicState,
-} from "../../../../shared/splender-roulette.ts";
-import { purseTotal } from "../../../../shared/chip-purse.ts";
+} from "../../../../shared/games/splender-roulette/splender-roulette.ts";
+import { purseTotal } from "../../../../shared/games/common/chip-purse.ts";
 import {
   CHIP_PLAYER_NUMBERS,
   type ChipOwner,

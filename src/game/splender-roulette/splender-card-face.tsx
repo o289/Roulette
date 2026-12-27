@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { drawCardFront } from "./card-artwork.ts";
-import { type CardFace } from "../../../shared/games/splender-roulette/card-face.ts";
+import type { CardFace } from "../../../shared/games/splender-roulette/card-face.ts";
 
 /** 3Dの卓と同じ描画で作った、カードの表の絵。 */
 export function SplenderCardFace({ card, alt }: { card: CardFace; alt: string }) {

@@ -1,5 +1,5 @@
 import { CARD_ART_SIZE } from "../../src/game/splender-roulette/card-artwork.ts";
-import { type CardLevel } from "../../shared/games/splender-roulette/card-face.ts";
+import type { CardLevel } from "../../shared/games/splender-roulette/card-face.ts";
 
 const BACK_COLORS = {
   1: { light: "#236049", dark: "#061e19" },

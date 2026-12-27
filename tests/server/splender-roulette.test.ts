@@ -1,6 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { PHASE_ANNOUNCE_MS } from "../../shared/splender-roulette.ts";
+import { PHASE_ANNOUNCE_MS } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import {
   createMatch,
   commandMatch,
@@ -29,7 +29,11 @@ import {
   newSplenderRoom,
   newSplenderRoomFromSeed,
 } from "../../server/core/splender-roulette/room.ts";
-import { purseFromTotal, purseTotal, type ChipPurse } from "../../shared/chip-purse.ts";
+import {
+  purseFromTotal,
+  purseTotal,
+  type ChipPurse,
+} from "../../shared/games/common/chip-purse.ts";
 import { makeDenominations } from "../../shared/games/common/state/roulette-settlement.ts";
 import { getBoardBet, boardBets } from "../../shared/games/common/board/board-model.ts";
 import {
@@ -37,7 +41,7 @@ import {
   SPLENDER_GEMS,
   type SplenderReply,
   type SplenderSeat,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardFace, CardLevel } from "../../shared/games/splender-roulette/card-face.ts";
 
 const random = () => 0.42;

@@ -5,7 +5,7 @@ import {
   layoutBetChips,
   type StraightPayoutLayout,
 } from "../../../shared/games/common/board/board-chip-layout.ts";
-import type { RouletteVariant } from "../../../shared/roulette.ts";
+import type { RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import { getBoardBet, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
 import { boardAnchorToLocal } from "../../../shared/games/common/board/board-world.ts";
 import {

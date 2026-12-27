@@ -8,11 +8,11 @@ import {
   chooseNpcPlan,
   projectedAssets,
 } from "../../server/core/game-modes/deathmatch/npc-strategy.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
-import { JEWEL_POCKETS } from "../../shared/roulette.ts";
-import { ALL_JEWELS_BET_ID, jewelryBetCategory } from "../../shared/game-modes/roulette-rules.ts";
+import { JEWEL_POCKETS } from "../../shared/games/common/roulette.ts";
+import { ALL_JEWELS_BET_ID, jewelryBetCategory } from "../../shared/games/common/roulette-rules.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 import type { PlacedBetChip } from "../../shared/games/common/state/board-bets.ts";
 

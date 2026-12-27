@@ -1,4 +1,7 @@
-import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from "../../../shared/roulette.ts";
+import {
+  DEFAULT_ROULETTE_VARIANT,
+  type RouletteVariant,
+} from "../../../shared/games/common/roulette.ts";
 import * as THREE from "three";
 import { disposeMeshes, loadRouletteModel } from "./roulette-model.ts";
 import { WheelPlayback } from "./wheel-playback.ts";

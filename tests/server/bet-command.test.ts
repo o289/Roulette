@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { chipStake, toBetCommand } from "../../shared/bet-command.ts";
+import { chipStake, toBetCommand } from "../../shared/games/common/bet-command.ts";
 import type { RoomCommand } from "../../shared/protocol.ts";
-import type { SplenderCommand, SplenderGemAsset } from "../../shared/splender-roulette.ts";
+import type {
+  SplenderCommand,
+  SplenderGemAsset,
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 
 test("ROULETTE の通信の形(place + values)を、コインのBETの共通の命令に直す", () => {
   const command: RoomCommand = { type: "place", betId: "straight:17", values: [100, 10, 10] };

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { LabControls } from "../lab-controls.tsx";
-import type { DeathmatchPlayer, DeathmatchState } from "../../../../shared/public-room-state.ts";
+import type {
+  DeathmatchPlayer,
+  DeathmatchState,
+} from "../../../../shared/games/roulette/public-room-state.ts";
 import { ELIMINATION_MS, SHOWDOWN_MS } from "../../../../shared/round-timing.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { unlockBetCloseAudio } from "../no-more-bets.tsx";

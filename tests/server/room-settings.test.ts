@@ -5,8 +5,8 @@ import {
   cyclePreset,
   readGameSettings,
   selectGameMode,
-} from "../../shared/game-modes/settings.ts";
-import { DEATHMATCH } from "../../shared/game-modes/deathmatch.ts";
+} from "../../shared/games/roulette/settings.ts";
+import { DEATHMATCH } from "../../shared/games/roulette/modes/deathmatch.ts";
 import { confirmRoomSettings } from "../../server/core/room/room-settings.ts";
 
 test("DEATH MATCHは指定された5つの初期値で始まる", () => {

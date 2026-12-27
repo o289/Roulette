@@ -1,4 +1,4 @@
-import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../../shared/games/roulette/settings.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import { canEndPractice, endPracticeSettings } from "../game-modes/practice/rules.ts";
 import { nextNpcNumber } from "./npc-roster.ts";

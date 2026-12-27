@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { test } from "vite-plus/test";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
-import { defaultSplenderSettings, type SplenderSettings } from "../../shared/splender-roulette.ts";
+import {
+  defaultSplenderSettings,
+  type SplenderSettings,
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { SplenderWaitingPanel } from "../../src/game/splender-roulette/splender-waiting-panel.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 

@@ -1,4 +1,4 @@
-import { jewelPocket, type RouletteVariant } from "../../../shared/roulette.ts";
+import { jewelPocket, type RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import {
   jewelCellRect,
   numberCellRect,

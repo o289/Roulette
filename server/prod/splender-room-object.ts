@@ -12,7 +12,7 @@ import {
   isSplenderSettings,
   type SplenderReply,
   type SplenderRoomSeed,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 import { workerScheduler } from "./runtime.ts";
 

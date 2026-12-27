@@ -1,4 +1,4 @@
-import type { SplenderPublicPlayer } from "../../../shared/splender-roulette.ts";
+import type { SplenderPublicPlayer } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardFace } from "../../../shared/games/splender-roulette/card-face.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import { SplenderActionPanel } from "./splender-action-panel.tsx";

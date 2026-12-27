@@ -4,7 +4,7 @@ import {
   defaultSplenderSettings,
   type SplenderPublicPlayer,
   type SplenderPublicState,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import {
   splenderHud,
   splenderPlayerCards,

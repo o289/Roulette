@@ -8,7 +8,7 @@ import {
   type SplenderPhase,
   type SplenderReply,
   type SplenderSeat,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 
 // フェーズA(Issue #60): SPLENDER ROULETTE の「再戦」を受け付ける条件を、今の動作のまま固定する。
 // ROULETTE と同じ結果表示を導入するとき、サーバーの再戦の仕様は変えない。

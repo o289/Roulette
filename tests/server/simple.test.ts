@@ -3,8 +3,8 @@ import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { rankPlayers } from "../../server/core/game-modes/ranked/rules.ts";
-import { SIMPLE } from "../../shared/game-modes/simple.ts";
-import { selectGameMode, readGameSettings } from "../../shared/game-modes/settings.ts";
+import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
+import { selectGameMode, readGameSettings } from "../../shared/games/roulette/settings.ts";
 import { closeBetting } from "../../server/core/game-modes/deathmatch/rules.ts";
 import {
   ELIMINATION_MS,

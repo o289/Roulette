@@ -1,6 +1,6 @@
-import type { BetCommand, BetStake } from "../../../shared/bet-command.ts";
-import { canPlaceVariantBet } from "../../../shared/game-modes/roulette-rules.ts";
-import type { RouletteVariant } from "../../../shared/roulette.ts";
+import type { BetCommand, BetStake } from "../../../shared/games/common/bet-command.ts";
+import { canPlaceVariantBet } from "../../../shared/games/common/roulette-rules.ts";
+import type { RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import { getBoardBet } from "../../../shared/games/common/board/board-model.ts";
 import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 

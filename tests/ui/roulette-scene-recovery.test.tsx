@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { act, render } from "@testing-library/react";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
 import { RouletteGame } from "../../src/game/roulette-game.tsx";
 import type { RoomSession } from "../../src/game/use-room-session.ts";

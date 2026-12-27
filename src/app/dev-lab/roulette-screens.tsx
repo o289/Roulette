@@ -3,8 +3,8 @@ import { SpectatorPanel } from "../../game/presentation/deathmatch/elimination.t
 import { MatchControls } from "../../game/presentation/deathmatch/match-controls.tsx";
 import { RouletteRoom } from "../../game/roulette-room.tsx";
 import { createLocalRoom, type LocalRoom } from "../../network/local-room.ts";
-import { DEATHMATCH } from "../../../shared/game-modes/deathmatch.ts";
-import { selectGameMode } from "../../../shared/game-modes/settings.ts";
+import { DEATHMATCH } from "../../../shared/games/roulette/modes/deathmatch.ts";
+import { selectGameMode } from "../../../shared/games/roulette/settings.ts";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import "../../styles/room.css";
 import "../../styles/elimination.css";

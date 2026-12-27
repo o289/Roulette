@@ -1,4 +1,4 @@
-import { pocketOrder, type RouletteVariant } from "../../../shared/roulette.ts";
+import { pocketOrder, type RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import { getBoardBet } from "../../../shared/games/common/board/board-model.ts";
 import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";

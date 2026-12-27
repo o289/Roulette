@@ -1,6 +1,6 @@
 import { SIMPLE } from "./simple.ts";
-import { JEWELRY_VARIANT_RULES } from "./roulette-rules.ts";
-import type { JewelPocket } from "../roulette.ts";
+import { JEWELRY_VARIANT_RULES } from "../../common/roulette-rules.ts";
+import type { JewelPocket } from "../../common/roulette.ts";
 
 export const JEWEL_RACE = {
   id: "jewelRace",

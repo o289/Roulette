@@ -6,16 +6,16 @@ import {
   JEWEL_POCKETS,
   pocketOrder,
   type RouletteVariant,
-} from "../../shared/roulette.ts";
-import { DEATHMATCH } from "../../shared/game-modes/deathmatch.ts";
-import { PRACTICE } from "../../shared/game-modes/practice.ts";
+} from "../../shared/games/common/roulette.ts";
+import { DEATHMATCH } from "../../shared/games/roulette/modes/deathmatch.ts";
+import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import {
   ALL_JEWELS_BET_ID,
   blockedJewelryBetCategories,
   compatibleAutoBetTargets,
   JEWELRY_VARIANT_RULES,
   jewelryBetCategory,
-} from "../../shared/game-modes/roulette-rules.ts";
+} from "../../shared/games/common/roulette-rules.ts";
 import {
   ALL_JEWELS_ZONE,
   BOARD,
@@ -27,7 +27,7 @@ import {
 } from "../../shared/games/common/board/board-model.ts";
 import { addBetBatch, undoBetChip } from "../../shared/games/common/state/board-bets.ts";
 import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
-import { DEFAULT_GAME_SETTINGS, readGameSettings } from "../../shared/game-modes/settings.ts";
+import { DEFAULT_GAME_SETTINGS, readGameSettings } from "../../shared/games/roulette/settings.ts";
 import { betGuide } from "../../src/game/presentation/bet-guide-data.ts";
 
 const variant: RouletteVariant = "jewelry";

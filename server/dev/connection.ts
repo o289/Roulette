@@ -1,7 +1,7 @@
 import WebSocket from "ws";
 import type { RoomConnection } from "../core/ports/connection.ts";
 import type { RoomMessage } from "../../shared/protocol.ts";
-import type { SplenderReply } from "../../shared/splender-roulette.ts";
+import type { SplenderReply } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import type { Scheduler } from "../core/ports/scheduler.ts";
 
 const JOIN_TIMEOUT_MS = 5_000;

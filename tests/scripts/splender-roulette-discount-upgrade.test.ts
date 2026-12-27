@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "vite-plus/test";
-import { purseFromTotal } from "../../shared/chip-purse.ts";
-import type { SplenderPublicPlayer } from "../../shared/splender-roulette.ts";
+import { purseFromTotal } from "../../shared/games/common/chip-purse.ts";
+import type { SplenderPublicPlayer } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardFace } from "../../shared/games/splender-roulette/card-face.ts";
 import { splenderDiscountUpgrade } from "../../src/game/splender-roulette/splender-hand-model.ts";
 import { ASSET_REGISTRY } from "../../src/app/dev-lab/asset-registry.ts";

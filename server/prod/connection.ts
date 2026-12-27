@@ -4,7 +4,7 @@ import type {
 } from "@cloudflare/workers-types";
 import type { RoomConnection } from "../core/ports/connection.ts";
 import type { RoomMessage } from "../../shared/protocol.ts";
-import type { SplenderReply } from "../../shared/splender-roulette.ts";
+import type { SplenderReply } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { workerScheduler } from "./runtime.ts";
 
 declare const Response: typeof WorkerResponse;

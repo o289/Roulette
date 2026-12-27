@@ -1,9 +1,9 @@
-import { NPC_PERSONALITIES } from "../../../shared/game-modes/npc.ts";
+import { NPC_PERSONALITIES } from "../../../shared/games/common/npc.ts";
 import {
   NOBLE_SECONDS,
   type SplenderPhase,
   type SplenderPublicState,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 
 const PHASE_NAMES: Record<SplenderPhase, string> = {
   waiting: "参加待ち",

@@ -1,4 +1,4 @@
-import type { SplenderPublicPlayer } from "../../../shared/splender-roulette.ts";
+import type { SplenderPublicPlayer } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import {
   CARD_GEM_ORDER,
   type CardFace,

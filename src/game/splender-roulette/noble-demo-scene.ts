@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { NOBLE_TILE_THICKNESS, NOBLE_TILE_WIDTH } from "./noble-artwork.ts";
-import { type NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
+import type { NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
 import type { NobleVisuals } from "./noble-visual.ts";
 
 const SLOT_PITCH = NOBLE_TILE_WIDTH + 0.013;

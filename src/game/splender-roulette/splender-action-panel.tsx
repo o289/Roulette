@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { purseTotal } from "../../../shared/chip-purse.ts";
-import type { SplenderBalance } from "../../../shared/splender-roulette.ts";
+import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
+import type { SplenderBalance } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import {
   GEM_CHIP_ORDER,

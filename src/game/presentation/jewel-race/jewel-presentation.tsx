@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import type { JewelRaceProgress } from "../../../../shared/game-modes/jewel-race.ts";
-import { jewelPocket } from "../../../../shared/roulette.ts";
+import type { JewelRaceProgress } from "../../../../shared/games/roulette/modes/jewel-race.ts";
+import { jewelPocket } from "../../../../shared/games/common/roulette.ts";
 import { RESULT_REVEAL_MS } from "../../../../shared/round-timing.ts";
 import { drawGemImage } from "../../board/board-texture.ts";
 import "../../../styles/ranked-goal.css";

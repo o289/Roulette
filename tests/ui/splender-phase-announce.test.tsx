@@ -7,7 +7,7 @@ import {
   PHASE_ANNOUNCE_MS,
   type SplenderPhase,
   type SplenderPublicState,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import {
   SplenderPhaseAnnounce,
   usePhaseAnnouncement,

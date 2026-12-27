@@ -5,7 +5,7 @@ import { WebSocketServer } from "ws";
 import { ROOM_ID, ROOMS_PATH, isRoomId } from "../../shared/protocol.ts";
 import { attachRoomConnection } from "./connection.ts";
 import { createRoomRegistry } from "./room-registry.ts";
-import type { SplenderReply } from "../../shared/splender-roulette.ts";
+import type { SplenderReply } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { createSplenderRoom, newSplenderRoomFromSeed } from "../core/splender-roulette/room.ts";
 import { nodeScheduler } from "./runtime.ts";
 

@@ -1,4 +1,4 @@
-import type { ChipOwner } from "../games/common/state/chip-model.ts";
+import type { ChipOwner } from "./state/chip-model.ts";
 
 export type NpcRoster = Partial<Record<ChipOwner, NpcSeat>>;
 

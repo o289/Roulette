@@ -1,4 +1,4 @@
-import type { RouletteVariant } from "../../../shared/roulette.ts";
+import type { RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import * as THREE from "three";
 import {
   BOARD_METERS,
@@ -12,7 +12,7 @@ import {
   blockedJewelryBetCategories,
   jewelryBetCategory,
   type JewelryBetCategory,
-} from "../../../shared/game-modes/roulette-rules.ts";
+} from "../../../shared/games/common/roulette-rules.ts";
 import {
   createBoardTextureCanvas,
   drawBoardHighlight,

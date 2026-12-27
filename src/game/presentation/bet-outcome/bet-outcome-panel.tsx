@@ -5,7 +5,7 @@ import {
   jewelPocket,
   pocketLabel,
   type RouletteVariant,
-} from "../../../../shared/roulette.ts";
+} from "../../../../shared/games/common/roulette.ts";
 import { betKindName, getBoardBet } from "../../../../shared/games/common/board/board-model.ts";
 import { betOutcomes, type BetOutcome } from "../../state/bet-outcome.ts";
 import type { PlacedBetChip } from "../../../../shared/games/common/state/board-bets.ts";

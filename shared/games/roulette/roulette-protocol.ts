@@ -4,13 +4,13 @@ import type {
   DeathmatchStatistics,
   PublicRoomSettings,
 } from "./public-room-state.ts";
-import type { BluffView, BluffVote } from "./game-modes/bluff.ts";
-import type { GameSettings } from "./game-modes/settings.ts";
-import type { SettlementPlan } from "./games/common/state/roulette-settlement.ts";
-import type { WheelPhysicsState } from "./games/common/wheel/wheel-physics.ts";
-import type { PlacedBetChip } from "./games/common/state/board-bets.ts";
-import type { ChipDenomination, ChipOwner } from "./games/common/state/chip-model.ts";
-import type { ChipCounts } from "./games/common/state/player-chip-wallet.ts";
+import type { BluffView, BluffVote } from "./modes/bluff.ts";
+import type { GameSettings } from "./settings.ts";
+import type { SettlementPlan } from "../common/state/roulette-settlement.ts";
+import type { WheelPhysicsState } from "../common/wheel/wheel-physics.ts";
+import type { PlacedBetChip } from "../common/state/board-bets.ts";
+import type { ChipDenomination, ChipOwner } from "../common/state/chip-model.ts";
+import type { ChipCounts } from "../common/state/player-chip-wallet.ts";
 
 export type RouletteCommand =
   | { type: "place"; betId: string; values: readonly ChipDenomination[] }

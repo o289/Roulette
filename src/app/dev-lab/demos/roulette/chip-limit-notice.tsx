@@ -3,9 +3,9 @@ import {
   ChipLimitNotice,
   PracticeChipCount,
 } from "../../../../game/presentation/chip-limit-notice/chip-limit-notice.tsx";
-import { MATCH_CHIP_LIMIT } from "../../../../../shared/chip-limits.ts";
+import { MATCH_CHIP_LIMIT } from "../../../../../shared/games/roulette/chip-limits.ts";
 import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
-import { PRACTICE_CHIP_LIMIT } from "../../../../../shared/game-modes/practice.ts";
+import { PRACTICE_CHIP_LIMIT } from "../../../../../shared/games/roulette/modes/practice.ts";
 
 /** 「chip-limit-notice」の確認画面。本番の部品を、枚数を変えて表示する。 */
 export default function ChipLimitNoticeDemo() {

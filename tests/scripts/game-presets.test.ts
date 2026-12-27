@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { BLUFF } from "../../shared/game-modes/bluff.ts";
-import { DEATHMATCH } from "../../shared/game-modes/deathmatch.ts";
-import { JEWEL_RACE } from "../../shared/game-modes/jewel-race.ts";
-import { SIMPLE } from "../../shared/game-modes/simple.ts";
-import { TARGET_RACE } from "../../shared/game-modes/target-race.ts";
-import { defaultSplenderSettings, SPLENDER_PRESETS } from "../../shared/splender-roulette.ts";
+import { BLUFF } from "../../shared/games/roulette/modes/bluff.ts";
+import { DEATHMATCH } from "../../shared/games/roulette/modes/deathmatch.ts";
+import { JEWEL_RACE } from "../../shared/games/roulette/modes/jewel-race.ts";
+import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
+import { TARGET_RACE } from "../../shared/games/roulette/modes/target-race.ts";
+import {
+  defaultSplenderSettings,
+  SPLENDER_PRESETS,
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 
 test("設定の選択肢と初期値は、決まった内容になる", () => {
   assert.deepEqual(SPLENDER_PRESETS, {

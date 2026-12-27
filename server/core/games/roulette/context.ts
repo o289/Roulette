@@ -1,5 +1,5 @@
 import type { RoomMessage } from "../../../../shared/protocol.ts";
-import type { RouletteVariant } from "../../../../shared/roulette.ts";
+import type { RouletteVariant } from "../../../../shared/games/common/roulette.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import type { SendRoomMessage } from "../../ports/connection.ts";
 import type { Scheduler } from "../../ports/scheduler.ts";

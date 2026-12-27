@@ -1,5 +1,8 @@
-import { purseTotal } from "../../../shared/chip-purse.ts";
-import { TAKE_GEMS_COINS, type SplenderBalance } from "../../../shared/splender-roulette.ts";
+import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
+import {
+  TAKE_GEMS_COINS,
+  type SplenderBalance,
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
 
 export type GemTakeMode = 1 | 3;

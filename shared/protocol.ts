@@ -1,5 +1,5 @@
-import type { RoomRole } from "./public-room-state.ts";
-import type { NpcPreference, NpcRoster } from "./game-modes/npc.ts";
+import type { RoomRole } from "./games/roulette/public-room-state.ts";
+import type { NpcPreference, NpcRoster } from "./games/common/npc.ts";
 import type { ChipOwner } from "./games/common/state/chip-model.ts";
 import type { CasinoGameId } from "./casino-games.ts";
 // ROULETTE は #201 まで共通の部屋で動くため、全体の型はここで組み立てる。
@@ -9,7 +9,7 @@ import type {
   RouletteMessage,
   RouletteRequest,
   RouletteSnapshotFields,
-} from "./roulette-protocol.ts";
+} from "./games/roulette/roulette-protocol.ts";
 
 export const ROOM_ID = "roulette";
 export const ROOMS_PATH = "/api/rooms";

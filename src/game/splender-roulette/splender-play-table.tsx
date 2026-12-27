@@ -15,8 +15,8 @@ import {
   type SplenderCommand,
   type SplenderPublicState,
   type SplenderSettings,
-} from "../../../shared/splender-roulette.ts";
-import { purseTotal } from "../../../shared/chip-purse.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
+import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
 import type { ChipDenomination } from "../../../shared/games/common/state/chip-model.ts";
 import { BetAmountControls, type BetChipOption } from "../presentation/bet-amount-controls.tsx";
@@ -46,7 +46,7 @@ import { SplenderMatchOutcome } from "./splender-match-result.tsx";
 import { splenderResultRows } from "./splender-result.ts";
 import { payoutStatus, presentPayout } from "./payout-report.ts";
 import { createMarketRefresh } from "./market-refresh.ts";
-import { pocketLabel } from "../../../shared/roulette.ts";
+import { pocketLabel } from "../../../shared/games/common/roulette.ts";
 import { withPayoutSummary } from "../presentation/payout-summary/payout-summary-flow.ts";
 import { splenderPayoutRows } from "../presentation/payout-summary/payout-summary-model.ts";
 import { PayoutSummaryPresentation } from "../presentation/payout-summary/payout-summary-presentation.tsx";

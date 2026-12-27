@@ -18,7 +18,7 @@ SOURCE = ROOT / "shared/games/common/wheel"
 DEFAULT_OUTPUT = ROOT / "public" / "roulette"
 DEFAULT_REVIEW = ROOT / "assets" / "roulette-review"
 SIZE = json.loads((SOURCE / "wheel-geometry.json").read_text())
-DATA = (ROOT / "shared/roulette.ts").read_text()
+DATA = (ROOT / "shared/games/common/roulette.ts").read_text()
 
 
 def pocket_order(variant):

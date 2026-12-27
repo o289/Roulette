@@ -1,7 +1,13 @@
-import type { DeathmatchSettings } from "../../../../shared/game-modes/deathmatch.ts";
-import { requiredStake, type DeathmatchState } from "../../../../shared/public-room-state.ts";
-import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from "../../../../shared/roulette.ts";
-import { compatibleAutoBetTargets } from "../../../../shared/game-modes/roulette-rules.ts";
+import type { DeathmatchSettings } from "../../../../shared/games/roulette/modes/deathmatch.ts";
+import {
+  requiredStake,
+  type DeathmatchState,
+} from "../../../../shared/games/roulette/public-room-state.ts";
+import {
+  DEFAULT_ROULETTE_VARIANT,
+  type RouletteVariant,
+} from "../../../../shared/games/common/roulette.ts";
+import { compatibleAutoBetTargets } from "../../../../shared/games/common/roulette-rules.ts";
 import { boardBets } from "../../../../shared/games/common/board/board-model.ts";
 import {
   CHIP_DENOMINATIONS,

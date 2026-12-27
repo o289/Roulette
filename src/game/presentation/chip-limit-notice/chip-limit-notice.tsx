@@ -1,4 +1,4 @@
-import { PRACTICE_CHIP_LIMIT } from "../../../../shared/game-modes/practice.ts";
+import { PRACTICE_CHIP_LIMIT } from "../../../../shared/games/roulette/modes/practice.ts";
 import "../../../styles/chip-limit-notice.css";
 
 /** チップの上限を超える操作をした時の表示。 */

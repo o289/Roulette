@@ -1,4 +1,4 @@
-import { bluffFrequencyLabel } from "../../../shared/game-modes/bluff.ts";
+import { bluffFrequencyLabel } from "../../../shared/games/roulette/modes/bluff.ts";
 import { useState } from "react";
 import {
   GAME_MODES,
@@ -7,9 +7,15 @@ import {
   readGameSettings,
   selectGameMode,
   type GameSettings,
-} from "../../../shared/game-modes/settings.ts";
-import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from "../../../shared/roulette.ts";
-import type { PublicRoomSettings, RoomRole } from "../../../shared/public-room-state.ts";
+} from "../../../shared/games/roulette/settings.ts";
+import {
+  DEFAULT_ROULETTE_VARIANT,
+  type RouletteVariant,
+} from "../../../shared/games/common/roulette.ts";
+import type {
+  PublicRoomSettings,
+  RoomRole,
+} from "../../../shared/games/roulette/public-room-state.ts";
 import { SETTINGS_READONLY_NOTE, SettingStepper, SettingsDialogFrame } from "./settings-dialog.tsx";
 
 type GameSettingsProps = {

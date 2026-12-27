@@ -1,9 +1,9 @@
-import { purseTotal } from "../../../shared/chip-purse.ts";
+import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
 import {
   UPGRADE_COINS,
   type SplenderPublicPlayer,
   type SplenderPublicState,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardFace, CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
 import { splenderCardPayment } from "./splender-card-payment.ts";
 

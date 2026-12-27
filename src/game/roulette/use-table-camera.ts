@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import type { RouletteVariant } from "../../../shared/roulette.ts";
+import type { RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import type { GameViewProps } from "../game-client.ts";
 import type { IntegratedTableScene, TableFocus } from "../scene/integrated-scene.ts";

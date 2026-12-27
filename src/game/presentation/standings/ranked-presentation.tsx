@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import type { Standing, StandingsPresentation } from "../../../../shared/game-modes/standings.ts";
-import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
+import type {
+  Standing,
+  StandingsPresentation,
+} from "../../../../shared/games/roulette/modes/standings.ts";
+import type { DeathmatchState } from "../../../../shared/games/roulette/public-room-state.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { playerLabel } from "../deathmatch/elimination.tsx";
 import "../../../styles/ranked-presentation.css";

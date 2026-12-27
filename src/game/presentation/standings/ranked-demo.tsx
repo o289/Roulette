@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LabControls } from "../lab-controls.tsx";
-import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
-import type { Standing } from "../../../../shared/game-modes/standings.ts";
+import type { DeathmatchState } from "../../../../shared/games/roulette/public-room-state.ts";
+import type { Standing } from "../../../../shared/games/roulette/modes/standings.ts";
 import { MatchOutcome } from "../deathmatch/match-results.tsx";
 import { FinalRoundBanner, RankedLeaderboard } from "./ranked-presentation.tsx";
 

@@ -5,8 +5,11 @@ import {
   npcLabel,
   npcPersonalityLabel,
   NPC_PERSONALITIES,
-} from "../../../shared/game-modes/npc.ts";
-import type { SplenderPublicState, SplenderSettings } from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/common/npc.ts";
+import type {
+  SplenderPublicState,
+  SplenderSettings,
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { CHIP_OWNERS } from "../../../shared/games/common/state/chip-model.ts";
 import { playerLabel } from "../presentation/deathmatch/elimination.tsx";
 import { SplenderSettingsDialog } from "./splender-settings-dialog.tsx";

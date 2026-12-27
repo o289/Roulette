@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LabControls } from "../lab-controls.tsx";
-import { TARGET_RACE } from "../../../../shared/game-modes/target-race.ts";
+import { TARGET_RACE } from "../../../../shared/games/roulette/modes/target-race.ts";
 import { TargetAssets } from "./target-race-presentation.tsx";
 
 export default function TargetRaceDemo() {

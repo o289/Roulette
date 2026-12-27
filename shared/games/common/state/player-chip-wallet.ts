@@ -1,4 +1,4 @@
-import type { RouletteVariant } from "../../../roulette.ts";
+import type { RouletteVariant } from "../roulette.ts";
 import { addBetBatch, undoBetChip, type PlacedBetChip } from "./board-bets.ts";
 import {
   CHIP_DENOMINATIONS,

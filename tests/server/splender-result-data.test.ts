@@ -6,7 +6,7 @@ import {
   defaultSplenderSettings,
   SPLENDER_GEMS,
   type SplenderSeat,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardFace } from "../../shared/games/splender-roulette/card-face.ts";
 
 // フェーズA(Issue #60): 結果の順位表に出す項目(順位、プレイヤー名、ポイント、宝石の数(種類別)、

@@ -9,13 +9,13 @@ import {
   type SplenderReply,
   type SplenderSeat,
   type SplenderSettings,
-} from "../../../shared/splender-roulette.ts";
-import type { SplenderRoomSeed } from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
+import type { SplenderRoomSeed } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import {
   npcLabel,
   NPC_PERSONALITIES,
   type NpcPersonality,
-} from "../../../shared/game-modes/npc.ts";
+} from "../../../shared/games/common/npc.ts";
 import {
   CHIP_OWNERS,
   isChipDenomination,

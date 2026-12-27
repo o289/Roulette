@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import type { SplenderPhase } from "../../../shared/splender-roulette.ts";
+import type { SplenderPhase } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { actionSound } from "./action-sound.ts";
 import { playActionSound } from "./action-sound-audio.ts";
 

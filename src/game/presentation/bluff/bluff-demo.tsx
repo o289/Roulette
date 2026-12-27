@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LabControls } from "../lab-controls.tsx";
-import type { BluffView } from "../../../../shared/game-modes/bluff.ts";
+import type { BluffView } from "../../../../shared/games/roulette/modes/bluff.ts";
 import { sampleIdentity } from "./bluff-sample.ts";
 import { BluffPresentation } from "./bluff-presentation.tsx";
 

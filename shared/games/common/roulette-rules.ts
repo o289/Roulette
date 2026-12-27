@@ -1,4 +1,4 @@
-import { JEWEL_POCKETS, type RouletteVariant } from "../roulette.ts";
+import { JEWEL_POCKETS, type RouletteVariant } from "./roulette.ts";
 
 export const ALL_JEWELS_BET_ID = "all-jewels";
 

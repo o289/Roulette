@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
 import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 
 test("ホストが入室を開始し、各参加者の準備完了後にゲーム状態へ遷移する", () => {
@@ -45,7 +45,9 @@ test("ホストが入室を開始し、各参加者の準備完了後にゲー�
 test("SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す", async () => {
   const hostToken = crypto.randomUUID();
   const state = createWaitingRoomState(hostToken);
-  let seed: import("../../shared/splender-roulette.ts").SplenderRoomSeed | null = null;
+  let seed:
+    | import("../../shared/games/splender-roulette/splender-roulette.ts").SplenderRoomSeed
+    | null = null;
   let reset = false;
   const room = createRoom(state, undefined, {
     casinoGames: {
@@ -97,7 +99,9 @@ test("SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す", a
   host.send({ type: "startSelectedGame", gameId: "splender-roulette" });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(state.floor.started, true);
-  const startedSeed = seed as import("../../shared/splender-roulette.ts").SplenderRoomSeed | null;
+  const startedSeed = seed as
+    | import("../../shared/games/splender-roulette/splender-roulette.ts").SplenderRoomSeed
+    | null;
   assert.equal(startedSeed?.host, "red");
   assert.equal(startedSeed?.settings.initialCoins, 50000);
   assert.deepEqual(

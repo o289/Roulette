@@ -3,7 +3,11 @@ import { BOARD_TEXTURE_SIZE } from "../../../../../shared/games/common/board/boa
 import { createBoardTextureCanvas } from "../../../../game/board/board-texture.ts";
 import { drawLiarGlow } from "../../../../game/board/liar-glow.ts";
 import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
-import { pocketLabel, pocketOrder, type RouletteVariant } from "../../../../../shared/roulette.ts";
+import {
+  pocketLabel,
+  pocketOrder,
+  type RouletteVariant,
+} from "../../../../../shared/games/common/roulette.ts";
 
 const VARIANTS: ReadonlyArray<readonly [RouletteVariant, string]> = [
   ["european", "ヨーロピアン"],

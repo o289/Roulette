@@ -1,6 +1,6 @@
-import { PRACTICE_CHIP_LIMIT } from "../../../../shared/game-modes/practice.ts";
-import { MATCH_CHIP_LIMIT } from "../../../../shared/chip-limits.ts";
-import { requiredStake } from "../../../../shared/public-room-state.ts";
+import { PRACTICE_CHIP_LIMIT } from "../../../../shared/games/roulette/modes/practice.ts";
+import { MATCH_CHIP_LIMIT } from "../../../../shared/games/roulette/chip-limits.ts";
+import { requiredStake } from "../../../../shared/games/roulette/public-room-state.ts";
 import type { RoomCommand } from "../../../../shared/protocol.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { chooseLiarPlan } from "../../game-modes/bluff/npc-strategy.ts";

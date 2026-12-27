@@ -1,8 +1,8 @@
-import type { RankedCompetition } from "./game-modes/standings.ts";
-import type { NpcRoster } from "./game-modes/npc.ts";
-import type { GameSettings } from "./game-modes/settings.ts";
+import type { RankedCompetition } from "./modes/standings.ts";
+import type { NpcRoster } from "../common/npc.ts";
+import type { GameSettings } from "./settings.ts";
 
-import type { ChipOwner } from "./games/common/state/chip-model.ts";
+import type { ChipOwner } from "../common/state/chip-model.ts";
 
 export type RoomRole = "host" | "participant";
 

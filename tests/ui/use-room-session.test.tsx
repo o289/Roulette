@@ -4,7 +4,7 @@ import { act, renderHook } from "@testing-library/react";
 import { test, vi } from "vite-plus/test";
 import { useRoomSession } from "../../src/game/use-room-session.ts";
 import type { EnteredRoom } from "../../src/network/room-client.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
 import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
 import { useScreenTest } from "./helpers/screen.ts";
 

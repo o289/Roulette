@@ -1,4 +1,4 @@
-import { GAME_MODES, type GameModeDefinition } from "./game-modes/settings.ts";
+import { GAME_MODES, type GameModeDefinition } from "./games/roulette/settings.ts";
 
 export type CasinoFloorGameDefinition = {
   readonly id: string;

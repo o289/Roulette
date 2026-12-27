@@ -5,7 +5,7 @@ import { createWheelFlow, snapFirstAndStopped } from "../wheel/wheel-flow.ts";
 import { loadDealerTray, disposeObjectTree } from "../scene/table-assets.ts";
 import { TABLE_ANCHORS, TABLE_SIZE } from "../scene/table-model.ts";
 import { createChipVisualFactory, type ChipLayoutFactory } from "../scene/chip-scene.ts";
-import { type StackSpec } from "../../../shared/games/common/board/stack-spec.ts";
+import type { StackSpec } from "../../../shared/games/common/board/stack-spec.ts";
 import { createSelectedChipLayout, PLAYER_CHIP_EXIT_Z } from "../scene/selected-chip-layout.ts";
 import { ChipSettlementScene, type SettlementGeometry } from "../scene/chip-settlement-scene.ts";
 import { DollyScene } from "../scene/dolly-scene.ts";

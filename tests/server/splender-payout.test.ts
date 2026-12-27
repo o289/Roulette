@@ -6,7 +6,7 @@ import type {
   SplenderCommand,
   SplenderPublicState,
   SplenderReply,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
 type Virtual = ReturnType<typeof createVirtualScheduler>;

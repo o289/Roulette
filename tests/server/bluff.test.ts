@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { BLUFF, BLUFF_TIMING } from "../../shared/game-modes/bluff.ts";
-import { getGameMode, selectGameMode, readGameSettings } from "../../shared/game-modes/settings.ts";
+import { BLUFF, BLUFF_TIMING } from "../../shared/games/roulette/modes/bluff.ts";
+import {
+  getGameMode,
+  selectGameMode,
+  readGameSettings,
+} from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { ELIMINATION_MS, FINAL_ROUND_MS, STANDINGS_MS } from "../../shared/round-timing.ts";
 import { SERVER_GAME_MODES } from "../../server/core/game-modes/registry.ts";
@@ -21,9 +25,9 @@ import {
 } from "../../shared/games/common/state/player-chip-wallet.ts";
 import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 import { fundStake } from "../../server/core/game-modes/deathmatch/rules.ts";
-import { pocketOrder } from "../../shared/roulette.ts";
+import { pocketOrder } from "../../shared/games/common/roulette.ts";
 import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
-import type { BluffVote } from "../../shared/game-modes/bluff.ts";
+import type { BluffVote } from "../../shared/games/roulette/modes/bluff.ts";
 import { inferBluffVote } from "../../server/core/game-modes/bluff/npc-strategy.ts";
 
 const settings = selectGameMode(undefined, BLUFF);

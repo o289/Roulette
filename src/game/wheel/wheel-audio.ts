@@ -3,7 +3,7 @@ import {
   DEFAULT_ROULETTE_VARIANT,
   JEWELRY_WHEEL_SCALE,
   type RouletteVariant,
-} from "../../../shared/roulette.ts";
+} from "../../../shared/games/common/roulette.ts";
 
 /** ボールがポケット下部の帯に入る位置の境界でtrueを返す。 */
 export function enteredPocketRegion(

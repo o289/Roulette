@@ -1,5 +1,8 @@
-import { purseTotal } from "../../../shared/chip-purse.ts";
-import { UPGRADE_COINS, type SplenderPublicPlayer } from "../../../shared/splender-roulette.ts";
+import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
+import {
+  UPGRADE_COINS,
+  type SplenderPublicPlayer,
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import { SplenderActionPanel } from "./splender-action-panel.tsx";
 import { SplenderCardFace } from "./splender-card-face.tsx";

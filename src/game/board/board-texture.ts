@@ -17,11 +17,11 @@ import {
   pocketColor,
   pocketLabel,
   type RouletteVariant,
-} from "../../../shared/roulette.ts";
+} from "../../../shared/games/common/roulette.ts";
 import {
   jewelryBetCategory,
   type JewelryBetCategory,
-} from "../../../shared/game-modes/roulette-rules.ts";
+} from "../../../shared/games/common/roulette-rules.ts";
 
 export function createBoardTextureCanvas({
   printed = false,

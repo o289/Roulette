@@ -5,7 +5,7 @@ import {
   type SplenderBalance,
   type SplenderBetPayload,
   type SplenderGemAsset,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import {
   boardBets,
   getBoardBet,

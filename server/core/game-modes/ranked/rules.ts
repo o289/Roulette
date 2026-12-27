@@ -1,5 +1,8 @@
-import type { CompetitionGoal, Standing } from "../../../../shared/game-modes/standings.ts";
-import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
+import type {
+  CompetitionGoal,
+  Standing,
+} from "../../../../shared/games/roulette/modes/standings.ts";
+import type { DeathmatchState } from "../../../../shared/games/roulette/public-room-state.ts";
 import {
   CHIP_PLAYER_NUMBERS,
   type ChipOwner,

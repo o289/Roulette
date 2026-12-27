@@ -1,4 +1,4 @@
-import type { GameSettings } from "../../shared/game-modes/settings.ts";
+import type { GameSettings } from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomSnapshot } from "../../shared/protocol.ts";
 import type { GameViewProps, SceneReport } from "./game-client.ts";
 

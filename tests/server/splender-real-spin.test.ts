@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { BET_CLOSE_MS } from "../../shared/round-timing.ts";
-import { JEWELRY_ORDER } from "../../shared/roulette.ts";
+import { JEWELRY_ORDER } from "../../shared/games/common/roulette.ts";
 import {
   createMatch,
   commandMatch,
@@ -21,7 +21,7 @@ import {
   type SplenderPhase,
   type SplenderReply,
   type SplenderSeat,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
 const random = () => 0.42;

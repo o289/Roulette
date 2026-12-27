@@ -3,8 +3,12 @@ import {
   getBoardBet,
   type RouletteBet,
 } from "../../../shared/games/common/board/board-model.ts";
-import { DOUBLE_ZERO, JEWEL_POCKETS, type RouletteVariant } from "../../../shared/roulette.ts";
-import { ALL_JEWELS_BET_ID } from "../../../shared/game-modes/roulette-rules.ts";
+import {
+  DOUBLE_ZERO,
+  JEWEL_POCKETS,
+  type RouletteVariant,
+} from "../../../shared/games/common/roulette.ts";
+import { ALL_JEWELS_BET_ID } from "../../../shared/games/common/roulette-rules.ts";
 
 type Example = { label: string; bet: RouletteBet };
 export type GuideEntry = {

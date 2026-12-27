@@ -5,8 +5,8 @@ import {
   DEFAULT_GAME_SETTINGS,
   readGameSettings,
   type GameSettings,
-} from "../../../shared/game-modes/settings.ts";
-import type { PublicRoomSettings } from "../../../shared/public-room-state.ts";
+} from "../../../shared/games/roulette/settings.ts";
+import type { PublicRoomSettings } from "../../../shared/games/roulette/public-room-state.ts";
 import { LocalIntegratedTable } from "../../app/dev-lab/local-table.tsx";
 import { GameSettingsDialog } from "./game-settings.tsx";
 

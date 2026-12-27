@@ -1,4 +1,4 @@
-import type { BluffView } from "../../../../shared/game-modes/bluff.ts";
+import type { BluffView } from "../../../../shared/games/roulette/modes/bluff.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 
 type Row = readonly [ChipOwner, string, number, number, number];

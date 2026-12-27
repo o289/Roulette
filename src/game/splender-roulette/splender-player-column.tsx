@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { SplenderPublicState } from "../../../shared/splender-roulette.ts";
+import type { SplenderPublicState } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { splenderPlayerCards, type SplenderUiLayout } from "./splender-ui-model.ts";
 
 export function SplenderPlayerColumn({

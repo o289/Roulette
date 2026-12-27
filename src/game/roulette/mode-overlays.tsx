@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { DeathmatchState } from "../../../shared/public-room-state.ts";
+import type { DeathmatchState } from "../../../shared/games/roulette/public-room-state.ts";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import type { RoomSession } from "../use-room-session.ts";
 import {

@@ -4,7 +4,7 @@ import {
   WheelPhysics,
   type WheelPhysicsState,
 } from "../../shared/games/common/wheel/wheel-physics.ts";
-import type { RouletteVariant } from "../../shared/roulette.ts";
+import type { RouletteVariant } from "../../shared/games/common/roulette.ts";
 
 const VARIANTS: readonly RouletteVariant[] = ["european", "american", "jewelry"];
 const SEEDS = [1, 2, 3, 4, 5].map((i) => i * 104729);

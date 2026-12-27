@@ -1,5 +1,5 @@
-import type { NpcRoster } from "../../../shared/game-modes/npc.ts";
-import type { RouletteVariant } from "../../../shared/roulette.ts";
+import type { NpcRoster } from "../../../shared/games/common/npc.ts";
+import type { RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import { layoutBetChips } from "../../../shared/games/common/board/board-chip-layout.ts";
 import { getBoardBet } from "../../../shared/games/common/board/board-model.ts";
 import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";

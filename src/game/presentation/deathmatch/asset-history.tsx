@@ -1,6 +1,9 @@
 import { useState } from "react";
-import type { NpcRoster } from "../../../../shared/game-modes/npc.ts";
-import type { AssetPoint, DeathmatchStatistics } from "../../../../shared/public-room-state.ts";
+import type { NpcRoster } from "../../../../shared/games/common/npc.ts";
+import type {
+  AssetPoint,
+  DeathmatchStatistics,
+} from "../../../../shared/games/roulette/public-room-state.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { playerLabel } from "./elimination.tsx";
 

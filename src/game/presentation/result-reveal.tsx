@@ -1,6 +1,6 @@
 import { RESULT_REVEAL_MS } from "../../../shared/round-timing.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { JEWEL_POCKETS, pocketColor, pocketLabel } from "../../../shared/roulette.ts";
+import { JEWEL_POCKETS, pocketColor, pocketLabel } from "../../../shared/games/common/roulette.ts";
 
 export const RESULT_REVEAL_TIMING = {
   totalMs: RESULT_REVEAL_MS,

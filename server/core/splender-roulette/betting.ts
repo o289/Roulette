@@ -6,7 +6,7 @@ import {
   purseTotal,
   subtractFromPurse,
   type ChipPurse,
-} from "../../../shared/chip-purse.ts";
+} from "../../../shared/games/common/chip-purse.ts";
 import {
   blocksOutsideBet,
   GEM_BET_VALUE,
@@ -17,7 +17,7 @@ import {
   type SplenderBalance,
   type SplenderBetPayload,
   type SplenderGemAsset,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { getBoardBet, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
 import {
   isChipDenomination,

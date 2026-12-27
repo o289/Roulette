@@ -1,6 +1,13 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { npcLabel, npcPersonalityLabel, type NpcSeat } from "../../../../shared/game-modes/npc.ts";
-import type { DeathmatchState, EliminationEvent } from "../../../../shared/public-room-state.ts";
+import {
+  npcLabel,
+  npcPersonalityLabel,
+  type NpcSeat,
+} from "../../../../shared/games/common/npc.ts";
+import type {
+  DeathmatchState,
+  EliminationEvent,
+} from "../../../../shared/games/roulette/public-room-state.ts";
 import { ELIMINATION_MS } from "../../../../shared/round-timing.ts";
 import {
   CHIP_OWNERS,

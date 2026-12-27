@@ -16,7 +16,10 @@ import {
   matchView,
 } from "../../server/core/splender-roulette/state.ts";
 import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
-import { defaultSplenderSettings, type SplenderSeat } from "../../shared/splender-roulette.ts";
+import {
+  defaultSplenderSettings,
+  type SplenderSeat,
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { BET_CLOSE_MS } from "../../shared/round-timing.ts";
 
 // ---------- ROULETTE(台帳。`server/core/room/bets.ts` の `applyBetCommand`) ----------

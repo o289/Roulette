@@ -1,4 +1,4 @@
-import type { RoomRound } from "../../../shared/roulette-protocol.ts";
+import type { RoomRound } from "../../../shared/games/roulette/roulette-protocol.ts";
 
 export type RoundAction = "close" | "spin" | "result" | "settle" | "next";
 

@@ -1,4 +1,4 @@
-import type { SplenderBalance } from "../../../shared/splender-roulette.ts";
+import type { SplenderBalance } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import { GEM_CHIP_ORDER } from "../../../shared/games/splender-roulette/gem-kinds.ts";

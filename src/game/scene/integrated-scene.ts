@@ -1,5 +1,8 @@
-import type { NpcRoster } from "../../../shared/game-modes/npc.ts";
-import { JEWELRY_WHEEL_SCALE, type RouletteVariant } from "../../../shared/roulette.ts";
+import type { NpcRoster } from "../../../shared/games/common/npc.ts";
+import {
+  JEWELRY_WHEEL_SCALE,
+  type RouletteVariant,
+} from "../../../shared/games/common/roulette.ts";
 import * as THREE from "three";
 import { loadVictoryCoins, type VictoryCoins } from "./victory-coins.ts";
 import { PMREMGenerator } from "three";

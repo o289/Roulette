@@ -4,7 +4,7 @@ import {
   DEFAULT_ROULETTE_VARIANT,
   JEWELRY_WHEEL_SCALE,
   type RouletteVariant,
-} from "../../../roulette.ts";
+} from "../roulette.ts";
 
 export function wheelGeometryForVariant(variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT) {
   const scale = variant === "jewelry" ? JEWELRY_WHEEL_SCALE : 1;

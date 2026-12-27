@@ -1,4 +1,4 @@
-import type { SplenderPublicState } from "../../../shared/splender-roulette.ts";
+import type { SplenderPublicState } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import {
   NOBLE_PORTRAIT_LABELS,

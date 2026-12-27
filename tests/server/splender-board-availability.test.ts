@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { canAddBet, emptyBalance, type Bet } from "../../server/core/splender-roulette/betting.ts";
-import { isOutsideBet, type SplenderAsset } from "../../shared/splender-roulette.ts";
+import {
+  isOutsideBet,
+  type SplenderAsset,
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import {
   boardBets,
   COURTESY_ZONE,

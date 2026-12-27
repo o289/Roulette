@@ -1,5 +1,5 @@
 import type { RoomRequest } from "../../../shared/protocol.ts";
-import { isNpcPreference } from "../../../shared/game-modes/npc.ts";
+import { isNpcPreference } from "../../../shared/games/common/npc.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import { CASINO_GAMES, type CasinoGameId } from "../../../shared/casino-games.ts";
 // ROULETTE は #201 まで共通の部屋で動くため、ここから読み取りを呼ぶ。

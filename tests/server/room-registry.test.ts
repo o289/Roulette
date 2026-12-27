@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { createRoomRegistry } from "../../server/dev/room-registry.ts";
-import { selectGameMode } from "../../shared/game-modes/settings.ts";
-import { SIMPLE } from "../../shared/game-modes/simple.ts";
+import { selectGameMode } from "../../shared/games/roulette/settings.ts";
+import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 
 const RED = "outside:1-3-5-7-9-12-14-16-18-19-21-23-25-27-30-32-34-36";

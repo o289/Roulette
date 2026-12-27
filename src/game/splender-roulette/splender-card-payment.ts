@@ -1,10 +1,10 @@
-import { purseTotal } from "../../../shared/chip-purse.ts";
+import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
 import {
   PURCHASE_COINS,
   RESERVE_COINS,
   SPLENDER_GEMS,
   type SplenderPublicPlayer,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type {
   CardFace,
   CardGemKind,

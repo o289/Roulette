@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { tableCameraEase } from "../scene/table-camera-ease.ts";
 import { TABLE_ANCHORS } from "../scene/table-model.ts";
-import { JEWELRY_WHEEL_SCALE } from "../../../shared/roulette.ts";
+import { JEWELRY_WHEEL_SCALE } from "../../../shared/games/common/roulette.ts";
 import tableLayout from "./splender-table-layout.json" with { type: "json" };
 
 export const SPLENDER_TABLE_LAYOUT = tableLayout;

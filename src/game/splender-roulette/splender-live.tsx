@@ -7,7 +7,7 @@ import {
   type SplenderPublicState,
   type SplenderReply,
   type SplenderSettings,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
 import { connectSplenderSession } from "../../network/splender-client.ts";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";

@@ -3,7 +3,7 @@ import {
   payFromPurse,
   purseFromTotal,
   purseFromValues,
-} from "../../../shared/chip-purse.ts";
+} from "../../../shared/games/common/chip-purse.ts";
 import {
   NOBLE_SECONDS,
   PHASE_ANNOUNCE_MS,
@@ -17,7 +17,7 @@ import {
   type SplenderPublicState,
   type SplenderSeat,
   type SplenderSettings,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import {
   BET_CLOSE_MS,
   RESULT_REVEAL_MS,
@@ -26,10 +26,10 @@ import {
 import type { CardFace, CardLevel } from "../../../shared/games/splender-roulette/card-face.ts";
 import type { NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
 import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
-import type { NpcPersonality } from "../../../shared/game-modes/npc.ts";
+import type { NpcPersonality } from "../../../shared/games/common/npc.ts";
 import { availableActions, applyAction, eligibleNobles, type Account } from "./actions.ts";
 import { emptyBalance, evaluateBets, splenderBook, stakeFromPayload, type Bet } from "./betting.ts";
-import type { BetCommand } from "../../../shared/bet-command.ts";
+import type { BetCommand } from "../../../shared/games/common/bet-command.ts";
 import { runBetCommand } from "../betting/bet-flow.ts";
 import { quoteExchange } from "../../../shared/games/common/state/chip-exchange.ts";
 import { makeDenominations } from "../../../shared/games/common/state/roulette-settlement.ts";

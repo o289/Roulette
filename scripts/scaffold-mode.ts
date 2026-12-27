@@ -57,7 +57,7 @@ function sharedIds(settingsSource: string, sharedFiles: ReadonlyMap<string, stri
     throw new Error("Shared GAME_MODES registration markers are missing.");
   const imports = [
     ...settingsSource.matchAll(
-      /import\s+\{\s*([A-Z][A-Z0-9_]*)\s*\}\s+from\s+['"]\.\/([a-z0-9-]+)\.ts['"];?/g,
+      /import\s+\{\s*([A-Z][A-Z0-9_]*)\s*\}\s+from\s+['"]\.\/modes\/([a-z0-9-]+)\.ts['"];?/g,
     ),
   ];
   const imported = new Map<string, string>();
@@ -135,7 +135,7 @@ function sharedSettingsWithMode(source: string, id: string) {
   let next = insertAfterMarker(
     source,
     SHARED_IMPORT_MARKER,
-    `import { ${upper} } from './${id}.ts';`,
+    `import { ${upper} } from './modes/${id}.ts';`,
   );
   const list = next.match(
     /export const GAME_MODES = \[([\s\S]*?)\] as const satisfies readonly GameModeDefinition\[\];/,
@@ -174,14 +174,14 @@ export async function scaffoldMode(root: string, id: string, io: FileIo = { writ
   assertModeId(id);
   const paths = {
     package: path.join(root, "package.json"),
-    settings: path.join(root, "shared/game-modes/settings.ts"),
+    settings: path.join(root, "shared/games/roulette/settings.ts"),
     registry: path.join(root, "server/core/game-modes/registry.ts"),
     agents: path.join(root, "AGENTS.md"),
     architecture: path.join(root, "rules/アーキテクチャ.md"),
-    sharedDirectory: path.join(root, "shared/game-modes"),
+    sharedDirectory: path.join(root, "shared/games/roulette/modes"),
     modeDirectory: path.join(root, `server/core/game-modes/${id}`),
     testsDirectory: path.join(root, "tests/server"),
-    outputMode: path.join(root, `shared/game-modes/${id}.ts`),
+    outputMode: path.join(root, `shared/games/roulette/modes/${id}.ts`),
     outputRules: path.join(root, `server/core/game-modes/${id}/rules.ts`),
     outputTest: path.join(root, `tests/server/${id}.test.ts`),
   };

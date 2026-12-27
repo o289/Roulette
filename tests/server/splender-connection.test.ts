@@ -4,7 +4,10 @@ import {
   createSplenderRoom,
   newSplenderRoomFromSeed,
 } from "../../server/core/splender-roulette/room.ts";
-import { defaultSplenderSettings, type SplenderReply } from "../../shared/splender-roulette.ts";
+import {
+  defaultSplenderSettings,
+  type SplenderReply,
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
 /** 共通の部屋から開始した直後の専用卓。参加者は、まだ誰も接続していない。 */

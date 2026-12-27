@@ -5,10 +5,10 @@ import {
   UPGRADE_COINS,
   type ReservedCard,
   type SplenderAction,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardFace, CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
 import type { NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
-import { payFromPurse } from "../../../shared/chip-purse.ts";
+import { payFromPurse } from "../../../shared/games/common/chip-purse.ts";
 import { coinTotal, type Balance } from "./betting.ts";
 
 export type Account = {

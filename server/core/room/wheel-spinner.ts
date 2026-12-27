@@ -1,4 +1,4 @@
-import type { RouletteVariant } from "../../../shared/roulette.ts";
+import type { RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import type { CancelTimer, Scheduler } from "../ports/scheduler.ts";
 import {
   WheelPhysics,

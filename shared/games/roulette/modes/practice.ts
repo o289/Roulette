@@ -1,4 +1,4 @@
-import { JEWELRY_VARIANT_RULES } from "./roulette-rules.ts";
+import { JEWELRY_VARIANT_RULES } from "../../common/roulette-rules.ts";
 
 /** 練習で1人が盤に置けるチップの枚数。部屋の状態が保存の上限を超えないようにする。 */
 export const PRACTICE_CHIP_LIMIT = 50;

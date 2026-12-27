@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { createLocalSplenderRoom } from "../../src/network/local-splender-room.ts";
-import type { SplenderPhase } from "../../shared/splender-roulette.ts";
+import type { SplenderPhase } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
 type Virtual = ReturnType<typeof createVirtualScheduler>;

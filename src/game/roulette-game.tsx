@@ -10,7 +10,7 @@ import { BetGuide } from "./presentation/bet-guide.tsx";
 import { BetStackTooltip } from "./presentation/bet-stack-tooltip.tsx";
 import { EMPTY_CHIP_COUNTS } from "../../shared/games/common/state/player-chip-wallet.ts";
 
-import { DEFAULT_ROULETTE_VARIANT, pocketLabel } from "../../shared/roulette.ts";
+import { DEFAULT_ROULETTE_VARIANT, pocketLabel } from "../../shared/games/common/roulette.ts";
 import { waitingRoomProps } from "./casino-game-room.ts";
 import type { GameViewProps } from "./game-client.ts";
 import { RoomFeedback } from "./room-feedback.tsx";

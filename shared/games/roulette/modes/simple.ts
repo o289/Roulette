@@ -1,5 +1,5 @@
 import { DEATHMATCH } from "./deathmatch.ts";
-import { JEWELRY_VARIANT_RULES } from "./roulette-rules.ts";
+import { JEWELRY_VARIANT_RULES } from "../../common/roulette-rules.ts";
 
 export const SIMPLE = {
   id: "simple",

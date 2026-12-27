@@ -11,7 +11,7 @@ import {
   defaultSplenderSettings,
   PHASE_ANNOUNCE_MS,
   type SplenderSeat,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 
 const random = () => 0.42;
 const seats: SplenderSeat[] = [

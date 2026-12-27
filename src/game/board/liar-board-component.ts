@@ -1,4 +1,4 @@
-import type { RouletteVariant } from "../../../shared/roulette.ts";
+import type { RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import { RouletteBoardComponent } from "./board-component.ts";
 import { drawLiarGlow } from "./liar-glow.ts";
 

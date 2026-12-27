@@ -5,7 +5,10 @@ import { test, vi } from "vite-plus/test";
 import { SPLENDER_SCENARIOS } from "../../src/app/dev-lab/splender-scenarios.ts";
 import { matchView } from "../../server/core/splender-roulette/state.ts";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
-import type { SplenderPublicState, SplenderReply } from "../../shared/splender-roulette.ts";
+import type {
+  SplenderPublicState,
+  SplenderReply,
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { SplenderRoomGame } from "../../src/game/splender-roulette/splender-live.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 

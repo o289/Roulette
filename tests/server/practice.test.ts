@@ -14,7 +14,7 @@ import {
   DEFAULT_GAME_SETTINGS,
   GAME_MODES,
   selectGameMode,
-} from "../../shared/game-modes/settings.ts";
+} from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";

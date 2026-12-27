@@ -2,7 +2,7 @@ import {
   SPLENDER_ASSETS,
   type SplenderGemAsset,
   type SplenderPublicState,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardLevel } from "../../../shared/games/splender-roulette/card-face.ts";
 
 /** 結果の順位表に出す、1人分の表示データ。 */

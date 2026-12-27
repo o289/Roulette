@@ -1,4 +1,4 @@
-import { DEFAULT_ROULETTE_VARIANT } from "../../../../shared/roulette.ts";
+import { DEFAULT_ROULETTE_VARIANT } from "../../../../shared/games/common/roulette.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { participants } from "../../game-modes/deathmatch/rules.ts";
 import { createBetting } from "./betting.ts";

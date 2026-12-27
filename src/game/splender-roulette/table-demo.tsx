@@ -4,12 +4,12 @@ import {
   type SplenderSettings,
   type SplenderCommand,
   type SplenderPhase,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { LabControls } from "../presentation/lab-controls.tsx";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
 import { SPLENDER_SCENARIOS } from "../../app/dev-lab/splender-scenarios.ts";
 import { SPLENDER_LAB_VIEWS } from "../../app/dev-lab/lab-catalog.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../../shared/game-modes/settings.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../../shared/games/roulette/settings.ts";
 import { canSwitchTableView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 import {

@@ -8,7 +8,10 @@ import {
 import { makeDenominations } from "../../../shared/games/common/state/roulette-settlement.ts";
 import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import type { ChipDenomination, ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
-import type { SplenderAsset, SplenderBet } from "../../../shared/splender-roulette.ts";
+import type {
+  SplenderAsset,
+  SplenderBet,
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 
 /** 盤に置くチップ1枚。`kind` は、コインなら `coin`、宝石なら賭けた宝石の種類(万能宝石は `wild`)。 */
 export type SplenderPlacedChip = PlacedBetChip & { kind: SplenderAsset };

@@ -7,7 +7,10 @@ import {
   newSplenderRoomFromSeed,
 } from "../../server/core/splender-roulette/room.ts";
 import { SplenderRouletteRoom } from "../../server/prod/splender-room-object.ts";
-import { defaultSplenderSettings, type SplenderRoomSeed } from "../../shared/splender-roulette.ts";
+import {
+  defaultSplenderSettings,
+  type SplenderRoomSeed,
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
 type StartInput = Parameters<ReturnType<typeof createSplenderGameRoom>["start"]>[0];

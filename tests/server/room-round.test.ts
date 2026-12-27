@@ -8,10 +8,10 @@ import {
   type RoomState,
 } from "../../server/core/room/room-state.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
-import { PRACTICE } from "../../shared/game-modes/practice.ts";
-import { selectGameMode } from "../../shared/game-modes/settings.ts";
-import { DOUBLE_ZERO, JEWEL_POCKETS } from "../../shared/roulette.ts";
-import { ALL_JEWELS_BET_ID } from "../../shared/game-modes/roulette-rules.ts";
+import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
+import { selectGameMode } from "../../shared/games/roulette/settings.ts";
+import { DOUBLE_ZERO, JEWEL_POCKETS } from "../../shared/games/common/roulette.ts";
+import { ALL_JEWELS_BET_ID } from "../../shared/games/common/roulette-rules.ts";
 import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
 
 const MOVING_WHEEL: WheelPhysicsState = {

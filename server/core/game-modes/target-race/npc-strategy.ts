@@ -1,4 +1,4 @@
-import { requiredStake } from "../../../../shared/public-room-state.ts";
+import { requiredStake } from "../../../../shared/games/roulette/public-room-state.ts";
 import { chooseNpcPlan, type NpcDecision } from "../deathmatch/npc-strategy.ts";
 
 const priority = { cautious: 1.8, balanced: 3.2, aggressive: 4.5, gambler: 4.9, strategic: 5.3 };

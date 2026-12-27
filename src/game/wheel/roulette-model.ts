@@ -2,7 +2,7 @@ import {
   DEFAULT_ROULETTE_VARIANT,
   JEWELRY_WHEEL_SCALE,
   type RouletteVariant,
-} from "../../../shared/roulette.ts";
+} from "../../../shared/games/common/roulette.ts";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";

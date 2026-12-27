@@ -1,13 +1,13 @@
 import { boardBets } from "../../../shared/games/common/board/board-model.ts";
-import { pocketOrder } from "../../../shared/roulette.ts";
+import { pocketOrder } from "../../../shared/games/common/roulette.ts";
 import {
   SPLENDER_ASSETS,
   SPLENDER_GEMS,
   UPGRADE_COINS,
   type SplenderAction,
   type SplenderPublicPlayer,
-} from "../../../shared/splender-roulette.ts";
-import type { NpcPersonality } from "../../../shared/game-modes/npc.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
+import type { NpcPersonality } from "../../../shared/games/common/npc.ts";
 import type { CardFace, CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
 import type { NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
 import { availableActions, countCards, discountedCost } from "./actions.ts";

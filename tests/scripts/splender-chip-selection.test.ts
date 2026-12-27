@@ -14,7 +14,7 @@ import {
   type ChipSelection,
   type SelectedChip,
 } from "../../src/game/splender-roulette/splender-chip-selection.ts";
-import type { SplenderBalance } from "../../shared/splender-roulette.ts";
+import type { SplenderBalance } from "../../shared/games/splender-roulette/splender-roulette.ts";
 
 const held: SplenderBalance = {
   coin: { 1: 2, 10: 1, 100: 3, 1000: 1 },

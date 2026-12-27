@@ -1,4 +1,4 @@
-import { MATCH_CHIP_LIMIT } from "../../../shared/chip-limits.ts";
+import { MATCH_CHIP_LIMIT } from "../../../shared/games/roulette/chip-limits.ts";
 import type { ChipCounts } from "../../../shared/games/common/state/player-chip-wallet.ts";
 import { BetAmountControls } from "../presentation/bet-amount-controls.tsx";
 import { ChipLimitNotice } from "../presentation/chip-limit-notice/chip-limit-notice.tsx";

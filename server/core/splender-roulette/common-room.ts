@@ -2,7 +2,7 @@ import {
   defaultSplenderSettings,
   isSplenderSettings,
   type SplenderRoomSeed,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { CHIP_OWNERS } from "../../../shared/games/common/state/chip-model.ts";
 import type { CasinoGameRoom } from "../casino-games/game-room.ts";
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RouletteScene, type SceneSnapshot } from "../scene/roulette-scene.ts";
 import { ResultReveal, unlockResultAudio } from "./result-reveal.tsx";
-import { pocketColor, pocketLabel } from "../../../shared/roulette.ts";
+import { pocketColor, pocketLabel } from "../../../shared/games/common/roulette.ts";
 import { LabControls } from "./lab-controls.tsx";
 
 export function RouletteApp({ profile = false }: { profile?: boolean }) {

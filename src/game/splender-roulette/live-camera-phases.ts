@@ -1,4 +1,4 @@
-import type { SplenderPhase } from "../../../shared/splender-roulette.ts";
+import type { SplenderPhase } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { TablePreviewPhase } from "./table-camera.ts";
 
 export const LIVE_CAMERA_PHASES = {

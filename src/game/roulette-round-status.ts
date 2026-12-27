@@ -1,5 +1,5 @@
 import type { RoomSnapshot } from "../../shared/protocol.ts";
-import type { RoomRound } from "../../shared/roulette-protocol.ts";
+import type { RoomRound } from "../../shared/games/roulette/roulette-protocol.ts";
 
 const ROUND_STATUS: Record<RoomRound["phase"], string> = {
   bluffPreparing: "回転を準備中",

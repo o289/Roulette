@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LabControls } from "../lab-controls.tsx";
-import { JEWEL_POCKETS, type JewelPocket } from "../../../../shared/roulette.ts";
-import type { JewelRaceProgress } from "../../../../shared/game-modes/jewel-race.ts";
+import { JEWEL_POCKETS, type JewelPocket } from "../../../../shared/games/common/roulette.ts";
+import type { JewelRaceProgress } from "../../../../shared/games/roulette/modes/jewel-race.ts";
 import { JewelCounter, JewelReveal } from "./jewel-presentation.tsx";
 
 export default function JewelDemo() {

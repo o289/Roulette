@@ -1,11 +1,11 @@
-import { SIMPLE } from "./game-modes/simple.ts";
-import type { BetStake } from "./bet-command.ts";
-import { isNpcPreference, type NpcPersonality, type NpcPreference } from "./game-modes/npc.ts";
-import type { CardFace, CardGemKind, CardLevel } from "./games/splender-roulette/card-face.ts";
-import type { NobleFace } from "./games/splender-roulette/noble-face.ts";
-import type { BetKind, RouletteBet } from "./games/common/board/board-model.ts";
-import type { ChipDenomination, ChipOwner } from "./games/common/state/chip-model.ts";
-import type { ChipPurse } from "./chip-purse.ts";
+import { SIMPLE } from "../roulette/modes/simple.ts";
+import type { BetStake } from "../common/bet-command.ts";
+import { isNpcPreference, type NpcPersonality, type NpcPreference } from "../common/npc.ts";
+import type { CardFace, CardGemKind, CardLevel } from "./card-face.ts";
+import type { NobleFace } from "./noble-face.ts";
+import type { BetKind, RouletteBet } from "../common/board/board-model.ts";
+import type { ChipDenomination, ChipOwner } from "../common/state/chip-model.ts";
+import type { ChipPurse } from "../common/chip-purse.ts";
 
 export const SPLENDER_GEMS = [
   "ruby",
@@ -186,6 +186,6 @@ export type SplenderReply =
       type: "wheel";
       gameId: string;
       roundId: number;
-      frame: import("./games/common/wheel/wheel-physics.ts").WheelPhysicsState;
+      frame: import("../common/wheel/wheel-physics.ts").WheelPhysicsState;
     }
   | { type: "error"; code: "not_found" | "full" | "rejected" | "disconnected" };

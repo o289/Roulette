@@ -4,7 +4,7 @@ import {
   npcLabel,
   npcPersonalityLabel,
   NPC_PERSONALITIES,
-} from "../../shared/game-modes/npc.ts";
+} from "../../shared/games/common/npc.ts";
 import { casinoFloorGame } from "../../shared/casino-games.ts";
 import type { CasinoGameRoomProps } from "./casino-game-room.ts";
 import { settingsButtonLabel } from "./settings-button.ts";

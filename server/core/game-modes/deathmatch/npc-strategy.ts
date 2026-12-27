@@ -1,10 +1,10 @@
-import type { NpcPersonality } from "../../../../shared/game-modes/npc.ts";
+import type { NpcPersonality } from "../../../../shared/games/common/npc.ts";
 import {
   compatibleAutoBetTargets,
   isJewelryBetId,
-} from "../../../../shared/game-modes/roulette-rules.ts";
-import type { DeathmatchState } from "../../../../shared/public-room-state.ts";
-import { pocketOrder, type RouletteVariant } from "../../../../shared/roulette.ts";
+} from "../../../../shared/games/common/roulette-rules.ts";
+import type { DeathmatchState } from "../../../../shared/games/roulette/public-room-state.ts";
+import { pocketOrder, type RouletteVariant } from "../../../../shared/games/common/roulette.ts";
 import {
   boardBets,
   getBoardBet,

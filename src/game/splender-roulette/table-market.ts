@@ -9,7 +9,7 @@ import {
   GEM_CHIP_ORDER,
   type GemChipKind,
 } from "../../../shared/games/splender-roulette/gem-kinds.ts";
-import { type GemChipVisuals } from "./gem-chip.ts";
+import type { GemChipVisuals } from "./gem-chip.ts";
 import {
   CHIP_DIAMETER_M,
   CHIP_THICKNESS_M,

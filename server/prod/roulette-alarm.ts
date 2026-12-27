@@ -1,4 +1,4 @@
-import type { RoomRound } from "../../shared/roulette-protocol.ts";
+import type { RoomRound } from "../../shared/games/roulette/roulette-protocol.ts";
 import {
   BET_CLOSE_MS,
   MAX_SETTLEMENT_WAIT_MS,

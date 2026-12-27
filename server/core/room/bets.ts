@@ -1,5 +1,8 @@
-import { chipStake, type BetCommand } from "../../../shared/bet-command.ts";
-import { DEFAULT_ROULETTE_VARIANT, type RouletteVariant } from "../../../shared/roulette.ts";
+import { chipStake, type BetCommand } from "../../../shared/games/common/bet-command.ts";
+import {
+  DEFAULT_ROULETTE_VARIANT,
+  type RouletteVariant,
+} from "../../../shared/games/common/roulette.ts";
 import { runBetCommand, type BetBook } from "../betting/bet-flow.ts";
 import type { RoomCommand } from "../../../shared/protocol.ts";
 import {

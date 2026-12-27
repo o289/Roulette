@@ -3,7 +3,7 @@ import {
   PHASE_ANNOUNCE_MS,
   type SplenderPhase,
   type SplenderPublicState,
-} from "../../../shared/splender-roulette.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { playAnnounceBells } from "./phase-announce-audio.ts";
 import { phaseAnnouncement, type PhaseAnnouncement } from "./phase-announce.ts";
 import "../../styles/splender-phase-announce.css";

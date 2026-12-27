@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { JEWELRY_ORDER, pocketLabel } from "../../../shared/roulette.ts";
+import { JEWELRY_ORDER, pocketLabel } from "../../../shared/games/common/roulette.ts";
 import { RESULT_REVEAL_MS } from "../../../shared/round-timing.ts";
 import { LabControls } from "./lab-controls.tsx";
 import { ResultReveal, unlockResultAudio } from "./result-reveal.tsx";

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import type { NpcRoster } from "../../../shared/game-modes/npc.ts";
+import type { NpcRoster } from "../../../shared/games/common/npc.ts";
 import type { IntegratedTableScene, TableFocus } from "../scene/integrated-scene.ts";
 import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import { createTableDebugStore, type TableDebugApi } from "../table-debug.ts";

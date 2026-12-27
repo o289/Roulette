@@ -1,6 +1,6 @@
 # Roulette Wheel Demo
 
-A desktop-first European roulette prototype with Blender-authored GLB models and a fixed-step Rapier simulation. React and Three.js load and display the exported assets. The European pocket order and colors live in `shared/roulette.ts`.
+A desktop-first European roulette prototype with Blender-authored GLB models and a fixed-step Rapier simulation. React and Three.js load and display the exported assets. The European pocket order and colors live in `shared/games/common/roulette.ts`.
 
 ## Run
 

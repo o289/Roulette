@@ -1,4 +1,4 @@
-import { getGameMode } from "../../../shared/game-modes/settings.ts";
+import { getGameMode } from "../../../shared/games/roulette/settings.ts";
 import type { GameViewProps } from "../game-client.ts";
 import type { RoomSession } from "../use-room-session.ts";
 

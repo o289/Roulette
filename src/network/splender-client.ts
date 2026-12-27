@@ -3,7 +3,7 @@ import {
   type SplenderMessage,
   type SplenderPublicState,
   type SplenderReply,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { syncServerClock } from "./server-clock.ts";
 
 function socketAddress(roomId: string) {

@@ -1,12 +1,12 @@
-import { DEATHMATCH } from "./deathmatch.ts";
-import { PRACTICE } from "./practice.ts";
-import { SIMPLE } from "./simple.ts";
-import { JEWEL_RACE } from "./jewel-race.ts";
-import type { RouletteVariant } from "../roulette.ts";
-import { JEWELRY_VARIANT_RULES } from "./roulette-rules.ts";
+import { DEATHMATCH } from "./modes/deathmatch.ts";
+import { PRACTICE } from "./modes/practice.ts";
+import { SIMPLE } from "./modes/simple.ts";
+import { JEWEL_RACE } from "./modes/jewel-race.ts";
+import type { RouletteVariant } from "../common/roulette.ts";
+import { JEWELRY_VARIANT_RULES } from "../common/roulette-rules.ts";
 // scaffold:mode-imports
-import { TARGET_RACE } from "./target-race.ts";
-import { BLUFF } from "./bluff.ts";
+import { TARGET_RACE } from "./modes/target-race.ts";
+import { BLUFF } from "./modes/bluff.ts";
 
 type Preset = {
   label: string;

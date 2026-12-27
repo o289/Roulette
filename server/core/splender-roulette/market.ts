@@ -1,4 +1,8 @@
-import { MARKET_COUNTS, PURCHASE_COINS, SPLENDER_GEMS } from "../../../shared/splender-roulette.ts";
+import {
+  MARKET_COUNTS,
+  PURCHASE_COINS,
+  SPLENDER_GEMS,
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type {
   CardFace,
   CardGemKind,

@@ -1,8 +1,8 @@
 import {
   DEFAULT_GAME_SETTINGS,
   type GameSettings,
-} from "../../../../shared/game-modes/settings.ts";
-import type { RoomRound } from "../../../../shared/roulette-protocol.ts";
+} from "../../../../shared/games/roulette/settings.ts";
+import type { RoomRound } from "../../../../shared/games/roulette/roulette-protocol.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { createPlayerRound } from "../../../../shared/games/common/state/player-chip-wallet.ts";
 import type { RoomState } from "../../room/room-state.ts";

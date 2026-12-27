@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vite-plus/test";
-import { selectGameMode } from "../../shared/game-modes/settings.ts";
-import { BLUFF } from "../../shared/game-modes/bluff.ts";
-import { SIMPLE } from "../../shared/game-modes/simple.ts";
+import { selectGameMode } from "../../shared/games/roulette/settings.ts";
+import { BLUFF } from "../../shared/games/roulette/modes/bluff.ts";
+import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
 import { WheelPhysics } from "../../shared/games/common/wheel/wheel-physics.ts";
 import { prodRoom } from "./helpers/prod-room.ts";
