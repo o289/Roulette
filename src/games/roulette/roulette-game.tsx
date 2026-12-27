@@ -13,6 +13,8 @@ import { EMPTY_CHIP_COUNTS } from "../../../shared/games/common/state/player-chi
 import { DEFAULT_ROULETTE_VARIANT, pocketLabel } from "../../../shared/games/common/roulette.ts";
 import { waitingRoomProps } from "../../game/casino-game-room.ts";
 import type { GameViewProps } from "../../game/game-client.ts";
+import type { MatchPresentation } from "./presentation/deathmatch/match-results.tsx";
+import type { TableDebugApi } from "./table-debug.ts";
 import { RoomFeedback } from "../../game/room-feedback.tsx";
 import { RouletteRoom } from "./roulette-room.tsx";
 import { ModeOverlays, PracticePanel } from "./mode-overlays.tsx";
@@ -30,8 +32,10 @@ import { TableControls } from "./table-controls.tsx";
 
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
 
+type RouletteViewProps = GameViewProps<TableDebugApi, MatchPresentation>;
+
 /** ROULETTE の卓の画面。下の部品を順に呼んでつなぐ。 */
-export function RouletteGame(props: GameViewProps) {
+export function RouletteGame(props: RouletteViewProps) {
   const { session, reportScene, memory, outcomePreview, onDebugApi } = props;
   const { onSceneReady, onSceneFailure } = props;
   const {

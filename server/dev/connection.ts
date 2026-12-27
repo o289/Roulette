@@ -1,14 +1,12 @@
 import WebSocket from "ws";
-import type { RoomConnection } from "../core/ports/connection.ts";
-import type { RoomMessage } from "../../shared/protocol.ts";
-import type { SplenderReply } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import type { RoomConnection, ServerReply } from "../core/ports/connection.ts";
 import type { Scheduler } from "../core/ports/scheduler.ts";
 
 const JOIN_TIMEOUT_MS = 5_000;
 const HEARTBEAT_MS = 15_000;
 const MAX_WHEEL_BACKLOG = 16_384;
 
-export function attachRoomConnection<Message extends RoomMessage | SplenderReply>(
+export function attachRoomConnection<Message extends ServerReply>(
   peer: WebSocket,
   connect: (send: (message: Message) => void) => RoomConnection,
   scheduler: Scheduler,
@@ -32,7 +30,7 @@ export function attachRoomConnection<Message extends RoomMessage | SplenderReply
       cancelJoin();
     if (
       message.type === "wheel" &&
-      message.frame.spinning &&
+      message.frame?.spinning &&
       peer.bufferedAmount > MAX_WHEEL_BACKLOG
     )
       return;

@@ -1,11 +1,11 @@
 import type { DurableObjectNamespace } from "@cloudflare/workers-types";
-import type { CasinoGameBindings } from "../core/casino-games/registry.ts";
+import type { SplenderRoomTransport } from "../core/games/splender-roulette/common-room.ts";
 
 /** 共通の部屋から、同じ部屋番号の SPLENDER の部屋へ、開始、終了、状況の確認を頼む。 */
 export function splenderRoomBinding(
   rooms: DurableObjectNamespace,
   roomId: string | undefined,
-): NonNullable<CasinoGameBindings["splender"]> {
+): SplenderRoomTransport {
   return {
     start: async (seed) => {
       if (!roomId) throw new Error("Common room identifier is unavailable");

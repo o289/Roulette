@@ -79,6 +79,12 @@ export const CASINO_FLOOR_GAMES = [
 
 export type CasinoFloorGameId = (typeof CASINO_FLOOR_GAMES)[number]["id"];
 
+/** 入れるゲームのID。画面とサーバーの両方の登録表に、必ず書く。 */
+export type EnterableGameId = Extract<
+  (typeof CASINO_FLOOR_GAMES)[number],
+  { readonly enterable: true }
+>["id"];
+
 export function casinoFloorGame(id: CasinoFloorGameId): CasinoFloorGameDefinition {
   return CASINO_FLOOR_GAMES.find((game) => game.id === id)!;
 }

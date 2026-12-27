@@ -9,7 +9,6 @@ import { LabControls } from "../common/presentation/lab-controls.tsx";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
 import { SPLENDER_SCENARIOS } from "../../app/dev-lab/splender-scenarios.ts";
 import { SPLENDER_LAB_VIEWS } from "../../app/dev-lab/lab-catalog.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../../shared/games/roulette/settings.ts";
 import { canSwitchTableView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 import {
@@ -19,6 +18,9 @@ import {
   type SplenderLabViewer,
 } from "../../network/local-splender-room.ts";
 import { browserScheduler } from "../../network/local-room.ts";
+
+/** 見本の部屋の状態に入れる、共通の部屋の設定。SPLENDER の画面は読まない。 */
+const NO_COMMON_SETTINGS = {} as NonNullable<RoomSnapshot["room"]>["settings"];
 
 /** 一時停止中に残り時間の表示を描き直す間隔。表示の更新(250ms)より短くする。 */
 const PAUSED_REDRAW_MS = 100;
@@ -55,7 +57,7 @@ const NO_ROOM: RoomSnapshot = {
 const WAITING_ROOM: RoomSnapshot = {
   ...NO_ROOM,
   role: "host",
-  room: { phase: "waiting", settings: DEFAULT_GAME_SETTINGS },
+  room: { phase: "waiting", settings: NO_COMMON_SETTINGS },
   floor: {
     phase: "game",
     transitionId: 1,

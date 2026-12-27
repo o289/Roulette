@@ -12,7 +12,7 @@ import { useRoomSession } from "./use-room-session.ts";
 const NOT_READY: SceneReport = { ready: false, failed: false };
 
 type ShellProps = Partial<
-  Pick<GameViewProps, "onDebugApi" | "onSceneReady" | "onSceneFailure" | "outcomePreview">
+  Pick<GameViewProps<any, any>, "onDebugApi" | "onSceneReady" | "onSceneFailure" | "outcomePreview">
 > & { entry?: EnteredRoom; onLeave?: () => void; lobby?: Lobby };
 
 /** 全ゲーム共通の枠。部屋へつなぎ、ゲームの画面かカジノフロアを描く。 */

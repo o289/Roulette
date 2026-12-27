@@ -1,6 +1,6 @@
 import { getGameMode } from "../../../shared/games/roulette/settings.ts";
-import type { GameViewProps } from "../../game/game-client.ts";
 import type { RoomSession } from "../../game/use-room-session.ts";
+import type { MatchPresentation } from "./presentation/deathmatch/match-results.tsx";
 
 /**
  * 試合結果の画面に渡す値を作る。試合が終わっていなければ undefined。
@@ -9,7 +9,7 @@ import type { RoomSession } from "../../game/use-room-session.ts";
  * - getGameMode: ゲームモードの名前を調べる
  */
 export function matchOutcome(
-  preview: GameViewProps["outcomePreview"],
+  preview: MatchPresentation | undefined,
   session: Pick<
     RoomSession,
     "room" | "roomStatus" | "setRoomStatus" | "roomPending" | "returnGate" | "send"

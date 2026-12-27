@@ -1,4 +1,4 @@
-import type { CasinoGameId } from "../../../shared/casino-games.ts";
+import type { CasinoGameId, EnterableGameId } from "../../../shared/casino-games.ts";
 import {
   createSplenderGameRoom,
   type SplenderRoomTransport,
@@ -14,7 +14,11 @@ export type CasinoGameBindings = { splender?: SplenderRoomTransport };
 export function createCasinoGameRooms(
   roulette: RouletteRoomBindings,
   { splender }: CasinoGameBindings,
-): Readonly<Partial<Record<CasinoGameId, CasinoGameRoom>>> {
+): Readonly<
+  // 入れるゲームは、必ず書く。使えない環境では undefined(開発パネルの SPLENDER の部屋)。
+  Record<EnterableGameId, CasinoGameRoom | undefined> &
+    Partial<Record<CasinoGameId, CasinoGameRoom>>
+> {
   return {
     roulette: createRouletteGameRoom(roulette),
     "splender-roulette": splender && createSplenderGameRoom(splender),
