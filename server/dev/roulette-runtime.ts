@@ -1,0 +1,11 @@
+import type { createRoom } from "../core/room/room-service.ts";
+import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
+import { nodeScheduler } from "./runtime.ts";
+
+/** 開発サーバーの時計で、ROULETTE のホイールを回す実行を作る。 */
+export function createRouletteRuntime(
+  room: ReturnType<typeof createRoom>,
+  logger: Parameters<typeof createWheelRuntime>[1],
+) {
+  return createWheelRuntime(room, logger, nodeScheduler);
+}

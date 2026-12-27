@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { parseRoomRequest } from "../../server/core/websocket/handle-message.ts";
-import { roundAlarmDelay } from "../../server/prod/runtime.ts";
+import { roundAlarmDelay } from "../../server/prod/roulette-alarm.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
 import type { RoomRequest } from "../../shared/protocol.ts";
 import {

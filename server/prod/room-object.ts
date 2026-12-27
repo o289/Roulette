@@ -10,12 +10,15 @@ import {
   createWaitingRoomState,
   type RoomState,
 } from "../core/room/room-state.ts";
-import { canReleaseSeat } from "../core/room/bets.ts";
 import type { ChipOwner } from "../../src/game/state/chip-model.ts";
 import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 import { ROOM_ID } from "../../shared/protocol.ts";
-import { ROOM_IDLE_MS, roundAlarmDelay, workerScheduler } from "./runtime.ts";
+import { ROOM_IDLE_MS, workerScheduler } from "./runtime.ts";
+// ROULETTE は #201 まで共通の部屋で動くため、ここから処理を呼ぶ。
+import { rouletteAlarmAt, runRouletteAlarm } from "./roulette-alarm.ts";
+import { canReleaseRouletteSeat, resumeRouletteSpin } from "./roulette-restore.ts";
+import { discardSplenderRoom, splenderRoomBinding } from "./splender-room-binding.ts";
 import { unpackCheckpoint } from "./checkpoint-pack.ts";
 import { saveCheckpoint } from "./save-checkpoint.ts";
 
@@ -72,12 +75,7 @@ export class RouletteRoom {
         };
       }
       for (const owner of Object.keys(this.state.sessions) as ChipOwner[]) {
-        if (
-          !this.state.deathmatch &&
-          !this.state.practice &&
-          !this.state.floor.started &&
-          (this.state.room?.phase === "waiting" || canReleaseSeat(this.state.ledger, owner))
-        ) {
+        if (!this.state.floor.started && canReleaseRouletteSeat(this.state, owner)) {
           delete this.state.sessions[owner];
         }
       }
@@ -85,12 +83,7 @@ export class RouletteRoom {
       this.bindRoom();
       // 期限のない時に保存した部屋は、起きたこの時点から期限を数える。
       if (saved && saved.expiresAt === undefined) await this.schedule();
-      // 復元したWASMシミュレーションは回転途中から再開できない。固定済みBETを残して再試行する。
-      if (phase === "spinning") {
-        if (this.room.bluffSpin(this.state.round.id))
-          void this.runtime.resumeBluff(this.state.round.id);
-        else this.room.failSpin(this.state.round.id);
-      }
+      if (phase === "spinning") resumeRouletteSpin(this.room, this.runtime, this.state.round.id);
     });
   }
 
@@ -102,57 +95,13 @@ export class RouletteRoom {
       (state) => {
         if (checkpoint !== state.round) {
           checkpoint = state.round;
-          const delay = roundAlarmDelay(state.round.phase);
-          const match = state.deathmatch;
-          this.alarmAt =
-            state.round.phase === "open"
-              ? (match?.endsAt ?? null)
-              : state.round.phase === "elimination"
-                ? (match?.elimination?.endsAt ?? null)
-                : state.round.phase === "presentation"
-                  ? (match?.competition?.presentation?.endsAt ?? null)
-                  : (this.room.bluffTransitionTime() ??
-                    (delay === undefined ? null : Date.now() + delay));
+          this.alarmAt = rouletteAlarmAt(state, this.room);
           void this.schedule();
         }
         void this.save(state);
       },
       {
-        casinoGames: {
-          splender: {
-            start: async (seed) => {
-              if (!roomId) throw new Error("Common room identifier is unavailable");
-              const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch(
-                "https://splender.internal/start",
-                {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify(seed),
-                },
-              );
-              if (!response.ok) throw new Error("Splender match start failed");
-            },
-            reset: async () => {
-              if (!roomId) return;
-              const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch(
-                "https://splender.internal/reset",
-                { method: "POST" },
-              );
-              if (!response.ok) throw new Error("Splender match reset failed");
-            },
-            canReturn: async () => {
-              if (!roomId) return false;
-              const response = await this.env.SPLENDER_ROOMS.getByName(roomId).fetch(
-                "https://splender.internal/status",
-              );
-              if (!response.ok) return false;
-              const value = (await response.json()) as { phase?: string };
-              return (
-                value.phase === "waiting" || value.phase === "finished" || value.phase === "invalid"
-              );
-            },
-          },
-        },
+        casinoGames: { splender: splenderRoomBinding(this.env.SPLENDER_ROOMS, roomId) },
         onDelete: () => void this.destroy(),
       },
     );
@@ -186,10 +135,7 @@ export class RouletteRoom {
     this.connections.clear();
     this.runtime.dispose();
     const roomId = this.context.id.name;
-    if (roomId)
-      void this.env.SPLENDER_ROOMS.getByName(roomId)
-        .fetch("https://splender.internal/reset", { method: "POST" })
-        .catch(() => {});
+    if (roomId) discardSplenderRoom(this.env.SPLENDER_ROOMS, roomId);
     await this.context.blockConcurrencyWhile(async () => {
       await this.context.storage.deleteAlarm();
       await this.context.storage.deleteAll();
@@ -238,44 +184,16 @@ export class RouletteRoom {
     }
     const due = this.alarmAt;
     if (due === null || Date.now() < due) return this.schedule();
-    const { phase, id } = this.state.round;
-    switch (phase) {
-      case "open":
-        this.room.expireBetting(id);
-        break;
-      case "closed":
-        await this.runtime.startSpin(id);
-        break;
-      case "spinning":
-        if (this.room.bluffSpin(id)) {
-          this.runtime.dispose();
-          this.runtime = createWheelRuntime(this.room, console, workerScheduler);
-          await this.runtime.resumeBluff(id);
-          break;
-        }
+    await runRouletteAlarm({
+      room: this.room,
+      runtime: this.runtime,
+      restartRuntime: () => {
         this.runtime.dispose();
         this.runtime = createWheelRuntime(this.room, console, workerScheduler);
-        this.room.failSpin(id);
-        break;
-      case "result":
-        this.room.beginSettlement();
-        break;
-      case "elimination":
-        this.room.expireElimination(id);
-        break;
-      case "presentation":
-        this.room.expirePresentation(id);
-        break;
-      case "bluffRole":
-      case "bluffDiscussion":
-      case "bluffVotes":
-      case "bluffIdentity":
-        this.room.expireBluff(id, phase);
-        break;
-      case "settling":
-        this.room.expireSettlement(id);
-        break;
-    }
+        return this.runtime;
+      },
+      round: this.state.round,
+    });
     // 段階が変わらなかった時は、使った予約を残さず、部屋の期限だけを予約し直す。
     if (this.alarmAt === due) this.alarmAt = null;
     if (this.initialized) await this.schedule();
