@@ -1,4 +1,3 @@
-import { secretPocket } from "./state/secret-pocket.ts";
 import {
   useCallback,
   useEffect,
@@ -10,12 +9,6 @@ import {
 } from "react";
 import type { PlacedBetChip } from "./state/board-bets.ts";
 import { type ChipDenomination, type ChipOwner } from "./state/chip-model.ts";
-import type { RouletteBet } from "./board/board-model.ts";
-import { bootScene, nextFloorAttempt } from "./scene/scene-boot.ts";
-import { watchContextLoss } from "./scene/webgl-support.ts";
-import { IntegratedTableScene, type TableFocus } from "./scene/integrated-scene.ts";
-import { unlockResultAudio } from "./presentation/result-reveal.tsx";
-import { unlockBetCloseAudio } from "./presentation/no-more-bets.tsx";
 import { ChipExchangeDialog } from "./presentation/chip-exchange-dialog.tsx";
 import { chipValue } from "./state/chip-exchange.ts";
 import { BetAmountControls } from "./presentation/bet-amount-controls.tsx";
@@ -51,9 +44,12 @@ import { RouletteRoom } from "./roulette-room.tsx";
 import { ModeOverlays, PracticePanel } from "./roulette/mode-overlays.tsx";
 import { RoundEffects } from "./roulette/round-effects.tsx";
 import { useTableDebug } from "./roulette/use-table-debug.ts";
+import { useGameAudio } from "./roulette/use-game-audio.ts";
+import { useTableScene, useTableSceneState } from "./roulette/use-table-stage.ts";
+import { useCameraByPhase, useTableCamera } from "./roulette/use-table-camera.ts";
+import { useTableSync } from "./roulette/use-table-sync.ts";
 
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
-const EMPTY_SELECTION: readonly ChipDenomination[] = [];
 const BET_TAP_SLOP_PX = 8;
 type BetTap = { x: number; y: number; betId: string };
 type BetPointer = {
@@ -96,8 +92,10 @@ export function RouletteGame(props: GameViewProps) {
     listen,
     send: sendRoomCommand,
   } = session;
-  const host = useRef<HTMLDivElement>(null),
-    scene = useRef<IntegratedTableScene | null>(null);
+  const table = useTableSceneState(session.room?.floor);
+  const { host, scene, hover, sceneReady, sceneFailure, sceneInterrupted } = table;
+  const { betCloseAudio, enableBetCloseAudio, enableGameAudio, closeBetCloseAudio } =
+    useGameAudio(scene);
   const pointer = useRef<BetPointer | null>(null);
   const showVictory = useCallback(
     (elapsed: number) => scene.current?.showVictoryCoins(elapsed),
@@ -117,7 +115,6 @@ export function RouletteGame(props: GameViewProps) {
   const [settlementStatus, setSettlementStatus] = useState("");
   const [settlementError, setSettlementError] = useState("");
   const phase = useRef<BetPhase>("open");
-  const betCloseAudio = useRef<AudioContext | null>(null);
   const [betPhase, setBetPhase] = useState<BetPhase>("open");
   const [guideOpen, setGuideOpen] = useState(false);
   const [exchangeOpen, setExchangeOpen] = useState(false);
@@ -136,12 +133,6 @@ export function RouletteGame(props: GameViewProps) {
   const [round, updateRound] = useReducer(updatePlayerRound, undefined, createPlayerRound);
   const variant = room?.room?.settings.variant ?? DEFAULT_ROULETTE_VARIANT;
   const awaitingRoom = Boolean(entry && !room);
-  const readyFloorTransition = useRef<number | undefined>(undefined);
-  const [sceneReady, setSceneReady] = useState(false);
-  const [sceneFailure, setSceneFailure] = useState(false);
-  const [sceneRetry, setSceneRetry] = useState(0);
-  const [sceneInterrupted, setSceneInterrupted] = useState(false);
-  const sceneRetryCount = useRef(0);
   const bets = room?.bets ?? EMPTY_BETS;
   const roomRoundId = room?.round.id;
   const roomPhase = room?.round.phase;
@@ -151,16 +142,6 @@ export function RouletteGame(props: GameViewProps) {
   const [revealedRound, setRevealedRound] = useState<number>();
   const roomResult = room?.round.phase === "result" ? room.round.number : null;
   const showRoomResult = roomResult !== null && revealedRound !== roomRoundId;
-  useEffect(() => {
-    const floor = room?.floor;
-    const attempt = nextFloorAttempt(readyFloorTransition.current, floor);
-    if (attempt !== null) {
-      readyFloorTransition.current = attempt;
-      sceneRetryCount.current = 0;
-      if (sceneFailure) setSceneRetry((retry) => retry + 1);
-      setSceneFailure(false);
-    }
-  }, [room?.floor, sceneFailure]);
   const waiting = room?.room?.phase === "waiting" || awaitingRoom;
   const floorIdle = room?.floor?.phase === "floor";
   useEffect(
@@ -193,12 +174,6 @@ export function RouletteGame(props: GameViewProps) {
   const match = room?.deathmatch;
   const matchPlayer = room && match?.players[room.owner];
   const ranked = match?.competition;
-  const startingRanked = Boolean(
-    ranked &&
-    match?.roundNumber === 1 &&
-    roomPhase === (room?.room?.settings.mode === "bluff" ? "bluffPreparing" : "open") &&
-    !room?.wheel,
-  );
   const bluffView = room?.bluff;
   const bluffOverlay = Boolean(bluffView && bluffView.stage !== "betting");
   const outcome =
@@ -242,45 +217,27 @@ export function RouletteGame(props: GameViewProps) {
     !practiceConfirmed &&
     !matchPlayer?.confirmed &&
     !matchPlayer?.eliminated;
-  const [focus, setFocus] = useState<TableFocus>("table");
-  const selectedFocus = useRef<TableFocus>((memory.focus as TableFocus | undefined) ?? "board");
-  const betControlsBlockedByCamera = useRef(false);
-  const [hideBetControls, setHideBetControls] = useState(false);
-  const chooseFocus = useCallback(
-    (next: TableFocus, onComplete?: () => void) => {
-      setChipHover(null);
-      setFocus(next);
-      const current = scene.current;
-      if (next === "wheel") {
-        betControlsBlockedByCamera.current = true;
-        setHideBetControls(true);
-        closeGuide();
-        cancelBetPointer();
-      }
-      const finish =
-        next !== "wheel" && betControlsBlockedByCamera.current
-          ? () => {
-              betControlsBlockedByCamera.current = false;
-              setHideBetControls(false);
-              onComplete?.();
-            }
-          : onComplete;
-      if (current) current.setCameraFocus(next, finish);
-      else finish?.();
-    },
-    [cancelBetPointer, closeGuide],
-  );
-  const selectFocus = (next: TableFocus) => {
-    selectedFocus.current = next;
-    memory.focus = next;
-    chooseFocus(next);
-  };
+  const clearChipHover = useCallback(() => setChipHover(null), []);
+  const camera = useTableCamera({
+    scene,
+    memory,
+    clearChipHover,
+    closeGuide,
+    cancelBetPointer,
+  });
+  const {
+    focus,
+    hideBetControls,
+    selectedFocus,
+    betControlsBlockedByCamera,
+    chooseFocus,
+    selectFocus,
+  } = camera;
   const hoveredBetId = chipHover?.bet.id;
   const hoveredChips = useMemo(
     () => (hoveredBetId ? bets.filter((chip) => chip.betId === hoveredBetId) : []),
     [bets, hoveredBetId],
   );
-  const [hover, setHover] = useState<RouletteBet | null>(null);
   const owner: ChipOwner = room?.owner ?? "red";
   const outcomeShown = focus === "wheel" && !outcome && !waiting && !bluffOverlay;
   // チップの選択(BETを置く前の手元の状態)だけを、画面側で持つ。BETと所持コインは、サーバーの状態。
@@ -303,124 +260,33 @@ export function RouletteGame(props: GameViewProps) {
     const timer = window.setTimeout(closeExchange, Math.max(0, exchangeDeadline - serverNow()));
     return () => window.clearTimeout(timer);
   }, [exchangeOpen, exchangeAvailable, exchangeDeadline, closeExchange]);
-  useEffect(() => {
-    if (!host.current || awaitingRoom || floorIdle) return;
-    let stale = false;
-    setSceneReady(false);
-    setSceneFailure(false);
-    // ホイールは、サーバーが送るフレームを再生する(`remoteWheel`)。画面側では、出目を決めない。
-    const element = host.current;
-    const instance = bootScene(
-      () => new IntegratedTableScene(element, () => {}, setHover, true, variant),
-      {
-        onReady: (booted) => {
-          if (stale || scene.current !== booted) return;
-          setSceneReady(true);
-          onSceneReady?.();
-        },
-        onFailure: (booted) => {
-          if (stale || (booted && scene.current !== booted)) return;
-          if (booted && sceneRetryCount.current < 1) {
-            sceneRetryCount.current++;
-            setSceneRetry((retry) => retry + 1);
-            return;
-          }
-          booted?.dispose();
-          scene.current = null;
-          setSceneFailure(true);
-          onSceneFailure?.();
-        },
-      },
-    );
-    scene.current = instance;
-    const stopWatching =
-      instance && watchContextLoss(instance.renderer.domElement, setSceneInterrupted);
-    if (lastWheelFrame.current) instance?.wheelFlow.show(lastWheelFrame.current);
-    return () => {
-      stale = true;
-      stopWatching?.();
-      setSceneInterrupted(false);
-      if (instance && scene.current === instance) {
-        instance.dispose();
-        scene.current = null;
-      }
-      void betCloseAudio.current?.close().catch(() => {});
-      betCloseAudio.current = null;
-    };
-  }, [
+  useTableScene({
+    table,
     awaitingRoom,
     floorIdle,
     variant,
-    cancelBetPointer,
-    chooseFocus,
-    sceneRetry,
+    lastWheelFrame,
     onSceneReady,
     onSceneFailure,
-  ]);
-  useEffect(() => {
-    if (roomPhase === "spinning") chooseFocus("wheel");
-    else if (roomPhase === "result") chooseFocus("result");
-    else if (roomPhase === "retry") chooseFocus("table");
-    else if (roomPhase === "open" && roomRoundId !== undefined) {
-      // BET受付中は、BET盤に寄った視点にする(待機中は卓全体)。
-      chooseFocus(waiting ? "table" : selectedFocus.current);
-    }
-  }, [roomPhase, roomRoundId, waiting, sceneReady, chooseFocus, variant]);
-  const roomLifecycle = room?.room?.phase;
-  useEffect(() => {
-    if (roomLifecycle !== "waiting") return;
-    scene.current?.reset();
-    void betCloseAudio.current?.close().catch(() => {});
-    betCloseAudio.current = null;
-  }, [roomLifecycle, variant]);
-  useEffect(() => {
-    if (roomPhase === "open") scene.current?.clearBetHighlight();
-  }, [roomPhase, roomRoundId]);
-  useEffect(() => {
-    if (startingRanked) scene.current?.reset();
-  }, [startingRanked, roomRoundId, variant]);
-  const liarPocket = secretPocket(room?.bluff);
-  useEffect(() => {
-    // 3Dの画面が作り直された時も、光らせ直す。
-    scene.current?.setSecretPocket(liarPocket);
-  }, [liarPocket, variant, sceneReady]);
-  const playingRoomSettlement = settling;
-  const npcRoster = room?.deathmatch?.npcs;
-  useEffect(() => {
-    if (
-      !playingRoomSettlement &&
-      !(roomPhase === "settling" && presentedSettlement.current === roomRoundId)
-    ) {
-      const animateNpc =
-        npcRoster && roomRoundId !== undefined && (roomPhase === "open" || roomPhase === "closed");
-      scene.current?.setBets(bets, animateNpc ? { id: roomRoundId, roster: npcRoster } : undefined);
-    }
-    scene.current?.setBetAvailability(owner, bets);
-  }, [bets, npcRoster, owner, playingRoomSettlement, roomPhase, roomRoundId, variant]);
-  useEffect(() => {
-    const visible =
-      open &&
-      !practiceConfirmed &&
-      !matchPlayer?.confirmed &&
-      !matchPlayer?.eliminated &&
-      roomPhase === "open" &&
-      !waiting;
-    scene.current?.showSelectedChips(
-      owner,
-      visible ? selection : EMPTY_SELECTION,
-      betCloseAudio.current,
-    );
-  }, [
+    closeAudio: closeBetCloseAudio,
+  });
+  useCameraByPhase({ camera, roomPhase, roomRoundId, waiting, sceneReady, variant });
+  useTableSync({
+    scene,
+    room,
+    variant,
+    sceneReady,
+    settling,
+    presentedSettlement,
+    bets,
     owner,
     selection,
     open,
     practiceConfirmed,
-    matchPlayer?.confirmed,
-    matchPlayer?.eliminated,
-    roomPhase,
     waiting,
-    variant,
-  ]);
+    betCloseAudio,
+    closeAudio: closeBetCloseAudio,
+  });
   const payoutSummary = usePayoutSummary();
   /** 今回の精算表。出さないモードと、手持ちが届いていない時は null。 */
   const roundSummary = () => {
@@ -612,7 +478,7 @@ export function RouletteGame(props: GameViewProps) {
     updateRound({ type: "clearSelections" });
     setChipHover(null);
     cancelBetPointer();
-    betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
+    enableBetCloseAudio();
     chooseFocus("board", () => {
       if (phase.current === "focusing") changeBetPhase("presenting");
     });
@@ -675,16 +541,11 @@ export function RouletteGame(props: GameViewProps) {
       練習を終了
     </button>
   );
-  const unlockGameAudio = () => {
-    betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
-    scene.current?.prepareSpinAudio();
-    unlockResultAudio();
-  };
   useTableDebug({
     scene,
     bets,
     onDebugApi,
-    actions: { previewBetClose, unlockAudio: unlockGameAudio, selectFocus },
+    actions: { previewBetClose, unlockAudio: enableGameAudio, selectFocus },
     snapshot: { ready: sceneReady, hidden: Boolean(outcome), open, closing, focus },
   });
   // ホストとゲストがそろって卓に着いた後は、卓の上に待機画面を重ねる。
@@ -702,7 +563,7 @@ export function RouletteGame(props: GameViewProps) {
   }, [reportScene, sceneReady, sceneFailure, sceneInterrupted]);
 
   return (
-    <div className="integrated-table" onPointerDown={room?.room ? unlockGameAudio : undefined}>
+    <div className="integrated-table" onPointerDown={room?.room ? enableGameAudio : undefined}>
       <div
         className="integrated-game-layer"
         style={bluffOverlay ? { visibility: "hidden" } : undefined}
@@ -759,7 +620,7 @@ export function RouletteGame(props: GameViewProps) {
                 canUndo={selection.length > 0 || bets.some((chip) => chip.owner === owner)}
                 onAdd={(value) => {
                   if (!betInputReady || phase.current !== "open" || pointer.current) return;
-                  betCloseAudio.current = unlockBetCloseAudio(betCloseAudio.current);
+                  enableBetCloseAudio();
                   scene.current?.prepareSpinAudio();
                   updateRound({
                     type: "select",
@@ -799,7 +660,7 @@ export function RouletteGame(props: GameViewProps) {
                       roomPending || dragging || (roomPhase !== "open" && roomPhase !== "retry")
                     }
                     onClick={() => {
-                      unlockGameAudio();
+                      enableGameAudio();
                       sendRoomCommand({ type: "start" });
                     }}
                   >
@@ -851,7 +712,7 @@ export function RouletteGame(props: GameViewProps) {
           confirmed={practiceConfirmed}
           confirmDisabled={!betInputReady || dragging || !open || hideBetControls}
           onConfirm={() => {
-            unlockGameAudio();
+            enableGameAudio();
             sendRoomCommand({ type: "confirmBet" });
           }}
           endButton={endPracticeButton}
