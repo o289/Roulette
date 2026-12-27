@@ -11,7 +11,7 @@ import type {
   SplenderSettings,
 } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { CHIP_OWNERS } from "../../../shared/games/common/state/chip-model.ts";
-import { playerLabel } from "../presentation/deathmatch/elimination.tsx";
+import { playerLabel } from "../../games/common/player-label.ts";
 import { SplenderSettingsDialog } from "./splender-settings-dialog.tsx";
 
 export function SplenderWaitingPanel({

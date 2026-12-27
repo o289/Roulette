@@ -5,7 +5,7 @@ import type {
 } from "../../../../shared/games/roulette/modes/standings.ts";
 import type { DeathmatchState } from "../../../../shared/games/roulette/public-room-state.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
-import { playerLabel } from "../deathmatch/elimination.tsx";
+import { playerLabel } from "../../../games/common/player-label.ts";
 import "../../../styles/ranked-presentation.css";
 import { serverNow } from "../../../network/server-clock.ts";
 

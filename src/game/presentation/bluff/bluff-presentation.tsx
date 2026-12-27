@@ -8,7 +8,7 @@ import type { NpcRoster } from "../../../../shared/games/common/npc.ts";
 import { pocketLabel } from "../../../../shared/games/common/roulette.ts";
 import type { RoomCommand } from "../../../../shared/protocol.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
-import { playerLabel } from "../deathmatch/elimination.tsx";
+import { playerLabel } from "../../../games/common/player-label.ts";
 import { BluffBreakdown } from "./bluff-breakdown-panel.tsx";
 import "../../../styles/bluff.css";
 import { serverNow } from "../../../network/server-clock.ts";

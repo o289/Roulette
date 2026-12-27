@@ -5,7 +5,7 @@ import type {
   DeathmatchStatistics,
 } from "../../../../shared/games/roulette/public-room-state.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
-import { playerLabel } from "./elimination.tsx";
+import { playerLabel } from "../../../games/common/player-label.ts";
 
 const format = new Intl.NumberFormat("ja-JP");
 const width = 750;

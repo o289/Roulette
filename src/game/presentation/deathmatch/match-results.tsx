@@ -3,7 +3,7 @@ import type {
   DeathmatchStatistics,
 } from "../../../../shared/games/roulette/public-room-state.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
-import { playerLabel } from "./elimination.tsx";
+import { playerLabel } from "../../../games/common/player-label.ts";
 import { RankedResultDetails } from "../standings/ranked-presentation.tsx";
 import { DeathmatchResultDetails } from "./deathmatch-result-details.tsx";
 import { MatchOutcomeFlow, MatchResultsShell } from "../match-result-frame.tsx";

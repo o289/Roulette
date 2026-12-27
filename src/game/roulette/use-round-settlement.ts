@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { pocketLabel, type RouletteVariant } from "../../../shared/games/common/roulette.ts";
-import { playerLabel } from "../presentation/deathmatch/elimination.tsx";
+import { playerLabel } from "../../games/common/player-label.ts";
 import { withPayoutSummary } from "../presentation/payout-summary/payout-summary-flow.ts";
 import {
   roulettePayoutRows,

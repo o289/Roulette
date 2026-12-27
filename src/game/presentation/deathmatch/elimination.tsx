@@ -1,29 +1,17 @@
+import { playerLabel } from "../../../games/common/player-label.ts";
 import { useEffect, useState, type CSSProperties } from "react";
-import {
-  npcLabel,
-  npcPersonalityLabel,
-  type NpcSeat,
-} from "../../../../shared/games/common/npc.ts";
+import {} from "../../../../shared/games/common/npc.ts";
 import type {
   DeathmatchState,
   EliminationEvent,
 } from "../../../../shared/games/roulette/public-room-state.ts";
 import { ELIMINATION_MS } from "../../../../shared/round-timing.ts";
-import {
-  CHIP_OWNERS,
-  CHIP_PLAYER_NUMBERS,
-  type ChipOwner,
-} from "../../../../shared/games/common/state/chip-model.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { playEliminationCue } from "./elimination-audio.ts";
 import "../../../styles/elimination.css";
 import { serverNow } from "../../../network/server-clock.ts";
 
 const format = new Intl.NumberFormat("ja-JP");
-export function playerLabel(owner: ChipOwner, npc?: NpcSeat, showPersonality = true): string {
-  if (!npc) return "PLAYER " + String(CHIP_PLAYER_NUMBERS[owner]).padStart(2, "0");
-  return showPersonality ? npcLabel(npc) + " · " + npcPersonalityLabel(npc) : npcLabel(npc);
-}
-
 function Emblem({ owner }: { owner?: ChipOwner }) {
   return (
     <span
