@@ -1,6 +1,4 @@
-import { playerLabel } from "../../../games/common/player-label.ts";
 import { useEffect, useState, type CSSProperties } from "react";
-import {} from "../../../../shared/games/common/npc.ts";
 import type {
   DeathmatchState,
   EliminationEvent,
@@ -8,10 +6,12 @@ import type {
 import { ELIMINATION_MS } from "../../../../shared/round-timing.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { playEliminationCue } from "./elimination-audio.ts";
+import { playerLabel } from "../../../games/common/player-label.ts";
 import "../../../styles/elimination.css";
 import { serverNow } from "../../../network/server-clock.ts";
 
 const format = new Intl.NumberFormat("ja-JP");
+
 function Emblem({ owner }: { owner?: ChipOwner }) {
   return (
     <span
