@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import {
   PHASE_ANNOUNCE_MS,
   type SplenderPhase,
@@ -32,23 +32,20 @@ export function announceItem(
 
 /** 部屋の状態の移り変わりを見て、出す案内を返す。 */
 export function usePhaseAnnouncement(state: SplenderPublicState, connecting: boolean) {
-  const [item, setItem] = useState<PhaseAnnounceItem | null>(null);
-  const previous = useRef<SplenderPhase | null>(null);
-  const count = useRef(0);
+  const [seen, setSeen] = useState<{
+    phase: SplenderPhase | null;
+    item: PhaseAnnounceItem | null;
+  }>({ phase: null, item: null });
   const { phase, round, active, me, players } = state;
-  useEffect(() => {
-    // 接続し直している間は、前の段階を忘れる。戻った直後に、古い移り変わりを案内しないため。
-    if (connecting) {
-      previous.current = null;
-      return;
-    }
-    const kind = phaseAnnouncement(previous.current, phase);
-    previous.current = phase;
-    if (!kind) return;
+  // 接続し直している間は、前の段階を忘れる。戻った直後に、古い移り変わりを案内しないため。
+  const current = connecting ? null : phase;
+  if (seen.phase !== current) {
+    const kind = current && phaseAnnouncement(seen.phase, current);
     const actor = active === me ? "あなた" : (players.find(({ id }) => id === active)?.name ?? "");
-    setItem(announceItem(++count.current, kind, round, actor));
-  }, [active, connecting, me, phase, players, round]);
-  return item;
+    const item = kind ? announceItem((seen.item?.id ?? 0) + 1, kind, round, actor) : seen.item;
+    setSeen({ phase: current, item });
+  }
+  return seen.item;
 }
 
 function Emblem({ kind }: { kind: PhaseAnnouncement }) {

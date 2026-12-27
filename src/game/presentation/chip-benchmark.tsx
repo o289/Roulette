@@ -17,10 +17,6 @@ export function ChipBenchmark() {
       scene.current = null;
     };
   }, []);
-  useEffect(() => {
-    setMetrics(null);
-    scene.current?.resetSamples();
-  }, [count]);
   return (
     <main className="chip-benchmark">
       <header>
@@ -39,6 +35,10 @@ export function ChipBenchmark() {
                 onClick={() => {
                   setCount(value);
                   scene.current?.setCount(value);
+                  // 枚数が変わる時は、前の枚数の計測値を捨てる。
+                  if (value === count) return;
+                  setMetrics(null);
+                  scene.current?.resetSamples();
                 }}
               >
                 {value}枚

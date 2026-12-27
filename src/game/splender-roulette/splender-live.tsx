@@ -157,9 +157,8 @@ export function SplenderRoomGame({
       attemptedNpcSync.current = npcSignature;
   }, [state, host, npcSettingsSynced, npcSignature, desiredNpcPreferences, send]);
 
-  useEffect(() => {
-    if (state?.phase !== "waiting" || feedback) setStarting(false);
-  }, [state?.phase, feedback]);
+  // 待機でなくなるか、知らせが届いたら「開始中」を解除する(描く時に直すので、古い表示は出ない)。
+  if (starting && (state?.phase !== "waiting" || feedback)) setStarting(false);
 
   const updateSettings = useCallback(
     (settings: SplenderSettings) => {

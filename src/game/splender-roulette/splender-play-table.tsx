@@ -268,9 +268,12 @@ export function SplenderPlayTable({
     );
   }, [ready, state.bets, state.me, chipSelection]);
   // 手番が終わる、または切断した時は、右の壁から開いたパネルを閉じる(つながり直しても開き直さない)。
-  useEffect(() => {
+  // 手番でない時に自分で開いたパネルは閉じないので、手番が変わった時だけを見る。
+  const [wasOwnAction, setWasOwnAction] = useState(ownAction);
+  if (wasOwnAction !== ownAction) {
+    setWasOwnAction(ownAction);
     if (!ownAction) setHandPanel(null);
-  }, [ownAction]);
+  }
   useEffect(() => {
     if (accepting) return;
     cancelChipDrag();

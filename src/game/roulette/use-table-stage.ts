@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import type { RouletteVariant } from "../../../shared/roulette.ts";
 import type { RouletteBet } from "../board/board-model.ts";
@@ -17,21 +17,23 @@ export function useTableSceneState(floor: RoomSnapshot["floor"]) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<IntegratedTableScene | null>(null);
   const [hover, setHover] = useState<RouletteBet | null>(null);
-  const readyFloorTransition = useRef<number | undefined>(undefined);
+  const [floorAttempt, setFloorAttempt] = useState<number>();
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneFailure, setSceneFailure] = useState(false);
   const [sceneRetry, setSceneRetry] = useState(0);
   const [sceneInterrupted, setSceneInterrupted] = useState(false);
-  const sceneRetryCount = useRef(0);
-  useEffect(() => {
-    const attempt = nextFloorAttempt(readyFloorTransition.current, floor);
-    if (attempt !== null) {
-      readyFloorTransition.current = attempt;
-      sceneRetryCount.current = 0;
-      if (sceneFailure) setSceneRetry((retry) => retry + 1);
-      setSceneFailure(false);
-    }
-  }, [floor, sceneFailure]);
+  /** 作り直した回数。どの入り直しで数えたかも一緒に覚える。 */
+  const sceneRetries = useRef<{ attempt: number | undefined; count: number }>({
+    attempt: undefined,
+    count: 0,
+  });
+  // フロアから入り直した時は、失敗を解除する(描く時に直すので、古い失敗の表示は出ない)。
+  const attempt = nextFloorAttempt(floorAttempt, floor);
+  if (attempt !== null) {
+    setFloorAttempt(attempt);
+    if (sceneFailure) setSceneRetry((retry) => retry + 1);
+    setSceneFailure(false);
+  }
   return {
     host,
     scene,
@@ -43,7 +45,8 @@ export function useTableSceneState(floor: RoomSnapshot["floor"]) {
     setSceneFailure,
     sceneRetry,
     setSceneRetry,
-    sceneRetryCount,
+    floorAttempt,
+    sceneRetries,
     sceneInterrupted,
     setSceneInterrupted,
   };
@@ -76,7 +79,8 @@ export function useTableScene({
     | "setSceneFailure"
     | "sceneRetry"
     | "setSceneRetry"
-    | "sceneRetryCount"
+    | "floorAttempt"
+    | "sceneRetries"
     | "setSceneInterrupted"
   >;
   awaitingRoom: boolean;
@@ -95,9 +99,18 @@ export function useTableScene({
     setSceneFailure,
     sceneRetry,
     setSceneRetry,
-    sceneRetryCount,
+    floorAttempt,
+    sceneRetries,
     setSceneInterrupted,
   } = table;
+  /** 今の入り直しで、まだ作り直していなければ、1回分を使って true を返す。 */
+  const takeRetry = useEffectEvent(() => {
+    if (sceneRetries.current.attempt !== floorAttempt)
+      sceneRetries.current = { attempt: floorAttempt, count: 0 };
+    if (sceneRetries.current.count >= 1) return false;
+    sceneRetries.current.count++;
+    return true;
+  });
   useEffect(() => {
     if (!host.current || awaitingRoom || floorIdle) return;
     let stale = false;
@@ -115,8 +128,7 @@ export function useTableScene({
         },
         onFailure: (booted) => {
           if (stale || (booted && scene.current !== booted)) return;
-          if (booted && sceneRetryCount.current < 1) {
-            sceneRetryCount.current++;
+          if (booted && takeRetry()) {
             setSceneRetry((retry) => retry + 1);
             return;
           }

@@ -26,10 +26,12 @@ export function IntegratedTableDemo({ entry, onLeave, lobby, ...props }: ShellPr
   const View = gameId && gameClient(gameId)?.View;
   const reportScene = useCallback((report: SceneReport) => setScene(report), []);
   // 画面を閉じた後も、3D の失敗の案内は、次に入り直すまで残す。
-  useEffect(() => {
+  const [shownGame, setShownGame] = useState(gameId);
+  if (shownGame !== gameId) {
+    setShownGame(gameId);
     if (!gameId)
       setScene((current) => ({ ...current, ready: false, failed: false, leaveFloor: undefined }));
-  }, [gameId]);
+  }
   useEffect(() => {
     const next = nextFloorAttempt(attempt.current, room?.floor);
     if (next === null) return;
