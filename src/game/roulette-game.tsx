@@ -29,7 +29,8 @@ import { matchOutcome } from "./roulette/match-outcome.ts";
 import { TableControls } from "./roulette/table-controls.tsx";
 
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
-/** ROULETTE の卓の画面。3D、BET、精算、結果と、各モードの表示を持つ。 */
+
+/** ROULETTE の卓の画面。下の部品を順に呼んでつなぐ。 */
 export function RouletteGame(props: GameViewProps) {
   const { session, reportScene, memory, outcomePreview, onDebugApi } = props;
   const { onSceneReady, onSceneFailure } = props;

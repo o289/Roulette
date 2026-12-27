@@ -54,6 +54,7 @@ export function useSettlementState() {
  * - showsPayoutSummary: 精算表を出すモードかを決める
  * - roulettePayoutRows: 精算表の行を作る
  * - playerLabel: 席の表示名を作る
+ * - pocketLabel: 当選番号の表示の文字を作る
  */
 export function useRoundSettlement({
   settlement,
