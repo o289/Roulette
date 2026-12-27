@@ -8,10 +8,10 @@ import {
 } from "../../server/core/splender-roulette/state.ts";
 import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
 import {
-  defaultSplenderSettings,
   PHASE_ANNOUNCE_MS,
   type SplenderSeat,
 } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 
 const random = () => 0.42;
 const seats: SplenderSeat[] = [

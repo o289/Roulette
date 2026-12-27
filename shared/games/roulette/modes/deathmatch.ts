@@ -1,9 +1,11 @@
+import { BET_DURATION } from "../../common/bet-duration.ts";
 import { JEWELRY_VARIANT_RULES } from "../../common/roulette-rules.ts";
+import { STANDARD_PRESETS } from "../standard-presets.ts";
 
 export const DEATHMATCH = {
   id: "deathmatch",
   name: "DEATH MATCH",
-  rouletteVariants: ["european", "american", "jewelry"],
+  rouletteVariants: STANDARD_PRESETS.rouletteVariants,
   rouletteRules: JEWELRY_VARIANT_RULES,
   description: [
     {
@@ -48,16 +50,8 @@ export const DEATHMATCH = {
     },
   ],
   presets: {
-    initialFunds: {
-      label: "初期資産",
-      options: [2_500, 5_000, 10_000, 20_000],
-      defaultValue: 5_000,
-    },
-    initialMinimumBet: {
-      label: "初期最低BET額",
-      options: [100, 250, 500, 1_000],
-      defaultValue: 250,
-    },
+    initialFunds: STANDARD_PRESETS.initialFunds,
+    initialMinimumBet: STANDARD_PRESETS.initialMinimumBet,
     minimumBetIncrease: {
       label: "最低BET基準増加額",
       options: [100, 250, 500, 1_000],
@@ -69,12 +63,7 @@ export const DEATHMATCH = {
       defaultValue: 1,
       unit: "ラウンド",
     },
-    betDurationSeconds: {
-      label: "BET受付時間",
-      options: [15, 30, 60, 90, 120],
-      defaultValue: 60,
-      unit: "秒",
-    },
+    betDurationSeconds: BET_DURATION,
   },
 } as const;
 

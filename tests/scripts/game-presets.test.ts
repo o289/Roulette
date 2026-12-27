@@ -8,7 +8,7 @@ import { TARGET_RACE } from "../../shared/games/roulette/modes/target-race.ts";
 import {
   defaultSplenderSettings,
   SPLENDER_PRESETS,
-} from "../../shared/games/splender-roulette/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/modes/simple.ts";
 
 test("設定の選択肢と初期値は、決まった内容になる", () => {
   assert.deepEqual(SPLENDER_PRESETS, {

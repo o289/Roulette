@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {
-  defaultSplenderSettings,
   type SplenderPublicPlayer,
   type SplenderPublicState,
 } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import {
   splenderHud,
   splenderPlayerCards,

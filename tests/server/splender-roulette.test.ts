@@ -37,11 +37,11 @@ import {
 import { makeDenominations } from "../../shared/games/common/state/roulette-settlement.ts";
 import { getBoardBet, boardBets } from "../../shared/games/common/board/board-model.ts";
 import {
-  defaultSplenderSettings,
   SPLENDER_GEMS,
   type SplenderReply,
   type SplenderSeat,
 } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import type { CardFace, CardLevel } from "../../shared/games/splender-roulette/card-face.ts";
 
 const random = () => 0.42;

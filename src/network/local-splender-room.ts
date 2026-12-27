@@ -9,12 +9,12 @@ import {
   type Match,
 } from "../../server/core/splender-roulette/state.ts";
 import {
-  defaultSplenderSettings,
   type SplenderCommand,
   type SplenderPhase,
   type SplenderPublicState,
   type SplenderReply,
 } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import { createPausableScheduler } from "./pausable-scheduler.ts";
 
 export type SplenderLabViewer = "red" | "blue";

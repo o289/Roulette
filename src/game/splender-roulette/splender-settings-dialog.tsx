@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  SPLENDER_PRESETS,
-  type SplenderSettings,
-} from "../../../shared/games/splender-roulette/splender-roulette.ts";
+import { type SplenderSettings } from "../../../shared/games/splender-roulette/splender-roulette.ts";
+import { SPLENDER_PRESETS } from "../../../shared/games/splender-roulette/modes/simple.ts";
 import {
   SETTINGS_READONLY_NOTE,
   SettingStepper,

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import {
-  defaultSplenderSettings,
   isSplenderSettings,
   type SplenderCommand,
   type SplenderPublicState,
   type SplenderReply,
   type SplenderSettings,
 } from "../../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../../shared/games/splender-roulette/modes/simple.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
 import { connectSplenderSession } from "../../network/splender-client.ts";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";

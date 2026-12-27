@@ -1,10 +1,11 @@
-import { DEATHMATCH } from "./deathmatch.ts";
+import { BET_DURATION } from "../../common/bet-duration.ts";
 import { JEWELRY_VARIANT_RULES } from "../../common/roulette-rules.ts";
+import { STANDARD_PRESETS } from "../standard-presets.ts";
 
 export const SIMPLE = {
   id: "simple",
   name: "SIMPLE",
-  rouletteVariants: DEATHMATCH.rouletteVariants,
+  rouletteVariants: STANDARD_PRESETS.rouletteVariants,
   rouletteRules: JEWELRY_VARIANT_RULES,
   description: [
     {
@@ -27,8 +28,8 @@ export const SIMPLE = {
       defaultValue: 10,
       unit: "ラウンド",
     },
-    initialFunds: DEATHMATCH.presets.initialFunds,
-    minimumBet: DEATHMATCH.presets.initialMinimumBet,
-    betDurationSeconds: DEATHMATCH.presets.betDurationSeconds,
+    initialFunds: STANDARD_PRESETS.initialFunds,
+    minimumBet: STANDARD_PRESETS.initialMinimumBet,
+    betDurationSeconds: BET_DURATION,
   },
 } as const;

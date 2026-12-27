@@ -11,9 +11,9 @@ import {
 } from "../../../server/core/splender-roulette/state.ts";
 import {
   SPLENDER_GEMS,
-  defaultSplenderSettings,
   type SplenderSeat,
 } from "../../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../../shared/games/splender-roulette/modes/simple.ts";
 import type { CardFace } from "../../../shared/games/splender-roulette/card-face.ts";
 import { fixedRandom } from "./fixed-random.ts";
 import { SPLENDER_SCENARIO_NAMES, type SplenderScenarioName } from "./lab-catalog.ts";

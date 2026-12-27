@@ -2,10 +2,8 @@ import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { createMatch, matchView } from "../../server/core/splender-roulette/state.ts";
 import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
-import {
-  defaultSplenderSettings,
-  type SplenderSeat,
-} from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { type SplenderSeat } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import {
   splenderResultRows,
   splenderWinners,

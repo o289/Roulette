@@ -4,11 +4,11 @@ import { createMatch } from "../../server/core/splender-roulette/state.ts";
 import { createSplenderRoom, newSplenderRoom } from "../../server/core/splender-roulette/room.ts";
 import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
 import {
-  defaultSplenderSettings,
   type SplenderPhase,
   type SplenderReply,
   type SplenderSeat,
 } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 
 // フェーズA(Issue #60): SPLENDER ROULETTE の「再戦」を受け付ける条件を、今の動作のまま固定する。
 // ROULETTE と同じ結果表示を導入するとき、サーバーの再戦の仕様は変えない。

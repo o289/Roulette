@@ -17,11 +17,11 @@ import {
   type SplenderRoomCheckpoint,
 } from "../../server/core/splender-roulette/room.ts";
 import {
-  defaultSplenderSettings,
   type SplenderPhase,
   type SplenderReply,
   type SplenderSeat,
 } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
 const random = () => 0.42;

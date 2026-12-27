@@ -1,4 +1,4 @@
-import { SIMPLE } from "../roulette/modes/simple.ts";
+import { SPLENDER_PRESETS } from "./modes/simple.ts";
 import type { BetStake } from "../common/bet-command.ts";
 import { isNpcPreference, type NpcPersonality, type NpcPreference } from "../common/npc.ts";
 import type { CardFace, CardGemKind, CardLevel } from "./card-face.ts";
@@ -21,12 +21,6 @@ export type SplenderGemAsset = Exclude<SplenderAsset, "coin">;
 export type SplenderBalance = { coin: ChipPurse } & Record<SplenderGemAsset, number>;
 /** BETで置く資産。コインは額面の列、宝石は個数。コインと宝石は混ぜられない(ROULETTE と共通の `BetStake`)。 */
 export type SplenderBetPayload = BetStake<SplenderGemAsset>;
-export const SPLENDER_PRESETS = {
-  initialCoins: [5000, 10000, 20000, 50000, 100000],
-  target: [10, 15, 20, 25, 30],
-  actions: [30, 60, 90, 120],
-  bets: SIMPLE.presets.betDurationSeconds.options,
-} as const;
 export type SplenderSettings = {
   initialCoins: number;
   target: number;
@@ -34,13 +28,6 @@ export type SplenderSettings = {
   betSeconds: number;
   npcPreferences: NpcPreference[];
 };
-export const defaultSplenderSettings = (): SplenderSettings => ({
-  initialCoins: 10000,
-  target: 15,
-  actionSeconds: 90,
-  betSeconds: SIMPLE.presets.betDurationSeconds.defaultValue,
-  npcPreferences: [],
-});
 export function isSplenderSettings(value: unknown): value is SplenderSettings {
   if (!value || typeof value !== "object") return false;
   const settings = value as Partial<SplenderSettings>;

@@ -11,10 +11,8 @@ import {
   matchView,
 } from "../../server/core/splender-roulette/state.ts";
 import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
-import {
-  defaultSplenderSettings,
-  type SplenderSeat,
-} from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { type SplenderSeat } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 
 // 実装前はモジュールが存在しないため、型の解決を避けて動的に読み込む。
 const PURSE_MODULE: string = "../../shared/games/common/chip-purse.ts";
