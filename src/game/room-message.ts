@@ -1,26 +1,27 @@
 import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
+// ROULETTE は #201 まで共通の画面で動くため、ここから知らせを読む。
+import {
+  rouletteMessageUpdate,
+  rouletteStateChanges,
+  type RouletteStateChanges,
+  type RouletteUpdate,
+} from "./roulette-room-message.ts";
 
 type Of<T extends RoomMessage["type"]> = Extract<RoomMessage, { type: T }>;
 
 /** サーバーからの知らせを受けて、画面がすること。 */
 export type RoomUpdate =
   | { kind: "leave" }
-  | { kind: "wheel"; roundId: number; frame: Of<"wheel">["frame"] }
+  | RouletteUpdate
   | { kind: "replaced" }
-  | { kind: "chipLimit" }
   | { kind: "error"; status: string }
-  | {
+  | ({
       kind: "state";
       state: RoomSnapshot;
-      /** BET受付中で、自分がまだ確定していない。前の精算の記録を消してよい。 */
-      betting: boolean;
-      /** 置く前に選んでいるチップを消す。 */
-      clearSelection: boolean;
-      settingsSaved: boolean;
       /** 自分の命令への返事(入室を含む)。送信中の表示を終える。 */
       answered: boolean;
       accepted?: Of<"state">["accepted"];
-    };
+    } & RouletteStateChanges);
 
 export function interpretRoomMessage(message: RoomMessage, entered: boolean): RoomUpdate {
   if (
@@ -29,35 +30,24 @@ export function interpretRoomMessage(message: RoomMessage, entered: boolean): Ro
     (entered && message.type === "error" && message.code === "not_found")
   )
     return { kind: "leave" };
-  if (message.type === "wheel")
-    return { kind: "wheel", roundId: message.roundId, frame: message.frame };
+  const roulette = rouletteMessageUpdate(message);
+  if (roulette) return roulette;
   if (message.type === "error") {
     if (message.code === "replaced") return { kind: "replaced" };
-    if (message.code === "chip_limit") return { kind: "chipLimit" };
     return {
       kind: "error",
       status: message.code === "full" ? "満席です" : "操作を反映できませんでした",
     };
   }
-  const { state } = message;
-  const accepted = message.type === "state" ? message.accepted : undefined;
-  const player = state.deathmatch?.players[state.owner];
-  const practiceConfirmed = Boolean(state.practice?.confirmed.includes(state.owner));
-  const done = practiceConfirmed || Boolean(player?.confirmed) || Boolean(player?.eliminated);
+  // wheel はここまでに返しているので、残るのは入室と状態の知らせ。
+  const stateMessage = message as Of<"joined"> | Of<"state">;
+  const { state } = stateMessage;
+  const accepted = stateMessage.type === "state" ? stateMessage.accepted : undefined;
   return {
     kind: "state",
     state,
-    betting: state.round.phase === "open" && state.room?.phase !== "waiting" && !done,
-    clearSelection:
-      message.type === "joined" ||
-      accepted === "place" ||
-      accepted === "startGame" ||
-      accepted === "rematch" ||
-      state.room?.phase === "waiting" ||
-      done ||
-      state.round.phase !== "open",
-    settingsSaved: accepted === "updateSettings",
-    answered: message.type === "joined" || Boolean(accepted),
+    ...rouletteStateChanges(stateMessage, state, accepted),
+    answered: stateMessage.type === "joined" || Boolean(accepted),
     accepted,
   };
 }

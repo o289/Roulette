@@ -1,12 +1,6 @@
 import { RESULT_REVEAL_MS } from "../../../shared/round-timing.ts";
-import { useEffect, useRef, useState } from "react";
-import {
-  JEWEL_POCKETS,
-  JEWELRY_ORDER,
-  pocketColor,
-  pocketLabel,
-} from "../../../shared/roulette.ts";
-import { LabControls } from "./lab-controls.tsx";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { JEWEL_POCKETS, pocketColor, pocketLabel } from "../../../shared/roulette.ts";
 
 export const RESULT_REVEAL_TIMING = {
   totalMs: RESULT_REVEAL_MS,
@@ -17,12 +11,24 @@ export const RESULT_REVEAL_TIMING = {
   holdMs: 2400,
   fadeMs: 500,
 } as const;
-type Props = {
+export type ResultRevealProps = {
   number: number;
-  demo?: boolean;
   onFadeStart?: () => void;
   onComplete?: () => void;
-  onStop?: () => void;
+  /** ここから下は、何も渡さなければ本番の値。確認用の画面が変える。 */
+  duration?: number;
+  sound?: boolean;
+  volume?: number;
+  particleCount?: number;
+  scale?: number;
+  frameScale?: number;
+  sheen?: number;
+  /** 増やすと、最初から再生し直す。 */
+  run?: number;
+  stopped?: boolean;
+  /** 止めずに通すキー。 */
+  allowKey?: (event: React.KeyboardEvent<HTMLDivElement>) => boolean;
+  children?: ReactNode;
 };
 let audioContext: AudioContext | null = null;
 type Voice = {
@@ -104,29 +110,34 @@ function playCue(kind: "frame" | "impact" | "tail", volume = 0.32) {
   return null;
 }
 
-export function ResultReveal({ number, demo = false, onFadeStart, onComplete, onStop }: Props) {
-  const [selectedNumber, setSelectedNumber] = useState(number);
-  const [sound, setSound] = useState(true),
-    [volume, setVolume] = useState(0.32),
-    [particleCount, setParticleCount] = useState(12),
-    [scale, setScale] = useState(1),
-    [frameScale, setFrameScale] = useState(1);
-  const [duration, setDuration] = useState(RESULT_REVEAL_MS / 1000),
-    [activeDuration, setActiveDuration] = useState(RESULT_REVEAL_MS / 1000),
-    [playing, setPlaying] = useState(true),
-    [run, setRun] = useState(0),
-    [sheen, setSheen] = useState(0.65),
-    [fullscreenError, setFullscreenError] = useState("");
+export function ResultReveal({
+  number,
+  onFadeStart,
+  onComplete,
+  duration = RESULT_REVEAL_MS / 1000,
+  sound = true,
+  volume = 0.32,
+  particleCount = 12,
+  scale = 1,
+  frameScale = 1,
+  sheen = 0.65,
+  run = 0,
+  stopped = false,
+  allowKey,
+  children,
+}: ResultRevealProps) {
+  const [finishedRun, setFinishedRun] = useState<number>();
+  const playing = !stopped && finishedRun !== run;
   const fired = useRef(false);
-  const callbacks = useRef({ onFadeStart, onComplete, onStop });
-  callbacks.current = { onFadeStart, onComplete, onStop };
+  const callbacks = useRef({ onFadeStart, onComplete });
+  callbacks.current = { onFadeStart, onComplete };
   const soundSettings = useRef({ sound, volume });
   soundSettings.current = { sound, volume };
   const voices = useRef<Voice[]>([]);
   useEffect(() => {
     if (!sound) stopVoices(voices.current);
   }, [sound]);
-  const { color, label } = attributes(selectedNumber);
+  const { color, label } = attributes(number);
   useEffect(() => {
     if (!playing) return;
     fired.current = false;
@@ -155,15 +166,15 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
       () => {
         callbacks.current.onFadeStart?.();
       },
-      Math.max(0, activeDuration * 1000 - RESULT_REVEAL_TIMING.fadeMs),
+      Math.max(0, duration * 1000 - RESULT_REVEAL_TIMING.fadeMs),
     );
     const finish = window.setTimeout(() => {
-      setPlaying(false);
+      setFinishedRun(run);
       if (!fired.current) {
         fired.current = true;
         callbacks.current.onComplete?.();
       }
-    }, activeDuration * 1000);
+    }, duration * 1000);
     return () => {
       clearTimeout(frame);
       clearTimeout(impact);
@@ -172,36 +183,22 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
       clearTimeout(finish);
       stopVoices(voices.current);
     };
-  }, [selectedNumber, run, playing, activeDuration]);
-  const stop = () => {
-    setPlaying(false);
-    callbacks.current.onStop?.();
-  };
+  }, [number, run, playing, duration]);
   const blockGameKeys = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (demo && (event.target as HTMLElement).closest(".result-demo-panel")) return;
-    if (event.key === "Tab" && demo) return;
+    if (allowKey?.(event)) return;
     event.preventDefault();
     event.stopPropagation();
   };
-  const toggleFullscreen = async () => {
-    setFullscreenError("");
-    try {
-      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-      else await document.exitFullscreen();
-    } catch {
-      setFullscreenError("この環境では全画面表示を利用できません");
-    }
-  };
   return (
     <div
-      key={`${run}-${selectedNumber}`}
+      key={`${run}-${number}`}
       className={`result-reveal ${playing ? "is-playing" : "is-finished"}`}
       data-testid="result-reveal"
-      data-result-number={pocketLabel(selectedNumber)}
+      data-result-number={pocketLabel(number)}
       data-result-color={color}
       style={
         {
-          "--result-duration": `${activeDuration}s`,
+          "--result-duration": `${duration}s`,
           "--number-scale": scale,
           "--frame-scale": frameScale,
           "--sheen-opacity": sheen,
@@ -209,7 +206,7 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
       }
       role="dialog"
       aria-modal="true"
-      aria-label={`Winning number ${pocketLabel(selectedNumber)}`}
+      aria-label={`Winning number ${pocketLabel(number)}`}
       onKeyDownCapture={blockGameKeys}
     >
       <div className="result-reveal-backdrop" />
@@ -221,9 +218,7 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
         </div>
         <div
           className={`result-medallion ${color}`}
-          data-jewel={
-            JEWEL_POCKETS.some((jewel) => jewel.id === selectedNumber) ? "true" : undefined
-          }
+          data-jewel={JEWEL_POCKETS.some((jewel) => jewel.id === number) ? "true" : undefined}
         >
           <span className="medallion-diamond medallion-left">◆</span>
           <span className="medallion-diamond medallion-right">◆</span>
@@ -231,7 +226,7 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
           <div className="medallion-ring ring-middle" />
           <div className="medallion-ring ring-inner" />
           <div className="medallion-core">
-            <strong>{pocketLabel(selectedNumber)}</strong>
+            <strong>{pocketLabel(number)}</strong>
           </div>
           <div className="medallion-sheen" />
           {Array.from({ length: particleCount }, (_, i) => (
@@ -254,115 +249,7 @@ export function ResultReveal({ number, demo = false, onFadeStart, onComplete, on
           <i />✦<i />
         </div>
       </div>
-      {demo && (
-        <LabControls>
-          <aside className="result-demo-panel" aria-label="演出デモ設定">
-            <label>
-              数字{" "}
-              <select
-                value={selectedNumber}
-                onChange={(e) => setSelectedNumber(Number(e.target.value))}
-              >
-                {JEWELRY_ORDER.map((pocket) => (
-                  <option key={pocket} value={pocket}>
-                    {pocketLabel(pocket)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              時間{" "}
-              <input
-                aria-label="演出時間"
-                type="range"
-                min="2"
-                max="8"
-                step=".5"
-                value={duration}
-                onChange={(e) => setDuration(Number(e.target.value))}
-              />
-              {duration}s
-            </label>
-            <label>
-              数字サイズ{" "}
-              <input
-                aria-label="数字の拡大率"
-                type="range"
-                min=".8"
-                max="1.25"
-                step=".05"
-                value={scale}
-                onChange={(e) => setScale(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              枠サイズ{" "}
-              <input
-                aria-label="フレームのサイズ"
-                type="range"
-                min=".8"
-                max="1.2"
-                step=".05"
-                value={frameScale}
-                onChange={(e) => setFrameScale(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              粒子{" "}
-              <input
-                aria-label="粒子の量"
-                type="range"
-                min="0"
-                max="24"
-                value={particleCount}
-                onChange={(e) => setParticleCount(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              光沢{" "}
-              <input
-                aria-label="光沢の強さ"
-                type="range"
-                min="0"
-                max="1"
-                step=".05"
-                value={sheen}
-                onChange={(e) => setSheen(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              音量{" "}
-              <input
-                aria-label="効果音の音量"
-                type="range"
-                min="0"
-                max="1"
-                step=".05"
-                value={volume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />{" "}
-              効果音
-            </label>
-            <button
-              data-lab-play
-              onClick={() => {
-                unlockResultAudio();
-                setActiveDuration(duration);
-                setPlaying(true);
-                setRun((value) => value + 1);
-              }}
-            >
-              再生・再再生
-            </button>
-            <button onClick={stop}>停止</button>
-            <button onClick={() => void toggleFullscreen()}>全画面</button>
-            {fullscreenError && <span role="status">{fullscreenError}</span>}
-          </aside>
-        </LabControls>
-      )}
+      {children}
     </div>
   );
 }

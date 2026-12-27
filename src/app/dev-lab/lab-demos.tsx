@@ -51,8 +51,8 @@ const VIEWS: Views = {
       })),
     ),
     当選数字演出: lazy(() =>
-      import("../../game/presentation/result-reveal.tsx").then(({ ResultReveal }) => ({
-        default: () => <ResultReveal number={0} demo />,
+      import("../../game/presentation/result-reveal-demo.tsx").then(({ ResultRevealDemo }) => ({
+        default: () => <ResultRevealDemo number={0} />,
       })),
     ),
     待機画面: rouletteScreen("WaitingRoomLab"),

@@ -150,10 +150,6 @@ export function RouletteApp({ profile = false }: { profile?: boolean }) {
           number={reveal}
           onFadeStart={() => sceneRef.current?.restoreCameraFocus()}
           onComplete={() => setReveal(null)}
-          onStop={() => {
-            setReveal(null);
-            sceneRef.current?.restoreCameraFocus();
-          }}
         />
       )}
     </main>

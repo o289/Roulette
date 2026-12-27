@@ -9,7 +9,7 @@ import type { ChipDenomination, ChipOwner } from "../state/chip-model.ts";
 import { createChipVisualFactory } from "./chip-scene.ts";
 import { RouletteWheel, type SceneSnapshot } from "../wheel/wheel-component.ts";
 import { createWheelFlow, snapAtStart } from "../wheel/wheel-flow.ts";
-import { RouletteBoardComponent } from "../board/board-component.ts";
+import { LiarBoardComponent } from "../board/liar-board-component.ts";
 import { applyBoardPrint } from "../board/board-print.ts";
 import { NpcBetMotion } from "./npc-bet-motion.ts";
 import { ChipSettlementScene, type SettlementStage } from "./chip-settlement-scene.ts";
@@ -35,7 +35,7 @@ export class IntegratedTableScene {
   private activeCamera: THREE.Camera = this.camera;
   readonly wheel: RouletteWheel;
   readonly wheelFlow: ReturnType<typeof createWheelFlow>;
-  readonly board: RouletteBoardComponent;
+  readonly board: LiarBoardComponent;
   readonly chipFactory = createChipVisualFactory();
   readonly snapshot: { current: SceneSnapshot | null } = { current: null };
   private resizeObserver: ResizeObserver;
@@ -122,7 +122,7 @@ export class IntegratedTableScene {
     this.wheelFlow = createWheelFlow(this.wheel, snapAtStart);
     this.wheel.root.position.set(TABLE_ANCHORS.wheel.x, 0.074, TABLE_ANCHORS.wheel.z);
     this.scene.add(this.wheel.root);
-    this.board = new RouletteBoardComponent({
+    this.board = new LiarBoardComponent({
       camera: this.camera,
       setPickRay: this.setPickRay,
       canvas: this.renderer.domElement,

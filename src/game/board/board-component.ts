@@ -19,7 +19,6 @@ import {
   drawBoardAvailability,
   drawBoardDebugOverlay,
 } from "./board-texture.ts";
-import { drawLiarGlow } from "./liar-glow.ts";
 import { createChipVisualFactory } from "../scene/chip-scene.ts";
 import type { ChipOwner } from "../state/chip-model.ts";
 import { CHIP_DIAMETER_M, CHIP_THICKNESS_M, type ChipDenomination } from "../state/chip-model.ts";
@@ -74,7 +73,6 @@ export class RouletteBoardComponent {
   private previewDenominations: readonly ChipDenomination[] | null = null;
   private betRestrictions: readonly JewelryBetCategory[] = [];
   private dimmedBets: readonly RouletteBet[] = [];
-  private secretPocket: number | null = null;
   /** 直前の位置にあった、暗くて置けないマス。注意文を出す時に使う。 */
   blockedBet: RouletteBet | null = null;
   private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
@@ -245,13 +243,6 @@ export class RouletteBoardComponent {
     this.committedChips.position.y = this.boardPlane.position.y;
     if (this.dragging && this.renderDragPreview && this.previewBet)
       this.positionSnappedPreview(this.previewBet);
-  }
-
-  /** うそつきだけが知っている当選番号を光らせる。null で消す。 */
-  setSecretPocket(pocket: number | null) {
-    if (pocket === this.secretPocket) return;
-    this.secretPocket = pocket;
-    this.updateHighlight(this.previewBet ?? this.hoveredBet ?? this.activeBet);
   }
 
   setBetAvailability(
@@ -522,6 +513,12 @@ export class RouletteBoardComponent {
     this.lastAnchorDistance = bet ? Math.hypot(point.x - bet.anchor.x, point.y - bet.anchor.y) : 0;
     return bet;
   }
+  /** 盤の上に重ねる、盤を継承した部品の描画。 */
+  protected drawDecoration(_canvas: HTMLCanvasElement, _variant: RouletteVariant) {}
+  /** 今の強調のまま、描き直す。 */
+  protected refreshHighlight() {
+    this.updateHighlight(this.previewBet ?? this.hoveredBet ?? this.activeBet);
+  }
   private updateHighlight(bet: RouletteBet | null) {
     drawBoardAvailability(
       this.overlayCanvas,
@@ -529,8 +526,7 @@ export class RouletteBoardComponent {
       this.options.variant ?? "european",
       this.dimmedBets,
     );
-    if (this.secretPocket !== null)
-      drawLiarGlow(this.overlayCanvas, this.secretPocket, this.options.variant ?? "european");
+    this.drawDecoration(this.overlayCanvas, this.options.variant ?? "european");
     drawBoardHighlight(this.overlayCanvas, bet, false, this.options.variant);
     this.overlayTexture.needsUpdate = true;
   }

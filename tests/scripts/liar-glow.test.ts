@@ -11,7 +11,8 @@ import {
 import { publicBluff, type BluffRound } from "../../server/core/game-modes/bluff/round.ts";
 import { DOUBLE_ZERO, type RouletteVariant } from "../../shared/roulette.ts";
 
-const { RouletteBoardComponent } = await import("../../src/game/board/board-component.ts");
+const { LiarBoardComponent: RouletteBoardComponent } =
+  await import("../../src/game/board/liar-board-component.ts");
 
 type Stroke = Rect & { color: string };
 

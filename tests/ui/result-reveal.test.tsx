@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, test, vi } from "vite-plus/test";
-import { ResultReveal } from "../../src/game/presentation/result-reveal.tsx";
+import { ResultRevealDemo } from "../../src/game/presentation/result-reveal-demo.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
 useScreenTest();
@@ -15,7 +15,7 @@ for (const { pocket, label, color } of [
   { pocket: "41", label: "Amethyst", color: "amethyst" },
 ]) {
   test(`当選数字演出で、${label} を選んで再生できる`, () => {
-    render(<ResultReveal number={17} demo />);
+    render(<ResultRevealDemo number={17} />);
     fireEvent.change(screen.getByRole("combobox"), { target: { value: pocket } });
     fireEvent.click(screen.getByRole("button", { name: "再生・再再生" }));
     const reveal = screen.getByTestId("result-reveal");
@@ -27,7 +27,7 @@ for (const { pocket, label, color } of [
 
 test("確認用の画面は、停止、再生し直し、時間の指定ができる", () => {
   vi.useFakeTimers();
-  render(<ResultReveal number={17} demo />);
+  render(<ResultRevealDemo number={17} />);
   const reveal = () => screen.getByTestId("result-reveal");
   const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
   press("停止");
@@ -45,7 +45,7 @@ test("確認用の画面は、停止、再生し直し、時間の指定がで�
 });
 
 test("確認用の画面は、つまみが表示に反映され、時間は再生し直すまで変わらない", () => {
-  render(<ResultReveal number={17} demo />);
+  render(<ResultRevealDemo number={17} />);
   const reveal = () => screen.getByTestId("result-reveal");
   const set = (name: string, value: string) =>
     fireEvent.change(screen.getByLabelText(name), { target: { value } });

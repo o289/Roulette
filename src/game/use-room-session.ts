@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { GameSettings } from "../../shared/game-modes/settings.ts";
 import type { RoomCommand, RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
 import { connectRoom, type EnteredRoom } from "../network/room-client.ts";
 import { createReturnGate } from "./presentation/match-result-actions-model.ts";
@@ -9,10 +8,11 @@ import {
   roomAfterDisconnect,
   type RoomUpdate,
 } from "./room-message.ts";
+// ROULETTE は #201 まで共通の画面で動くため、ここから ROULETTE だけの状態を読む。
+import { receiveWheel, useRouletteRoom, type RouletteRoomListener } from "./use-roulette-room.ts";
 
 /** ゲームの画面が、知らせや切断に合わせて行う後片付け。 */
-export type RoomListener = {
-  wheel(frame: Extract<RoomUpdate, { kind: "wheel" }>["frame"]): void;
+export type RoomListener = RouletteRoomListener & {
   state(update: Extract<RoomUpdate, { kind: "state" }>): void;
   disconnect(): void;
 };
@@ -21,18 +21,11 @@ export type RoomListener = {
 export function useRoomSession({ entry, onLeave }: { entry?: EnteredRoom; onLeave?: () => void }) {
   const [room, setRoom] = useState<RoomSnapshot>();
   const [roomStatus, setRoomStatus] = useState("接続中");
-  const [chipLimited, setChipLimited] = useState(false);
   const [roomPending, setRoomPending] = useState(false);
   const [replaced, setReplaced] = useState(false);
   const [returnGate] = useState(createReturnGate);
   const connection = useRef<ReturnType<typeof connectRoom> | null>(null);
-  const lastWheelFrame = useRef<RoomSnapshot["wheel"]>(null);
   const listeners = useRef(new Set<RoomListener>());
-  const settingsRequest = useRef<((saved: boolean) => void) | null>(null);
-  const resolveSettings = useCallback((saved: boolean) => {
-    settingsRequest.current?.(saved);
-    settingsRequest.current = null;
-  }, []);
   const listen = useCallback((listener: RoomListener) => {
     listeners.current.add(listener);
     return () => void listeners.current.delete(listener);
@@ -48,15 +41,8 @@ export function useRoomSession({ entry, onLeave }: { entry?: EnteredRoom; onLeav
     },
     [roomRoundId],
   );
-  const saveSettings = useCallback(
-    (settings: GameSettings) => {
-      if (!send({ type: "updateSettings", settings })) return Promise.resolve(false);
-      return new Promise<boolean>((resolve) => {
-        settingsRequest.current = resolve;
-      });
-    },
-    [send],
-  );
+  const { chipLimited, setChipLimited, lastWheelFrame, resolveSettings, saveSettings } =
+    useRouletteRoom(send);
 
   useEffect(() => {
     if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
@@ -70,13 +56,7 @@ export function useRoomSession({ entry, onLeave }: { entry?: EnteredRoom; onLeav
         return;
       }
       if (update.kind === "wheel") {
-        lastWheelFrame.current = update.frame;
-        for (const listener of listeners.current) listener.wheel(update.frame);
-        if (update.frame.finished) {
-          setRoom((current) =>
-            current?.round.id === update.roundId ? { ...current, wheel: update.frame } : current,
-          );
-        }
+        receiveWheel(update, { lastWheelFrame, listeners: listeners.current, setRoom });
         return;
       }
       if (update.kind !== "state") {
@@ -122,7 +102,7 @@ export function useRoomSession({ entry, onLeave }: { entry?: EnteredRoom; onLeav
       connection.current = null;
       opened.close();
     };
-  }, [entry, onLeave, returnGate, resolveSettings]);
+  }, [entry, onLeave, returnGate, resolveSettings, lastWheelFrame, setChipLimited]);
 
   return {
     entry,
