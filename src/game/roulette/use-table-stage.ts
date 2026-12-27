@@ -67,7 +67,18 @@ export function useTableScene({
   onSceneFailure,
   closeAudio,
 }: {
-  table: ReturnType<typeof useTableSceneState>;
+  table: Pick<
+    ReturnType<typeof useTableSceneState>,
+    | "host"
+    | "scene"
+    | "setHover"
+    | "setSceneReady"
+    | "setSceneFailure"
+    | "sceneRetry"
+    | "setSceneRetry"
+    | "sceneRetryCount"
+    | "setSceneInterrupted"
+  >;
   awaitingRoom: boolean;
   floorIdle: boolean;
   variant: RouletteVariant;

@@ -10,6 +10,7 @@ const EMPTY_SELECTION: readonly ChipDenomination[] = [];
 
 /**
  * サーバーの状態(BET、置けるマス、選んだコイン、嘘の光、盤の初期化)を、3D卓へ反映する。
+ * 待機に戻った時は、盤を初期化して音を閉じる。
  *
  * 使う部品:
  * - secretPocket: BLUFF の嘘つきだけに光らせる番号を決める

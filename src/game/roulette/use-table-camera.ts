@@ -70,7 +70,7 @@ export function useCameraByPhase({
   sceneReady,
   variant,
 }: {
-  camera: ReturnType<typeof useTableCamera>;
+  camera: Pick<ReturnType<typeof useTableCamera>, "chooseFocus" | "selectedFocus">;
   roomPhase: RoomSnapshot["round"]["phase"] | undefined;
   roomRoundId: number | undefined;
   waiting: boolean;
