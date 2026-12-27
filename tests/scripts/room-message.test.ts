@@ -82,3 +82,11 @@ test("切断した時、終了した試合の状態は残し、それ以外は�
   assert.equal(roomAfterDisconnect(snapshot()), undefined);
   assert.equal(roomAfterDisconnect(undefined), undefined);
 });
+
+test("入室した・試合を始めた・再戦した・待機中の時は、選択中のチップを消す", () => {
+  const joined = interpretRoomMessage({ type: "joined", state: snapshot() } as RoomMessage, false);
+  assert.equal(joined.kind === "state" && joined.clearSelection, true);
+  assert.equal(state({}, "startGame").clearSelection, true);
+  assert.equal(state({}, "rematch").clearSelection, true);
+  assert.equal(state({ room: { phase: "waiting" } }).clearSelection, true);
+});
