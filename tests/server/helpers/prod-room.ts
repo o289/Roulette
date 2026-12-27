@@ -61,7 +61,7 @@ export async function prodRoom({ name, saved }: { name: string; saved?: unknown 
       getByName: () => ({
         fetch: async (url: string) => {
           splenderRequests.push(new URL(url).pathname);
-          return { ok: true };
+          return { ok: true, json: async () => ({ phase: "finished" }) };
         },
       }),
     },
