@@ -3,7 +3,7 @@ import { requiredStake } from "../../../../shared/games/roulette/public-room-sta
 import type { RoomCommand, RoomSnapshot } from "../../../../shared/protocol.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { playerLabel } from "../../../games/common/player-label.ts";
-import { MatchCountdown } from "./match-countdown.tsx";
+import { MatchCountdown } from "../../../games/common/presentation/match-countdown.tsx";
 import "../../../styles/deathmatch.css";
 
 const number = new Intl.NumberFormat("ja-JP");

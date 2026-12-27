@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MATCH_OUTCOME_MS } from "../../../shared/round-timing.ts";
-import { playMatchOutcome } from "./deathmatch/match-outcome-audio.ts";
+import { playMatchOutcome } from "../../games/common/presentation/match-outcome-audio.ts";
 import { MatchResultActions, type MatchResultActionsProps } from "./match-result-actions.tsx";
 import "../../styles/match-results.css";
 import { serverNow } from "../../network/server-clock.ts";

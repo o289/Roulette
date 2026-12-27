@@ -10,7 +10,7 @@ import {
   countChips,
   type ChipCounts,
 } from "../../../shared/games/common/state/player-chip-wallet.ts";
-import { MatchCountdown } from "./deathmatch/match-countdown.tsx";
+import { MatchCountdown } from "../../games/common/presentation/match-countdown.tsx";
 import "../../styles/chip-exchange.css";
 
 export type ExchangeOrder = { from: ChipDenomination; to: ChipDenomination; count: number };

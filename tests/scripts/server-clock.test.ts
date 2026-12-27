@@ -23,7 +23,7 @@ afterEach(() => clock.resetServerClock());
 
 async function countdown(endsAt: number) {
   const { MatchCountdown } = await vite.ssrLoadModule(
-    "/src/game/presentation/deathmatch/match-countdown.tsx",
+    "/src/games/common/presentation/match-countdown.tsx",
   );
   return renderToStaticMarkup(createElement(MatchCountdown, { endsAt }));
 }
