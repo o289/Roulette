@@ -20,7 +20,10 @@ beforeEach(
       toFake: ["Date", "performance", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
     }),
 );
-afterEach(() => void vi.useRealTimers());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 type Room = Awaited<ReturnType<typeof prodRoom>>;
 type Player = Awaited<ReturnType<Room["connect"]>>;
@@ -165,6 +168,8 @@ test("BLUFFの回転が終わらない本番の部屋は、予約で回転をや
   await run(room, () => phaseOf(host) === "open");
   for (const player of players) bet(player, RED, [100, 100, 100]);
   await run(room, () => phaseOf(host) === "spinning");
+  // 元の回転のタイマーを止め、予約で起こした分だけが進むようにする。
+  vi.clearAllTimers();
   await wakeAtAlarm(room);
   assert.equal(phaseOf(host), "spinning");
   await run(room, () => phaseOf(host) === "bluffDiscussion");
@@ -229,7 +234,7 @@ test("SPLENDERの対戦中に本番の部屋が起き直しても、参加者は
 
 test("起き直したSPLENDERの本番の卓は、同じ合言葉で席に戻れて、予約で受付を締め切る", async () => {
   // Workers の performance.now は Date.now と同じ起点なので、テストでもそろえる。
-  const clock = vi.spyOn(performance, "now").mockImplementation(() => Date.now());
+  vi.spyOn(performance, "now").mockImplementation(() => Date.now());
   const table = await prodSplenderRoom();
   await table.start({
     host: "red",
@@ -255,9 +260,9 @@ test("起き直したSPLENDERの本番の卓は、同じ合言葉で席に戻れ
   // 起こされた卓は、締め切りを0ミリ秒後のタイマーで実行する。
   await vi.advanceTimersByTimeAsync(0);
   const next = phase();
-  assert.notEqual(next, "betting");
+  // 誰もBETしていないので、回転せずに手番になる。
+  assert.equal(next, "choosing");
   // 予約で進んだ後の内容も保存される。
   const saved = restored.saved() as { match: { phase: string } };
   assert.equal(saved.match.phase, next);
-  clock.mockRestore();
 });
