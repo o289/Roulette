@@ -51,8 +51,7 @@ import { payoutStatus, presentPayout } from "./payout-report.ts";
 import { createMarketRefresh } from "./market-refresh.ts";
 import { pocketLabel } from "../../../shared/games/common/roulette.ts";
 import { withPayoutSummary } from "../common/presentation/payout-summary/payout-summary-flow.ts";
-import { splenderPayoutRows } from "../common/presentation/payout-summary/payout-summary-model.ts";
-import { gemImageUrl } from "./card-artwork.ts";
+import { gemAssetImage, splenderPayoutRows } from "./payout-rows.ts";
 import { PayoutSummaryPresentation } from "../common/presentation/payout-summary/payout-summary-presentation.tsx";
 import { usePayoutSummary } from "../common/presentation/payout-summary/use-payout-summary.ts";
 import {
@@ -838,7 +837,7 @@ export function SplenderPlayTable({
       )}
       {state.phase !== "waiting" && state.phase !== "finished" && (
         <PayoutSummaryPresentation
-          gemImage={gemImageUrl}
+          gemImage={gemAssetImage}
           data={payoutSummary.data?.id.startsWith(`${state.gameId}:`) ? payoutSummary.data : null}
         />
       )}

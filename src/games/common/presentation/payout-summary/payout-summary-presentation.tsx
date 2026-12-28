@@ -1,11 +1,10 @@
 import { CHIP_OWNERS } from "../../../../../shared/games/common/state/chip-model.ts";
-import type { SplenderGemAsset } from "../../../../../shared/games/splender-roulette/splender-roulette.ts";
 import { summaryAmount, summaryChange, type PayoutSummaryRow } from "./payout-summary-model.ts";
 import type { PayoutSummaryData } from "./use-payout-summary.ts";
 import "../../../../styles/payout-summary.css";
 
 /** 宝石の画像の場所。宝石を使わないゲームでは `undefined`。 */
-type GemImage = ((asset: SplenderGemAsset) => string) | undefined;
+type GemImage = ((asset: string) => string) | undefined;
 
 function Amount({
   asset,

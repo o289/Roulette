@@ -1,8 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
-import type { CasinoGameId } from "../../shared/casino-games.ts";
+import type { CasinoGameId, EnterableGameId } from "../../shared/casino-games.ts";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
-import type { MatchPresentation } from "../games/roulette/presentation/deathmatch/match-results.tsx";
-import type { TableDebugApi } from "../games/roulette/table-debug.ts";
 import type { RoomSession } from "./use-room-session.ts";
 
 /** ゲームの画面が、枠へ知らせる 3D の準備の状況。 */
@@ -32,11 +30,8 @@ export type GameViewProps = {
   reportScene(report: SceneReport): void;
   /** 視点の選択など、フロアとの往復で画面が作り直されても残すもの。 */
   memory: { focus?: string };
-  /** devlab(開発パネル)だけが渡す。開発時のみ、シーンを操作する入口を受け取る。 */
-  onDebugApi?: (api: TableDebugApi | null) => void;
   onSceneReady?: () => void;
   onSceneFailure?: () => void;
-  outcomePreview?: MatchPresentation;
 };
 
 /** ゲームの画面の型。ゲームを足す時は、これを満たす画面を対応表に登録する。 */
@@ -44,4 +39,6 @@ export type GameClient = {
   View: ComponentType<GameViewProps>;
 };
 
-export type GameClients = Partial<Record<CasinoGameId, GameClient>>;
+/** 入れるゲームは必ず登録する。準備中のゲームは、なくてよい。 */
+export type GameClients = Partial<Record<CasinoGameId, GameClient>> &
+  Record<EnterableGameId, GameClient>;

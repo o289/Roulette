@@ -88,7 +88,7 @@ export async function scaffoldGame(
       : insert(
           catalog,
           "  // scaffold:game-drafts",
-          `  { id: "${id}", name: "${name}", enterable: false, status: "COMING SOON", modes: [] },`,
+          `  { id: "${id}", name: "${name}", enterable: false, status: "COMING SOON" },`,
         );
     const nextScreens = insert(
       insert(

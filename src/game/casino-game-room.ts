@@ -1,13 +1,13 @@
-import type { GameSettings } from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomSnapshot } from "../../shared/protocol.ts";
 import type { GameViewProps, SceneReport } from "./game-client.ts";
+import type { RoomSession } from "./use-room-session.ts";
 
 /** 待機画面が使うもの。 */
 export type CasinoGameRoomProps = {
   state: RoomSnapshot;
   pending: boolean;
   feedback: string;
-  saveSettings(settings: GameSettings): Promise<boolean>;
+  saveSettings: RoomSession["saveSettings"];
   send(command: RoomCommand): boolean;
   roomId: string;
   host: boolean;

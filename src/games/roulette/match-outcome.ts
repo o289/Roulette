@@ -1,5 +1,5 @@
 import { getGameMode } from "../../../shared/games/roulette/settings.ts";
-import type { GameViewProps } from "../../game/game-client.ts";
+import type { RouletteViewProps } from "./view-props.ts";
 import type { RoomSession } from "../../game/use-room-session.ts";
 
 /**
@@ -9,7 +9,7 @@ import type { RoomSession } from "../../game/use-room-session.ts";
  * - getGameMode: ゲームモードの名前を調べる
  */
 export function matchOutcome(
-  preview: GameViewProps["outcomePreview"],
+  preview: RouletteViewProps["outcomePreview"],
   session: Pick<
     RoomSession,
     "room" | "roomStatus" | "setRoomStatus" | "roomPending" | "returnGate" | "send"

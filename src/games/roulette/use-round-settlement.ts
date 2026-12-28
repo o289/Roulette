@@ -2,10 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "rea
 import { pocketLabel, type RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import { playerLabel } from "../common/player-label.ts";
 import { withPayoutSummary } from "../common/presentation/payout-summary/payout-summary-flow.ts";
-import {
-  roulettePayoutRows,
-  showsPayoutSummary,
-} from "../common/presentation/payout-summary/payout-summary-model.ts";
+import { roulettePayoutRows, showsPayoutSummary } from "./payout-rows.ts";
 import { usePayoutSummary } from "../common/presentation/payout-summary/use-payout-summary.ts";
 import { settlementStep } from "./presentation/settlement-report.ts";
 import type { SettlementStage } from "../common/scene/chip-settlement-scene.ts";

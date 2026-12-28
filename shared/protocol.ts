@@ -4,6 +4,7 @@ import type { ChipOwner } from "./games/common/state/chip-model.ts";
 import type { CasinoGameId } from "./casino-games.ts";
 // ROULETTE は #201 まで共通の部屋で動くため、全体の型はここで組み立てる。
 import type {
+  RouletteAccepted,
   RouletteCommand,
   RouletteErrorCode,
   RouletteMessage,
@@ -75,7 +76,7 @@ export type RoomMessage =
   | {
       type: "state";
       state: RoomSnapshot;
-      accepted?: RoomCommand["type"] | "endPractice";
+      accepted?: RoomCommand["type"] | RouletteAccepted;
     }
   | { type: "left" }
   | { type: "roomClosed" }

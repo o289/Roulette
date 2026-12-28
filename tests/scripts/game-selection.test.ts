@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { selectGameId } from "../../src/game/select-game.ts";
-import { casinoFloorGame, type CasinoFloorGameDefinition } from "../../shared/casino-games.ts";
+import { GAME_MODES } from "../../shared/games/roulette/settings.ts";
 import { settingsButtonLabel } from "../../src/games/roulette/settings-button.ts";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
 
@@ -24,30 +24,12 @@ test("フロアを使わない開発用の卓では、ROULETTEを出す", () => 
   assert.equal(selectGameId(undefined, false), "roulette");
 });
 
-test("modes が空のゲームでは、共通の設定ボタンを出さない", () => {
-  assert.equal(settingsButtonLabel(casinoFloorGame("splender-roulette").modes, true), null);
-  assert.equal(settingsButtonLabel(casinoFloorGame("craps").modes, false), null);
+test("モードのないゲームでは、共通の設定ボタンを出さない", () => {
+  assert.equal(settingsButtonLabel([], true), null);
+  assert.equal(settingsButtonLabel([], false), null);
 });
 
-test("modes があるゲームでは、ホストにもゲストにも設定ボタンを出す", () => {
-  const { modes } = casinoFloorGame("roulette");
-  assert.equal(settingsButtonLabel(modes, true), "ゲームルール設定");
-  assert.equal(settingsButtonLabel(modes, false), "ゲームルール確認");
+test("モードがあるゲームでは、ホストにもゲストにも設定ボタンを出す", () => {
+  assert.equal(settingsButtonLabel(GAME_MODES, true), "ゲームルール設定");
+  assert.equal(settingsButtonLabel(GAME_MODES, false), "ゲームルール確認");
 });
-
-// 型の確認: modes は省略も null も undefined も書けない(型チェックで確かめる)。
-const base = {
-  id: "example",
-  name: "EXAMPLE",
-  enterable: false,
-  summary: "",
-  playerCount: "",
-  basicRules: "",
-  placement: { left: 36, top: 49 },
-} as const;
-// @ts-expect-error modes は省略できない
-export const omitted: CasinoFloorGameDefinition = base;
-// @ts-expect-error modes に null は書けない
-export const withNull: CasinoFloorGameDefinition = { ...base, modes: null };
-// @ts-expect-error modes に undefined は書けない
-export const withUndefined: CasinoFloorGameDefinition = { ...base, modes: undefined };

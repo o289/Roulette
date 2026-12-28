@@ -69,3 +69,6 @@ export type RouletteSnapshotFields = {
 export type RouletteMessage = { type: "wheel"; roundId: number; frame: WheelPhysicsState };
 
 export type RouletteErrorCode = "chip_limit";
+
+/** 状態の知らせで「受け付けた」と返す、ROULETTE だけの依頼。 */
+export type RouletteAccepted = "endPractice";

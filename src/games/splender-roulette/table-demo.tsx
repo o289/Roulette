@@ -9,7 +9,6 @@ import { LabControls } from "../common/presentation/lab-controls.tsx";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
 import { SPLENDER_SCENARIOS } from "../../app/dev-lab/splender-scenarios.ts";
 import { SPLENDER_LAB_VIEWS } from "../../app/dev-lab/lab-catalog.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../../shared/games/roulette/settings.ts";
 import { canSwitchTableView } from "./table-camera.ts";
 import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 import {
@@ -55,7 +54,8 @@ const NO_ROOM: RoomSnapshot = {
 const WAITING_ROOM: RoomSnapshot = {
   ...NO_ROOM,
   role: "host",
-  room: { phase: "waiting", settings: DEFAULT_GAME_SETTINGS },
+  // SPLENDER の画面は、部屋の設定(ROULETTE のもの)を使わないので、空にする。
+  room: { phase: "waiting", settings: {} } as RoomSnapshot["room"],
   floor: {
     phase: "game",
     transitionId: 1,

@@ -7,11 +7,8 @@ import { purseFromTotal } from "../../shared/games/common/chip-purse.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
-import {
-  roulettePayoutRows,
-  showsPayoutSummary,
-  splenderPayoutRows,
-} from "../../src/games/common/presentation/payout-summary/payout-summary-model.ts";
+import { roulettePayoutRows, showsPayoutSummary } from "../../src/games/roulette/payout-rows.ts";
+import { splenderPayoutRows } from "../../src/games/splender-roulette/payout-rows.ts";
 import { withPayoutSummary } from "../../src/games/common/presentation/payout-summary/payout-summary-flow.ts";
 import { presentPayout } from "../../src/games/splender-roulette/payout-report.ts";
 
