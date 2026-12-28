@@ -9,7 +9,7 @@ import type { ChipOwner } from "../../../../../../shared/games/common/state/chip
 import { aggregateNpcBets, type NpcDecision } from "../deathmatch/npc-strategy.ts";
 import { chooseSimplePlan } from "../simple/npc-strategy.ts";
 
-const profile = {
+export const profile = {
   cautious: { stake: 0.1, concealment: 0.23, risk: 0.15, suspicion: 0.6 },
   balanced: { stake: 0.2, concealment: 0.3, risk: 0.32, suspicion: 0.51 },
   aggressive: { stake: 0.38, concealment: 0.15, risk: 0.7, suspicion: 0.4 },

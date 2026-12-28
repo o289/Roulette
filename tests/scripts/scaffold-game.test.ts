@@ -92,3 +92,22 @@ test("同じ作業ツリーで並行生成が一方の登録を上書きする�
   assert.equal((await readdir(path.join(root, "src/games"))).length, 1);
   assert.equal((await readdir(path.join(root, "server/core/games"))).length, 1);
 });
+
+test("scaffold:game は、性格ごとの数値を書く npc.ts を作る", async (context) => {
+  const root = await fixture();
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }));
+  await scaffoldGame(root, "test-wheel");
+  const file = path.join(root, "server/core/games/test-wheel/npc.ts");
+  assert.match(await readFile(file, "utf8"), /satisfies Record<NpcPersonality,/);
+  const { NPC_TRAITS } = await import(pathToFileURL(file).href);
+  const { NPC_RISK_ORDER } = await import(
+    pathToFileURL(path.join(root, "shared/games/common/npc.ts")).href
+  );
+  assert.deepEqual(Object.keys(NPC_TRAITS).sort(), [...NPC_RISK_ORDER].sort());
+  const risks = NPC_RISK_ORDER.map((name: string) => NPC_TRAITS[name].risk);
+  assert.deepEqual(
+    risks,
+    [...risks].sort((a, b) => a - b),
+  );
+  assert.equal(new Set(risks).size, risks.length);
+});

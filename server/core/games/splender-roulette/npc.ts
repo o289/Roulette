@@ -17,7 +17,7 @@ import { availableActions, countCards, discountedCost } from "./actions.ts";
 import { assetAmount, coinTotal, outsideBet, returnMultiplier } from "./betting.ts";
 import { publicPlayer, type Match, type Player } from "./state.ts";
 
-const TENDENCIES = {
+export const TENDENCIES = {
   cautious: { risk: 0.1, points: 1.9, gems: 3.0, growth: 4.2, upgrade: 0.8, block: 0.65 },
   balanced: { risk: 0.21, points: 3.0, gems: 2.6, growth: 3.0, upgrade: 1.7, block: 1.0 },
   aggressive: { risk: 0.35, points: 4.4, gems: 1.7, growth: 2.0, upgrade: 1.2, block: 1.2 },

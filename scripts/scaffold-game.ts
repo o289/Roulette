@@ -52,20 +52,23 @@ export async function scaffoldGame(
   try {
     const screenFile = `src/games/${id}/room.tsx`;
     const engineFile = `server/core/games/${id}/engine.ts`;
+    const npcFile = `server/core/games/${id}/npc.ts`;
     const readProject = (file: string) => readFile(path.join(project, file), "utf8");
     const readTemplate = (file: string) =>
       readFile(new URL(`./template/game/${file}.template`, import.meta.url), "utf8");
-    const [catalog, screens, engines, roomTemplate, engineTemplate] = await Promise.all([
-      readProject(catalogPath),
-      readProject(screensPath),
-      readProject(enginesPath),
-      readTemplate("room.tsx"),
-      readTemplate("engine.ts"),
-    ]);
+    const [catalog, screens, engines, roomTemplate, engineTemplate, npcTemplate] =
+      await Promise.all([
+        readProject(catalogPath),
+        readProject(screensPath),
+        readProject(enginesPath),
+        readTemplate("room.tsx"),
+        readTemplate("engine.ts"),
+        readTemplate("npc.ts"),
+      ]);
     const entry = new RegExp(`^\\s*(?:"${id}"|'${id}'|${id})\\s*:`, "m");
     if (entry.test(screens) || entry.test(engines))
       throw new Error(`ゲームIDは既に画面またはサーバーに登録されています: ${id}`);
-    for (const file of [screenFile, engineFile]) {
+    for (const file of [screenFile, engineFile, npcFile]) {
       if (await info(path.join(project, file))) throw new Error(`生成先が既に存在します: ${file}`);
     }
 
@@ -111,12 +114,14 @@ export async function scaffoldGame(
     const changes: Change[] = [
       { file: screenFile, contents: render(roomTemplate) },
       { file: engineFile, contents: render(engineTemplate) },
+      { file: npcFile, contents: render(npcTemplate) },
       { file: screensPath, contents: nextScreens, before: screens },
       { file: enginesPath, contents: nextEngines, before: engines },
     ];
     if (!catalogHasGame)
       changes.push({ file: catalogPath, contents: nextCatalog, before: catalog });
 
+    // npc.ts は engine.ts と同じフォルダに作る。戻り値は、画面と開始の受付の2つ。
     const outputs = [screenFile, engineFile];
     const directories = outputs.map((file) => path.dirname(path.join(project, file)));
     for (const directory of directories) {
@@ -190,5 +195,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const [id, ...extra] = process.argv.slice(2);
   if (!id || extra.length) throw new Error("使い方: npm run scaffold:game -- <id>");
   const files = await scaffoldGame(root, id);
-  console.log(`生成しました: ${files.join(", ")}`);
+  console.log(`生成しました: ${[...files, `server/core/games/${id}/npc.ts`].join(", ")}`);
 }

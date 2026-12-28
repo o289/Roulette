@@ -26,7 +26,7 @@ export type NpcDecision = {
   variant: RouletteVariant;
   now: number;
 };
-const traits = {
+export const traits = {
   cautious: { share: 0.12, inside: 0.13, spread: 2, survival: 3.6, gain: 0.7, rivals: 1.1 },
   balanced: { share: 0.25, inside: 0.5, spread: 3, survival: 2.4, gain: 1.3, rivals: 1.6 },
   aggressive: { share: 0.47, inside: 0.85, spread: 2, survival: 1.7, gain: 2.3, rivals: 1.6 },
