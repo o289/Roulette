@@ -23,6 +23,7 @@ import {
 } from "../../../../shared/games/common/state/chip-model.ts";
 import type { Scheduler } from "../../ports/scheduler.ts";
 import { createWheelSpinner } from "../../room/wheel-spinner.ts";
+import { createDedicatedRoom } from "../../room/dedicated-room.ts";
 import {
   createMatch,
   commandMatch,
@@ -184,8 +185,6 @@ export function createSplenderRoom(
   random = Math.random,
   commonRoomOnly = false,
 ) {
-  const clients = new Map<ChipOwner, Send>();
-  let cancel: (() => void) | undefined;
   let activeSpin: Match | undefined;
   /** この部屋が、いま回転を実行している試合。メモリ上だけの印で、保存しない(再起動で消える)。 */
   const spinMatch = (roundId: number) => {
@@ -199,19 +198,18 @@ export function createSplenderRoom(
       publishWheel(roundId, frame) {
         const match = spinMatch(roundId);
         if (!match) return;
-        for (const send of clients.values())
-          send({ type: "wheel", gameId: match.gameId, roundId, frame });
+        room.broadcast({ type: "wheel", gameId: match.gameId, roundId, frame });
       },
       failSpin(roundId) {
         const match = spinMatch(roundId);
         if (!match || !restartSpin(match, now())) return;
         activeSpin = undefined;
-        publish();
+        room.publish();
         progress();
       },
       finishSpin(roundId, pocket) {
         const match = spinMatch(roundId);
-        if (match && finishSpin(match, pocket, now())) publish();
+        if (match && finishSpin(match, pocket, now())) room.publish();
         progress();
       },
     },
@@ -219,18 +217,39 @@ export function createSplenderRoom(
     scheduler,
     "splender-roulette",
   );
-  let disposed = false;
   const now = () => scheduler.now();
-
-  function connectedMember(id: ChipOwner) {
-    return clients.has(id);
-  }
+  const room = createDedicatedRoom<ChipOwner, SplenderMessage, SplenderReply>(scheduler, {
+    read: readMessage,
+    unreadable: { type: "error", code: "rejected" },
+    join,
+    joined: (token) => ({ type: "joined", token }),
+    entered(id) {
+      const player = checkpoint.match?.players.find((seat) => seat.id === id);
+      if (player) player.connected = true;
+      // 配当の途中で入り直した人の演出は、待たない。ここでは、次の手番へは進めない。
+      if (checkpoint.match) markSettled(checkpoint.match, id);
+    },
+    command,
+    disconnected(id) {
+      const player = checkpoint.match?.players.find((seat) => seat.id === id);
+      if (player) player.connected = false;
+      const advanced = !!checkpoint.match && finishPayout(checkpoint.match, now());
+      return advanced ? progress : undefined;
+    },
+    view: (id) => ({ type: "state", state: view(id) }),
+    save() {
+      const current = checkpoint.match;
+      const nextWake =
+        current?.phase === "spinning" ? now() + MAX_SPIN_WAIT_MS : (current?.deadline ?? null);
+      save(checkpoint, nextWake);
+    },
+  });
 
   function seats(): SplenderSeat[] {
     const humans = checkpoint.members.map(({ id, name }) => ({
       id,
       name,
-      connected: connectedMember(id),
+      connected: room.isConnected(id),
     }));
     const available = owners.filter((owner) => !humans.some(({ id }) => id === owner));
     return [
@@ -270,7 +289,7 @@ export function createSplenderRoom(
       players: checkpoint.members.map(({ id, name }) => ({
         id,
         name,
-        connected: connectedMember(id),
+        connected: room.isConnected(id),
         balance: {
           coin: { 1: 0, 10: 0, 100: 0, 1000: 0 },
           ruby: 0,
@@ -290,17 +309,10 @@ export function createSplenderRoom(
     };
   }
 
-  function publish() {
-    const current = checkpoint.match;
-    const nextWake =
-      current?.phase === "spinning" ? now() + MAX_SPIN_WAIT_MS : (current?.deadline ?? null);
-    save(checkpoint, nextWake);
-    for (const [id, send] of clients) send({ type: "state", state: view(id) });
-  }
-
   function progress() {
-    if (disposed) return;
-    cancel?.();
+    if (room.isDisposed()) return;
+    // 前の締切の予約は、いったん取り消す。
+    room.scheduleTimeout(null, progress);
     const match = checkpoint.match;
     if (!match) return;
     if (match.phase === "spinning") {
@@ -314,16 +326,15 @@ export function createSplenderRoom(
       activeSpin = undefined;
       spinner.cancel();
     }
-    if (match.deadline === null) return;
-    cancel = scheduler.after(Math.max(0, match.deadline - now()), () => {
-      if (checkpoint.match !== match || disposed) return;
-      if (expireMatch(match, now(), random, splenderNpc)) publish();
+    room.scheduleTimeout(match.deadline, () => {
+      if (checkpoint.match !== match) return;
+      if (expireMatch(match, now(), random, splenderNpc)) room.publish();
       progress();
     });
   }
 
   function leave(id: ChipOwner) {
-    clients.delete(id);
+    room.drop(id);
     checkpoint.members = checkpoint.members.filter((member) => member.id !== id);
     if (checkpoint.host === id) checkpoint.host = checkpoint.members[0]?.id ?? null;
     const match = checkpoint.match;
@@ -332,146 +343,117 @@ export function createSplenderRoom(
       if (player) player.connected = false;
       invalidateMatch(match, now());
     }
-    publish();
+    room.publish();
     progress();
   }
 
-  function connect(send: Send) {
-    let id: ChipOwner | undefined;
-    return {
-      receive(raw: string) {
-        const request = readMessage(raw);
-        if (!request) {
-          send({ type: "error", code: "rejected" });
-          return;
-        }
-        if (request.type === "join" && !id) {
-          let member = checkpoint.members.find(
-            (seat) => request.token !== null && seat.token === request.token,
-          );
-          if (commonRoomOnly && !member) {
-            send({ type: "error", code: "rejected" });
-            return;
-          }
-          if (
-            !member &&
-            (checkpoint.match ||
-              checkpoint.members.length + checkpoint.settings.npcPreferences.length >=
-                owners.length)
-          ) {
-            send({ type: "error", code: checkpoint.match ? "full" : "rejected" });
-            return;
-          }
-          if (!member) {
-            const next = owners.find(
-              (owner) => !checkpoint.members.some((seat) => seat.id === owner),
-            )!;
-            member = {
-              id: next,
-              token: crypto.randomUUID(),
-              name: `プレイヤー ${owners.indexOf(next) + 1}`,
-            };
-            checkpoint.members.push(member);
-          }
-          if (!checkpoint.match && !commonRoomOnly)
-            member.name = request.name.trim().slice(0, 32) || member.name;
-          checkpoint.host ??= member.id;
-          id = member.id;
-          clients.set(id, send);
-          const player = checkpoint.match?.players.find((seat) => seat.id === id);
-          if (player) player.connected = true;
-          send({ type: "joined", token: member.token });
-          // 配当の途中で入り直した人の演出は、待たない。ここでは、次の手番へは進めない。
-          if (checkpoint.match) markSettled(checkpoint.match, id);
-          publish();
-          return;
-        }
-        if (request.type !== "command" || !id || clients.get(id) !== send) return;
-        const { command } = request;
-        const match = checkpoint.match;
-        if (request.gameId !== (match?.gameId ?? "") || request.round !== (match?.round ?? 0)) {
-          send({ type: "error", code: "rejected" });
-          send({ type: "state", state: view(id) });
-          return;
-        }
-        if (command.type === "settlementDone") {
-          // 遅れて届いた知らせや、同じ人の2回目は、エラーにせず無視する。
-          if (match?.phase === "payout") {
-            markSettled(match, id);
-            finishPayout(match, now());
-            publish();
-            progress();
-          }
-          return;
-        }
-        if (command.type === "leave") {
-          leave(id);
-          send({ type: "left" });
-          return;
-        }
-        if (!match && command.type === "settings" && checkpoint.host === id) {
-          if (command.settings.npcPreferences.length <= owners.length - checkpoint.members.length) {
-            checkpoint.settings = structuredClone(command.settings);
-            checkpoint.revision++;
-            publish();
-            return;
-          }
-        } else if (
-          checkpoint.host === id &&
-          ((!match && command.type === "start") ||
-            (match &&
-              command.type === "rematch" &&
-              (match.phase === "finished" || match.phase === "invalid")))
-        ) {
-          const lineup = seats();
-          if (lineup.length >= 2 && lineup.some((seat) => !seat.npc && seat.connected)) {
-            // A random personality assigned in the first match is retained in a rematch.
-            if (match)
-              for (const seat of lineup)
-                if (seat.npc)
-                  seat.npc =
-                    match.players.find((previous) => previous.npc && previous.name === seat.name)
-                      ?.npc ?? seat.npc;
-            checkpoint.match = createMatch(
-              crypto.randomUUID(),
-              checkpoint.settings,
-              lineup,
-              now(),
-              random,
-              splenderNpc,
-            );
-            publish();
-            progress();
-            return;
-          }
-        } else if (
-          match &&
-          (match.phase === "betting" || request.revision === match.revision) &&
-          commandMatch(match, id, command, now(), random)
-        ) {
-          publish();
-          progress();
-          return;
-        }
-        send({ type: "error", code: "rejected" });
-        send({ type: "state", state: view(id) });
-      },
-      disconnect() {
-        if (!id || clients.get(id) !== send) return;
-        clients.delete(id);
-        const player = checkpoint.match?.players.find((seat) => seat.id === id);
-        if (player) player.connected = false;
-        const advanced = !!checkpoint.match && finishPayout(checkpoint.match, now());
-        publish();
-        if (advanced) progress();
-      },
-    };
+  /** 合言葉の席か、空いている席を返す。参加できない時は、断る返事を返す。 */
+  function join(request: SplenderMessage) {
+    if (request.type !== "join") return null;
+    const rejected = (code: "rejected" | "full") => ({
+      error: { type: "error", code } satisfies SplenderReply,
+    });
+    let member = checkpoint.members.find(
+      (seat) => request.token !== null && seat.token === request.token,
+    );
+    if (commonRoomOnly && !member) return rejected("rejected");
+    if (
+      !member &&
+      (checkpoint.match ||
+        checkpoint.members.length + checkpoint.settings.npcPreferences.length >= owners.length)
+    )
+      return rejected(checkpoint.match ? "full" : "rejected");
+    if (!member) {
+      const next = owners.find((owner) => !checkpoint.members.some((seat) => seat.id === owner))!;
+      member = {
+        id: next,
+        token: crypto.randomUUID(),
+        name: `プレイヤー ${owners.indexOf(next) + 1}`,
+      };
+      checkpoint.members.push(member);
+    }
+    if (!checkpoint.match && !commonRoomOnly)
+      member.name = request.name.trim().slice(0, 32) || member.name;
+    checkpoint.host ??= member.id;
+    return { id: member.id, token: member.token };
+  }
+
+  function command(id: ChipOwner, request: SplenderMessage, send: Send) {
+    if (request.type !== "command") return;
+    const { command } = request;
+    const match = checkpoint.match;
+    if (request.gameId !== (match?.gameId ?? "") || request.round !== (match?.round ?? 0)) {
+      send({ type: "error", code: "rejected" });
+      send({ type: "state", state: view(id) });
+      return;
+    }
+    if (command.type === "settlementDone") {
+      // 遅れて届いた知らせや、同じ人の2回目は、エラーにせず無視する。
+      if (match?.phase === "payout") {
+        markSettled(match, id);
+        finishPayout(match, now());
+        room.publish();
+        progress();
+      }
+      return;
+    }
+    if (command.type === "leave") {
+      leave(id);
+      send({ type: "left" });
+      return;
+    }
+    if (!match && command.type === "settings" && checkpoint.host === id) {
+      if (command.settings.npcPreferences.length <= owners.length - checkpoint.members.length) {
+        checkpoint.settings = structuredClone(command.settings);
+        checkpoint.revision++;
+        room.publish();
+        return;
+      }
+    } else if (
+      checkpoint.host === id &&
+      ((!match && command.type === "start") ||
+        (match &&
+          command.type === "rematch" &&
+          (match.phase === "finished" || match.phase === "invalid")))
+    ) {
+      const lineup = seats();
+      if (lineup.length >= 2 && lineup.some((seat) => !seat.npc && seat.connected)) {
+        // A random personality assigned in the first match is retained in a rematch.
+        if (match)
+          for (const seat of lineup)
+            if (seat.npc)
+              seat.npc =
+                match.players.find((previous) => previous.npc && previous.name === seat.name)
+                  ?.npc ?? seat.npc;
+        checkpoint.match = createMatch(
+          crypto.randomUUID(),
+          checkpoint.settings,
+          lineup,
+          now(),
+          random,
+          splenderNpc,
+        );
+        room.publish();
+        progress();
+        return;
+      }
+    } else if (
+      match &&
+      (match.phase === "betting" || request.revision === match.revision) &&
+      commandMatch(match, id, command, now(), random)
+    ) {
+      room.publish();
+      progress();
+      return;
+    }
+    send({ type: "error", code: "rejected" });
+    send({ type: "state", state: view(id) });
   }
 
   if (checkpoint.match)
     for (const player of checkpoint.match.players) if (!player.npc) player.connected = false;
   // 回転中に部屋が復元された(再起動)。実時間の回転は、途中から再開できないので、BETを残してやり直す。
-  if (checkpoint.match && restartSpin(checkpoint.match, now())) publish();
+  if (checkpoint.match && restartSpin(checkpoint.match, now())) room.publish();
   progress();
   function startFromCommon() {
     if (checkpoint.match) return false;
@@ -486,21 +468,19 @@ export function createSplenderRoom(
       random,
       splenderNpc,
     );
-    publish();
+    room.publish();
     progress();
     return true;
   }
 
   return {
-    connect,
+    connect: room.connect,
     startFromCommon,
     resume: progress,
     getPhase: () => checkpoint.match?.phase ?? "waiting",
     dispose() {
-      disposed = true;
-      cancel?.();
+      room.dispose();
       spinner.dispose();
-      clients.clear();
     },
   };
 }

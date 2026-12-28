@@ -11,7 +11,9 @@ function installSockets(sockets: Socket[]) {
   Object.assign(globalThis, {
     Response: class {
       status: number;
-      constructor(_body?: unknown, init?: { status?: number }) {
+      body: unknown;
+      constructor(body?: unknown, init?: { status?: number }) {
+        this.body = body;
         this.status = init?.status ?? 200;
       }
     },
@@ -129,7 +131,17 @@ export async function prodSplenderRoom(saved?: unknown) {
     await room.fetch({ url: "https://x/ws", method: "GET" } as never);
     const socket = sockets.at(-1)!;
     socket.listeners.message?.({ data: JSON.stringify({ type: "join", name: "参加者", token }) });
-    return { sent: socket.sent as unknown as SplenderReply[] };
+    const sent = socket.sent as unknown as SplenderReply[];
+    /** 最後に届いた状態に合わせて、命令を送る。 */
+    const command = (value: object) => {
+      const message = [...sent].reverse().find((reply) => reply.type === "state");
+      if (message?.type !== "state") throw new Error("状態が届いていない");
+      const { gameId, round, revision } = message.state;
+      socket.listeners.message?.({
+        data: JSON.stringify({ type: "command", gameId, round, revision, command: value }),
+      });
+    };
+    return { sent, command };
   }
 
   return {
@@ -138,6 +150,11 @@ export async function prodSplenderRoom(saved?: unknown) {
     alarmAt: () => alarmAt,
     start: (seed: unknown) =>
       room.fetch({ url: "https://x/start", method: "POST", json: async () => seed } as never),
+    reset: () => room.fetch({ url: "https://x/reset", method: "POST" } as never),
+    status: async () => {
+      const response = await room.fetch({ url: "https://x/status", method: "GET" } as never);
+      return JSON.parse((response as unknown as { body: string }).body) as { phase: string | null };
+    },
     /** 予約の時刻が来ていれば、Cloudflare と同じように卓を起こす。 */
     async wake() {
       if (alarmAt === null || alarmAt > Date.now()) return;
