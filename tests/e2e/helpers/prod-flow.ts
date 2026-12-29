@@ -3,13 +3,10 @@ import { expect, type Locator, type Page } from "@playwright/test";
 /** 3D の盤面は、描画面(canvas)の中の位置で選ぶ。基準にしたのは、1280×720 の画面。 */
 const BASE = { width: 1280, height: 720 } as const;
 
-/** 画面の大きさに合わせて、基準の位置(1280×720)を、クリックする位置に直す。 */
-async function clickBasePoint(page: Page, x: number, y: number): Promise<void> {
+/** 基準の位置(1280×720)を、今の画面の大きさでの位置に直す。 */
+function toViewport(page: Page, point: { x: number; y: number }): [number, number] {
   const size = page.viewportSize() ?? BASE;
-  const px = (x / BASE.width) * size.width;
-  const py = (y / BASE.height) * size.height;
-  await page.mouse.move(px, py);
-  await page.mouse.click(px, py);
+  return [(point.x / BASE.width) * size.width, (point.y / BASE.height) * size.height];
 }
 
 /** 入口の扉を開けて、部屋を作成し、カジノの地図に入るまで進める。 */
@@ -89,10 +86,26 @@ export async function joinRoomFromEntrance(
 /** BET の盤面(1280×720 の画面での位置)。BET盤に寄った視点での、数字の 17 の枠。出目や勝敗には関係しない。 */
 export const ROULETTE_BOARD_17 = { x: 608, y: 278 } as const;
 export const SPLENDER_BOARD_17 = { x: 608, y: 278 } as const;
+/** SPLENDER で、選んだチップの山が置かれる位置。ここから盤へドラッグして、BETを置く。 */
+export const SPLENDER_CHIP_PILE = { x: 640, y: 505 } as const;
+
+/** 基準の位置で、押したまま動かして離す。 */
+export async function dragBoard(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): Promise<void> {
+  await page.mouse.move(...toViewport(page, from));
+  await page.mouse.down();
+  await page.mouse.move(...toViewport(page, to), { steps: 5 });
+  await page.mouse.up();
+}
 
 /** 3D の盤面の枠を、基準の位置で押す。 */
 export async function clickBoard(page: Page, point: { x: number; y: number }): Promise<void> {
-  await clickBasePoint(page, point.x, point.y);
+  const [x, y] = toViewport(page, point);
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
 }
 
 /** 待機画面で、ゲームモードを選んで確定する(ホストだけ)。 */
