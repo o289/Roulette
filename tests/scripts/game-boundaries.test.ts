@@ -48,21 +48,23 @@ function gameOf(file: string): string | undefined {
 }
 
 // ここからは、認めた例外(#201)。ROULETTE は共通の部屋と通信で動くため、次のファイルは
-// ROULETTE のコードを読む。増やさない。
+// 書いてあるゲームのコードだけを読んでよい。増やさない。
 const STATE_EXCEPTIONS = ["server/core/room/room-service.ts", "server/core/room/room-state.ts"];
-const EXCEPTIONS = [
-  ...STATE_EXCEPTIONS,
-  // 開発サーバーは、SPLENDER の部屋もここで作る。
-  "server/dev/vite-plugin.ts",
-  "server/core/websocket/handle-message.ts",
-  "server/dev/room-registry.ts",
-  "server/prod/room-object.ts",
-  "shared/protocol.ts",
-  "src/game/room-feedback.tsx",
-  "src/game/room-message.ts",
-  "src/game/use-room-session.ts",
-  "src/network/room-client.ts",
-];
+const EXCEPTIONS: Record<string, readonly string[]> = {
+  "server/core/room/room-service.ts": ["roulette"],
+  "server/core/room/room-state.ts": ["roulette"],
+  // 開発サーバーは、SPLENDER の部屋をここで作る。
+  "server/dev/vite-plugin.ts": ["splender-roulette"],
+  "server/core/websocket/handle-message.ts": ["roulette"],
+  "server/dev/room-registry.ts": ["roulette"],
+  // 共通の部屋は、SPLENDER の部屋への連絡もここでつなぐ。
+  "server/prod/room-object.ts": ["roulette", "splender-roulette"],
+  "shared/protocol.ts": ["roulette"],
+  "src/game/room-feedback.tsx": ["roulette"],
+  "src/game/room-message.ts": ["roulette"],
+  "src/game/use-room-session.ts": ["roulette"],
+  "src/network/room-client.ts": ["roulette"],
+};
 
 const reads = (file: string) =>
   [...readFileSync(join(ROOT, file), "utf8").matchAll(SPECIFIER)]
@@ -71,19 +73,26 @@ const reads = (file: string) =>
     .map((spec) => relative(ROOT, join(ROOT, spec.startsWith("/") ? "." : dirname(file), spec)));
 
 test("共通のコードは、ゲームのコードを読まない", () => {
-  assert.ok(EXCEPTIONS.length <= 11, "例外は増やさない");
+  assert.ok(Object.keys(EXCEPTIONS).length <= 11, "例外は増やさない");
   assert.ok(REGISTRIES.length <= 2 && ENTRIES.length <= 1, "登録表と起動の入口は増やさない");
-  // 読まなくなった例外は、一覧から外す。
+  // 読まなくなったゲームは、例外から外す。
   assert.deepEqual(
-    EXCEPTIONS.filter((file) => !reads(file).some((target) => gameOf(target))),
+    Object.entries(EXCEPTIONS).flatMap(([file, games]) =>
+      games
+        .filter((game) => !reads(file).some((target) => gameOf(target) === game))
+        .map((game) => `${file}: ${game}`),
+    ),
     [],
   );
-  const skipped = [...EXCEPTIONS, ...REGISTRIES, ...ENTRIES];
+  const skipped = [...REGISTRIES, ...ENTRIES];
   const found = files
     .filter((file) => !gameOf(file) && !isDevOnly(file) && !skipped.includes(file))
     .flatMap((file) =>
       reads(file)
-        .filter((target) => gameOf(target))
+        .filter((target) => {
+          const game = gameOf(target);
+          return game && !EXCEPTIONS[file]?.includes(game);
+        })
         .map((target) => `${file} -> ${target}`),
     );
   assert.deepEqual(found, []);
