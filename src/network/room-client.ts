@@ -9,7 +9,7 @@ import {
   type RoomRequest,
 } from "../../shared/protocol.ts";
 import { resetServerClock, syncServerClock } from "./server-clock.ts";
-// ROULETTE は #201 まで共通の部屋で動くため、ここで足す。
+// ROULETTE は共通の部屋で動くため、ここで足す(読み込みのテストの例外)。
 import { rouletteActions, withWheelFrame } from "./roulette-room-client.ts";
 
 const ACTIVE_ROOM_KEY = "roulette-active-room";

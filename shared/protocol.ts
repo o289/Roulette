@@ -2,7 +2,7 @@ import type { RoomRole } from "./games/roulette/public-room-state.ts";
 import type { NpcPreference, NpcRoster } from "./games/common/npc.ts";
 import type { ChipOwner } from "./games/common/state/chip-model.ts";
 import type { CasinoGameId } from "./casino-games.ts";
-// ROULETTE は #201 まで共通の部屋で動くため、全体の型はここで組み立てる。
+// ROULETTE は共通の部屋で動くため、全体の型はここで組み立てる(読み込みのテストの例外)。
 import type {
   RouletteAccepted,
   RouletteCommand,

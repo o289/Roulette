@@ -6,7 +6,7 @@ import {
   type RoomState,
 } from "../core/room/room-state.ts";
 import type { RoomStore } from "../core/ports/room-store.ts";
-// ROULETTE は #201 まで共通の部屋で動くため、部屋ごとにホイールの実行を持つ。
+// ROULETTE は共通の部屋で動くため、部屋ごとにホイールの実行を持つ(読み込みのテストの例外)。
 import { createRouletteRuntime } from "./roulette-runtime.ts";
 import type { CasinoGameBindings } from "../core/casino-games/registry.ts";
 

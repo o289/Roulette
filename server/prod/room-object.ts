@@ -15,7 +15,7 @@ import { createWheelRuntime } from "../core/games/roulette/wheel-runtime.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 import { ROOM_ID } from "../../shared/protocol.ts";
 import { ROOM_IDLE_MS, workerScheduler } from "./runtime.ts";
-// ROULETTE は #201 まで共通の部屋で動くため、ここから処理を呼ぶ。
+// ROULETTE は共通の部屋で動くため、ここから処理を呼ぶ(読み込みのテストの例外)。
 import { rouletteAlarmAt, runRouletteAlarm } from "./roulette-alarm.ts";
 import { canReleaseRouletteSeat, resumeRouletteSpin } from "./roulette-restore.ts";
 import { discardSplenderRoom, splenderRoomBinding } from "./splender-room-binding.ts";

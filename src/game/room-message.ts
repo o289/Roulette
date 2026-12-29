@@ -1,5 +1,5 @@
 import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
-// ROULETTE は #201 まで共通の画面で動くため、ここから知らせを読む。
+// ROULETTE は共通の画面で動くため、ここから知らせを読む(読み込みのテストの例外)。
 import {
   rouletteMessageUpdate,
   rouletteStateChanges,

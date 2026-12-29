@@ -8,7 +8,7 @@ import {
   roomAfterDisconnect,
   type RoomUpdate,
 } from "./room-message.ts";
-// ROULETTE は #201 まで共通の画面で動くため、ここから ROULETTE だけの状態を読む。
+// ROULETTE は共通の画面で動くため、ここから ROULETTE だけの状態を読む(読み込みのテストの例外)。
 import {
   receiveWheel,
   useRouletteRoom,

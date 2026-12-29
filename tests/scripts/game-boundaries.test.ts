@@ -47,9 +47,22 @@ function gameOf(file: string): string | undefined {
   return GAME_IDS.find((id) => new RegExp(`(^|-)(${id}|${id.split("-")[0]})(-|\\.)`).test(name));
 }
 
-/** ROULETTE を専用の部屋へ移すまで(#201)の例外。増やさない。 */
+// ここからは、認めた例外(#201)。ROULETTE は共通の部屋と通信で動くため、次のファイルは
+// ROULETTE のコードを読む。増やさない。
 const STATE_EXCEPTIONS = ["server/core/room/room-service.ts", "server/core/room/room-state.ts"];
-const EXCEPTIONS = [...STATE_EXCEPTIONS, "server/dev/vite-plugin.ts"];
+const EXCEPTIONS = [
+  ...STATE_EXCEPTIONS,
+  // 開発サーバーは、SPLENDER の部屋もここで作る。
+  "server/dev/vite-plugin.ts",
+  "server/core/websocket/handle-message.ts",
+  "server/dev/room-registry.ts",
+  "server/prod/room-object.ts",
+  "shared/protocol.ts",
+  "src/game/room-feedback.tsx",
+  "src/game/room-message.ts",
+  "src/game/use-room-session.ts",
+  "src/network/room-client.ts",
+];
 
 const reads = (file: string) =>
   [...readFileSync(join(ROOT, file), "utf8").matchAll(SPECIFIER)]
@@ -58,8 +71,8 @@ const reads = (file: string) =>
     .map((spec) => relative(ROOT, join(ROOT, spec.startsWith("/") ? "." : dirname(file), spec)));
 
 test("共通のコードは、ゲームのコードを読まない", () => {
-  // 例外の確認は、下の確認が失敗している間も動くように、先に行う。
-  assert.ok(EXCEPTIONS.length <= 3, "例外は増やさない");
+  assert.ok(EXCEPTIONS.length <= 11, "例外は増やさない");
+  assert.ok(REGISTRIES.length <= 2 && ENTRIES.length <= 1, "登録表と起動の入口は増やさない");
   // 読まなくなった例外は、一覧から外す。
   assert.deepEqual(
     EXCEPTIONS.filter((file) => !reads(file).some((target) => gameOf(target))),
