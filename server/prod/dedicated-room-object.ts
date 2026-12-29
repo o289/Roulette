@@ -49,11 +49,16 @@ export function createDedicatedRoomObject<Checkpoint, Seed, Reply extends Outgoi
   /** 最後に保存を頼まれた内容。開始の後の書き込みで、古い内容に戻さない。 */
   let latest: Checkpoint;
 
+  /** 部屋を作り直す・消すたびに増やし、前の部屋からの保存を受け付けない。 */
+  let generation = 0;
+
   function bind(checkpoint: Checkpoint) {
     latest = checkpoint;
+    const current = ++generation;
     room = rules.create(
       checkpoint,
       (data, wake) => {
+        if (current !== generation) return;
         latest = data;
         context.storage
           .put(rules.key, data)
@@ -61,11 +66,17 @@ export function createDedicatedRoomObject<Checkpoint, Seed, Reply extends Outgoi
         if (wake === null) void context.storage.deleteAlarm();
         else void context.storage.setAlarm(wake);
       },
-      () => void discard(),
+      // 自分で閉じた部屋は、ここで片付ける。
+      () => {
+        const closing = room;
+        void discard();
+        closing?.dispose();
+      },
     );
   }
 
   async function discard() {
+    generation++;
     room = undefined;
     await context.storage.deleteAlarm();
     await context.storage.delete(rules.key);

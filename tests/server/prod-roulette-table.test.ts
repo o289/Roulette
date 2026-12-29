@@ -70,6 +70,7 @@ test("ROULETTEの卓は、形の違う開始の内容を400で断り、何も保
     { ...seed(), host: "green" },
     { ...seed(), members: [] },
     { ...seed(), members: [{ owner: "red" }] },
+    { ...seed(), members: [null, ...seed().members] },
     { ...seed(), settings: { mode: "unknown" } },
   ])
     assert.equal((await table.start(body)).status, 400);
@@ -265,4 +266,27 @@ test("本番の設定は、ROULETTEの卓の結び付けと移行を足し、今
   assert.match(config, /\{ "tag": "v2", "new_sqlite_classes": \["SplenderRouletteRoom"\] \}/);
   assert.match(config, /\{ "tag": "v3", "new_sqlite_classes": \["RouletteTableRoom"\] \}/);
   assert.match(readFileSync("server/prod/worker.ts", "utf8"), /export \{[^}]*RouletteTableRoom/);
+});
+
+test("取りやめた卓の予約の処理が後から終わっても、保存は戻らない", async () => {
+  const table = await prodRouletteTable();
+  await table.start({
+    ...seed(selectGameMode(undefined, BLUFF)),
+    npcs: { green: { number: 1, preference: "balanced" } },
+  });
+  const host = await table.connect(HOST);
+  const guest = await table.connect(GUEST);
+  await run(table, () => phaseOf(host) === "open");
+  bet(host);
+  bet(guest);
+  await run(table, () => phaseOf(host) === "spinning");
+  const restored = await restore(table);
+  // 予約の処理が回転の計算を待っている間に、取りやめる。
+  vi.setSystemTime(restored.table.alarmAt()!);
+  const ringing = restored.table.ring();
+  await restored.table.reset();
+  await ringing;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(restored.table.saved(), undefined);
+  assert.equal(restored.table.alarmAt(), null);
 });

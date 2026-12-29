@@ -29,7 +29,8 @@ function readSeed(input: unknown): RouletteTableSeed | null {
     !owners.includes(seed.host) ||
     new Set(owners).size !== owners.length ||
     !seed.members.every(
-      (member) => Object.hasOwn(CHIP_OWNERS, member.owner) && typeof member.token === "string",
+      (member) =>
+        member && Object.hasOwn(CHIP_OWNERS, member.owner) && typeof member.token === "string",
     ) ||
     !npcs.every(
       ([owner, npc]) =>
