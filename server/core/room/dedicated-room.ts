@@ -9,11 +9,9 @@ export type DedicatedRoomRules<Id, Request, Reply> = {
   unreadable: Reply;
   /** 参加の命令なら、座る席か、断る返事を返す。参加でない命令は null。 */
   join(request: Request): { id: Id; token: string } | { error: Reply } | null;
-  joined(token: string, id: Id): Reply;
-  /** 同じ席に新しい接続が来た時に、古い接続へ送る知らせ。送らないゲームは書かない。 */
-  replaced?: Reply;
-  /** 参加した人を接続中にする。状態を配った後の処理がある時は、返す。 */
-  entered(id: Id, send: (reply: Reply) => void): void | (() => void);
+  joined(token: string): Reply;
+  /** 参加した人を接続中にする。状態を配る前に呼ぶ。 */
+  entered(id: Id): void;
   /** 参加した人の命令を処理する。 */
   command(id: Id, request: Request, send: (reply: Reply) => void): void;
   /** 切断を反映する。状態を配った後の処理がある時は、返す。 */
@@ -31,7 +29,7 @@ export type DedicatedRoomRules<Id, Request, Reply> = {
  * - scheduler: 締切の時刻に、時間切れの処理を呼ぶ
  */
 export function createDedicatedRoom<Id, Request, Reply>(
-  scheduler: Scheduler | null,
+  scheduler: Scheduler,
   rules: DedicatedRoomRules<Id, Request, Reply>,
 ) {
   const clients = new Map<Id, (reply: Reply) => void>();
@@ -42,16 +40,15 @@ export function createDedicatedRoom<Id, Request, Reply>(
     for (const send of clients.values()) send(reply);
   }
 
-  /** 保存して、全員へ配る。view で、今回だけ配る内容を変えられる。 */
-  function publish(view: (id: Id) => Reply = rules.view) {
+  function publish() {
     rules.save();
-    for (const [id, send] of clients) send(view(id));
+    for (const [id, send] of clients) send(rules.view(id));
   }
 
   /** 締切の予約を置き換える。null は予約しない。 */
   function scheduleTimeout(deadline: number | null, expire: () => void) {
     cancel?.();
-    if (disposed || deadline === null || !scheduler) return;
+    if (disposed || deadline === null) return;
     cancel = scheduler.after(Math.max(0, deadline - scheduler.now()), () => {
       if (!disposed) expire();
     });
@@ -68,12 +65,10 @@ export function createDedicatedRoom<Id, Request, Reply>(
           if (!seat) return;
           if ("error" in seat) return send(seat.error);
           id = seat.id;
-          if (rules.replaced) clients.get(id)?.(rules.replaced);
           clients.set(id, send);
-          send(rules.joined(seat.token, id));
-          const followUp = rules.entered(id, send);
+          send(rules.joined(seat.token));
+          rules.entered(id);
           publish();
-          followUp?.();
           return;
         }
         // 同じ席に新しい接続が来た後は、古い接続の命令を受け付けない。

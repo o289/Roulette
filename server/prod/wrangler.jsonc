@@ -8,7 +8,6 @@
     "bindings": [
       { "name": "ROOMS", "class_name": "RouletteRoom" },
       { "name": "SPLENDER_ROOMS", "class_name": "SplenderRouletteRoom" },
-      { "name": "ROULETTE_ROOMS", "class_name": "RouletteTableRoom" },
     ],
   },
   // 部屋の作成は、接続元のIPアドレスごとに1分5回まで。Wrangler 4.36.0 以上が必要。
@@ -18,7 +17,6 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["RouletteRoom"] },
     { "tag": "v2", "new_sqlite_classes": ["SplenderRouletteRoom"] },
-    { "tag": "v3", "new_sqlite_classes": ["RouletteTableRoom"] },
   ],
   "build": { "command": "node --experimental-strip-types prepare-rapier.ts", "cwd": "server/prod" },
   "alias": { "@dimforge/rapier3d-compat": "./.generated/rapier.ts" },

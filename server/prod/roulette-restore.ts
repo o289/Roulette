@@ -1,7 +1,8 @@
 import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import { canReleaseSeat } from "../core/games/roulette/bets.ts";
+import type { createRoom } from "../core/room/room-service.ts";
 import type { RoomState } from "../core/room/room-state.ts";
-import type { createWheelRuntime, SpinRoom } from "../core/games/roulette/wheel-runtime.ts";
+import type { createWheelRuntime } from "../core/games/roulette/wheel-runtime.ts";
 
 /**
  * 保存した部屋を読み直した時に、ROULETTE の試合から見て席を空けてよいかを返す。
@@ -19,7 +20,7 @@ export function canReleaseRouletteSeat(state: RoomState, owner: ChipOwner) {
 
 /** 回転の途中で読み直した部屋を復旧する。BLUFF は続きを再生し、ほかはやり直しにする。 */
 export function resumeRouletteSpin(
-  room: SpinRoom,
+  room: ReturnType<typeof createRoom>,
   runtime: ReturnType<typeof createWheelRuntime>,
   roundId: number,
 ) {

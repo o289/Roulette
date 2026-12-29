@@ -4,10 +4,10 @@ import type { SplenderReply } from "../../../shared/games/splender-roulette/sple
 import type { RoomMessage, RoomRequest } from "../../../shared/protocol.ts";
 
 type Listener = (event: { data: string }) => void;
-export type Socket = { sent: RoomMessage[]; listeners: Record<string, Listener> };
+type Socket = { sent: RoomMessage[]; listeners: Record<string, Listener> };
 
 // Workers にしかない WebSocket の組と応答を、送った内容を記録する代わりの物にする。
-export function installSockets(sockets: Socket[]) {
+function installSockets(sockets: Socket[]) {
   Object.assign(globalThis, {
     Response: class {
       status: number;

@@ -12,7 +12,7 @@ declare const Response: typeof WorkerResponse;
 type HostedRoom<Reply> = {
   connect(send: (reply: Reply) => void): RoomConnection;
   startFromCommon(): boolean;
-  resume(): void | Promise<void>;
+  resume(): void;
   getPhase(): string;
   dispose(): void;
 };
@@ -20,11 +20,9 @@ type HostedRoom<Reply> = {
 type DedicatedRoomObjectRules<Checkpoint, Seed, Reply> = {
   /** 保存先の名前。 */
   key: string;
-  /** discard は、部屋が自分で閉じた時に、保存と予約を消す。 */
   create(
     checkpoint: Checkpoint,
     save: (data: Checkpoint, wake: number | null) => void,
-    discard: () => void,
   ): HostedRoom<Reply>;
   /** 共通の部屋から届いた開始の内容を確かめる。違う形なら null。 */
   readSeed(input: unknown): Seed | null;
@@ -46,37 +44,15 @@ export function createDedicatedRoomObject<Checkpoint, Seed, Reply extends Outgoi
 ) {
   let room: HostedRoom<Reply> | undefined;
 
-  /** 最後に保存を頼まれた内容。開始の後の書き込みで、古い内容に戻さない。 */
-  let latest: Checkpoint;
-
-  /** 部屋を作り直す・消すたびに増やし、前の部屋からの保存を受け付けない。 */
-  let generation = 0;
-
   function bind(checkpoint: Checkpoint) {
-    latest = checkpoint;
-    const current = ++generation;
-    room = rules.create(
-      checkpoint,
-      (data, wake) => {
-        if (current !== generation) return;
-        latest = data;
-        context.storage
-          .put(rules.key, data)
-          .catch((error: unknown) => console.error("Room checkpoint could not be saved", error));
-        if (wake === null) void context.storage.deleteAlarm();
-        else void context.storage.setAlarm(wake);
-      },
-      // 自分で閉じた部屋は、ここで片付ける。
-      () => {
-        const closing = room;
-        void discard();
-        closing?.dispose();
-      },
-    );
+    room = rules.create(checkpoint, (data, wake) => {
+      void context.storage.put(rules.key, data);
+      if (wake === null) void context.storage.deleteAlarm();
+      else void context.storage.setAlarm(wake);
+    });
   }
 
   async function discard() {
-    generation++;
     room = undefined;
     await context.storage.deleteAlarm();
     await context.storage.delete(rules.key);
@@ -105,7 +81,7 @@ export function createDedicatedRoomObject<Checkpoint, Seed, Reply extends Outgoi
         await discard();
         return new Response(null, { status: 409 });
       }
-      await context.storage.put(rules.key, latest);
+      await context.storage.put(rules.key, checkpoint);
       return new Response(null, { status: 204 });
     });
   }
@@ -133,7 +109,7 @@ export function createDedicatedRoomObject<Checkpoint, Seed, Reply extends Outgoi
       });
     },
     alarm() {
-      return room?.resume();
+      room?.resume();
     },
   };
 }

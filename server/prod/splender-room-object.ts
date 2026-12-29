@@ -47,6 +47,6 @@ export class SplenderRouletteRoom {
   }
 
   alarm() {
-    void this.host.alarm();
+    this.host.alarm();
   }
 }
