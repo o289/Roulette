@@ -8,8 +8,23 @@ import {
 import { createWheelSpinner } from "../../room/wheel-spinner.ts";
 import type { createRoom } from "../../room/room-service.ts";
 
+/** ホイールの実行が、部屋に頼む操作。共通の部屋と ROULETTE の卓の両方が持つ。 */
+export type SpinRoom = Pick<
+  ReturnType<typeof createRoom>,
+  | "acceptBluffSpin"
+  | "advance"
+  | "beginSettlement"
+  | "bindRoundDriver"
+  | "bluffSpin"
+  | "expireSettlement"
+  | "failSpin"
+  | "publishWheel"
+  | "rejectBluffSpin"
+  | "rouletteVariant"
+>;
+
 export function createWheelRuntime(
-  room: ReturnType<typeof createRoom>,
+  room: SpinRoom,
   logger: { error(message: string): void },
   scheduler: Scheduler,
 ) {
@@ -55,7 +70,7 @@ export function createWheelRuntime(
 
   async function replayBluff(
     roundId: number,
-    checkpoint: NonNullable<ReturnType<typeof room.bluffSpin>>,
+    checkpoint: NonNullable<ReturnType<SpinRoom["bluffSpin"]>>,
   ) {
     const active = generation;
     const replay =

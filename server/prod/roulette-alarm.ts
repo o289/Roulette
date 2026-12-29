@@ -6,9 +6,17 @@ import {
 } from "../../shared/round-timing.ts";
 import type { createRoom } from "../core/room/room-service.ts";
 import type { RoomState } from "../core/room/room-state.ts";
-import type { createWheelRuntime } from "../core/games/roulette/wheel-runtime.ts";
+import type { createWheelRuntime, SpinRoom } from "../core/games/roulette/wheel-runtime.ts";
 
-type GameRoom = ReturnType<typeof createRoom>;
+type GameRoom = SpinRoom &
+  Pick<
+    ReturnType<typeof createRoom>,
+    | "bluffTransitionTime"
+    | "expireBetting"
+    | "expireBluff"
+    | "expireElimination"
+    | "expirePresentation"
+  >;
 type Runtime = ReturnType<typeof createWheelRuntime>;
 
 // オブジェクト再起動後はアラームで中断したタイマーを復旧する。

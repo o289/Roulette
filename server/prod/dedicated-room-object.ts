@@ -12,7 +12,7 @@ declare const Response: typeof WorkerResponse;
 type HostedRoom<Reply> = {
   connect(send: (reply: Reply) => void): RoomConnection;
   startFromCommon(): boolean;
-  resume(): void;
+  resume(): void | Promise<void>;
   getPhase(): string;
   dispose(): void;
 };
@@ -20,9 +20,11 @@ type HostedRoom<Reply> = {
 type DedicatedRoomObjectRules<Checkpoint, Seed, Reply> = {
   /** 保存先の名前。 */
   key: string;
+  /** discard は、部屋が自分で閉じた時に、保存と予約を消す。 */
   create(
     checkpoint: Checkpoint,
     save: (data: Checkpoint, wake: number | null) => void,
+    discard: () => void,
   ): HostedRoom<Reply>;
   /** 共通の部屋から届いた開始の内容を確かめる。違う形なら null。 */
   readSeed(input: unknown): Seed | null;
@@ -44,12 +46,23 @@ export function createDedicatedRoomObject<Checkpoint, Seed, Reply extends Outgoi
 ) {
   let room: HostedRoom<Reply> | undefined;
 
+  /** 最後に保存を頼まれた内容。開始の後の書き込みで、古い内容に戻さない。 */
+  let latest: Checkpoint;
+
   function bind(checkpoint: Checkpoint) {
-    room = rules.create(checkpoint, (data, wake) => {
-      void context.storage.put(rules.key, data);
-      if (wake === null) void context.storage.deleteAlarm();
-      else void context.storage.setAlarm(wake);
-    });
+    latest = checkpoint;
+    room = rules.create(
+      checkpoint,
+      (data, wake) => {
+        latest = data;
+        context.storage
+          .put(rules.key, data)
+          .catch((error: unknown) => console.error("Room checkpoint could not be saved", error));
+        if (wake === null) void context.storage.deleteAlarm();
+        else void context.storage.setAlarm(wake);
+      },
+      () => void discard(),
+    );
   }
 
   async function discard() {
@@ -81,7 +94,7 @@ export function createDedicatedRoomObject<Checkpoint, Seed, Reply extends Outgoi
         await discard();
         return new Response(null, { status: 409 });
       }
-      await context.storage.put(rules.key, checkpoint);
+      await context.storage.put(rules.key, latest);
       return new Response(null, { status: 204 });
     });
   }
@@ -109,7 +122,7 @@ export function createDedicatedRoomObject<Checkpoint, Seed, Reply extends Outgoi
       });
     },
     alarm() {
-      room?.resume();
+      return room?.resume();
     },
   };
 }
