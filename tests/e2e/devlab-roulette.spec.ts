@@ -7,7 +7,7 @@ test.setTimeout(240_000);
 
 const feedback = (page: import("@playwright/test").Page) => page.locator(".integrated-feedback");
 
-test("ROULETTE の全項目を、エラーなく開ける", async ({ page }) => {
+test("ROULETTE の主な項目を、エラーなく開ける", async ({ page }) => {
   const watcher = watchConsole(page);
   await openDevLab(page, "roulette");
 
