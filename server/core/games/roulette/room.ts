@@ -17,7 +17,7 @@ import type { NpcRoster } from "../../../../shared/games/common/npc.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
-/** まだつないでいない参加者の席。開始の直後は、その人の確定も待つ。 */
+/** まだつないでいない参加者の仮の接続。最初の受付の間だけ、その人の確定も待つ。 */
 const notJoinedYet = () => {};
 
 /** 共通の部屋が、ROULETTE の卓を始める時に渡す内容。 */
@@ -122,6 +122,9 @@ export function createRouletteTableRoom(
     isDeleted: room.isDisposed,
     driver: () => driver,
     publishState(sender, accepted) {
+      // 最初の受付が締め切られたら、つないでいない人は、切断した人と同じに扱う。
+      if (state.round.phase === "closed")
+        for (const seat of seats.values()) if (seat.send === notJoinedYet) seat.send = null;
       room.publish((id) => ({
         type: "state",
         state: snapshot(id),
@@ -159,8 +162,9 @@ export function createRouletteTableRoom(
 
   function leave(seat: Seat) {
     const keepsRoom = roulette.keepsRoomOnLeave(seat);
-    const onlyNpcsRemain = owners.some((id) => state.npcs?.[id]) || keepsRoom;
-    if ((onlyNpcsRemain && seats.size === 1) || (seat.token === state.hostToken && !keepsRoom)) {
+    // NPC がいる部屋と、残す部屋は、最後の1人が抜けたら閉じる。
+    const closesWithLast = owners.some((id) => state.npcs?.[id]) || keepsRoom;
+    if ((closesWithLast && seats.size === 1) || (seat.token === state.hostToken && !keepsRoom)) {
       roulette.stopNpcs();
       roulette.stop();
       broadcast(seats.values(), (entry) => ({ type: entry === seat ? "left" : "roomClosed" }));

@@ -409,3 +409,24 @@ test("卓は、精算の演出を待っていた脱落者が退出すると、�
   assert.notEqual(table.phase(), "settling");
   assert.equal(table.state.settlement, null);
 });
+
+test("卓は、つないでいない人がいても、最初の受付の後の精算は待たない", () => {
+  const table = setup();
+  table.room.startFromCommon();
+  const host = table.connect(HOST);
+  table.elapse(table.state.deathmatch!.endsAt!);
+  const id = table.settle(1);
+  host.request({ type: "settlementDone", roundId: id });
+  assert.notEqual(table.phase(), "settling");
+});
+
+test("卓の練習は、切断で残りが確定済みになると締め切る", () => {
+  const table = setup(seed(selectGameMode(undefined, PRACTICE)));
+  table.room.startFromCommon();
+  const host = table.connect(HOST);
+  const guest = table.connect(GUEST);
+  host.send({ type: "confirmBet" });
+  assert.equal(table.phase(), "open");
+  guest.disconnect();
+  assert.equal(table.phase(), "closed");
+});
