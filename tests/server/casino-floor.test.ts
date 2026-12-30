@@ -204,10 +204,11 @@ test("地図からGRAND SEVENに入室してホストが開始すると、専用
     send({ type: "join", token });
     const joined = messages.find((message) => message.type === "joined");
     assert.ok(joined?.type === "joined");
-    return { send, token: joined.token };
+    return { send, token: joined.token, owner: joined.state.owner };
   }
   const host = connect(hostToken);
   const guest = connect();
+  assert.notEqual(host.owner, guest.owner);
 
   host.send({ type: "enterGame", gameId: "grand-seven", transitionId: 1 });
   assert.equal(state.floor.phase, "transitioning", "入室が始まらない");
@@ -224,13 +225,14 @@ test("地図からGRAND SEVENに入室してホストが開始すると、専用
   // 共通の部屋の参加者は、同じ合言葉で専用の部屋の試合に入れる。
   const match = dedicated.find("grand-seven", "ABC123");
   assert.ok(match, "専用の部屋がない");
-  for (const { token } of [host, guest]) {
+  for (const { token, owner } of [host, guest]) {
     const replies: GrandSevenReply[] = [];
     match
       .connect((reply) => replies.push(reply as GrandSevenReply))
       .receive(JSON.stringify({ type: "join", name: "参加者", token }));
     const reply = replies.find((entry) => entry.type === "state");
     assert.ok(reply?.type === "state", "試合の状態が届かない");
+    assert.equal(reply.state.me, owner);
     assert.deepEqual(reply.state.settings, settings);
     assert.equal(reply.state.round, 1);
     assert.equal(reply.state.players.length, 3);

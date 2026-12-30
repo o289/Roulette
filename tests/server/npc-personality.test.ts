@@ -24,7 +24,7 @@ const RISK_VALUES = {
   "splender-roulette": { risk: (name) => TENDENCIES[name].risk },
   "grand-seven": { risk: (name) => NPC_TRAITS[name].risk },
 } satisfies Record<
-  EnterableGameId | "grand-seven",
+  EnterableGameId,
   Record<string, (name: keyof typeof NPC_PERSONALITIES) => number>
 >;
 

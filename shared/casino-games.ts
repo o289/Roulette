@@ -71,10 +71,11 @@ export const CASINO_FLOOR_GAMES = [
   {
     id: "grand-seven",
     name: "GRAND SEVEN",
-    enterable: false,
+    enterable: true,
     summary: "同じ数字を引かないようにカードをめくる、GRAND SEVEN の卓です。",
-    playerCount: "未定",
-    basicRules: "詳細はゲーム公開時に案内します。",
+    playerCount: "2〜6人",
+    basicRules:
+      "数字カードをめくって倍率を上げ、ディーラーと勝負します。同じ数字を引くとBETを失い、最後にチップが最も多い人の勝ちです。",
     placement: { left: 22.308, top: 52.727 },
   },
 ] as const satisfies readonly CasinoFloorGameDefinition[];
