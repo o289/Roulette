@@ -60,7 +60,7 @@ async function startSolo(gameId: EnterableGameId, { mode, npcs }: SoloCase) {
   let externalNpcs = 0;
   const room = createRoom(state, undefined, {
     casinoGames: {
-      splender: {
+      "splender-roulette": {
         start(seed) {
           externalNpcs = seed.settings.npcPreferences.length;
         },

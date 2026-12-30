@@ -53,12 +53,9 @@ const STATE_EXCEPTIONS = ["server/core/room/room-service.ts", "server/core/room/
 const EXCEPTIONS: Record<string, readonly string[]> = {
   "server/core/room/room-service.ts": ["roulette"],
   "server/core/room/room-state.ts": ["roulette"],
-  // 開発サーバーは、SPLENDER の部屋をここで作る。
-  "server/dev/vite-plugin.ts": ["splender-roulette"],
   "server/core/websocket/handle-message.ts": ["roulette"],
   "server/dev/room-registry.ts": ["roulette"],
-  // 共通の部屋は、SPLENDER の部屋への連絡もここでつなぐ。
-  "server/prod/room-object.ts": ["roulette", "splender-roulette"],
+  "server/prod/room-object.ts": ["roulette"],
   "shared/protocol.ts": ["roulette"],
   "src/game/room-feedback.tsx": ["roulette"],
   "src/game/room-message.ts": ["roulette"],
@@ -73,7 +70,7 @@ const reads = (file: string) =>
     .map((spec) => relative(ROOT, join(ROOT, spec.startsWith("/") ? "." : dirname(file), spec)));
 
 test("共通のコードは、ゲームのコードを読まない", () => {
-  assert.ok(Object.keys(EXCEPTIONS).length <= 11, "例外は増やさない");
+  assert.ok(Object.keys(EXCEPTIONS).length <= 10, "例外は増やさない");
   assert.ok(REGISTRIES.length <= 2 && ENTRIES.length <= 1, "登録表と起動の入口は増やさない");
   // 読まなくなったゲームは、例外から外す。
   assert.deepEqual(
@@ -161,5 +158,36 @@ test("共通のフォルダのコードに、ゲーム名・モード名が出�
           .replace(/(?<![:"'])\/\/.*$/gm, ""),
       ),
     );
+  assert.deepEqual(found, []);
+});
+
+/** 本番の、ゲームIDから binding名を引く表。ゲーム名を書いてよい。 */
+const BINDING_TABLE = "server/prod/dedicated-room-names.ts";
+
+test("開発・本番・通信の共通のコードに、専用の部屋のゲーム名が出てこない", () => {
+  // ROULETTE は共通の部屋で動くので、調べない。
+  const words = new RegExp(
+    [...new Set([...CASINO_GAMES.map(({ id }) => id), ...GAME_IDS])]
+      .filter((id) => id !== "roulette")
+      .map((id) => (id === "splender-roulette" ? "splender" : id.replaceAll("-", ".?")))
+      .join("|"),
+    "i",
+  );
+  const found = files
+    .filter(
+      (file) =>
+        ["server/dev/", "server/prod/", "src/network/"].some((folder) => file.startsWith(folder)) &&
+        !gameOf(file) &&
+        !isDevOnly(file) &&
+        file !== BINDING_TABLE,
+    )
+    .filter((file) => {
+      let code = readFileSync(join(ROOT, file), "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/(?<![:"'])\/\/.*$/gm, "");
+      // 起動の入口は、ゲームごとの部屋のクラスを export する必要がある。
+      if (ENTRIES.includes(file)) code = code.replace(/^export \{[^}]*\} from .*$/gm, "");
+      return words.test(code);
+    });
   assert.deepEqual(found, []);
 });

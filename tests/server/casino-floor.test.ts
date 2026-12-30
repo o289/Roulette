@@ -51,7 +51,7 @@ test("SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す", a
   let reset = false;
   const room = createRoom(state, undefined, {
     casinoGames: {
-      splender: {
+      "splender-roulette": {
         start(value) {
           seed = value;
         },
@@ -122,7 +122,7 @@ test("試合開始準備中に共通ルームが閉じた場合は開始を取�
   let cleaned = false;
   const room = createRoom(state, undefined, {
     casinoGames: {
-      splender: {
+      "splender-roulette": {
         start: () =>
           new Promise<void>((resolve) => {
             finishInitialization = resolve;

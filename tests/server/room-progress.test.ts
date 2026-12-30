@@ -41,7 +41,7 @@ function setup({
       now: () => now,
       random: () => 0,
       npcRandom: () => 0.2,
-      casinoGames: { splender },
+      casinoGames: { "splender-roulette": splender },
     });
     room.bindRoundDriver({
       after(delay, callback) {
