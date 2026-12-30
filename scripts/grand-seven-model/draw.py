@@ -88,9 +88,9 @@ def circle(r, cx=0, cy=0, n=72, start=0.0, end=2 * pi):
             for i in range(n if end - start >= 2 * pi else n + 1)]
 
 
-def star(outer, inner, points=7, cx=0, cy=0, turn=pi / 2):
-    return [(cx + (outer if i % 2 == 0 else inner) * cos(turn + i * pi / points),
-             cy + (outer if i % 2 == 0 else inner) * sin(turn + i * pi / points))
+def star(outer, inner, points=7, cx=0, cy=0):
+    return [(cx + (outer if i % 2 == 0 else inner) * cos(pi / 2 + i * pi / points),
+             cy + (outer if i % 2 == 0 else inner) * sin(pi / 2 + i * pi / points))
             for i in range(points * 2)]
 
 

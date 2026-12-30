@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np
 from draw import *
 from mathutils import Vector
-from cards import SERIF
+from cards import GAME_NAME, SERIF
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "public/grand-seven"                # ゲームが読む出力
@@ -30,6 +30,7 @@ DEALER_Y, DEALER_STEP, DEALER_SIDE = .385, .147, .645
 PILE_Y = .3
 PILES = {"DealerShoe": (-.95, "DEALER DECK"), "PlayerShoe": (.83, "PLAYER DECK"), "DiscardTray": (1.04, "DISCARD")}
 HOLDER_W, HOLDER_L = .191, .255
+HOLDER_RIM, HOLDER_WALL = .007, .008             # 受けの真鍮の縁と、木の壁の太さ
 TRAY_W, TRAY_Y, TRAY_L = 1.12, .04, .2
 SLOTS, SLOT_X, SLOT_PITCH, SLOT_W = 11, -.53, .09727, .0886
 PX = 990                                         # フェルトの絵の 1m あたりの画素数
@@ -62,8 +63,9 @@ def rounded(cx, cy, w, h, r):
     return pts
 
 
-def dashed(points, width, color, on=.023, off=.014):
+def dashed(points, width, color):
     """卓の座標で閉じた形を、破線で描く。"""
+    on, off = .023, .014
     left, draw = on, True
     for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
         length, done = ((bx - ax) ** 2 + (by - ay) ** 2) ** .5, 0.0
@@ -78,8 +80,8 @@ def dashed(points, width, color, on=.023, off=.014):
                 left = on if draw else off
 
 
-def words(value, size, color, x, y, font=SERIF, angle=0, spacing=1.0):
-    label(value, size * PX, color, *px(x, y), font, angle, spacing)
+def words(value, size, color, x, y, spacing=1.0):
+    label(value, size * PX, color, *px(x, y), SERIF, spacing=spacing)
 
 
 def arc_words(value, radius_x, radius_y, size, color, spacing):
@@ -152,13 +154,13 @@ def felt_texture():
         dashed(rounded(x, DEALER_Y, CW + .018, CL + .018, .018), .0068, LINE)
         for j, name in enumerate(names):
             words(name, .032, LINE, x, DEALER_Y + .011 + (j - (len(names) - 1) / 2) * .036)
-    words("DEALER", .045, LINE, 0, .525, spacing=1.4)
+    words("DEALER", .045, LINE, 0, .525, spacing=1.514)     # 字間はデザイン案の幅に合わせた値
     for x, name in PILES.values():
         words(name, .032, LINE, x, PILE_Y + .177)
-    arc_words("GRAND SEVEN PAYS DOUBLE", .98, .66, .0955, YELLOW, 1.04)
+    arc_words(f"{GAME_NAME} PAYS DOUBLE", .98, .66, .0955, YELLOW, 1.076)
     arc_words("Dealer must draw to 4 cards and stand on 30 or more · Six cards always draws",
-              1.12, .79, .05, NOTE, 1.08)
-    arc_words("DEALER\u2019S GRAND SEVEN BEATS ALL BUT YOURS", 1.22, .95, .068, YELLOW, 1.05)
+              1.12, .79, .05, NOTE, 1.143)
+    arc_words(f"DEALER\u2019S {GAME_NAME} BEATS ALL BUT YOURS", 1.22, .95, .068, YELLOW, 1.108)
 
     bake(REVIEW / "felt.png", TW, TH, 16)
     img = bpy.data.images.load(str(REVIEW / "felt.png"))   # 布の細かな目を足す
@@ -185,8 +187,9 @@ def walnut_texture():
 
 
 # ---------- 3D ----------
-def outline(offset=0.0, count=40):
+def outline(offset=0.0):
     """D形の輪郭(Blender の XY、反時計回り)。直線の縁側の張り出しは offset の 0.4 倍。"""
+    count = 40
     w, far, back = HALF_W + offset, DEPTH + offset, -.4 * offset
 
     def segment(a, b, n=count // 2):
@@ -265,12 +268,12 @@ def sweep(name, profile, material, cap_bottom=False):
     return o
 
 
-def box(name, size, pos, material, bevel=.006, rot=0.0):
+def box(name, size, pos, material, bevel=.006):
     w, d, h = (s / 2 for s in size)
     v = [(x, y, z) for z in (-h, h) for y in (-d, d) for x in (-w, w)]
     f = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
     o = obj(name, v, f, [material], uvs=[[(0, 0), (1, 0), (1, 1), (0, 1)]] * 6)
-    o.location, o.rotation_euler.z = pos, rot
+    o.location = pos
     if bevel:
         mod = o.modifiers.new("b", "BEVEL")
         mod.width, mod.segments = bevel, 3
@@ -323,15 +326,37 @@ def build_table():
     build_tray()
 
 
+def ring(name, center, outer, inner, height, material):
+    """中が抜けた角丸の枠。outer と inner は (幅, 奥行き, 角の半径)。"""
+    loops = [rounded(*center, *shape) for shape in (outer, inner)]
+    n = len(loops[0])
+    verts = [(x, y, z) for z in (0, height) for pts in loops for x, y in pts]
+    faces = []
+    for j in range(n):
+        o0, o1 = j, (j + 1) % n
+        i0, i1 = o0 + n, o1 + n
+        up = 2 * n
+        faces += [(o0 + up, o1 + up, i1 + up, i0 + up), (o0, i0, i1, o1),
+                  (o0, o1, o1 + up, o0 + up), (i1, i0, i0 + up, i1 + up)]
+    o = obj(name, verts, faces, [material], smooth=True)
+    o.data.set_sharp_from_angle(angle=pi / 4)
+    return o
+
+
 def build_holders(walnut, brass):
-    """ディーラー用・プレイヤー用の山札の受けと、捨て札の受け。"""
+    """ディーラー用・プレイヤー用の山札の受けと、捨て札の受け。真鍮の縁の内側に、部品を重ねずに並べる。"""
+    inner_w, inner_l = HOLDER_W - 2 * HOLDER_RIM, HOLDER_L - 2 * HOLDER_RIM
+    floor_w = inner_w - 2 * HOLDER_WALL
+    far = PILE_Y - inner_l / 2                                    # ディーラー側の内側の端
     for name, (x, _) in PILES.items():
         tall = .03 if name == "DiscardTray" else .05
-        box(f"{name}Base", (HOLDER_W, HOLDER_L, .008), world(x, PILE_Y, .004), walnut, .003)
+        ring(f"{name}Rim", world(x, PILE_Y)[:2], (HOLDER_W, HOLDER_L, .018), (inner_w, inner_l, .0005), .012, brass)
         for s in (-1, 1):
-            box(f"{name}Side", (.008, HOLDER_L, tall), world(x + s * (HOLDER_W / 2 - .004), PILE_Y, tall / 2), walnut, .003)
-        box(f"{name}Stop", (HOLDER_W, .008, tall * .7),
-            world(x, PILE_Y - HOLDER_L / 2 + .004, tall * .35), brass, .002)
+            box(f"{name}Side", (HOLDER_WALL, inner_l, tall),
+                world(x + s * (inner_w - HOLDER_WALL) / 2, PILE_Y, tall / 2), walnut, .003)
+        box(f"{name}Stop", (floor_w, HOLDER_WALL, tall * .7), world(x, far + HOLDER_WALL / 2, tall * .35), brass, .002)
+        box(f"{name}Base", (floor_w, inner_l - HOLDER_WALL, .008),
+            world(x, PILE_Y + HOLDER_WALL / 2, .004), walnut, 0)
 
 
 def build_tray():
@@ -339,15 +364,14 @@ def build_tray():
     silver = mat("TraySilver", "#D8D5CC", rough=.3, metal=.9)
     floor = mat("TrayFloor", "#8E8B84", rough=.5, metal=.4)
     mid = TRAY_Y + TRAY_L / 2
+    inner_w, inner_l = TRAY_W - .044, TRAY_L - .028
     before = set(bpy.data.objects)
-    box("TrayBase", (TRAY_W, TRAY_L, .004), world(0, mid, .002), silver, .001)
-    for s in (-1, 1):
-        box("TrayRimSide", (.022, TRAY_L, .026), world(s * (TRAY_W / 2 - .011), mid, .013), silver, .004)
-        box("TrayRimEnd", (TRAY_W, .014, .026), world(0, mid + s * (TRAY_L / 2 - .007), .013), silver, .004)
+    box("TrayBase", (inner_w, inner_l, .004), world(0, mid, .002), silver, 0)
+    ring("TrayRim", world(0, mid)[:2], (TRAY_W, TRAY_L, .023), (inner_w, inner_l, .006), .026, silver)
     for i in range(SLOTS):
         box("TraySlot", (SLOT_W, TRAY_L - .03, .001), world(SLOT_X + SLOT_W / 2 + i * SLOT_PITCH, mid, .0045), floor, 0)
     for i in range(1, SLOTS):
-        box("TrayDivider", (.006, TRAY_L - .02, .016),
+        box("TrayDivider", (.006, inner_l, .016),
             world(SLOT_X + i * SLOT_PITCH - (SLOT_PITCH - SLOT_W) / 2, mid, .012), silver, .002)
     parts = [o for o in bpy.data.objects if o not in before]
     groups = [[o for o in parts if o.data.materials[0] == m] for m in (silver, floor)]
@@ -414,10 +438,10 @@ def chip_loader():
     return place, thick
 
 
-def pile(x, y, count, shown, base=.008):
+def pile(x, y, count, shown):
     """山札。何枚あっても、見せるのは shown 枚まで。"""
     for i in range(min(count, shown)):
-        card_mesh("back", world(x, y + .002 * sin(i * 2), base + i * .0021), .03 * sin(i * 3), thick=.0019)
+        card_mesh("back", world(x, y + .002 * sin(i * 2), .008 + i * .0021), .03 * sin(i * 3), thick=.0019)
 
 
 def demo():
