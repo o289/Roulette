@@ -54,7 +54,7 @@ test("新規ゲームをCOMING SOONにし、画面とエンジンの実装を両
     pathToFileURL(path.join(root, catalog)).href
   );
   assert.equal(CASINO_GAMES.find(({ id }: { id: string }) => id === "test-wheel").enterable, false);
-  assert.equal(CASINO_FLOOR_GAMES.length, 6);
+  assert.equal(CASINO_FLOOR_GAMES.length, 7);
 });
 
 test("既存のゲーム情報を再利用し、二度目は全ファイルを変更せずに拒否する", async (context) => {

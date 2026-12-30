@@ -9,6 +9,7 @@ export const GAME_MARKS: Record<CasinoFloorGameId, string> = {
   blackjack: "♠",
   baccarat: "♦",
   poker: "♣",
+  "grand-seven": "7",
 };
 
 const GOLD = "#d9b25c";
@@ -83,6 +84,17 @@ const label = (text: string, y: number, size: number, fill = "#e9d9ae") => (
     {text}
   </text>
 );
+
+/** GRAND SEVEN の扇形の7枚。数字、中心の位置、傾き(度)、色。 */
+const FAN = [
+  ["3", -78, 5.8, -21, "#1d4fb8"],
+  ["12", -52, -5.2, -14, "#6b2aa8"],
+  ["7", -26, -11.8, -7, "#a3121f"],
+  ["0", 0, -14, 0, "#177a4b"],
+  ["9", 26, -11.8, 7, "#c2680f"],
+  ["5", 52, -5.2, 14, "#0f7f8c"],
+  ["11", 78, 5.8, 21, "#b0246b"],
+] as const;
 
 const TABLES: Record<CasinoFloorGameId, ReactNode> = {
   roulette: (
@@ -178,6 +190,45 @@ const TABLES: Record<CasinoFloorGameId, ReactNode> = {
       <Card x={108} y={12} text="3♠" />
       <Chip x={72} y={-30} color="#1d4fb8" />
       <Chip x={-72} y={30} color={RED} />
+    </>
+  ),
+  "grand-seven": (
+    <>
+      {capsule}
+      {FAN.map(([text, x, y, angle, color]) => (
+        <g key={text} transform={`translate(${x} ${y}) rotate(${angle})`}>
+          <rect x="-15" y="-24" width="30" height="48" rx="4" fill="#fbf6ea" stroke="#0006" />
+          <rect
+            x="-11"
+            y="-20"
+            width="22"
+            height="40"
+            rx="3"
+            fill="none"
+            stroke={color}
+            strokeWidth="2"
+          />
+          <text textAnchor="middle" y="6" fontSize="17" fontWeight="700" fill={color}>
+            {text}
+          </text>
+        </g>
+      ))}
+      {label("GRAND SEVEN", 50, 22, "#ffe5a2")}
+      {/* 山札 */}
+      {[0, 3, 6].map((shift) => (
+        <rect
+          key={shift}
+          x={-122 - shift}
+          y={2 + shift}
+          width="28"
+          height="40"
+          rx="3"
+          fill={RED}
+          stroke="#fff"
+        />
+      ))}
+      <Chip x={104} y={26} color="#1d4fb8" />
+      <Chip x={122} y={6} color="#e0a816" />
     </>
   ),
   poker: (

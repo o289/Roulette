@@ -19,7 +19,7 @@ export const CASINO_FLOOR_GAMES = [
     summary: "本格的なルーレットを楽しめるメインテーブルです。",
     playerCount: "2〜6人",
     basicRules: "好きな数字や色にチップを置き、ボールが止まった結果に賭けます。",
-    placement: { left: 36, top: 49 },
+    placement: { left: 36.154, top: 40.121 },
   },
   {
     id: "splender-roulette",
@@ -30,7 +30,7 @@ export const CASINO_FLOOR_GAMES = [
     playerCount: "2〜6人",
     basicRules:
       "共通ルームの参加者で対戦します。ルーレットBETの後に宝石とカードを集め、目標点を目指します。",
-    placement: { left: 50, top: 64 },
+    placement: { left: 36.154, top: 65.333 },
   },
   {
     id: "craps",
@@ -39,7 +39,7 @@ export const CASINO_FLOOR_GAMES = [
     summary: "ダイスゲーム専用のテーブルエリアです。",
     playerCount: "未定",
     basicRules: "詳細はゲーム公開時に案内します。",
-    placement: { left: 50, top: 34 },
+    placement: { left: 50, top: 27.515 },
   },
   {
     id: "blackjack",
@@ -48,7 +48,7 @@ export const CASINO_FLOOR_GAMES = [
     summary: "カードテーブルが並ぶブラックジャックエリアです。",
     playerCount: "未定",
     basicRules: "詳細はゲーム公開時に案内します。",
-    placement: { left: 64, top: 49 },
+    placement: { left: 63.846, top: 40.121 },
   },
   {
     id: "baccarat",
@@ -57,7 +57,7 @@ export const CASINO_FLOOR_GAMES = [
     summary: "落ち着いた色調のバカラ専用エリアです。",
     playerCount: "未定",
     basicRules: "詳細はゲーム公開時に案内します。",
-    placement: { left: 35, top: 79 },
+    placement: { left: 63.846, top: 65.333 },
   },
   {
     id: "poker",
@@ -66,7 +66,16 @@ export const CASINO_FLOOR_GAMES = [
     summary: "ポーカーテーブルが並ぶプライベートエリアです。",
     playerCount: "未定",
     basicRules: "詳細はゲーム公開時に案内します。",
-    placement: { left: 65, top: 79 },
+    placement: { left: 77.692, top: 52.727 },
+  },
+  {
+    id: "grand-seven",
+    name: "GRAND SEVEN",
+    enterable: false,
+    summary: "同じ数字を引かないようにカードをめくる、GRAND SEVEN の卓です。",
+    playerCount: "未定",
+    basicRules: "詳細はゲーム公開時に案内します。",
+    placement: { left: 22.308, top: 52.727 },
   },
 ] as const satisfies readonly CasinoFloorGameDefinition[];
 
@@ -98,7 +107,6 @@ type CasinoGameDraft = {
 };
 
 export const CASINO_GAME_DRAFTS = [
-  { id: "grand-seven", name: "GRAND SEVEN", enterable: false, status: "COMING SOON" },
   // scaffold:game-drafts
 ] as const satisfies readonly CasinoGameDraft[];
 

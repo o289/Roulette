@@ -2,34 +2,39 @@ import { CASINO_FLOOR_GAMES } from "../../../shared/casino-games.ts";
 import { GlowGradient, GoldGradient, Plant } from "./casino-decor.tsx";
 import { TableArt } from "./casino-table-art.tsx";
 
-/** 地図の座標は、横 1600・縦 900。 */
-const WIDTH = 1600;
-const HEIGHT = 900;
+/** 地図の座標は、横 2600・縦 1650。 */
+export const MAP_WIDTH = 2600;
+export const MAP_HEIGHT = 1650;
 
 /** 奥の2辺の壁に立てるランプ(左の辺の位置。右の辺は左右を反転する)。 */
 const LAMPS = [
-  [106, 438],
-  [195, 386],
-  [286, 334],
-  [375, 282],
-  [465, 230],
-  [555, 178],
-  [645, 126],
-  [734, 75],
+  [117, 777],
+  [228, 713],
+  [338, 650],
+  [449, 586],
+  [559, 522],
+  [670, 458],
+  [781, 394],
+  [891, 330],
+  [1002, 266],
+  [1112, 203],
+  [1223, 139],
 ] as const;
 
 const PLANTS = [
-  [303, 450],
-  [330, 568],
-  [347, 701],
-  [800, 840],
-  [1297, 450],
-  [1253, 722],
+  [1300, 250],
+  [190, 870],
+  [2410, 870],
+  [1300, 1500],
+  [1180, 1300],
+  [1420, 1300],
+  [940, 870],
+  [1660, 870],
 ] as const;
 
 function Fountain() {
   return (
-    <g transform="translate(1270 572)">
+    <g transform="translate(1300 870)">
       <ellipse cy="10" rx="106" ry="62" fill="#8a6428" />
       <ellipse rx="106" ry="62" fill="url(#casino-gold)" />
       <ellipse rx="90" ry="50" fill="#1b8fb8" />
@@ -47,10 +52,10 @@ function Fountain() {
   );
 }
 
-/** 斜め上から見た床、壁、飾りと、6つの卓。押せるものはない。 */
+/** 斜め上から見た床、壁、飾りと、7つの卓。押せるものはない。 */
 export function CasinoMapBackdrop() {
   return (
-    <svg className="casino-map-art" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
+    <svg className="casino-map-art" viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} aria-hidden="true">
       <defs>
         <GoldGradient />
         <GlowGradient />
@@ -61,16 +66,16 @@ export function CasinoMapBackdrop() {
           <path d="M17 34h10l-10 10h10Z" fill="#b9773c" />
         </pattern>
       </defs>
-      <path d="M0 462 800 0V90L0 552Z" fill="#5c1a2b" stroke="#d9b25c" strokeWidth="3" />
-      <path d="M800 0 1600 462V552L800 90Z" fill="#491122" stroke="#d9b25c" strokeWidth="3" />
-      <path d="M0 552 800 1014 1600 552V580L800 1042 0 580Z" fill="#3a0a12" />
+      <path d="M40 780 1300 52V142L40 870Z" fill="#5c1a2b" stroke="#d9b25c" strokeWidth="3" />
+      <path d="M1300 52 2560 780V870L1300 142Z" fill="#491122" stroke="#d9b25c" strokeWidth="3" />
+      <path d="M40 870 1300 1598 2560 870V898L1300 1626 40 898Z" fill="#3a0a12" />
       <path
-        d="M800 90 1600 552 800 1014 0 552Z"
+        d="M1300 142 2560 870 1300 1598 40 870Z"
         fill="url(#casino-map-carpet)"
         stroke="url(#casino-gold)"
         strokeWidth="10"
       />
-      {LAMPS.flatMap(([x, y]) => [x, WIDTH - x].map((lampX) => [lampX, y] as const)).map(
+      {LAMPS.flatMap(([x, y]) => [x, MAP_WIDTH - x].map((lampX) => [lampX, y] as const)).map(
         ([x, y]) => (
           <g key={`${x},${y}`} transform={`translate(${x} ${y})`}>
             <path d="M0 0V48" stroke="#d9b25c" strokeWidth="3" />
@@ -84,8 +89,8 @@ export function CasinoMapBackdrop() {
       ))}
       <Fountain />
       {CASINO_FLOOR_GAMES.map(({ id, placement, enterable }) => {
-        const x = (placement.left / 100) * WIDTH;
-        const y = (placement.top / 100) * HEIGHT;
+        const x = (placement.left / 100) * MAP_WIDTH;
+        const y = (placement.top / 100) * MAP_HEIGHT;
         return (
           <g key={id} transform={`translate(${x} ${y})`}>
             <ellipse
