@@ -82,7 +82,7 @@
 
 ## 4.2 新しいアセット
 
-- ゲームのアセット(3D、演出、操作UI、状態)を追加する場合は、必ず対象のゲームを決め、最初に `npm run scaffold:asset -- <ゲームID> <種類> <名前>` を実行すること。ゲームIDは `roulette` か `splender-roulette`、種類は `3d` | `effect` | `ui` | `state`。
+- ゲームのアセット(3D、演出、操作UI、状態)を追加する場合は、必ず対象のゲームを決め、最初に `npm run scaffold:asset -- <ゲームID> <種類> <名前>` を実行すること。ゲームIDは `roulette`、`splender-roulette`、`grand-seven` のいずれか、種類は `3d` | `effect` | `ui` | `state`。
 - 本体を作った後、登録表(`src/app/dev-lab/asset-registry.ts`)の `source` を本体のファイルに書き換えること。
 - 本番の部品のファイル(`*-scene.ts`、`*-visual.ts`、`*-presentation.tsx`、`*-panel.tsx`、`*-overlay.tsx`)が登録表にも除外の一覧にもないと、`tests/scripts/dev-lab-registry.test.ts` が失敗する。
 

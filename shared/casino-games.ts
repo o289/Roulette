@@ -98,6 +98,7 @@ type CasinoGameDraft = {
 };
 
 export const CASINO_GAME_DRAFTS = [
+  { id: "grand-seven", name: "GRAND SEVEN", enterable: false, status: "COMING SOON" },
   // scaffold:game-drafts
 ] as const satisfies readonly CasinoGameDraft[];
 

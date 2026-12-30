@@ -82,6 +82,9 @@ const VIEWS: Views = {
     ルール設定: lazy(() => import("./demos/splender-roulette/settings-dialog.tsx")),
     // scaffold:asset-view:splender-roulette
   },
+  "grand-seven": {
+    // scaffold:asset-view:grand-seven
+  },
   // ゲームに属さない共通のデモと、まだゲームごとの形に移していないデモ。
   other: {
     カジノフロア: lazy(() => import("./demos/roulette/casino-map.tsx")),

@@ -83,6 +83,7 @@ test("GRAND SEVEN の本番の部屋は、開始を400で断って何も保存�
     room.fetch({ url: `https://room.internal${path}`, method, json: async () => body });
   const seed = { host: "red", members: [{ owner: "red", token: "red-token" }] };
 
+  // 開始を実装したら、この確認は、開始できることの確認に置き換える。
   assert.equal((await send("/start", "POST", seed)).status, 400);
   assert.equal(data.size, 0);
   assert.deepEqual(await (await send("/status", "GET")).json(), { phase: null });

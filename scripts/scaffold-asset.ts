@@ -3,7 +3,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** devlab に欄があるゲームと、登録表の書き込みに使う関数の名前。 */
-const GAMES = { roulette: "roulette", "splender-roulette": "splender" } as const;
+const GAMES = {
+  roulette: "roulette",
+  "splender-roulette": "splender",
+  // 生成するまで使わない関数は作れない(型チェックで失敗する)ので、その場で作る形で書く。
+  "grand-seven": 'entry("grand-seven")',
+} as const;
 const KINDS = ["3d", "effect", "ui", "state"] as const;
 
 const registryPath = "src/app/dev-lab/asset-registry.ts";
@@ -35,7 +40,9 @@ export async function scaffoldAsset(
   name: string,
 ): Promise<readonly string[]> {
   if (!Object.hasOwn(GAMES, game))
-    throw new Error(`ゲームIDは ${Object.keys(GAMES).join(" か ")} を指定してください。${USAGE}`);
+    throw new Error(
+      `ゲームIDは ${Object.keys(GAMES).join("、")} のいずれかを指定してください。${USAGE}`,
+    );
   if (!(KINDS as readonly string[]).includes(kind))
     throw new Error(`種類は ${KINDS.join(" | ")} を指定してください。${USAGE}`);
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name))
@@ -49,7 +56,9 @@ export async function scaffoldAsset(
   );
   // 名前は登録表の id なので、ゲームが違っても重複できない。
   if (
-    new RegExp(`(?:roulette|splender|state|view)\\(\\s*"${name}"`).test(registry!) ||
+    new RegExp(`(?:roulette|splender|state|view|entry\\("[a-z0-9-]+"\\))\\(\\s*"${name}"`).test(
+      registry!,
+    ) ||
     (await exists(path.join(project, demoFile))) ||
     (await exists(path.join(project, testFile)))
   )

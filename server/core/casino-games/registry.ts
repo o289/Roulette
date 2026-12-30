@@ -9,6 +9,8 @@ import { createSplenderRoom, newSplenderRoomFromSeed } from "../games/splender-r
 import { createRouletteGameRoom, type RouletteRoomBindings } from "../games/roulette/engine.ts";
 import type { Scheduler } from "../ports/scheduler.ts";
 import type { CasinoGameRoom, DedicatedRoom, DedicatedRoomTransport } from "./game-room.ts";
+import { createGrandSevenGameRoom as engine_grand_seven } from "../games/grand-seven/engine.ts";
+import { createGrandSevenRoom as room_grand_seven } from "../games/grand-seven/room.ts";
 // scaffold:game-engine-imports
 
 export const DEFAULT_CASINO_GAME_ID = "roulette";
@@ -20,6 +22,8 @@ export type DedicatedRoomFactory = (seed: never, scheduler: Scheduler) => Dedica
 export const DEDICATED_ROOMS = {
   "splender-roulette": (seed: SplenderRoomSeed, scheduler) =>
     createSplenderRoom(newSplenderRoomFromSeed(seed), scheduler, () => {}, Math.random, true),
+  "grand-seven": room_grand_seven,
+  // scaffold:dedicated-rooms
 } satisfies Partial<Record<CasinoGameId, DedicatedRoomFactory>>;
 
 export type DedicatedGameId = keyof typeof DEDICATED_ROOMS;
@@ -39,7 +43,7 @@ export function dedicatedGameAt(
 
 export function createCasinoGameRooms(
   roulette: RouletteRoomBindings,
-  { "splender-roulette": splender }: CasinoGameBindings,
+  dedicated: CasinoGameBindings,
 ): Readonly<
   Partial<Record<CasinoGameId, CasinoGameRoom>> &
     // 入れるゲームは必ず書く。実行環境にない場合は undefined。
@@ -47,7 +51,9 @@ export function createCasinoGameRooms(
 > {
   return {
     roulette: createRouletteGameRoom(roulette),
-    "splender-roulette": splender && createSplenderGameRoom(splender),
+    "splender-roulette":
+      dedicated["splender-roulette"] && createSplenderGameRoom(dedicated["splender-roulette"]),
+    "grand-seven": dedicated["grand-seven"] && engine_grand_seven(dedicated["grand-seven"]),
     // scaffold:game-engines
   };
 }

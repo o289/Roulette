@@ -32,7 +32,7 @@ The physics diagnostic runs 50 seeded starts at 30, 60 and 144 FPS, then 50 cons
 npm run scaffold:asset -- <game-id> <kind> <name>
 ```
 
-`<game-id>` is `roulette` or `splender-roulette`, `<kind>` is `3d`, `effect`, `ui` or `state`, and `<name>` is lowercase kebab-case. The command creates a demo screen under `src/app/dev-lab/demos/` and a test under `tests/scripts/`, and adds the entry to the asset registry, the dev lab catalog and its view list. Then write the asset itself and point the registry `source` at its files.
+`<game-id>` is `roulette`, `splender-roulette` or `grand-seven`, `<kind>` is `3d`, `effect`, `ui` or `state`, and `<name>` is lowercase kebab-case. The command creates a demo screen under `src/app/dev-lab/demos/` and a test under `tests/scripts/`, and adds the entry to the asset registry, the dev lab catalog and its view list. Then write the asset itself and point the registry `source` at its files.
 
 ## Rebuild the roulette models
 

@@ -11,6 +11,8 @@ import { DEDICATED_ROOM_BINDINGS } from "./dedicated-room-names.ts";
 
 export { RouletteRoom } from "./room-object.ts";
 export { SplenderRouletteRoom } from "./splender-room-object.ts";
+export { GrandSevenRoom } from "./grand-seven-room-object.ts";
+// scaffold:game-room-exports
 declare const Response: typeof WorkerResponse;
 
 type DedicatedBinding = (typeof DEDICATED_ROOM_BINDINGS)[keyof typeof DEDICATED_ROOM_BINDINGS];
