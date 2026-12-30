@@ -216,6 +216,7 @@ export function player(
 /** 自分の番の状態。時刻は、呼んだ時点を基準にする。 */
 export function makeState(over: Partial<GrandSevenPublicState> = {}): GrandSevenPublicState {
   const now = Date.now();
+  const players = over.players ?? [player("red", "AOI"), player("blue", "MIDORI")];
   return {
     gameId: "match-1",
     serverTime: now,
@@ -224,14 +225,14 @@ export function makeState(over: Partial<GrandSevenPublicState> = {}): GrandSeven
     phase: "turn",
     round: 3,
     settings: DEFAULT_GRAND_SEVEN_SETTINGS,
-    order: ["red", "blue"],
+    order: players.map(({ id }) => id),
     active: "red",
     decision: 7,
     readyAt: now,
     deadline: now + 30_000,
     deck: { player: 61, dealer: 87 },
     discard: 0,
-    players: [player("red", "AOI"), player("blue", "MIDORI")],
+    players,
     dealer: {
       ...emptyHand(),
       numbers: [card("n12")],

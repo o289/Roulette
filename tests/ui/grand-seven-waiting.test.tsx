@@ -97,6 +97,36 @@ test("ホストはNPCの追加・削除・性格の選択ができ、参加者�
   assert.equal(screen.queryByRole("button", { name: "NPCを追加" }), null);
   assert.equal(screen.queryByRole("button", { name: "NPC 01 を削除" }), null);
   assert.equal(screen.queryByRole("combobox"), null);
+
+  // 6人の部屋には、7人目のNPCを足せない。
+  cleanup();
+  const full = await openGrandSeven({
+    players: ["red", "blue", "green", "black", "gold", "purple"],
+    npcs,
+  });
+  assert.equal(pressable("NPCを追加"), false);
+  assert.equal(full.send.mock.calls.length, 0);
+});
+
+test("待機画面から招待と退出ができ、ホストはゲーム選択へ戻れる", async () => {
+  const host = await openGrandSeven();
+  await click(button("部屋に招待"));
+  assert.equal(host.onInvite.mock.calls.length, 1);
+  await click(button("退出"));
+  assert.equal(host.onLeave.mock.calls.length, 1);
+  await click(button("ゲーム選択へ戻る"));
+  assert.deepEqual(
+    host.send.mock.calls.map(([command]) => command),
+    [{ type: "returnToFloor", transitionId: 1 }],
+  );
+
+  cleanup();
+  const guest = await openGrandSeven({ host: false });
+  await click(button("部屋に招待"));
+  await click(button("退出"));
+  assert.equal(guest.onInvite.mock.calls.length, 1);
+  assert.equal(guest.onLeave.mock.calls.length, 1);
+  assert.equal(screen.queryByRole("button", { name: "ゲーム選択へ戻る" }), null);
 });
 
 test("2人未満や準備中は開始できず、2人以上ならホストが開始を送る", async () => {

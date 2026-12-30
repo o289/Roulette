@@ -293,12 +293,13 @@ test("FLIP THREE の受付では、追加BETと「ドロー開始」だけを出
   assert.deepEqual(commands(), [{ type: "draw" }]);
 });
 
-test("試合中の画面に、退出のボタンがない", async () => {
+test("試合中の画面に、退出・ロビーへ戻る・ゲーム選択へ戻るのボタンがない", async () => {
+  const leaving = /退出|ロビーへ戻る|ゲーム選択へ戻る/;
   await openMatch(makeState({ mine: mine() }));
   assert.equal(pressable(DRAW), true);
-  assert.equal(screen.queryByRole("button", { name: /退出/ }), null);
+  assert.equal(screen.queryByRole("button", { name: leaving }), null);
   await receive(makeState({ active: "blue", mine: mine({ canDraw: false, canCashOut: false }) }));
-  assert.equal(screen.queryByRole("button", { name: /退出/ }), null);
+  assert.equal(screen.queryByRole("button", { name: leaving }), null);
 });
 
 test("切断中は再接続の案内を出し、戻ると最新の状態を出す", async () => {
@@ -370,4 +371,56 @@ test("演出の間は手札・倍率・所持を前の表示のままにし、�
   assert.ok(labels(hand()).includes("5"));
   assert.ok(shows(hand(), times(93)), "×93");
   assert.match(text(), /5,100/);
+});
+
+test("入り直して演出の途中の状態が最初に届いたら、すぐ新しい手札を出す", async () => {
+  const first = card("n08");
+  const second = card("n05");
+  const third = card("n03");
+  /** 最後の札を引いた演出が、始まったばかりの状態。 */
+  const drawing = (seq: number, numbers: (typeof first)[], multiplier: number) => {
+    const now = Date.now();
+    const event: GrandSevenEvent = {
+      type: "draw",
+      to: "red",
+      source: "turn",
+      card: numbers.at(-1)!,
+      result: "kept",
+    };
+    const duration = grandSevenEffectMs(event);
+    return makeState({
+      decision: seq,
+      readyAt: now + duration,
+      deadline: now + duration + 30_000,
+      step: { seq, startedAt: now, event },
+      players: [player("red", "AOI", { numbers, multiplier }), player("blue", "MIDORI")],
+    });
+  };
+  await openMatch(drawing(2, [first, second], 93));
+  assert.ok(labels(hand()).includes("5"));
+  assert.ok(shows(hand(), times(93)), "×93");
+
+  // 切れてつなぎ直した時も、前の表示に戻さない。
+  await act(async () => FakeSocket.made[0]!.close());
+  await advance(1_000);
+  await join();
+  await receive(drawing(3, [first, second, third], 67));
+  assert.ok(labels(hand()).includes("3"));
+  assert.ok(shows(hand(), times(67)), "×67");
+});
+
+test("部屋がないと返された時は、案内を出し、つなぎ直さず操作もできない", async () => {
+  await openMatch(makeState({ mine: mine() }));
+  assert.equal(screen.queryByRole("alert"), null);
+  const socket = FakeSocket.made[0]!;
+  await act(async () => {
+    socket.receive({ type: "error", code: "not_found" });
+    // サーバーは、知らせを送った後に接続を閉じる。
+    socket.close();
+  });
+  await advance(10_000);
+  assert.equal(FakeSocket.made.length, 1);
+  assert.notEqual(screen.getByRole("alert").textContent!.trim(), "");
+  assert.doesNotMatch(text(), /再接続しています|再接続中/);
+  for (const name of [DRAW, CASH_OUT, ADD_BET]) assert.equal(pressable(name), false);
 });

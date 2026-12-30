@@ -90,6 +90,16 @@ test("ホストは再戦とロビーへ戻るを選べ、参加者は待つだ�
   await advance(MATCH_OUTCOME_MS);
   await click(button("再対戦"));
   assert.deepEqual(commands(), [{ type: "rematch" }]);
+
+  // 新しい試合の状態が届いたら、結果を閉じて試合の画面に戻る。
+  await receive(makeState({ gameId: "match-2", round: 1, decision: 1 }));
+  assert.equal(screen.queryByRole("region", { name: "最終結果" }), null);
+  assert.equal(screen.queryByRole("status", { name: /YOU (WIN|LOSE)/ }), null);
+  assert.match(document.body.textContent!, /ROUND\D*1\s*\/\s*7/);
+  assert.ok(button(/^DRAW/));
+
+  await receive({ ...finished(), gameId: "match-2" });
+  await advance(MATCH_OUTCOME_MS);
   await click(button("ロビーへ戻る"));
   assert.deepEqual(
     host.send.mock.calls.map(([command]) => command),
