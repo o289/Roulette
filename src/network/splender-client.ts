@@ -13,14 +13,14 @@ export function connectSplenderSession(
   onMessage: (value: SplenderReply) => void,
   onRetry: () => void,
 ) {
-  const connection = connectDedicatedRoom<SplenderReply>(
-    "splender-roulette",
+  const connection = connectDedicatedRoom<SplenderReply>({
+    gameId: "splender-roulette",
     roomId,
     name,
     token,
     onMessage,
     onRetry,
-  );
+  });
   return {
     send(command: SplenderCommand, state: SplenderPublicState) {
       const request: SplenderMessage = {

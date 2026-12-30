@@ -2,11 +2,9 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import type { SplenderPublicState } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { connectDedicatedRoom } from "../../src/network/dedicated-room-client.ts";
 import { resetServerClock, serverNow } from "../../src/network/server-clock.ts";
 import { connectSplenderSession } from "../../src/network/splender-client.ts";
-
-/** まだない部品を読むテストだけが失敗するように、読み込み先は実行する時に渡す。 */
-const load = (path: string) => import(/* @vite-ignore */ path);
 
 class FakeSocket {
   static readonly OPEN = 1;
@@ -147,16 +145,15 @@ test("届いた知らせは画面へ渡し、状態の知らせでサーバー�
   assert.equal(serverNow() - Date.now(), 5000);
 });
 
-test("専用の部屋の接続は、渡したゲームIDの部屋のURLを開き、切れたら同じURLへつなぎ直す", async () => {
-  const { connectDedicatedRoom } = await load("../../src/network/dedicated-room-client.ts");
-  connectDedicatedRoom(
-    "blackjack",
-    "ROOM42",
-    "参加者",
-    "secret",
-    () => {},
-    () => {},
-  );
+test("専用の部屋の接続は、渡したゲームIDの部屋のURLを開き、切れたら同じURLへつなぎ直す", () => {
+  connectDedicatedRoom({
+    gameId: "blackjack",
+    roomId: "ROOM42",
+    name: "参加者",
+    token: "secret",
+    onMessage: () => {},
+    onRetry: () => {},
+  });
   const url = `ws://${location.host}/api/rooms/ROOM42/blackjack/ws`;
   const join = [{ type: "join", name: "参加者", token: "secret" }];
   const socket = FakeSocket.made[0]!;

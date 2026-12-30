@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { dedicatedGameAt } from "../../server/core/casino-games/registry.ts";
+import { createDevDedicatedRooms } from "../../server/dev/dedicated-rooms.ts";
+import {
+  dedicatedRoomBindings,
+  discardDedicatedRooms,
+} from "../../server/prod/dedicated-room-binding.ts";
 import worker from "../../server/prod/worker.ts";
 import { dedicatedSocketPath } from "../../shared/protocol.ts";
 
 const ORIGIN = "https://pages.example";
-
-/** まだない部品を読むテストだけが失敗するように、読み込み先は実行する時に渡す。 */
-const load = (path: string) => import(/* @vite-ignore */ path);
 
 type Call = {
   binding: string;
@@ -105,15 +107,12 @@ function fakeGame(made: FakeRoom[], startable = () => true) {
   };
 }
 
-async function devRooms(table: Record<string, ReturnType<typeof fakeGame>>) {
-  const { createDevDedicatedRooms } = await load("../../server/dev/dedicated-rooms.ts");
-  return createDevDedicatedRooms(fakeScheduler, table);
-}
-
 test("登録表に足したゲームは、開発サーバーでそのIDの部屋を開始、接続、取りやめできる", async () => {
   const made: FakeRoom[] = [];
   let startable = true;
-  const rooms = await devRooms({ "fake-game": fakeGame(made, () => startable) });
+  const rooms = createDevDedicatedRooms(fakeScheduler, {
+    "fake-game": fakeGame(made, () => startable),
+  });
   const transport = rooms.bindings("ABC123")["fake-game"];
   const seed = { host: "red" };
   assert.equal(rooms.find("fake-game", "ABC123"), undefined);
@@ -124,7 +123,7 @@ test("登録表に足したゲームは、開発サーバーでそのIDの部屋
   assert.equal(made[0]!.seed, seed);
   assert.equal(made[0]!.scheduler, fakeScheduler);
   assert.equal(rooms.find("fake-game", "XYZ789"), undefined);
-  rooms.find("fake-game", "ABC123").connect(() => {});
+  rooms.find("fake-game", "ABC123")!.connect(() => {});
   assert.deepEqual(made[0]!.log, ["start", "connect"]);
 
   // 共通の部屋へ戻れるのは、待機、終了、無効の時だけ。
@@ -147,7 +146,10 @@ test("登録表に足したゲームは、開発サーバーでそのIDの部屋
 
 test("開発サーバーは、共通の部屋が消える時に、その部屋の専用の部屋を全部片付ける", async () => {
   const made: FakeRoom[] = [];
-  const rooms = await devRooms({ "fake-game": fakeGame(made), "other-game": fakeGame(made) });
+  const rooms = createDevDedicatedRooms(fakeScheduler, {
+    "fake-game": fakeGame(made),
+    "other-game": fakeGame(made),
+  });
   await rooms.bindings("ABC123")["fake-game"].start({});
   await rooms.bindings("ABC123")["other-game"].start({});
   await rooms.bindings("XYZ789")["fake-game"].start({});
@@ -167,7 +169,6 @@ test("開発サーバーは、共通の部屋が消える時に、その部屋�
 });
 
 test("登録表に足したゲームは、本番でそのIDの保存先へ開始、状況確認、取りやめを送る", async () => {
-  const { dedicatedRoomBindings } = await load("../../server/prod/dedicated-room-binding.ts");
   const calls: Call[] = [];
   let phase = "playing";
   let ok = true;
@@ -204,7 +205,6 @@ test("登録表に足したゲームは、本番でそのIDの保存先へ開始
 });
 
 test("本番は、共通の部屋が消える時に、登録した専用の部屋の全部へ取りやめを送る", async () => {
-  const { discardDedicatedRooms } = await load("../../server/prod/dedicated-room-binding.ts");
   const calls: Call[] = [];
   const broken = {
     getByName: () => ({ fetch: () => Promise.reject(new Error("unavailable")) }),

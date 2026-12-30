@@ -13,14 +13,21 @@ function socketAddress(gameId: CasinoGameId, roomId: string) {
 }
 
 /** ゲーム専用の部屋との接続。参加し、切れた時はつなぎ直す。 */
-export function connectDedicatedRoom<Reply extends { type: string }>(
-  gameId: CasinoGameId,
-  roomId: string,
-  name: string,
-  token: string,
-  onMessage: (value: Reply) => void,
-  onRetry: () => void,
-) {
+export function connectDedicatedRoom<Reply extends { type: string }>({
+  gameId,
+  roomId,
+  name,
+  token,
+  onMessage,
+  onRetry,
+}: {
+  gameId: CasinoGameId;
+  roomId: string;
+  name: string;
+  token: string;
+  onMessage: (value: Reply) => void;
+  onRetry: () => void;
+}) {
   let stopped = false;
   let joined = false;
   let retry: number | undefined;
