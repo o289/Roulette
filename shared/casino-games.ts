@@ -68,6 +68,15 @@ export const CASINO_FLOOR_GAMES = [
     basicRules: "詳細はゲーム公開時に案内します。",
     placement: { left: 65, top: 79 },
   },
+  {
+    id: "grand-seven",
+    name: "GRAND SEVEN",
+    enterable: false,
+    summary: "同じ数字を引かないようにカードをめくる、GRAND SEVEN の卓です。",
+    playerCount: "未定",
+    basicRules: "詳細はゲーム公開時に案内します。",
+    placement: { left: 22.308, top: 52.727 },
+  },
 ] as const satisfies readonly CasinoFloorGameDefinition[];
 
 export type CasinoFloorGameId = (typeof CASINO_FLOOR_GAMES)[number]["id"];
@@ -98,7 +107,6 @@ type CasinoGameDraft = {
 };
 
 export const CASINO_GAME_DRAFTS = [
-  { id: "grand-seven", name: "GRAND SEVEN", enterable: false, status: "COMING SOON" },
   // scaffold:game-drafts
 ] as const satisfies readonly CasinoGameDraft[];
 
