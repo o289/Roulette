@@ -2,6 +2,7 @@ import {
   CHIP_PLAYER_NUMBERS,
   type ChipOwner,
 } from "../../../../shared/games/common/state/chip-model.ts";
+import type { GrandSevenEvent } from "../../../../shared/games/grand-seven/events.ts";
 import { onFelt, seatSpot, seatYaw } from "./layout.ts";
 
 export type CameraPose = {
@@ -40,6 +41,24 @@ export function cameraPose(focus: "table" | number, aspect: number): CameraPose 
     target,
     fov: fovFor(aspect),
   };
+}
+
+/**
+ * 出来事の再生中の視点。状態は出来事を適用した後の形(番は次の席)なので、出来事の対象の席で決める。
+ * 自分が対象なら自分の席、ほかは卓の全体。配布は、卓の全体のままにする。
+ */
+export function cueFocus(event: GrandSevenEvent, me: ChipOwner): "table" | number {
+  const seat =
+    event.type === "draw"
+      ? event.source === "deal"
+        ? null
+        : event.to
+      : event.type === "flipThreeStart" || event.type === "flipThreeEnd"
+        ? event.to
+        : event.type === "cashOut"
+          ? event.owner
+          : null;
+  return seat === me ? CHIP_PLAYER_NUMBERS[me] - 1 : "table";
 }
 
 /** 自分の番の間は自分の席に寄せ、ほかは卓の全体にする。 */

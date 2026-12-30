@@ -53,16 +53,18 @@ function bannersOf(event: GrandSevenEvent, state: GrandSevenPublicState): Banner
       if (bonus !== null) return one(to, `+${bonus}`, `加算 +${bonus}`);
       if (face === "times2") return one(to, "×2", "倍率が 2倍");
       if (face !== "freeze") return [];
-      // ディーラーの FREEZE は、配布で引いた時だけ全員に効くので、各席に出す。
+      // ディーラーの FREEZE は、配布で引いた時だけ席に効く。表示は、凍った席にだけ出す。
       if (to !== "dealer") return one(to, "FREEZE", "追加BET不可", "ice");
       if (source !== "deal") return one(to, "FREEZE", undefined, "ice");
-      return state.players.map(({ id }) => ({
-        seat: id,
-        title: "FREEZE",
-        sub: "追加BET不可",
-        tone: "ice" as const,
-        order: 0,
-      }));
+      return state.players
+        .filter((player) => player.frozen)
+        .map(({ id }) => ({
+          seat: id,
+          title: "FREEZE",
+          sub: "追加BET不可",
+          tone: "ice" as const,
+          order: 0,
+        }));
     }
     default:
       return [];

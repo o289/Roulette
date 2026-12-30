@@ -112,6 +112,9 @@ export function createTableEffects(seatIndex: (seat: GrandSevenSeat) => number |
     ) {
       root.clear();
       for (const seat of frozen) {
+        // 今の出来事で凍る席は、効果が始まるまで氷を出さない。
+        if (effects.some((e) => e.name === "freeze" && e.seat === seat && elapsed < e.startMs))
+          continue;
         const { at, yaw, width } = row(seat);
         mesh(plateGeometry, "frost", at, yaw, width, ROW_DEPTH, 0.019);
       }

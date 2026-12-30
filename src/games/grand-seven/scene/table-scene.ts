@@ -37,7 +37,7 @@ import {
   shownPileCards,
   type PileName,
 } from "./layout.ts";
-import { cameraFocus, cameraPose, type CameraPose } from "./table-camera.ts";
+import { cameraFocus, cameraPose, cueFocus, type CameraPose } from "./table-camera.ts";
 import { createTableEffects } from "./table-effects.ts";
 
 export type SeatAnchors = Partial<Record<GrandSevenSeat, { x: number; y: number }>>;
@@ -59,7 +59,14 @@ type Pose = { position: THREE.Vector3; turn: THREE.Quaternion; scale: number };
 type MovingChips = { move: ChipMove; group: THREE.Group };
 type Playback = { step: GrandSevenStep; plan: CuePlan; chips: MovingChips[] };
 
-/** GRAND SEVEN の卓。状態のとおりに並べ、出来事の間は札とチップを動かす。 */
+/**
+ * GRAND SEVEN の卓。状態のとおりに並べ、出来事の間は札とチップを動かす。
+ *
+ * このファイルは400行を超えるが、分けていない。視点、札とチップの配置、後始末が、同じ状態
+ * (描画面、今の視点、再生中の動き)を読み書きする1つの持ち主で、分けるとその状態を受け渡す
+ * 境目が増えるため。状態に依存しない計算(置き場、視点の姿勢、動きの計画、チップの積み方)は、
+ * 別のファイルに分けてある。
+ */
 export class GrandSevenTableScene {
   readonly ready: Promise<void>;
   private readonly renderer = new THREE.WebGLRenderer({
@@ -225,7 +232,11 @@ export class GrandSevenTableScene {
   /** 状態が変わった後に、視点を決めて描く。 */
   private show() {
     if (!this.state || !this.cardFactory) return;
-    const focus = cameraFocus(this.state);
+    const playing = this.playback;
+    const focus =
+      playing && serverNow() < playing.step.startedAt + playing.plan.durationMs
+        ? cueFocus(playing.step.event, this.state.me)
+        : cameraFocus(this.state);
     if (focus !== this.focus) {
       this.cameraMove = reducedMotion() ? null : { from: this.pose, started: performance.now() };
       this.focus = focus;

@@ -426,3 +426,39 @@ test("席の番号は、状態の並びではなく持ち主の番号から決�
     .at(-1)!;
   assert.deepEqual([last.to.seat, last.to.seatIndex], ["purple", 5]);
 });
+
+test("ディーラーの裏の札は、伏せてあった数字の枠でめくってから、BONUS か捨て札へ移る", async () => {
+  const { planCue } = await effectPlan();
+  const numbers = [card("c1", "n10")];
+  const cases = [
+    { face: "plus04" as const, dealt: { bonuses: [card("c2", "plus04")] }, to: "bonus" },
+    { face: "times2" as const, dealt: { double: card("c2", "times2") }, to: "bonus" },
+    // 重なった数字と使った SECOND CHANCE は、捨て札になる。
+    { face: "n10" as const, dealt: {}, to: "discard", used: card("c3", "second") },
+  ];
+  for (const { face, dealt, to, ...rest } of cases) {
+    const state = publicState({ phase: "dealer", dealer: dealer({ numbers, ...dealt }) });
+    const moves = (
+      planCue(
+        state,
+        step(1, {
+          type: "dealerReveal",
+          card: card("c2", face),
+          result: to === "discard" ? "secondChance" : "kept",
+          ...rest,
+        }),
+      ).moves as Move[]
+    )
+      .filter((move) => move.id === "c2")
+      .sort((a, b) => a.startMs - b.startMs);
+    const spot = (place: Place) => [place.at, place.zone, place.index];
+    // 公開の前は、数字の列の2枚目に伏せてある。
+    assert.deepEqual(spot(moves[0]!.from), ["seat", "number", 1], `${face} の始まり`);
+    assert.deepEqual(spot(moves[0]!.to), ["seat", "number", 1], `${face} はその場でめくる`);
+    assert.equal(moves[0]!.faceUp, true);
+    assert.equal(moves.length, 2, `${face} はめくった後に移る`);
+    assert.deepEqual(spot(moves[1]!.from), ["seat", "number", 1]);
+    assert.ok(moves[1]!.startMs >= moves[0]!.endMs);
+    assert.equal(moves[1]!.to.zone ?? moves[1]!.to.at, to, `${face} の行き先`);
+  }
+});

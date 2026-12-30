@@ -15,6 +15,7 @@ export const GRAND_SEVEN_EFFECT_MS = {
   // 仮の値(#203 が調整してよい)
   roundStart: 1_000,
   deal: 600,
+  dealSpecial: 1_500, // 配布の SECOND CHANCE と FLIP THREE(中央で見せてから置く。#190 の要件33)
   flipThreeEnd: 800,
   discard: 800,
   grandSeven: 3_000,
@@ -25,6 +26,7 @@ export const GRAND_SEVEN_EFFECT_MS = {
 
 /**
  * draw: result が bust / secondChance / grandSeven ならその値。次に face が plus* / times2 / freeze ならその値。
+ * 次に配布の second / three なら dealSpecial。
  * 次に result が discarded なら discard。残りは source が flipThree なら flipThreeDraw、deal なら deal、ほかは draw。
  * settlement: settlementPerSeat × 人数。finished: MATCH_OUTCOME_MS(shared/round-timing.ts)。
  */
@@ -41,6 +43,8 @@ export function grandSevenEffectMs(event: GrandSevenEvent): number {
   if (face !== null && bonusValue(face) !== null) return GRAND_SEVEN_EFFECT_MS.bonus;
   if (face === "times2") return GRAND_SEVEN_EFFECT_MS.double;
   if (face === "freeze") return GRAND_SEVEN_EFFECT_MS.freeze;
+  if (source === "deal" && (face === "second" || face === "three"))
+    return GRAND_SEVEN_EFFECT_MS.dealSpecial;
   if (result === "discarded") return GRAND_SEVEN_EFFECT_MS.discard;
   if (source === "flipThree") return GRAND_SEVEN_EFFECT_MS.flipThreeDraw;
   if (source === "deal") return GRAND_SEVEN_EFFECT_MS.deal;

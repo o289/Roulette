@@ -256,19 +256,29 @@ export function planCue(
   else if (event.type === "dealerReveal") {
     const { card, result, used } = event;
     const discarded = result === "secondChance";
-    const slot = slotOf(card.id, "dealer");
-    moves.push({
-      kind: "card",
-      id: card.id,
-      face: card.face,
-      from: slot,
-      to: slot,
-      startMs: 0,
-      endMs: at(0.6),
-      fromFaceUp: false,
-      faceUp: true,
-      scale: 1,
-    });
+    // めくるのは、公開の前に伏せてあった場所(公開する札を除いた数字の列の次)。
+    const held = final.cards.filter(
+      (c) => c.seat === "dealer" && c.zone === "number" && c.id !== card.id,
+    ).length;
+    const slot: Place = { at: "seat", seat: "dealer", zone: "number", index: held };
+    const move = (from: Place, to: Place, start: number, end: number, fromFaceUp: boolean) =>
+      moves.push({
+        kind: "card",
+        id: card.id,
+        face: card.face,
+        from,
+        to,
+        startMs: at(start),
+        endMs: at(end),
+        fromFaceUp,
+        faceUp: true,
+        scale: 1,
+      });
+    move(slot, slot, 0, 0.6, false);
+    // 加算と×2は、めくってから BONUS の枠へ移る。
+    const kept = final.cards.find((c) => c.id === card.id);
+    if (!discarded && kept && kept.zone !== "number")
+      move(slot, slotOf(card.id, "dealer"), 0.65, 1, true);
     if (discarded) {
       discard(card, slot, 0.65, 1);
       if (used) discard(used, slotOf(used.id, "dealer", "second"), 0.65, 1);
@@ -338,8 +348,11 @@ export function planCue(
       move(center, slot, at(landed * 0.7), at(landed), true, kept, 1);
     }
 
-    if (addBet && to !== "dealer" && to !== state.me)
-      chip({ at: "player", ...seatFields(to) }, betPlace(to, "add"), addBet, "add", 0, at(0.2));
+    // 自分の追加BETは、ドローの前から置いてある。ほかの席の分は、この出来事で置き場へ移る。
+    const arriving = addBet && to !== "dealer" && to !== state.me ? addBet : 0;
+    const addShownFrom = arriving ? at(0.2) : 0;
+    if (arriving && to !== "dealer")
+      chip({ at: "player", ...seatFields(to) }, betPlace(to, "add"), arriving, "add", 0, at(0.2));
     if (result === "secondChance" && used)
       discard(used, slotOf(used.id, to, "second"), landed, 0.8);
 
@@ -354,19 +367,19 @@ export function planCue(
               ? "freeze"
               : null;
     if (named) {
-      // ディーラーの FREEZE は、配布で引いた時だけ全員に効く。
+      // ディーラーの FREEZE は、配布で引いた時だけ効く。凍った席にだけ出す。
       const seats: GrandSevenSeat[] =
         to !== "dealer" || named !== "freeze"
           ? [to]
           : source === "deal"
-            ? state.players.map((p) => p.id)
+            ? state.players.filter((p) => p.frozen).map((p) => p.id)
             : [];
       for (const seat of seats) effect(named, seat, direct ? 0 : landed * 0.4, 1);
     }
     if (result === "grandSeven") effect("grandSeven", to, 0.45, 1);
     if (result === "bust") {
       effect("bust", to, landed, 1);
-      if (to !== "dealer") moveBets(to, { at: "tray" }, at(0.75), durationMs, addBet ? at(0.2) : 0);
+      if (to !== "dealer") moveBets(to, { at: "tray" }, at(0.75), durationMs, addShownFrom);
     }
   }
 

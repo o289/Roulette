@@ -195,6 +195,29 @@ export const CARD_SCENARIOS: Record<string, () => Scenario> = {
       s.dealer.hole = null;
       return { type: "dealerReveal", card: card("d-hole", "n05"), result: "kept" };
     }),
+  公開が加算: () =>
+    scenario((s) => {
+      s.dealer.bonuses.push(card("d-hole", "plus08"));
+      s.dealer.hole = null;
+      return { type: "dealerReveal", card: card("d-hole", "plus08"), result: "kept" };
+    }),
+  "公開が×2": () =>
+    scenario((s) => {
+      s.dealer.double = card("d-hole", "times2");
+      s.dealer.hole = null;
+      return { type: "dealerReveal", card: card("d-hole", "times2"), result: "kept" };
+    }),
+  "公開で SECOND CHANCE": () =>
+    scenario((s) => {
+      s.dealer.hole = null;
+      s.discard += 2;
+      return {
+        type: "dealerReveal",
+        card: card("d-hole", "n10"),
+        result: "secondChance",
+        used: card("d-second", "second"),
+      };
+    }),
   ディーラーが引く: () =>
     scenario((s) => {
       s.dealer.numbers.push(card("new", "n08"));
