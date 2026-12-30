@@ -138,7 +138,7 @@ def label(value, size, color, x, y, font, angle=0, spacing=1.0, bend=None):
     return _link("text", mesh, ink(color))
 
 
-def bake(path, width, height, samples=24):
+def bake(path, width, height, samples=24, format="PNG", quality=90):
     """Render everything drawn so far straight onto a texture."""
     scene = bpy.context.scene
     cam = bpy.data.cameras.new("c")
@@ -154,5 +154,7 @@ def bake(path, width, height, samples=24):
     scene.cycles.use_denoising = False
     scene.view_settings.view_transform = "Standard"
     scene.render.resolution_x, scene.render.resolution_y = width, height
+    scene.render.image_settings.file_format = format
+    scene.render.image_settings.quality = quality
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)

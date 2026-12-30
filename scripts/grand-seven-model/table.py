@@ -5,6 +5,7 @@ Blender の座標へは world() で移す(原点は布の中央、プレイヤ�
 """
 from math import cos, pi, radians, sin
 from pathlib import Path
+import json
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np
@@ -19,20 +20,25 @@ FACE = OUT / "faces"
 CHIP = ROOT / "public/chips/casino-chip.glb"
 FAT = "AbrilFatface-Regular.ttf"
 
-HALF_W, DEPTH, SIDE_END = 2.05, 2.02, .22        # 布の半幅・奥行き・直線の辺の終わり
+# カードや席の置き場の値は、画面と同じ JSON から読む。
+LAYOUT = json.loads((ROOT / "src/games/grand-seven/scene/grand-seven-layout.json").read_text())
+HALF_W, DEPTH, SIDE_END = 2.05, LAYOUT["depth"], .22  # 布の半幅・奥行き・直線の辺の終わり
 CENTER_Y = DEPTH / 2
-CW, CL, CT = .126, .176, .0012                   # テーブル上のカードの寸法
-CHIP_DIA = .082
-SEATS = (164, 134, 104, 76, 46, 16)              # 左から PLAYER 1〜6 の席の角度
-NUM_STEP, SPECIAL_Y, SPECIAL_X, BONUS_SHIFT = .057, -.239, .145, .014
-BET_X, BET_Y, BET_R = .075, .185, .066
-DEALER_Y, DEALER_STEP, DEALER_SIDE = .385, .147, .645
-PILE_Y = .3
-PILES = {"DealerShoe": (-.95, "DEALER DECK"), "PlayerShoe": (.83, "PLAYER DECK"), "DiscardTray": (1.04, "DISCARD")}
+CW, CL, CT = (LAYOUT["card"][k] for k in ("width", "length", "thickness"))  # テーブル上のカードの寸法
+CHIP_DIA = LAYOUT["chipDiameter"]
+SEATS = tuple(LAYOUT["seatAngles"])              # 左から PLAYER 1〜6 の席の角度
+ELLIPSE = LAYOUT["seatEllipse"]
+NUM_STEP, SPECIAL_Y, SPECIAL_X, BONUS_SHIFT = (LAYOUT[k] for k in ("numberStep", "specialY", "specialX", "stackShift"))
+BET_X, BET_Y, BET_R = LAYOUT["betX"], LAYOUT["betY"], .066
+DEALER_Y, DEALER_STEP, DEALER_SIDE = (LAYOUT["dealer"][k] for k in ("y", "step", "side"))
+PILE_Y = LAYOUT["piles"]["y"]
+PILES = {name: (LAYOUT["piles"][key], text) for name, key, text in (
+    ("DealerShoe", "dealerDeck", "DEALER DECK"), ("PlayerShoe", "playerDeck", "PLAYER DECK"),
+    ("DiscardTray", "discard", "DISCARD"))}
 HOLDER_W, HOLDER_L = .191, .255
 HOLDER_RIM, HOLDER_WALL = .007, .008             # 受けの真鍮の縁と、木の壁の太さ
-TRAY_W, TRAY_Y, TRAY_L = 1.12, .04, .2
-SLOTS, SLOT_X, SLOT_PITCH, SLOT_W = 11, -.53, .09727, .0886
+TRAY_W, TRAY_Y, TRAY_L = (LAYOUT["tray"][k] for k in ("width", "y", "length"))
+SLOTS, SLOT_X, SLOT_PITCH, SLOT_W = (LAYOUT["tray"][k] for k in ("slots", "slotX", "slotPitch", "slotWidth"))
 PX = 990                                         # フェルトの絵の 1m あたりの画素数
 TW, TH = 4096, 2048
 FELT, FRAME, LINE, YELLOW, NOTE = "#10603F", "#0E5437", "#F3EFE2", "#EFD25A", "#CFE0D3"
@@ -45,7 +51,8 @@ def world(x, y, z=0.0):
 def seat_point(angle, lx=0.0, ly=0.0):
     """席の中の位置(lx は右、ly は手前)を卓の座標へ移す。"""
     t = radians(angle - 90)
-    x, y = 1.62 * cos(radians(angle)), .14 + 1.46 * sin(radians(angle))
+    x = ELLIPSE["radiusX"] * cos(radians(angle))
+    y = ELLIPSE["centerY"] + ELLIPSE["radiusY"] * sin(radians(angle))
     return (x + lx * cos(t) - ly * sin(t), y + lx * sin(t) + ly * cos(t))
 
 
@@ -280,7 +287,7 @@ def box(name, size, pos, material, bevel=.006):
     return o
 
 
-def card_mesh(face, pos=(0, 0, 0), rot=0.0, name="PlayingCard", w=CW, length=CL, thick=CT):
+def card_mesh(face, pos=(0, 0, 0), rot=0.0, name="PlayingCard", w=CW, length=CL, thick=CT, painted=True):
     corner = w * .07
     pts = []
     for index, (x, y) in enumerate([(w / 2 - corner, length / 2 - corner), (-w / 2 + corner, length / 2 - corner),
@@ -294,8 +301,9 @@ def card_mesh(face, pos=(0, 0, 0), rot=0.0, name="PlayingCard", w=CW, length=CL,
     faces += [(j, (j + 1) % n, (j + 1) % n + n, j + n) for j in range(n)]
     uvs = [[(x / w + .5, y / length + .5) for x, y in pts],
            [(-x / w + .5, y / length + .5) for x, y in reversed(pts)]] + [[(0, 0)] * 4] * n
-    front = mat("CardFront", image=FACE / f"{face}.png", rough=.62)
-    back = mat("CardBack", image=FACE / "back.png", rough=.55)
+    # painted=False は形だけ(絵はゲームが絵ごとに1つ読んで貼る)。
+    front = mat("CardFront", "#FFFFFF", rough=.62) if not painted else mat("CardFront", image=FACE / f"{face}.webp", rough=.62)
+    back = mat("CardBack", "#FFFFFF", rough=.55) if not painted else mat("CardBack", image=FACE / "back.webp", rough=.55)
     edge = mat("CardEdge", "#D9CBA6", rough=.5)
     o = obj(name, verts, faces, [front, back, edge], [0, 1] + [2] * n, uvs)
     o.location, o.rotation_euler.z = pos, rot
@@ -549,5 +557,5 @@ if __name__ == "__main__":
         x, y = seat_point(SEATS[1])
         design_shot("seat-close", (x, y - .55 * 470 / 440), 440 * 980 / 800, 24, 70, SEATS[1])
     reset()
-    card_mesh("n07", name="PlayingCard", w=.063, length=.088, thick=.00059)
+    card_mesh("n07", name="PlayingCard", painted=False)
     bpy.ops.export_scene.gltf(filepath=str(OUT / "card.glb"), export_format="GLB")

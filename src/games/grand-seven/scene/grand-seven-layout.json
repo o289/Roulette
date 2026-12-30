@@ -1,0 +1,24 @@
+{
+  "depth": 2.02,
+  "seatAngles": [164, 134, 104, 76, 46, 16],
+  "seatEllipse": { "radiusX": 1.62, "radiusY": 1.46, "centerY": 0.14 },
+  "card": { "width": 0.126, "length": 0.176, "thickness": 0.0012 },
+  "chipDiameter": 0.082,
+  "numberStep": 0.057,
+  "specialX": 0.145,
+  "specialY": -0.239,
+  "stackShift": 0.014,
+  "betX": 0.075,
+  "betY": 0.185,
+  "dealer": { "y": 0.385, "step": 0.147, "side": 0.645 },
+  "piles": { "y": 0.3, "dealerDeck": -0.95, "playerDeck": 0.83, "discard": 1.04 },
+  "tray": {
+    "width": 1.12,
+    "y": 0.04,
+    "length": 0.2,
+    "slots": 11,
+    "slotX": -0.53,
+    "slotPitch": 0.09727,
+    "slotWidth": 0.0886
+  }
+}

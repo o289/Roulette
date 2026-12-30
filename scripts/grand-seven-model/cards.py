@@ -1,7 +1,7 @@
 """Card faces for GRAND SEVEN (issue #203). bpy 5.3.0, requirements.txt.
 
 Run from the repository root:
-  python scripts/grand-seven-model/cards.py            # public/grand-seven/faces/*.png
+  python scripts/grand-seven-model/cards.py            # public/grand-seven/faces/*.webp
   python scripts/grand-seven-model/table.py            # public/grand-seven/{table,card}.glb
   python scripts/grand-seven-model/table.py --render   # also preview renders (a few minutes)
 Run cards.py first: table.py reads the faces.
@@ -156,4 +156,4 @@ if __name__ == "__main__":
             continue
         reset()
         draw()
-        bake(OUT / f"{key}.png", W, H)
+        bake(OUT / f"{key}.webp", W, H, format="WEBP", quality=90)
