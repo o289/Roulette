@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 // 3D画面だけを代わりにして、部屋の画面から通して音を確かめる。
 import assert from "node:assert/strict";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, test, vi } from "vite-plus/test";
 import { grandSevenEffectMs } from "../../shared/games/grand-seven/effect-timing.ts";
 import type { GrandSevenEvent } from "../../shared/games/grand-seven/events.ts";
 import type { GrandSevenPublicState } from "../../shared/games/grand-seven/protocol.ts";
+import { playMatchOutcome } from "../../src/games/common/presentation/match-outcome-audio.ts";
 import { planCue, type EffectName } from "../../src/games/grand-seven/presentation/effect-plan.ts";
 import {
   expected,
@@ -381,4 +382,34 @@ test("次の出来事が始まっても、鳴っている音は止まらない",
   await receive(stateOf(draw("n02")));
   await advance(TAIL_MS);
   assert.equal(uncut(), before + expected(["card", 0]).length, "音のある出来事");
+});
+
+test("最後の勝敗発表では、勝った時と負けた時に、ほかのゲームと同じ勝敗の音が鳴る", async () => {
+  for (const [win, name] of [
+    [true, "YOU WIN"],
+    [false, "YOU LOSE"],
+  ] as const) {
+    cleanup();
+    resetSounds();
+    // ほかのゲームの結果画面が使う部品を、そのまま鳴らした音を手本にする。
+    playMatchOutcome(new FakeAudioContext() as unknown as AudioContext, win, 0);
+    const same = heard(Date.now());
+    assert.ok(same.length > 0, name);
+
+    await openScreen();
+    resetSounds();
+    const finishedAt = Date.now();
+    await receive(
+      makeState({
+        phase: "finished",
+        finishedAt,
+        players: [
+          player("red", "AOI", { rank: win ? 1 : 2 }),
+          player("blue", "MIDORI", { rank: win ? 2 : 1 }),
+        ],
+      }),
+    );
+    assert.ok(screen.getByRole("status", { name }), name);
+    assert.deepEqual(heard(finishedAt), same, name);
+  }
 });
