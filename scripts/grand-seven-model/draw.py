@@ -4,6 +4,8 @@ from pathlib import Path
 import bpy
 
 FONTS = Path(__file__).resolve().parent / "fonts"
+# 文字の大きさ 1 で作った文字の、1em にあたる長さ
+EM = {"CormorantSC-Bold.ttf": .819, "AbrilFatface-Regular.ttf": .741}
 _mats, _z = {}, [0.0]
 
 
@@ -112,6 +114,28 @@ def text(value, height, color, x=0, y=0, max_width=None, font="AbrilFatface-Regu
     o.location.x, o.location.y = x, y
     o.rotation_euler.z = angle
     return o
+
+
+def label(value, size, color, x, y, font, angle=0, spacing=1.0, bend=None):
+    """em の大きさと、ベースラインの中央(x, y)で文字を置く。bend は (u, v) を置き先へ移す関数。"""
+    curve = bpy.data.curves.new("t", "FONT")
+    curve.body = value
+    curve.font = bpy.data.fonts.load(str(FONTS / font), check_existing=True)
+    curve.size = size / EM[font]
+    curve.space_character = spacing
+    temp = bpy.data.objects.new("t", curve)
+    bpy.context.collection.objects.link(temp)
+    mesh = bpy.data.meshes.new_from_object(temp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(temp)
+    xs = [v.co.x for v in mesh.vertices]
+    mid = (min(xs) + max(xs)) / 2
+    for v in mesh.vertices:
+        u, w = v.co.x - mid, v.co.y
+        if bend:
+            v.co.x, v.co.y = bend(u, w)
+        else:
+            v.co.x, v.co.y = x + u * cos(angle) - w * sin(angle), y + u * sin(angle) + w * cos(angle)
+    return _link("text", mesh, ink(color))
 
 
 def bake(path, width, height, samples=24):

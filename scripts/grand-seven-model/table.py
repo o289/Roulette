@@ -1,79 +1,165 @@
-"""Table, felt layout (bet board) and demo scene for the seven-card game. bpy 5.3.0."""
-from math import cos, pi, sin, copysign
+"""Half-round (D shaped) table, felt layout and demo scene for GRAND SEVEN. bpy 5.3.0.
+
+配置の値は卓の座標(m)で書く。x は右、y はディーラーの直線の縁を 0 としてプレイヤー側へ増える。
+Blender の座標へは world() で移す(原点は布の中央、プレイヤーは -Y 側)。
+"""
+from math import cos, pi, radians, sin
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np
 from draw import *
 from mathutils import Vector
-from cards import GAME_NAME, SERIF
+from cards import SERIF
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "public/grand-seven"                # ゲームが読む出力
 REVIEW = ROOT / "assets/grand-seven-review"      # 絵の元と確認用の画像
 FACE = OUT / "faces"
 CHIP = ROOT / "public/chips/casino-chip.glb"
-A, B, N = 1.9, 1.1, 3.4                       # フェルトの半幅・半奥行き・角の丸み
-CW, CL, CT = .126, .176, .0012                # テーブル上のカードの寸法
-SEATS_X, PITCH = (-1.1, 0.0, 1.1), .14
-ROW_NUM, ROW_SP, BET_Y, BET_R = -.243, -.447, -.695, .095
-PX = 1000                                     # フェルトの絵の 1 単位あたりの画素数
-TW, TH = 3900, 2300
-LINE, DIM = "#D9B96C", "#8FB39A"
+FAT = "AbrilFatface-Regular.ttf"
+
+HALF_W, DEPTH, SIDE_END = 2.05, 2.02, .22        # 布の半幅・奥行き・直線の辺の終わり
+CENTER_Y = DEPTH / 2
+CW, CL, CT = .126, .176, .0012                   # テーブル上のカードの寸法
+CHIP_DIA = .082
+SEATS = (164, 134, 104, 76, 46, 16)              # 左から PLAYER 1〜6 の席の角度
+NUM_STEP, SPECIAL_Y, SPECIAL_X, BONUS_SHIFT = .057, -.239, .145, .014
+BET_X, BET_Y, BET_R = .075, .185, .066
+DEALER_Y, DEALER_STEP, DEALER_SIDE = .385, .147, .645
+PILE_Y = .3
+PILES = {"DealerShoe": (-.95, "DEALER DECK"), "PlayerShoe": (.83, "PLAYER DECK"), "DiscardTray": (1.04, "DISCARD")}
+HOLDER_W, HOLDER_L = .191, .255
+TRAY_W, TRAY_Y, TRAY_L = 1.12, .04, .2
+SLOTS, SLOT_X, SLOT_PITCH, SLOT_W = 11, -.53, .09727, .0886
+PX = 990                                         # フェルトの絵の 1m あたりの画素数
+TW, TH = 4096, 2048
+FELT, FRAME, LINE, YELLOW, NOTE = "#10603F", "#0E5437", "#F3EFE2", "#EFD25A", "#CFE0D3"
+
+
+def world(x, y, z=0.0):
+    return (x, CENTER_Y - y, z)
+
+
+def seat_point(angle, lx=0.0, ly=0.0):
+    """席の中の位置(lx は右、ly は手前)を卓の座標へ移す。"""
+    t = radians(angle - 90)
+    x, y = 1.62 * cos(radians(angle)), .14 + 1.46 * sin(radians(angle))
+    return (x + lx * cos(t) - ly * sin(t), y + lx * sin(t) + ly * cos(t))
 
 
 # ---------- BETボード(フェルトに印刷する枠線) ----------
+def px(x, y):
+    return (x * PX, (CENTER_Y - y) * PX)
+
+
+def rounded(cx, cy, w, h, r):
+    pts = []
+    for index, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        for step in range(7):
+            a = (index + step / 6) * pi / 2
+            pts.append((cx + sx * (w / 2 - r) + r * cos(a), cy + sy * (h / 2 - r) + r * sin(a)))
+    return pts
+
+
+def dashed(points, width, color, on=.023, off=.014):
+    """卓の座標で閉じた形を、破線で描く。"""
+    left, draw = on, True
+    for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
+        length, done = ((bx - ax) ** 2 + (by - ay) ** 2) ** .5, 0.0
+        while length - done > 1e-6:
+            step = min(left, length - done)
+            if draw:
+                line([px(ax + (bx - ax) * d / length, ay + (by - ay) * d / length) for d in (done, done + step)],
+                     width * PX, color, False)
+            done, left = done + step, left - step
+            if left <= 1e-6:
+                draw = not draw
+                left = on if draw else off
+
+
+def words(value, size, color, x, y, font=SERIF, angle=0, spacing=1.0):
+    label(value, size * PX, color, *px(x, y), font, angle, spacing)
+
+
+def arc_words(value, radius_x, radius_y, size, color, spacing):
+    """ディーラーを中心にした楕円の弧(158度〜22度)に沿って、中央寄せで文字を置く。"""
+    ts = [radians(158 - (158 - 22) * i / 400) for i in range(401)]
+    pts = [(radius_x * cos(t), .14 + radius_y * sin(t)) for t in ts]
+    lengths = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        lengths.append(lengths[-1] + ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** .5)
+
+    def bend(u, w):
+        s = lengths[-1] * PX / 2 + u
+        i = min(max(int(np.searchsorted(lengths, s / PX)) - 1, 0), len(pts) - 2)
+        k = (s / PX - lengths[i]) / (lengths[i + 1] - lengths[i])
+        a, b = px(*pts[i]), px(*pts[i + 1])
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        d = (dx * dx + dy * dy) ** .5
+        return (a[0] + dx * k - dy / d * w, a[1] + dy * k + dx / d * w)
+
+    label(value, size * PX, color, 0, 0, SERIF, spacing=spacing, bend=bend)
+
+
+def seat_layout(number, angle):
+    turn = -radians(angle - 90)
+
+    def at(lx, ly):
+        return px(*seat_point(angle, lx, ly))
+
+    def shape(points, width, color, fill=None):
+        pts = [at(*p) for p in points]
+        if fill:
+            poly(pts, fill)
+        line(pts, width * PX, color)
+
+    def write(value, size, color, lx, ly, font=SERIF):
+        label(value, size * PX, color, *at(lx, ly), font, turn)
+
+    left = -3 * NUM_STEP
+    # 数字カード置き場 7枠(重ねて置く)。右端の「7」は6枚目に隠れない
+    width = 6 * NUM_STEP + CW + .032
+    shape(rounded(0, 0, width, CL + .032, .023), .0068, LINE, FRAME)
+    for k in range(1, 7):
+        x = left - CW / 2 + k * NUM_STEP
+        line([at(x, CL / 2 - .009), at(x, CL / 2 + .016)], .0045 * PX, LINE, False)
+    write("7", .05, YELLOW, left + 6 * NUM_STEP + CW / 2 - .018, CL * .1, FAT)
+    # 上段: BONUS / SECOND CHANCE / ACTION(枠の内側は約130×180mm)
+    for offset, names in ((-SPECIAL_X, ("BONUS",)), (0, ("2nd", "CHANCE")), (SPECIAL_X, ("ACTION",))):
+        shape(rounded(offset, SPECIAL_Y, CW + .009, .184, .014), .0045, "#C6D2C2")
+        for j, name in enumerate(names):
+            write(name, .0295, LINE, offset, SPECIAL_Y + .009 + (j - (len(names) - 1) / 2) * .034)
+    # BET と 追加BET
+    line(circle(BET_R * PX, *at(-BET_X, BET_Y)), .0068 * PX, LINE)
+    write("BET", .0295, LINE, -BET_X, BET_Y + .009)
+    shape([(BET_X, BET_Y - .075), (BET_X + .075, BET_Y), (BET_X, BET_Y + .075), (BET_X - .075, BET_Y)], .0068, YELLOW)
+    write("ADD", .0273, YELLOW, BET_X, BET_Y + .009)
+    write(f"PLAYER {number}", .0386, YELLOW, 0, .305)
+
+
 def felt_texture():
     reset()
-    poly([(-TW / 2, -TH / 2), (TW / 2, -TH / 2), (TW / 2, TH / 2), (-TW / 2, TH / 2)], "#0C4A33")
+    poly([(-TW / 2, -TH / 2), (TW / 2, -TH / 2), (TW / 2, TH / 2), (-TW / 2, TH / 2)], FELT)
+    for number, angle in enumerate(SEATS, 1):
+        seat_layout(number, angle)
 
-    def ring(inset, width, color):
-        pts = [(x * PX, y * PX) for x, y in outline(-inset, 240)]
-        line(pts, width, color)
-    ring(.05, 7, LINE)
-    ring(.066, 2.5, LINE)
+    # ディーラーのカード置き場(数字7枠)と BONUS・SECOND CHANCE の枠
+    for k in range(7):
+        line([px(*p) for p in rounded((k - 3) * DEALER_STEP, DEALER_Y, CW + .018, CL + .018, .018)],
+             .0068 * PX, YELLOW if k < 2 else LINE)
+    for x, names in ((-DEALER_SIDE, ("BONUS",)), (DEALER_SIDE, ("2nd", "CHANCE"))):
+        dashed(rounded(x, DEALER_Y, CW + .018, CL + .018, .018), .0068, LINE)
+        for j, name in enumerate(names):
+            words(name, .032, LINE, x, DEALER_Y + .011 + (j - (len(names) - 1) / 2) * .036)
+    words("DEALER", .045, LINE, 0, .525, spacing=1.4)
+    for x, name in PILES.values():
+        words(name, .032, LINE, x, PILE_Y + .177)
+    arc_words("GRAND SEVEN PAYS DOUBLE", .98, .66, .0955, YELLOW, 1.04)
+    arc_words("Dealer must draw to 4 cards and stand on 30 or more · Six cards always draws",
+              1.12, .79, .05, NOTE, 1.08)
+    arc_words("DEALER\u2019S GRAND SEVEN BEATS ALL BUT YOURS", 1.22, .95, .068, YELLOW, 1.05)
 
-    for seat, (cx, side) in enumerate([(x, 1) for x in SEATS_X] + [(x, -1) for x in reversed(SEATS_X)]):
-        angle = 0 if side > 0 else pi
-        cx_b = cx * side                     # 上側の席は 180 度回して描く
-
-        def at(x, y):
-            return ((cx_b + x) * PX * side, y * PX * side)
-
-        def box(x, y, w, h, width=4, color=LINE):
-            line(chamfer(w * PX, h * PX, 20, *at(x, y)), width, color)
-
-        for i in range(7):
-            x = (i - 3) * PITCH
-            box(x, ROW_NUM, CW + .008, CL + .008, 6 if i == 6 else 3.5, "#F2D891" if i == 6 else LINE)
-            if i < 6:
-                text(str(i + 1), 40, DIM, *at(x, ROW_NUM), angle=angle)
-        poly(star(44, 20, cx=at(6 * PITCH / 2, ROW_NUM)[0], cy=at(3 * PITCH, ROW_NUM)[1], turn=pi / 2 * side), "#F2D891")
-
-        box(-1.5 * PITCH, ROW_SP, 4 * PITCH - .006, CL + .008)
-        text("BONUS", 30, DIM, *at(-1.5 * PITCH, ROW_SP), font=SERIF, angle=angle)
-        for slot, labels in ((2, ("SECOND", "CHANCE")), (3, ("ACTION",))):
-            box(slot * PITCH, ROW_SP, CW + .008, CL + .008)
-            for k, word in enumerate(labels):
-                dy = (len(labels) - 1) * .014 - k * .028
-                text(word, 17, DIM, *at(slot * PITCH, ROW_SP + dy), font=SERIF, angle=angle)
-
-        line(circle(BET_R * PX, *at(0, BET_Y)), 7, LINE)
-        line(circle((BET_R - .014) * PX, *at(0, BET_Y)), 2.5, LINE)
-        text("BET", 34, LINE, *at(0, BET_Y - BET_R - .032), font=SERIF, angle=angle, bold=.4)
-        for s in (-1, 1):
-            line([at(s * (BET_R + .02), BET_Y), at(s * .42, BET_Y)], 2.5, LINE, False)
-            poly(star(15, 7, cx=at(s * .44, BET_Y)[0], cy=at(s * .44, BET_Y)[1]), LINE)
-        text(f"PLAYER {seat + 1}", 30, DIM, *at(0, -.89), font=SERIF, angle=angle)
-
-    for x, label in ((-.19, "DECK"), (.19, "DISCARD")):
-        line(chamfer((CW + .03) * PX, (CL + .03) * PX, 22, x * PX, 0), 4, LINE)
-        text(label, 24, DIM, x * PX, 0, font=SERIF)
-    for side in (1, -1):
-        cx = -1.02 * side
-        text(GAME_NAME, 62, LINE, cx * PX, 0, font=SERIF, angle=0 if side > 0 else pi, bold=.4)
-        for dx in (-.4, .4):
-            poly(star(26, 11, cx=(cx + dx) * PX, cy=0), LINE)
     bake(REVIEW / "felt.png", TW, TH, 16)
     img = bpy.data.images.load(str(REVIEW / "felt.png"))   # 布の細かな目を足す
     a = np.empty(TW * TH * 4, np.float32); img.pixels.foreach_get(a)
@@ -92,20 +178,30 @@ def walnut_texture():
     for f, amp in ((9, .5), (23, .3), (61, .2)):
         grain += amp * np.sin((y + warp) / h * 2 * pi * f + rng.uniform(0, 6))
     t = np.clip(.5 + grain * .5 + rng.normal(0, .05, (h, w)), 0, 1)[..., None]
-    rgb_ = np.array([.13, .055, .028]) + t * np.array([.15, .085, .04])
+    rgb_ = np.array([.2, .05, .038]) + t * np.array([.16, .056, .034])      # 赤みのある木
     img = bpy.data.images.new("walnut", w, h, alpha=True)
     img.pixels.foreach_set(np.dstack([rgb_, np.ones((h, w))]).astype(np.float32).ravel())
     img.filepath_raw = str(REVIEW / "walnut.png"); img.file_format = "PNG"; img.save()
 
 
 # ---------- 3D ----------
-def outline(offset=0.0, count=160):
-    pts = []
-    for i in range(count):
-        t = 2 * pi * i / count
-        pts.append((copysign(abs(cos(t)) ** (2 / N), cos(t)) * (A + offset),
-                    copysign(abs(sin(t)) ** (2 / N), sin(t)) * (B + offset)))
-    return pts
+def outline(offset=0.0, count=40):
+    """D形の輪郭(Blender の XY、反時計回り)。直線の縁側の張り出しは offset の 0.4 倍。"""
+    w, far, back = HALF_W + offset, DEPTH + offset, -.4 * offset
+
+    def segment(a, b, n=count // 2):
+        return [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
+
+    def curve(p0, p1, p2, p3):
+        return [tuple((1 - t) ** 3 * p0[i] + 3 * (1 - t) ** 2 * t * p1[i] + 3 * (1 - t) * t * t * p2[i] + t ** 3 * p3[i]
+                      for i in range(2)) for t in (j / count for j in range(count))]
+
+    bend_y, bend_x = 1.32 + .7 * offset, 1.13 + .55 * offset
+    pts = segment((-w, back), (w, back), count) + segment((w, back), (w, SIDE_END))
+    pts += curve((w, SIDE_END), (w, bend_y), (bend_x, far), (0, far))
+    pts += curve((0, far), (-bend_x, far), (-w, bend_y), (-w, SIDE_END))
+    pts += segment((-w, SIDE_END), (-w, back))
+    return [world(x, y)[:2] for x, y in reversed(pts)]
 
 
 def mat(name, color=None, rough=.5, metal=0.0, image=None):
@@ -151,11 +247,14 @@ def sweep(name, profile, material, cap_bottom=False):
     n = len(rings[0])
     verts = [(x, y, profile[r][1]) for r, ring in enumerate(rings) for x, y in ring]
     faces, uvs = [], []
+    lengths = [0.0]                               # 木目が伸びないように、周の長さで U を割る
+    for j in range(n):
+        lengths.append(lengths[-1] + (Vector(rings[0][(j + 1) % n]) - Vector(rings[0][j])).length)
     for r in range(len(profile) - 1):
         for j in range(n):
             k = (j + 1) % n
             faces.append((r * n + j, (r + 1) * n + j, (r + 1) * n + k, r * n + k))
-            u0, u1 = j / n * 8, (j + 1) / n * 8
+            u0, u1 = lengths[j] / lengths[-1] * 8, lengths[j + 1] / lengths[-1] * 8
             v0, v1 = r / (len(profile) - 1), (r + 1) / (len(profile) - 1)
             uvs.append([(u0, v0), (u0, v1), (u1, v1), (u1, v0)])
     if cap_bottom:
@@ -208,75 +307,155 @@ def build_table():
     obj("Felt", [(x, y, 0) for x, y in pts], [tuple(range(len(pts)))],
         [mat("Felt", image=REVIEW / "felt.png", rough=.93)],
         uvs=[[(x * PX / TW + .5, y * PX / TH + .5) for x, y in pts]])
-    sweep("TrimInner", [(-.004, 0), (0, .012), (.014, .012), (.018, 0)], brass)
-    arm = [(.018 + .075 - .075 * cos(a), .012 + .05 * sin(a)) for a in (pi * i / 14 for i in range(15))]
+    sweep("TrimInner", [(-.008, 0), (-.004, .012), (.01, .012), (.014, 0)], brass)
+    arm = [(.06 - .047 * cos(a), .008 + .044 * sin(a)) for a in (pi * i / 14 for i in range(15))]
     sweep("Armrest", arm, leather)
-    sweep("TrimOuter", [(.168, .012), (.172, .022), (.186, .022), (.19, .008)], brass)
-    sweep("Apron", [(.19, .008), (.215, -.012), (.212, -.04), (.19, -.06), (.185, -.15), (.15, -.17)], walnut, True)
-    sweep("ApronInlay", [(.1868, -.112), (.1895, -.116), (.1868, -.12)], brass)
-    for x in (-1.15, 1.15):
-        box("Column", (.3, .42, .5), (x, 0, -.42), walnut, .06)
-        box("Collar", (.34, .46, .025), (x, 0, -.2), brass, .008)
-        box("Foot", (.52, .9, .07), (x, 0, -.7), walnut, .03)
-    # 山札の受け(シュー)と捨て札の受け
-    for x, name in ((-.19, "Shoe"), (.19, "DiscardTray")):
-        box(f"{name}Base", (CW + .022, CL + .022, .008), (x, 0, .004), walnut, .003)
+    sweep("TrimOuter", [(.105, .008), (.108, .022), (.118, .022), (.122, .008)], brass)
+    sweep("Apron", [(.122, .008), (.158, .008), (.17, -.004), (.168, -.03), (.152, -.055), (.148, -.15), (.11, -.17)],
+          walnut, True)
+    sweep("ApronInlay", [(.149, -.112), (.1525, -.116), (.149, -.12)], brass)
+    for x in (-1.1, 1.1):
+        for name, size, z, material, bevel in (("Column", (.3, .42, .5), -.42, walnut, .06),
+                                               ("Collar", (.34, .46, .025), -.2, brass, .008),
+                                               ("Foot", (.52, .9, .07), -.7, walnut, .03)):
+            box(name, size, world(x, .75, z), material, bevel)
+    build_holders(walnut, brass)
+    build_tray()
+
+
+def build_holders(walnut, brass):
+    """ディーラー用・プレイヤー用の山札の受けと、捨て札の受け。"""
+    for name, (x, _) in PILES.items():
+        tall = .03 if name == "DiscardTray" else .05
+        box(f"{name}Base", (HOLDER_W, HOLDER_L, .008), world(x, PILE_Y, .004), walnut, .003)
         for s in (-1, 1):
-            box(f"{name}Side", (.007, CL + .022, .05 if name == "Shoe" else .024),
-                (x + s * (CW / 2 + .0075), 0, .029 if name == "Shoe" else .016), walnut, .003)
-        box(f"{name}Stop", (CW + .022, .007, .034 if name == "Shoe" else .024),
-            (x, CL / 2 + .0075, .021 if name == "Shoe" else .016), brass, .002)
+            box(f"{name}Side", (.008, HOLDER_L, tall), world(x + s * (HOLDER_W / 2 - .004), PILE_Y, tall / 2), walnut, .003)
+        box(f"{name}Stop", (HOLDER_W, .008, tall * .7),
+            world(x, PILE_Y - HOLDER_L / 2 + .004, tall * .35), brass, .002)
 
 
-def chips(x, y, count, tone=0):
+def build_tray():
+    """ディーラーのチップトレー。チップは入れない(ゲーム側で置く)。"""
+    silver = mat("TraySilver", "#D8D5CC", rough=.3, metal=.9)
+    floor = mat("TrayFloor", "#8E8B84", rough=.5, metal=.4)
+    mid = TRAY_Y + TRAY_L / 2
+    before = set(bpy.data.objects)
+    box("TrayBase", (TRAY_W, TRAY_L, .004), world(0, mid, .002), silver, .001)
+    for s in (-1, 1):
+        box("TrayRimSide", (.022, TRAY_L, .026), world(s * (TRAY_W / 2 - .011), mid, .013), silver, .004)
+        box("TrayRimEnd", (TRAY_W, .014, .026), world(0, mid + s * (TRAY_L / 2 - .007), .013), silver, .004)
+    for i in range(SLOTS):
+        box("TraySlot", (SLOT_W, TRAY_L - .03, .001), world(SLOT_X + SLOT_W / 2 + i * SLOT_PITCH, mid, .0045), floor, 0)
+    for i in range(1, SLOTS):
+        box("TrayDivider", (.006, TRAY_L - .02, .016),
+            world(SLOT_X + i * SLOT_PITCH - (SLOT_PITCH - SLOT_W) / 2, mid, .012), silver, .002)
+    parts = [o for o in bpy.data.objects if o not in before]
+    groups = [[o for o in parts if o.data.materials[0] == m] for m in (silver, floor)]
+    for group, name in zip(groups, ("Tray", "TrayFloor")):    # 描画の回数を減らすためにまとめる
+        join(group, name)
+
+
+def join(objects, name):
+    """ベベルを確定してから、1つのメッシュにまとめる。"""
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.convert(target="MESH")
+    bpy.ops.object.join()
+    bpy.context.view_layer.objects.active.name = name
+
+
+# ---------- 確認画像の見本(GLB には入れない) ----------
+DECK_SHOWN, DISCARD_SHOWN, TRAY_SHOWN = 12, 6, 10   # 見せる枚数の上限
+# (数字, 上段の特殊カード, BETの枚数, 追加BETの枚数)
+STATE = (((9, 4), (), 3, 0), ((3, 12, 7, 10, 5, 1), ("plus04", "times2"), 4, 6), ((11,), ("second",), 2, 0),
+         ((8, 2, 13), ("freeze",), 5, 0), ((6, 0, 12, 9), ("plus06",), 3, 0), ((), (), 3, 0))
+TRAY_COLORS = ["#46B7C9"] * 3 + ["#9C1C22"] * 3 + ["#B4511F", "#D8B23A", "#D8B23A", "#7C3E8E", "#9C1C22"]
+
+
+def chip_loader():
+    """今あるチップのモデルを読み込み、色を付けた複製を置く関数を返す。色はゲームと同じく後から乗せる。"""
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(CHIP))
-    new = [o for o in bpy.data.objects if o not in before]
+    parts = [o for o in bpy.data.objects if o not in before]
     bpy.context.view_layer.update()
-    pts = [o.matrix_world @ Vector(c) for o in new if o.type == "MESH" for c in o.bound_box]
-    dia = max(p.x for p in pts) - min(p.x for p in pts)
-    tall = max(p.z for p in pts) - min(p.z for p in pts)
-    low = min(p.z for p in pts)
-    s = .082 / dia
-    root = bpy.data.objects.new("chip", None); bpy.context.collection.objects.link(root)
-    for o in new:
-        if o.parent is None:
-            o.parent = root
-    for i in range(count):
-        r = root if i == 0 else root.copy()
-        if i:
-            bpy.context.collection.objects.link(r)
-            for o in new:
-                c = o.copy(); bpy.context.collection.objects.link(c)
-                if o.parent == root:
-                    c.parent = r
-        r.scale = (s, s, s)
-        r.location = (x + .0012 * sin(i * 2.3), y + .0012 * cos(i * 1.7), i * tall * s - low * s + .0005)
-        r.rotation_euler.z = i * .7
+    pts = [o.matrix_world @ Vector(c) for o in parts for c in o.bound_box]
+    scale = CHIP_DIA / (max(p.x for p in pts) - min(p.x for p in pts))
+    thick = (max(p.z for p in pts) - min(p.z for p in pts)) * scale
+    sources = [(o.data, o.matrix_world.copy()) for o in parts]
+    for o in parts:
+        bpy.data.objects.remove(o)
+    tints = {}
+
+    def tinted(material, color):
+        if material.name.split(".")[0] not in ("Chip_Clay", "Chip_Face"):
+            return material
+        if (material.name, color) not in tints:
+            copy = material.copy()
+            bsdf = copy.node_tree.nodes["Principled BSDF"]
+            bsdf.inputs["Base Color"].default_value = (*rgb(color), 1)
+            tints[material.name, color] = copy
+        return tints[material.name, color]
+
+    def place(pos, color, upright=False, yaw=0.0):
+        root = bpy.data.objects.new("chip", None)
+        bpy.context.collection.objects.link(root)
+        root.location, root.scale = pos, (scale,) * 3
+        root.rotation_euler = (pi / 2 if upright else 0, 0, yaw)
+        for data, matrix in sources:
+            o = bpy.data.objects.new("chipPart", data)
+            bpy.context.collection.objects.link(o)
+            o.parent, o.matrix_basis = root, matrix
+            for slot in o.material_slots:
+                material = slot.material
+                slot.link, slot.material = "OBJECT", tinted(material, color)
+
+    return place, thick
+
+
+def pile(x, y, count, shown, base=.008):
+    """山札。何枚あっても、見せるのは shown 枚まで。"""
+    for i in range(min(count, shown)):
+        card_mesh("back", world(x, y + .002 * sin(i * 2), base + i * .0021), .03 * sin(i * 3), thick=.0019)
 
 
 def demo():
-    """見本の盤面:下中央の席が遊んでいる途中。"""
-    def num(seat_x, side, i, face):
-        card_mesh(face, ((seat_x + (i - 3) * PITCH * side), ROW_NUM * side, .0006), 0 if side > 0 else pi)
-    for i, face in enumerate(["n03", "n12", "n07", "n10", "n05"]):
-        num(0, 1, i, face)
-    for k, face in enumerate(["plus04", "times2"]):
-        card_mesh(face, ((-2.5 + 1.0 * k) * PITCH, ROW_SP, .0008 + .0016 * k))
-    card_mesh("second", (2 * PITCH, ROW_SP, .0006))
-    for seat_x, side, faces in ((-1.1, 1, ["n09", "n04"]), (1.1, 1, ["n11", "n01", "n08"]),
-                                (-1.1, -1, ["n06", "n02"]), (0, -1, ["n12"]), (1.1, -1, ["n13", "n00", "n05", "n09"])):
-        for i, face in enumerate(faces):
-            num(seat_x, side, i, face)
-    card_mesh("freeze", (1.1 + 3 * PITCH, ROW_SP, .0006))
-    card_mesh("three", (-1.1 - 3 * PITCH, -ROW_SP, .0006), pi)
-    for i in range(16):
-        card_mesh("back", (-.19, .001 * sin(i), .0085 + i * .0021), thick=.0019)
-    for i in range(4):
-        card_mesh("back", (.19, .002 * cos(i * 2), .0085 + i * .0021), .05 * sin(i * 3), thick=.0019)
-    for side in (1, -1):
-        for n, x in enumerate(SEATS_X):
-            chips(x * side, BET_Y * side, (5, 8, 3)[(n + (side < 0)) % 3])
+    """デザイン案の見本の盤面:左から2番目の席が6枚そろえたところ。"""
+    place, thick = chip_loader()
+
+    def chips(x, y, count, color):
+        for i in range(count):
+            place(world(x + .0012 * sin(i * 2.3), y + .0012 * cos(i * 1.7), thick * (i + .5) + .0005), color,
+                  yaw=i * .7)
+
+    for angle, (numbers, specials, bet, add) in zip(SEATS, STATE):
+        turn = -radians(angle - 90)
+
+        def put(face, lx, ly, level):
+            card_mesh(face, world(*seat_point(angle, lx, ly), .0006 + level * .0014), turn)
+
+        for k, n in enumerate(numbers):
+            put(f"n{n:02d}", (k - 3) * NUM_STEP, 0, k)
+        bonus = [f for f in specials if f.startswith(("plus", "times"))]
+        for k, face in enumerate(bonus):
+            put(face, -SPECIAL_X - (len(bonus) - 1 - k) * BONUS_SHIFT, SPECIAL_Y, k)
+        if "second" in specials:
+            put("second", 0, SPECIAL_Y, 0)
+        for face in ("freeze", "three"):
+            if face in specials:
+                put(face, SPECIAL_X, SPECIAL_Y, 0)
+        chips(*seat_point(angle, -BET_X, BET_Y), bet, "#A2214B")
+        chips(*seat_point(angle, BET_X, BET_Y), add, "#1D4D9B")
+    for face, x in (("n10", -3 * DEALER_STEP), ("back", -2 * DEALER_STEP), ("plus04", -DEALER_SIDE)):
+        card_mesh(face, world(x, DEALER_Y, .0006))
+    pile(PILES["DealerShoe"][0], PILE_Y, 40, DECK_SHOWN)
+    pile(PILES["PlayerShoe"][0], PILE_Y, 107, DECK_SHOWN)
+    pile(PILES["DiscardTray"][0], PILE_Y, 6, DISCARD_SHOWN)
+    for i, color in enumerate(TRAY_COLORS):
+        for k in range(TRAY_SHOWN):
+            place(world(SLOT_X + SLOT_W / 2 + i * SLOT_PITCH, TRAY_Y + TRAY_L - .03 - k * thick * 1.04,
+                        .005 + CHIP_DIA / 2), color, upright=True, yaw=0)
 
 
 def studio():
@@ -298,10 +477,10 @@ def studio():
         o.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 
 
-def shot(name, pos, target, lens=50, ortho=None, size=(1920, 1080)):
+def shot(name, pos, target, lens=50, ortho=None, size=(1920, 1080), shift_y=0.0):
     scene = bpy.context.scene
     cam = bpy.data.cameras.new(name)
-    cam.lens = lens
+    cam.lens, cam.shift_y = lens, shift_y
     if ortho:
         cam.type, cam.ortho_scale = "ORTHO", ortho
     o = bpy.data.objects.new(name, cam); scene.collection.objects.link(o)
@@ -311,6 +490,21 @@ def shot(name, pos, target, lens=50, ortho=None, size=(1920, 1080)):
     scene.render.resolution_x, scene.render.resolution_y = size
     scene.render.filepath = str(REVIEW / f"{name}.png")
     bpy.ops.render.render(write_still=True)
+
+
+def design_shot(name, pivot, scale, tilt, top, seat_angle=90):
+    """デザイン案の画面(1280x720、CSS の perspective(1500px) rotateX)と同じ見え方で撮る。
+
+    pivot は画面の上端中央にくる点(seat_angle の席を正面に向けた後の卓の座標)、
+    scale はそこでの 1m の画素数、top は画面上の高さ。
+    """
+    turn = radians(90 - seat_angle)
+    cx, cy = seat_point(seat_angle)
+    dx, dy = pivot[0] - cx, pivot[1] - cy
+    point = Vector(world(cx + dx * cos(turn) + dy * sin(turn), cy - dx * sin(turn) + dy * cos(turn)))
+    lean = radians(tilt)
+    back = Vector((sin(turn) * sin(lean), -cos(turn) * sin(lean), cos(lean)))
+    shot(name, point + back * (1500 / scale), point, lens=1500 * 36 / 1280, shift_y=-(360 - top) / 1280)
 
 
 if __name__ == "__main__":
@@ -325,9 +519,11 @@ if __name__ == "__main__":
     if "--render" in sys.argv:
         demo()
         studio()
-        shot("board-top", (0, 0, 5), (0, 0, 0), ortho=4.45, size=(1920, 1200))
-        shot("table-angle", (0, -3.5, 2.75), (0, -.08, -.14), lens=46)
-        shot("seat-close", (0, -1.72, 1.12), (0, -.40, 0), lens=44)
+        top_y = (580 - 90) / 440                  # デザイン案の真上図と同じ範囲
+        shot("board-top", world(0, top_y, 5), world(0, top_y), ortho=2000 / 440, size=(2000, 1160))
+        design_shot("table-angle", (0, -90 / 440), 220, 30, 60)
+        x, y = seat_point(SEATS[1])
+        design_shot("seat-close", (x, y - .55 * 470 / 440), 440 * 980 / 800, 24, 70, SEATS[1])
     reset()
     card_mesh("n07", name="PlayingCard", w=.063, length=.088, thick=.00059)
     bpy.ops.export_scene.gltf(filepath=str(OUT / "card.glb"), export_format="GLB")
