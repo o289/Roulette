@@ -119,6 +119,7 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
       "src/features/lobby/casino-map-backdrop.tsx",
       "src/features/lobby/casino-table-art.tsx",
       "src/features/lobby/casino-game-card.tsx",
+      "src/features/lobby/use-map-pan.ts",
     ],
     "カジノフロア",
     { group: "other" },

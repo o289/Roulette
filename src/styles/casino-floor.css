@@ -1,24 +1,77 @@
 .casino-floor-view {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* hidden だと、画面の外の吹き出しに focus した時に、ブラウザがスクロールして位置がずれる。 */
+  overflow: clip;
   container-type: size;
   background: #140a1c;
   color: #f2e8d4;
 }
-/* 16:9 の地図を、1画面に収める。中の大きさは、地図の横幅の 1%(--u)を単位にする。 */
-.casino-map {
+/* 中の大きさは、16:9 の画面に収まる横幅の 1%(--u)を単位にする。部屋は、それより広い。 */
+.casino-map,
+.casino-map-title {
   --u: min(1cqw, 1.7778cqh);
+}
+/* 地図をドラッグする範囲。 */
+.casino-map-pan {
   position: absolute;
-  top: 50%;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.casino-map-pan:active {
+  cursor: grabbing;
+}
+/* 位置は use-map-pan.ts が transform に書く。 */
+.casino-map {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--u) * 162.5);
+  height: calc(var(--u) * 103.125);
+  will-change: transform;
+}
+.casino-map-hint {
+  position: absolute;
+  z-index: 3;
+  bottom: 18px;
   left: 50%;
-  width: calc(var(--u) * 100);
-  height: calc(var(--u) * 56.25);
-  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 8px 20px;
+  border-radius: 99px;
+  background: #0b0806e0;
+  color: #f3e6c8;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+}
+.casino-map-center {
+  position: absolute;
+  z-index: 3;
+  right: 20px;
+  bottom: 18px;
+  min-height: 44px;
+  padding: 9px 18px;
+  border: 1px solid #c9a45e;
+  border-radius: 99px;
+  background: #17130fe8;
+  color: #f3d993;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.casino-map-center:hover {
+  background: #3b2b17;
+}
+.casino-map-center:focus-visible {
+  outline: 3px solid #ffe5a2;
+  outline-offset: 3px;
 }
 .casino-map-art {
   display: block;
-  /* 16:9 より縦長の画面でも、床の下の端が切れないようにする。 */
   overflow: visible;
   width: 100%;
   height: 100%;
