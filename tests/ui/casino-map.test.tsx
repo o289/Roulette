@@ -62,15 +62,22 @@ test("入室の処理中は、「ゲームに入る」を押せない", async ()
   assert.equal(enterButton()?.disabled, true);
 });
 
-test("GRAND SEVEN は COMING SOON と出て、入室ボタンがない", async () => {
-  await openFloor();
+test("GRAND SEVEN は人数と基本ルールが出て、ホストは「ゲームに入る」で入室の依頼を送る", async () => {
+  const { send } = await openFloor();
   click("GRAND SEVEN");
   const card = within(dialog("GRAND SEVEN"));
-  assert.ok(card.getByText("COMING SOON"));
+  assert.ok(!card.queryByText("COMING SOON"), "COMING SOON が出ている");
   assert.ok(card.getByText("同じ数字を引かないようにカードをめくる、GRAND SEVEN の卓です。"));
-  assert.ok(card.getByText("未定"));
-  assert.ok(card.getByText("詳細はゲーム公開時に案内します。"));
-  assert.equal(enterButton(), null);
+  assert.ok(card.getByText("2〜6人"));
+  assert.ok(
+    card.getByText(
+      "数字カードをめくって倍率を上げ、ディーラーと勝負します。同じ数字を引くとBETを失い、最後にチップが最も多い人の勝ちです。",
+    ),
+  );
+  click("ゲームに入る");
+  assert.deepEqual(send.mock.calls, [
+    [{ type: "enterGame", gameId: "grand-seven", transitionId: 1 }],
+  ]);
 });
 
 type Mat = { x: number; y: number; rx: number; ry: number; angle: number };

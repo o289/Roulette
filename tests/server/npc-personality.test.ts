@@ -53,6 +53,7 @@ const SOLO_CASES = {
     npcs: mode.id === "bluff" ? 2 : 1,
   })),
   "splender-roulette": [{ npcs: 1 }],
+  "grand-seven": [{ npcs: 1 }],
 } satisfies Record<EnterableGameId, readonly SoloCase[]>;
 
 /** ホスト1人の部屋で、フロアからゲームに入り、NPCを足して開始を頼む。 */
@@ -65,6 +66,13 @@ async function startSolo(gameId: EnterableGameId, { mode, npcs }: SoloCase) {
       "splender-roulette": {
         start(seed) {
           externalNpcs = seed.settings.npcPreferences.length;
+        },
+        canReturn: () => true,
+        reset() {},
+      },
+      "grand-seven": {
+        start(seed) {
+          externalNpcs = Object.keys(seed.npcs ?? {}).length;
         },
         canReturn: () => true,
         reset() {},
