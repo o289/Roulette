@@ -5,6 +5,8 @@ const round = (value: number) => Math.round(value * 10_000) / 10_000;
 
 class Param {
   private current: number;
+  /** 後から 0 を代入されて、消された。予約の始まりの 0 は含まない。 */
+  muted = false;
   readonly events: { value: number; time: number }[] = [];
   constructor(initial = 0) {
     this.current = initial;
@@ -14,6 +16,7 @@ class Param {
   }
   set value(next: number) {
     this.current = next;
+    this.muted = next === 0;
   }
   setValueAtTime(value: number, time: number) {
     if (this.events.length === 0) this.current = value;
@@ -130,7 +133,8 @@ function drop() {
 export class FakeAudioContext {
   readonly sampleRate = 8_000;
   readonly destination = new Node();
-  state: "running" | "suspended" | "closed" = "running";
+  /** ブラウザと同じで、`resume` を呼ぶまで鳴らない。 */
+  state: "running" | "suspended" | "closed" = "suspended";
   get currentTime() {
     return Date.now() / 1000;
   }
@@ -172,7 +176,6 @@ export class FakeAudioContext {
 
 /** 押してもブラウザが音を許さない状態。 */
 export class SuspendedAudioContext extends FakeAudioContext {
-  override state: "running" | "suspended" | "closed" = "suspended";
   override resume() {
     return Promise.resolve();
   }
@@ -240,8 +243,11 @@ export function sounding(): number {
   return sources.filter((source) => {
     if (source.startAt === null || source.cancelled) return false;
     const route = routeOf(source);
-    if (!route || route.gains.some((node) => node.gain.value === 0)) return false;
-    const end = Math.max(...route.gains[0]!.gain.events.map(({ time }) => time));
+    if (!route) return false;
+    // 雑音の音量の予約は 0 から始まるので、部品の音量は、代入で消されたかだけを見る。
+    const [envelope, ...masters] = route.gains;
+    if (envelope!.gain.muted || masters.some((node) => node.gain.value === 0)) return false;
+    const end = Math.max(...envelope!.gain.events.map(({ time }) => time));
     const now = source.context.currentTime;
     return end > now && source.stopAt > now;
   }).length;
@@ -257,68 +263,3 @@ export function uncut(): number {
     return end <= source.context.currentTime || routeOf(source) !== null;
   }).length;
 }
-
-// 以下は、仕様の音の中身(GRAND SEVEN の効果音の Issue の表)。
-
-const CARD = "0.5";
-const EFFECT = "0.45 compressor -10/8";
-
-const tone = (at: number, wave: string, freq: number, volume: number, length: number) => ({
-  at: Math.round(at * 1000),
-  sound: `${wave} ${Math.round(freq * 10) / 10}`,
-  volume: round(volume),
-  length: Math.round(length * 1000),
-  master: EFFECT,
-});
-/** 鐘は、高さの 1、2.76、5.4 倍を重ねる(音量は 1、0.3、0.1 倍、長さは 1、0.5、0.3 倍)。 */
-const bell = (at: number, freq: number, volume: number, length: number) => [
-  tone(at, "sine", freq, volume, length),
-  tone(at, "sine", freq * 2.76, volume * 0.3, length * 0.5),
-  tone(at, "sine", freq * 5.4, volume * 0.1, length * 0.3),
-];
-const bells = (freqs: number[], gap: number, volume: number, length: number, at = 0) =>
-  freqs.flatMap((freq, index) => bell(at + index * gap, freq, volume, length));
-const noise = (
-  at: number,
-  length: number,
-  from: number,
-  to: number,
-  q: number,
-  volume: number,
-  peak: number,
-  master = EFFECT,
-) => ({
-  at: Math.round(at * 1000),
-  sound: `noise bandpass ${from}>${to} q${q} peak${peak}`,
-  volume,
-  length: Math.round(length * 1000),
-  master,
-});
-
-export const SOUNDS = {
-  card: [
-    noise(0, 0.22, 900, 6000, 1.6, 0.5, 0.6, CARD),
-    noise(0.2, 0.05, 5000, 3000, 1, 0.4, 0.05, CARD),
-  ],
-  bonus: bells([1319, 1976], 0.12, 0.25, 0.8),
-  double: [...bells([659, 988], 0.08, 0.22, 0.5), ...bells([1319, 1976], 0.08, 0.24, 1.1, 0.34)],
-  freeze: [...bells([3136, 2637, 2093], 0.09, 0.13, 1.2), noise(0, 0.9, 9000, 5000, 3, 0.18, 0.15)],
-  flipThree: [0, 1, 2].flatMap((i) => [
-    noise(i * 0.18, 0.14, 900, 5500 + 600 * i, 1.6, 0.5, 0.7),
-    tone(i * 0.18 + 0.13, "triangle", 880 * (1 + 0.26 * i), 0.2, 0.14),
-  ]),
-  secondChance: [
-    tone(0, "sine", 523, 0.3, 0.15),
-    tone(0.14, "sine", 784, 0.3, 0.15),
-    ...bell(0.28, 1568, 0.3, 1),
-  ],
-  grandSeven: [
-    ...bells([523, 587, 659, 784, 880, 988, 1047], 0.11, 0.17, 0.5),
-    ...[523, 659, 784, 1047].map((freq) => tone(0.85, "triangle", freq, 0.13, 2)),
-    ...bells([2093, 2637, 3136, 4186], 0.06, 0.1, 1.2, 0.9),
-  ],
-} satisfies Record<string, HeardPart[]>;
-
-/** 出来事の始めから `ms` 後に、それぞれの音が鳴る時に聞こえる中身。 */
-export const expected = (...cues: [keyof typeof SOUNDS, number][]) =>
-  sorted(cues.flatMap(([name, ms]) => SOUNDS[name].map((part) => ({ ...part, at: part.at + ms }))));

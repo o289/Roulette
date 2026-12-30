@@ -9,7 +9,6 @@ import type { GrandSevenPublicState } from "../../shared/games/grand-seven/proto
 import { playMatchOutcome } from "../../src/games/common/presentation/match-outcome-audio.ts";
 import { planCue, type EffectName } from "../../src/games/grand-seven/presentation/effect-plan.ts";
 import {
-  expected,
   FakeAudioContext,
   heard,
   resetSounds,
@@ -17,6 +16,7 @@ import {
   SuspendedAudioContext,
   uncut,
 } from "./helpers/fake-sound.ts";
+import { expected } from "./helpers/sound-table.ts";
 import {
   advance,
   card,
@@ -132,6 +132,8 @@ test("札を引く出来事と、ディーラーの公開では、出来事の�
     ["ディーラーが数字を引く", draw("n07", { to: "dealer", source: "dealer" })],
     ["配布の SECOND CHANCE", draw("second", { source: "deal" })],
     ["配布の FLIP THREE", draw("three", { source: "deal" })],
+    ["自分の番で SECOND CHANCE を引く", draw("second")],
+    ["自分の番で FLIP THREE を引く", draw("three")],
     ["SECOND CHANCE をもう1枚引いて捨てる", draw("second", { result: "discarded" })],
     ["BUST", draw("n08", { result: "bust" })],
     ["ディーラーの公開", reveal("n09")],
@@ -145,6 +147,19 @@ test("札を引く出来事と、ディーラーの公開では、出来事の�
 
 test("加算・×2・FREEZE・SECOND CHANCE の発動・GRAND SEVEN では、演出が始まる時刻に、それぞれの音が鳴る", async () => {
   await openScreen();
+
+  // 画面の演出が始まる時刻は、Issue の表のとおり(表は秒を小数2桁で書く)。
+  assert.deepEqual(
+    [
+      effectAt(draw("plus04"), "bonus"),
+      effectAt(draw("times2"), "double"),
+      effectAt(draw("freeze"), "freeze"),
+      effectAt(draw("n05", { result: "secondChance", used: card("second") }), "secondChance"),
+      effectAt(reveal("n12", "secondChance"), "secondChance"),
+      effectAt(draw("n07", { result: "grandSeven" }), "grandSeven"),
+    ],
+    [972, 1_152, 756, 576, 720, 1_350],
+  );
 
   const plus = draw("plus04");
   assert.deepEqual(
@@ -182,6 +197,27 @@ test("加算・×2・FREEZE・SECOND CHANCE の発動・GRAND SEVEN では、演
     expected(["card", 0], ["grandSeven", effectAt(seven, "grandSeven")]),
     "GRAND SEVEN",
   );
+
+  // ほかの席とディーラーが引いた時も、同じ音が鳴る(ディーラーの番の FREEZE は、別のテスト)。
+  const others = [
+    { to: "blue", source: "turn" },
+    { to: "dealer", source: "dealer" },
+  ] as const;
+  for (const who of others) {
+    const cases = [
+      ["bonus", draw("plus04", who)],
+      ["double", draw("times2", who)],
+      ["secondChance", draw("n05", { ...who, result: "secondChance", used: card("second") })],
+      ["grandSeven", draw("n07", { ...who, result: "grandSeven" })],
+      ...(who.to === "blue" ? ([["freeze", draw("freeze", who)]] as const) : []),
+    ] as const;
+    for (const [name, event] of cases)
+      assert.deepEqual(
+        await play(event),
+        expected(["card", 0], [name, effectAt(event, name)]),
+        `${who.to} の ${name}`,
+      );
+  }
 });
 
 test("FLIP THREE の開始では、始めに FLIP THREE の音が鳴る", async () => {
@@ -369,6 +405,31 @@ test("画面を閉じると、鳴っている音と、これから鳴る音が�
   }
 });
 
+test("途中で画面が隠れると、鳴っている音と、これから鳴る音が止まる", async () => {
+  const hidden = vi.spyOn(document, "hidden", "get");
+  // 0.5秒は GRAND SEVEN の音の前、1.5秒は鳴っている途中。
+  for (const ms of [1_500, 500]) {
+    cleanup();
+    resetSounds();
+    hidden.mockReturnValue(false);
+    await openScreen();
+    const state = stateOf(draw("n07", { result: "grandSeven" }));
+    await receive(state);
+    await advance(ms);
+    if (ms === 1_500) assert.ok(sounding() > 0, "隠れる前は鳴っている");
+    hidden.mockReturnValue(true);
+    await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+    assert.equal(sounding(), 0, `${ms}ミリ秒で隠れた直後`);
+    await advance(5_000);
+    assert.equal(sounding(), 0, `${ms}ミリ秒で隠れた後`);
+    assert.deepEqual(
+      heard(state.step!.startedAt).filter(({ at }) => at > ms),
+      [],
+      `${ms}ミリ秒より後の音は鳴らない`,
+    );
+  }
+});
+
 test("次の出来事が始まっても、鳴っている音は止まらない", async () => {
   await openScreen();
   const seven = draw("n07", { result: "grandSeven" });
@@ -392,7 +453,9 @@ test("最後の勝敗発表では、勝った時と負けた時に、ほかの�
     cleanup();
     resetSounds();
     // ほかのゲームの結果画面が使う部品を、そのまま鳴らした音を手本にする。
-    playMatchOutcome(new FakeAudioContext() as unknown as AudioContext, win, 0);
+    const sample = new FakeAudioContext();
+    void sample.resume();
+    playMatchOutcome(sample as unknown as AudioContext, win, 0);
     const same = heard(Date.now());
     assert.ok(same.length > 0, name);
 
@@ -412,4 +475,32 @@ test("最後の勝敗発表では、勝った時と負けた時に、ほかの�
     assert.ok(screen.getByRole("status", { name }), name);
     assert.deepEqual(heard(finishedAt), same, name);
   }
+});
+
+test("画面を押してから試合の音と勝敗の音まで、AudioContext は1つだけ使う", async () => {
+  let made = 0;
+  vi.stubGlobal(
+    "AudioContext",
+    class extends FakeAudioContext {
+      constructor() {
+        super();
+        made++;
+      }
+    },
+  );
+  await openScreen();
+  await press();
+  assert.deepEqual(await play(draw("n02")), expected(["card", 0]), "試合の音");
+
+  resetSounds();
+  const finishedAt = Date.now();
+  await receive(
+    makeState({
+      phase: "finished",
+      finishedAt,
+      players: [player("red", "AOI", { rank: 1 }), player("blue", "MIDORI", { rank: 2 })],
+    }),
+  );
+  assert.ok(heard(finishedAt).length > 0, "勝敗の音");
+  assert.equal(made, 1);
 });
