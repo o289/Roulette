@@ -14,13 +14,18 @@ type Point = { readonly x: number; readonly y: number };
 const START: Point = { x: 1300, y: 740 };
 /** これ以上(px)動いたらドラッグとする。 */
 const DRAG_DISTANCE = 5;
-/** 卓の敷物の範囲(地図の座標)。横は中心からの幅、下は中心からの高さ。 */
+/**
+ * 卓の敷物の範囲(地図の座標)。横は中心からの幅、下は中心からの高さ。
+ * 値は casino-map-backdrop.tsx の敷物の楕円(rx=174・ry=92 を13度傾ける)に、縁の線を足した大きさ。
+ */
 const TABLE_HALF_WIDTH = (MAP_WIDTH / 162.5) * 10.9;
 const TABLE_BOTTOM = (MAP_WIDTH / 162.5) * 6.3;
 /** 吹き出しの中心は、卓の中心より、この高さだけ上にある(CSS の translate と同じ 6.4u)。 */
 const BUBBLE_RISE = (MAP_WIDTH / 162.5) * 6.4;
-/** キーボードで選んだ卓と、画面の端との間(吹き出しの拡大と枠の分)。 */
+/** キーボードで選んだ卓と、画面の左右と下の端との間(吹き出しの拡大と枠の分)。 */
 const FOCUS_MARGIN = MAP_WIDTH / 162.5;
+/** 上の端との間。固定の見出しと「ルーム情報」「退出」の裏に、吹き出しが隠れない高さ。 */
+const FOCUS_TOP_MARGIN = (MAP_WIDTH / 162.5) * 8;
 
 /** 画面の中央の点を、部屋の外が見えない範囲にする。画面が部屋より広い向きは、部屋を中央に置く。 */
 function insideRoom(center: number, view: number, room: number): number {
@@ -128,7 +133,7 @@ export function useMapPan() {
         y: reveal(
           center.current.y,
           screen.clientHeight / ratio,
-          top - FOCUS_MARGIN,
+          top - FOCUS_TOP_MARGIN,
           y + TABLE_BOTTOM + FOCUS_MARGIN,
         ),
       });

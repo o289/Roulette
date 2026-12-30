@@ -316,6 +316,25 @@ test("キーボードで選んだ卓が、画面に入る", async () => {
   await focusByKeyboard("GRAND SEVEN");
 });
 
+test("キーボードで選んだ吹き出しは、固定の見出しやボタンより下に出る", async () => {
+  await openFloor();
+  await resize(1280, 720);
+  // 1280×720 では、見出しの下の端が y=80、「ルーム情報」「退出」の下の端はそれより上。
+  const fixedBottom = 80;
+  for (const [name, corner] of [
+    ["ROULETTE", [-5000, -5000]],
+    ["POKER", [5000, -5000]],
+  ] as const) {
+    drag(map(), corner[0], corner[1]);
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab" });
+      button(name).focus();
+    });
+    const { top } = button(name).getBoundingClientRect();
+    assert.ok(top >= fixedBottom, `${name} の吹き出しの上端が y=${top}`);
+  }
+});
+
 test("マウスで吹き出しを押した瞬間の focus では、地図は動かない", async () => {
   await openFloor();
   // 最初の位置では、POKER の卓は右の端で切れている。
