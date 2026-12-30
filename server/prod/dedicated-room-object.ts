@@ -3,21 +3,16 @@ import type {
   Request,
   Response as WorkerResponse,
 } from "@cloudflare/workers-types";
-import type { OutgoingMessage, RoomConnection } from "../core/ports/connection.ts";
+import type { DedicatedRoom } from "../core/casino-games/game-room.ts";
+import type { OutgoingMessage } from "../core/ports/connection.ts";
 import { upgradeRoomConnection } from "./connection.ts";
 
 declare const Response: typeof WorkerResponse;
 
-/** 本番の専用の部屋が持つ、ゲームの部屋。 */
-type HostedRoom<Reply> = {
-  connect(send: (reply: Reply) => void): RoomConnection;
-  startFromCommon(): boolean;
-  resume(): void;
-  getPhase(): string;
-  dispose(): void;
-};
+/** 本番の専用の部屋が持つ、ゲームの部屋。起こされた時の再開が加わる。 */
+type HostedRoom<Reply extends OutgoingMessage> = DedicatedRoom<Reply> & { resume(): void };
 
-type DedicatedRoomObjectRules<Checkpoint, Seed, Reply> = {
+type DedicatedRoomObjectRules<Checkpoint, Seed, Reply extends OutgoingMessage> = {
   /** 保存先の名前。 */
   key: string;
   create(

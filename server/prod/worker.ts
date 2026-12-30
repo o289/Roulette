@@ -6,14 +6,17 @@ import type {
 } from "@cloudflare/workers-types";
 import { generateRoomId, ROOM_ID_ATTEMPTS } from "../core/room/room-id.ts";
 import { ROOMS_PATH, isRoomId } from "../../shared/protocol.ts";
+import { dedicatedGameAt } from "../core/casino-games/registry.ts";
+import { DEDICATED_ROOM_BINDINGS } from "./dedicated-room-names.ts";
 
 export { RouletteRoom } from "./room-object.ts";
 export { SplenderRouletteRoom } from "./splender-room-object.ts";
 declare const Response: typeof WorkerResponse;
 
-interface Env {
+type DedicatedBinding = (typeof DEDICATED_ROOM_BINDINGS)[keyof typeof DEDICATED_ROOM_BINDINGS];
+
+interface Env extends Record<DedicatedBinding, DurableObjectNamespace> {
   ROOMS: DurableObjectNamespace;
-  SPLENDER_ROOMS: DurableObjectNamespace;
   PAGES_ORIGIN?: string;
   /** 部屋の作成回数の制限。数値は wrangler.jsonc。 */
   ROOM_CREATE_LIMIT: RateLimit;
@@ -22,11 +25,12 @@ interface Env {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
-    const splenderMatch = /^\/api\/rooms\/([^/]+)\/splender\/ws$/.exec(path);
-    const roomMatch = /^\/api\/rooms\/([^/]+)\/ws$/.exec(path);
+    // 区分があれば専用の部屋、なければ共通の部屋への接続。
+    const [, id, segment] = /^\/api\/rooms\/([^/]+)\/(?:([^/]+)\/)?ws$/.exec(path) ?? [];
+    const game = segment === undefined ? undefined : dedicatedGameAt(segment);
     const isCreate =
       path === ROOMS_PATH && (request.method === "POST" || request.method === "OPTIONS");
-    const roomId = splenderMatch?.[1] ?? roomMatch?.[1];
+    const roomId = segment === undefined || game ? id : undefined;
     if (!isCreate && (!roomId || !isRoomId(roomId)))
       return new Response("Not found", { status: 404 });
     if (
@@ -68,7 +72,7 @@ export default {
       }
       return new Response("Room ID allocation failed", { status: 503, headers: cors });
     }
-    const rooms = splenderMatch ? env.SPLENDER_ROOMS : env.ROOMS;
+    const rooms = game ? env[DEDICATED_ROOM_BINDINGS[game]] : env.ROOMS;
     const object = rooms.get(rooms.idFromName(roomId!));
     return object.fetch(request);
   },

@@ -7,6 +7,8 @@ export type CasinoFloorGameDefinition = {
   readonly basicRules: string;
   /** 2Dの地図の上の、卓の中心の位置。左上からの割合(%)。 */
   readonly placement: { readonly left: number; readonly top: number };
+  /** 専用の部屋の接続先の区分。指定がなければゲームID。 */
+  readonly roomPath?: string;
 };
 
 export const CASINO_FLOOR_GAMES = [
@@ -21,6 +23,7 @@ export const CASINO_FLOOR_GAMES = [
   },
   {
     id: "splender-roulette",
+    roomPath: "splender",
     name: "SPLENDER ROULETTE",
     enterable: true,
     summary: "宝石を集めてカードと貴族を獲得する専用テーブルです。",
@@ -77,6 +80,14 @@ export type EnterableGameId = Extract<
 
 export function casinoFloorGame(id: CasinoFloorGameId): CasinoFloorGameDefinition {
   return CASINO_FLOOR_GAMES.find((game) => game.id === id)!;
+}
+
+/** 専用の部屋の接続先のURLに入る区分。 */
+export function casinoRoomPath(gameId: string): string {
+  const game: CasinoFloorGameDefinition | undefined = CASINO_FLOOR_GAMES.find(
+    ({ id }) => id === gameId,
+  );
+  return game?.roomPath ?? gameId;
 }
 
 type CasinoGameDraft = {

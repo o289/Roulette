@@ -4,13 +4,9 @@ import {
 } from "../../../../shared/games/splender-roulette/splender-roulette.ts";
 import { defaultSplenderSettings } from "../../../../shared/games/splender-roulette/modes/simple.ts";
 import { CHIP_OWNERS } from "../../../../shared/games/common/state/chip-model.ts";
-import type { CasinoGameRoom } from "../../casino-games/game-room.ts";
+import type { CasinoGameRoom, DedicatedRoomTransport } from "../../casino-games/game-room.ts";
 
-export type SplenderRoomTransport = {
-  start(seed: SplenderRoomSeed): void | Promise<void>;
-  canReturn(): boolean | Promise<boolean>;
-  reset(): void | Promise<void>;
-};
+export type SplenderRoomTransport = DedicatedRoomTransport<SplenderRoomSeed>;
 
 const owners = Object.keys(CHIP_OWNERS) as (keyof typeof CHIP_OWNERS)[];
 

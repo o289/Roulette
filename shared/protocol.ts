@@ -1,7 +1,7 @@
 import type { RoomRole } from "./games/roulette/public-room-state.ts";
 import type { NpcPreference, NpcRoster } from "./games/common/npc.ts";
 import type { ChipOwner } from "./games/common/state/chip-model.ts";
-import type { CasinoGameId } from "./casino-games.ts";
+import { casinoRoomPath, type CasinoGameId } from "./casino-games.ts";
 // ROULETTE は共通の部屋で動くため、全体の型はここで組み立てる(読み込みのテストの例外)。
 import type {
   RouletteAccepted,
@@ -16,6 +16,9 @@ export const ROOM_ID = "roulette";
 export const ROOMS_PATH = "/api/rooms";
 export const roomSocketPath = (id: string) => `${ROOMS_PATH}/${encodeURIComponent(id)}/ws`;
 export const ROOM_SOCKET_PATH = roomSocketPath(ROOM_ID);
+/** ゲーム専用の部屋の接続先。 */
+export const dedicatedSocketPath = (id: string, gameId: CasinoGameId) =>
+  `${ROOMS_PATH}/${encodeURIComponent(id)}/${casinoRoomPath(gameId)}/ws`;
 export const ROOM_CODE_LENGTH = 6;
 const ROOM_CODE = new RegExp(`^(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*[0-9])[A-Z0-9]{${ROOM_CODE_LENGTH}}$`);
 export const isRoomId = (id: string) =>

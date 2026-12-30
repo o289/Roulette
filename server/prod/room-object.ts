@@ -1,5 +1,4 @@
 import type {
-  DurableObjectNamespace,
   DurableObjectState,
   Request,
   Response as WorkerResponse,
@@ -18,15 +17,11 @@ import { ROOM_IDLE_MS, workerScheduler } from "./runtime.ts";
 // ROULETTE は共通の部屋で動くため、ここから処理を呼ぶ(読み込みのテストの例外)。
 import { rouletteAlarmAt, runRouletteAlarm } from "./roulette-alarm.ts";
 import { canReleaseRouletteSeat, resumeRouletteSpin } from "./roulette-restore.ts";
-import { discardSplenderRoom, splenderRoomBinding } from "./splender-room-binding.ts";
+import { dedicatedRoomBindings, discardDedicatedRooms } from "./dedicated-room-binding.ts";
 import { unpackCheckpoint } from "./checkpoint-pack.ts";
 import { saveCheckpoint } from "./save-checkpoint.ts";
 
 declare const Response: typeof WorkerResponse;
-
-interface Env {
-  SPLENDER_ROOMS: DurableObjectNamespace;
-}
 
 const STATE_KEY = "room";
 type Checkpoint = { state: RoomState; alarmAt: number | null; expiresAt?: number };
@@ -44,7 +39,8 @@ export class RouletteRoom {
 
   constructor(
     private readonly context: DurableObjectState,
-    private readonly env: Env,
+    /** 専用の部屋の保存先を含む、実行環境の binding。 */
+    private readonly env: object,
   ) {
     void context.blockConcurrencyWhile(async () => {
       const saved = unpackCheckpoint(await context.storage.get(STATE_KEY)) as
@@ -101,7 +97,7 @@ export class RouletteRoom {
         void this.save(state);
       },
       {
-        casinoGames: { splender: splenderRoomBinding(this.env.SPLENDER_ROOMS, roomId) },
+        casinoGames: dedicatedRoomBindings(this.env, roomId),
         onDelete: () => void this.destroy(),
       },
     );
@@ -135,7 +131,7 @@ export class RouletteRoom {
     this.connections.clear();
     this.runtime.dispose();
     const roomId = this.context.id.name;
-    if (roomId) discardSplenderRoom(this.env.SPLENDER_ROOMS, roomId);
+    if (roomId) discardDedicatedRooms(this.env, roomId);
     await this.context.blockConcurrencyWhile(async () => {
       await this.context.storage.deleteAlarm();
       await this.context.storage.deleteAll();
