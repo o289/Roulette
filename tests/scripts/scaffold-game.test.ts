@@ -5,6 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "vite-plus/test";
 import { scaffoldGame } from "../../scripts/scaffold-game.ts";
+import { parseJsonc } from "../helpers/parse-jsonc.ts";
 
 const project = path.resolve(import.meta.dirname, "../..");
 const catalog = "shared/casino-games.ts";
@@ -129,14 +130,6 @@ async function copyServerCore(root: string) {
 
 const load = (root: string, file: string) => import(pathToFileURL(path.join(root, file)).href);
 
-/** wrangler.jsonc は、コメントと末尾カンマを消して読む。文字列の中身は変えない。 */
-function parseJsonc(source: string) {
-  const strip = (text: string, pattern: RegExp) =>
-    text.replace(pattern, (_, string: string | undefined) => string ?? "");
-  const uncommented = strip(source, /("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\//g);
-  return JSON.parse(strip(uncommented, /("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g));
-}
-
 test("scaffold:game は、専用の部屋と本番の部屋のファイルを作る", async (context) => {
   const root = await fixture();
   context.onTestFinished(() => rm(root, { recursive: true, force: true }));
@@ -214,4 +207,28 @@ test("wrangler.jsonc の書き込みに失敗すると、作ったファイル�
     /書き込み試験のエラー/,
   );
   assert.deepEqual([await readFiles(root, tracked), await listing()], before);
+});
+
+test("ひな形の開始の受付は、開始せず、戻る確認と片付けを専用の部屋へ渡す", async (context) => {
+  const root = await fixture();
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }));
+  await scaffoldGame(root, "test-wheel");
+  const { createTestWheelGameRoom } = await load(root, "server/core/games/test-wheel/engine.ts");
+  const calls: string[] = [];
+  let returnable = false;
+  const room = createTestWheelGameRoom({
+    start: () => void calls.push("start"),
+    canReturn: () => {
+      calls.push("canReturn");
+      return returnable;
+    },
+    reset: () => void calls.push("reset"),
+  });
+  assert.equal(await room.start({ host: "red", members: seed.members }), false);
+  assert.deepEqual(calls, []);
+  assert.equal(await room.canReturn(), false);
+  returnable = true;
+  assert.equal(await room.canReturn(), true);
+  await room.reset();
+  assert.deepEqual(calls, ["canReturn", "canReturn", "reset"]);
 });

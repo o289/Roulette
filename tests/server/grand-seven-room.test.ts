@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "vite-plus/test";
+import { DEDICATED_ROOM_BINDINGS } from "../../server/prod/dedicated-room-names.ts";
 import * as entrance from "../../server/prod/worker.ts";
+import { parseJsonc } from "../helpers/parse-jsonc.ts";
 
 const ORIGIN = "https://pages.example";
 
@@ -32,14 +34,6 @@ test("本番の入口は、grand-seven の区分の接続を GRAND SEVEN の専�
   assert.deepEqual(calls, [{ binding: "GRAND_SEVEN_ROOMS", room: "ABC123" }]);
 });
 
-/** wrangler.jsonc は、コメントと末尾カンマを消して読む。文字列の中身は変えない。 */
-function parseJsonc(source: string) {
-  const strip = (text: string, pattern: RegExp) =>
-    text.replace(pattern, (_, string: string | undefined) => string ?? "");
-  const uncommented = strip(source, /("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\//g);
-  return JSON.parse(strip(uncommented, /("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g));
-}
-
 test("本番の設定の保存クラスは、入口がすべて export し、migration にも書かれている", () => {
   const config = parseJsonc(readFileSync("server/prod/wrangler.jsonc", "utf8"));
   const classes: string[] = config.durable_objects.bindings.map(
@@ -53,4 +47,44 @@ test("本番の設定の保存クラスは、入口がすべて export し、mig
     assert.equal(typeof (entrance as Record<string, unknown>)[name], "function", `export ${name}`);
     assert.ok(migrated.includes(name), `migration ${name}`);
   }
+});
+
+test("binding名の表の保存先は、すべて本番の設定の binding にある", () => {
+  const config = parseJsonc(readFileSync("server/prod/wrangler.jsonc", "utf8"));
+  const names = config.durable_objects.bindings.map(({ name }: { name: string }) => name);
+  const bindings = Object.values(DEDICATED_ROOM_BINDINGS);
+  assert.ok(bindings.length > 0);
+  for (const binding of bindings) assert.ok(names.includes(binding), `binding ${binding}`);
+});
+
+test("GRAND SEVEN の本番の部屋は、開始を400で断って何も保存せず、状況の確認と片付けに答える", async () => {
+  const Room = (entrance as Record<string, unknown>).GrandSevenRoom as new (
+    context: unknown,
+    env: unknown,
+  ) => { fetch(request: unknown): Promise<Response> };
+  assert.equal(typeof Room, "function", "export GrandSevenRoom");
+  const data = new Map<string, unknown>();
+  let ready: Promise<unknown> = Promise.resolve();
+  const room = new Room(
+    {
+      storage: {
+        get: async (key: string) => data.get(key),
+        put: async (key: string, value: unknown) => void data.set(key, value),
+        delete: async (key: string) => void data.delete(key),
+        setAlarm: async () => {},
+        deleteAlarm: async () => {},
+      },
+      blockConcurrencyWhile: (run: () => Promise<unknown>) => (ready = run()),
+    },
+    {},
+  );
+  await ready;
+  const send = (path: string, method: string, body?: unknown) =>
+    room.fetch({ url: `https://room.internal${path}`, method, json: async () => body });
+  const seed = { host: "red", members: [{ owner: "red", token: "red-token" }] };
+
+  assert.equal((await send("/start", "POST", seed)).status, 400);
+  assert.equal(data.size, 0);
+  assert.deepEqual(await (await send("/status", "GET")).json(), { phase: null });
+  assert.equal((await send("/reset", "POST")).status, 204);
 });

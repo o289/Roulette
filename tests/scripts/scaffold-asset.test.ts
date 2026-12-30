@@ -93,3 +93,9 @@ test("差し込み先のマーカーがないと、エラーになり何も作�
   await writeFile(path.join(root, views), "// マーカーなし\n");
   await assertRejected(root, ["roulette", "ui", "chip-help"], /マーカー/);
 });
+
+test("grand-seven で作った名前は、roulette でも断られる", async (context) => {
+  const root = await fixture(context);
+  await scaffoldAsset(root, "grand-seven", "ui", "chip-help");
+  await assertRejected(root, ["roulette", "ui", "chip-help"], /すでに/);
+});
