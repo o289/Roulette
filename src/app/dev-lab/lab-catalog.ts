@@ -103,6 +103,7 @@ export const LAB_CATALOG = [
     id: "grand-seven",
     label: "GRAND SEVEN",
     buttons: [
+      button("画面"),
       button("卓と視点"),
       button("札"),
       button("札の演出"),

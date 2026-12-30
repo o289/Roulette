@@ -1,4 +1,4 @@
-/** 札の絵のファイル名。`scripts/grand-seven-model/cards.py` の `FACES` の名前と同じ。 */
+/** 札の絵のファイル名。`scripts/grand-seven-model/cards.py` の `FACES` の名前と同じ(裏の絵の `back` を除く)。 */
 export const GRAND_SEVEN_FACES = [
   "n00",
   "n01",

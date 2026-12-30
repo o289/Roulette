@@ -83,6 +83,7 @@ const VIEWS: Views = {
     // scaffold:asset-view:splender-roulette
   },
   "grand-seven": {
+    画面: lazy(() => import("./demos/grand-seven/screen.tsx")),
     卓と視点: lazy(() => import("./demos/grand-seven/dealer-table.tsx")),
     札: lazy(() => import("./demos/grand-seven/number-cards.tsx")),
     札の演出: lazy(() => import("./demos/grand-seven/card-effects.tsx")),
