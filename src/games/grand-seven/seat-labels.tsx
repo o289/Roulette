@@ -2,7 +2,10 @@ import { CHIP_PLAYER_NUMBERS } from "../../../shared/games/common/state/chip-mod
 import type { GrandSevenPublicState } from "../../../shared/games/grand-seven/protocol.ts";
 import type { GrandSevenSeatAnchors } from "./presentation/grand-seven-stage.tsx";
 
-/** 3Dから位置が届くまで使う、席の札の位置(デザイン案の 1〜6番の席)。 */
+/**
+ * 3Dから位置が届くまで使う、1〜6番の席の札の仮の位置。
+ * デザイン案を元に、手札とディーラーの欄、操作のボタンに重ならないようにずらしている。
+ */
 const DEFAULT_PLACES = [
   { x: 0.144, y: 0.33 },
   { x: 0.225, y: 0.595 },
@@ -28,11 +31,13 @@ export function SeatLabels({
         key={player.id}
         role="group"
         aria-label={`${player.name}の席`}
+        aria-current={player.id === state.active ? "true" : undefined}
         className={`gs-seat${player.id === state.me ? " is-me" : ""}`}
         style={{ left: `${place.x * 100}%`, top: `${place.y * 100}%` }}
       >
         <span>{player.id === state.me ? "あなた" : player.name}</span>
         <strong>{player.multiplier}倍</strong>
+        {player.id === state.active && <em>番</em>}
         {STATUS[player.status] && <em>{STATUS[player.status]}</em>}
         {player.frozen && <em>追加BET不可</em>}
       </div>

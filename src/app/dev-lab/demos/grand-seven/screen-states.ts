@@ -68,6 +68,7 @@ export function grandSevenScenario(
       numbers: cards("n03", "n12", "n07", "n10", "n05", "n01"),
       bonuses: cards("plus04"),
       double: cards("times2")[0]!,
+      secondChance: cards("second")[0]!,
       balance: 48_200 * big,
       payout: 101_000 * big,
     }),

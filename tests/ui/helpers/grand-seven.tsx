@@ -62,6 +62,8 @@ type RoomOptions = {
   phase?: "transitioning" | "game";
   started?: boolean;
   settings?: unknown;
+  /** 共通の部屋の知らせ。 */
+  feedback?: string;
 };
 
 /** 画面を開く。`started` が true なら、試合が始まった共通の部屋になる。 */
@@ -72,6 +74,7 @@ export async function openGrandSeven({
   phase = "game",
   started = false,
   settings,
+  feedback = "",
 }: RoomOptions = {}) {
   const send = vi.fn((_command: RoomCommand) => true);
   const reportScene = vi.fn((_report: SceneReport) => {});
@@ -97,7 +100,7 @@ export async function openGrandSeven({
     },
   } as unknown as RoomSnapshot;
   const props = {
-    session: { room, roomPending: false, roomStatus: "", send, saveSettings: vi.fn() },
+    session: { room, roomPending: false, roomStatus: feedback, send, saveSettings: vi.fn() },
     lobby: {
       roomId: "ROOM42",
       inviteUrl: "https://example.invalid/?room=ROOM42",

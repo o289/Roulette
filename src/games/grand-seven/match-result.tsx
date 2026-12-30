@@ -11,11 +11,15 @@ export function GrandSevenMatchResult({
   connected,
   onRematch,
   onReturn,
+  returnStatus,
+  returnPending,
 }: {
   state: GrandSevenPublicState;
   connected: boolean;
   onRematch(): void;
   onReturn(): void;
+  returnStatus?: string;
+  returnPending?: boolean;
 }) {
   const rows = [...state.players].sort((a, b) => a.rank - b.rank);
   const winners = rows.filter(({ rank }) => rank === 1);
@@ -39,8 +43,10 @@ export function GrandSevenMatchResult({
           isHost={state.host === state.me}
           resultsAt={resultsAt}
           onReturnToWaiting={onReturn}
+          returnStatus={returnStatus}
+          returnPending={returnPending}
           onRematch={onRematch}
-          rematchDisabled={!connected}
+          rematchDisabled={!connected || returnPending}
         >
           <table className="match-results-table">
             <thead>

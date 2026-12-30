@@ -14,9 +14,11 @@ type Room = {
   connected: boolean;
   /** つなぎ直さない失敗の案内。 */
   problem: string;
+  /** 断られた操作の知らせ。次の状態が届いたら消す。 */
+  rejected: string;
 };
 
-const EMPTY: Room = { state: null, before: null, connected: false, problem: "" };
+const EMPTY: Room = { state: null, before: null, connected: false, problem: "", rejected: "" };
 
 /** GRAND SEVEN の専用の部屋の状態と送信。`active` の間だけつなぐ。 */
 export function useGrandSevenRoom(roomId: string, owner: ChipOwner, active: boolean) {
@@ -52,6 +54,7 @@ export function useGrandSevenRoom(roomId: string, owner: ChipOwner, active: bool
                 : current.state,
             connected: true,
             problem: "",
+            rejected: "",
           }));
         } else if (!joined || reply.code === "not_found") {
           setRoom((current) => ({
@@ -59,6 +62,8 @@ export function useGrandSevenRoom(roomId: string, owner: ChipOwner, active: bool
             connected: false,
             problem: "ゲームの部屋が見つかりません。共通の部屋に入り直してください。",
           }));
+        } else {
+          setRoom((current) => ({ ...current, rejected: "操作を反映できませんでした" }));
         }
       },
       () => {

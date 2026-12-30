@@ -9,10 +9,18 @@ import { formatChips } from "./chip-format.ts";
 function Card({ card, bust = false }: { card: GrandSevenCard; bust?: boolean }) {
   const number = numberValue(card.face);
   const bonus = bonusValue(card.face);
-  const label = number !== null ? String(number) : bonus !== null ? `+${bonus}` : "×2";
+  const second = card.face === "second";
+  const label =
+    number !== null
+      ? String(number)
+      : bonus !== null
+        ? `+${bonus}`
+        : second
+          ? "SECOND CHANCE"
+          : "×2";
   return (
     <span
-      className={`gs-card${number === null ? " gs-card-bonus" : ""}${bust ? " gs-card-bust" : ""}`}
+      className={`gs-card${number === null ? " gs-card-bonus" : ""}${second ? " gs-card-second" : ""}${bust ? " gs-card-bust" : ""}`}
       data-number={number ?? undefined}
     >
       {label}
@@ -20,7 +28,7 @@ function Card({ card, bust = false }: { card: GrandSevenCard; bust?: boolean }) 
   );
 }
 
-/** 数字、裏の札、加算、×2、バーストの原因の順に並べる。 */
+/** 数字、裏の札、加算、×2、SECOND CHANCE、バーストの原因の順に並べる。 */
 function Cards({ hand }: { hand: GrandSevenPublicPlayer | GrandSevenDealer }) {
   return (
     <div className="gs-cards">
@@ -32,6 +40,7 @@ function Cards({ hand }: { hand: GrandSevenPublicPlayer | GrandSevenDealer }) {
         <Card key={card.id} card={card} />
       ))}
       {hand.double && <Card card={hand.double} />}
+      {hand.secondChance && <Card card={hand.secondChance} />}
       {hand.bustCard && <Card card={hand.bustCard} bust />}
     </div>
   );

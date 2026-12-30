@@ -13,16 +13,19 @@ function GrandSevenRoom(props: CasinoGameRoomProps) {
   const started = floor?.phase === "game" && floor.started === true;
   const match = useGrandSevenRoom(roomId, common.owner, started);
   const [sceneFailed, setSceneFailed] = useState(false);
+  const [prepared, setPrepared] = useState(false);
   const roundId = common.round.id;
-  // 待機中は3Dを描かないので、準備は済んでいる。失敗は、3Dの部品が知らせる。
+  // 枠は、移動を始めた時の effect で準備の状況を消す。子の effect はその前に動くので、
+  // 準備の完了は、次の描画で知らせる。待機中は3Dを描かないので、待つものはない。
+  useEffect(() => setPrepared(true), []);
   useEffect(() => {
     reportScene({
-      ready: !sceneFailed,
+      ready: prepared && !sceneFailed,
       failed: sceneFailed,
       errorScreen: sceneFailed ? "unavailable" : undefined,
       leaveFloor: () => onLeave(roundId),
     });
-  }, [reportScene, sceneFailed, onLeave, roundId]);
+  }, [reportScene, prepared, sceneFailed, onLeave, roundId]);
   const onSceneReady = useCallback(() => setSceneFailed(false), []);
   const onSceneFailure = useCallback(() => setSceneFailed(true), []);
   const onReturn = () => {
@@ -33,12 +36,15 @@ function GrandSevenRoom(props: CasinoGameRoomProps) {
   if (started && match.state)
     return (
       <GrandSevenPlayScreen
+        key={match.state.gameId}
         state={match.state}
         before={match.before}
         connected={match.connected}
         problem={match.problem}
         send={match.send}
         onReturn={onReturn}
+        returnStatus={props.feedback || match.rejected}
+        returnPending={props.pending}
         onSceneReady={onSceneReady}
         onSceneFailure={onSceneFailure}
       />
@@ -46,9 +52,16 @@ function GrandSevenRoom(props: CasinoGameRoomProps) {
   return (
     <div className="gs-screen">
       {started ? (
-        <p className="gs-notice" role={match.problem ? "alert" : "status"}>
-          {match.problem || "GRAND SEVENに接続しています。"}
-        </p>
+        <div className="gs-notice">
+          <p role={match.problem ? "alert" : "status"}>
+            {match.problem || "GRAND SEVENに接続しています。"}
+          </p>
+          {match.problem && props.host && (
+            <button type="button" disabled={props.pending} onClick={onReturn}>
+              ゲーム選択へ戻る
+            </button>
+          )}
+        </div>
       ) : (
         <GrandSevenWaitingPanel {...props} onReturn={onReturn} />
       )}

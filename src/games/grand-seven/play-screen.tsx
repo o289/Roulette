@@ -21,6 +21,8 @@ export function GrandSevenPlayScreen({
   problem,
   send,
   onReturn,
+  returnStatus,
+  returnPending,
   onSceneReady,
   onSceneFailure,
 }: {
@@ -30,6 +32,9 @@ export function GrandSevenPlayScreen({
   problem: string;
   send(command: GrandSevenCommand): void;
   onReturn(): void;
+  /** 再戦やロビーへ戻るが断られた時の知らせ。 */
+  returnStatus?: string;
+  returnPending?: boolean;
   onSceneReady(): void;
   onSceneFailure(): void;
 }) {
@@ -52,6 +57,8 @@ export function GrandSevenPlayScreen({
           connected={connected}
           onRematch={() => send({ type: "rematch" })}
           onReturn={onReturn}
+          returnStatus={returnStatus}
+          returnPending={returnPending}
         />
       ) : (
         <>

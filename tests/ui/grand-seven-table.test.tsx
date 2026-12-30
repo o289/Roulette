@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
-import { act, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import { test, vi } from "vite-plus/test";
 import { grandSevenEffectMs } from "../../shared/games/grand-seven/effect-timing.ts";
 import type { GrandSevenEvent } from "../../shared/games/grand-seven/events.ts";
@@ -17,6 +17,7 @@ import {
   join,
   labels,
   makeState,
+  openGrandSeven,
   openMatch,
   player,
   pressable,
@@ -423,4 +424,54 @@ test("部屋がないと返された時は、案内を出し、つなぎ直さ�
   assert.notEqual(screen.getByRole("alert").textContent!.trim(), "");
   assert.doesNotMatch(text(), /再接続しています|再接続中/);
   for (const name of [DRAW, CASH_OUT, ADD_BET]) assert.equal(pressable(name), false);
+});
+
+test("SECOND CHANCE を持つ時は、手札とディーラーの欄に札を出し、順位の一覧で保有が分かる", async () => {
+  const state = makeState();
+  await openMatch(
+    makeState({
+      players: [player("red", "AOI", { secondChance: card("second") }), player("blue", "MIDORI")],
+      dealer: { ...state.dealer, secondChance: card("second") },
+    }),
+  );
+  assert.ok(labels(hand()).includes("SECOND CHANCE"), "手札");
+  assert.ok(labels(dealer()).includes("SECOND CHANCE"), "ディーラー");
+  await click(button(/順位/));
+  const row = (name: string) =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("row")
+      .find((element) => element.textContent!.includes(name))!;
+  assert.ok(fields(row("AOI")).includes("保有"));
+  assert.ok(!fields(row("MIDORI")).includes("保有"));
+});
+
+test("番の人の席の札に印を付け、番が移ると印も移る", async () => {
+  await openMatch(makeState({ active: "blue" }));
+  const current = (name: string) =>
+    screen.getByLabelText(`${name}の席`).getAttribute("aria-current");
+  assert.equal(current("MIDORI"), "true");
+  assert.equal(current("AOI"), null);
+  await receive(makeState({ active: "red" }));
+  assert.equal(current("AOI"), "true");
+  assert.equal(current("MIDORI"), null);
+});
+
+test("最初の状態の前に部屋がないと返されたら、ホストはゲーム選択へ戻れる", async () => {
+  const host = await openGrandSeven({ started: true });
+  await join();
+  assert.equal(screen.queryByRole("button", { name: "ゲーム選択へ戻る" }), null);
+  await act(async () => FakeSocket.made[0]!.receive({ type: "error", code: "not_found" }));
+  await click(button("ゲーム選択へ戻る"));
+  assert.deepEqual(
+    host.send.mock.calls.map(([command]) => command),
+    [{ type: "returnToFloor", transitionId: 1 }],
+  );
+  cleanup();
+
+  FakeSocket.made = [];
+  await openGrandSeven({ started: true, host: false });
+  await join();
+  await act(async () => FakeSocket.made[0]!.receive({ type: "error", code: "not_found" }));
+  assert.ok(screen.getByRole("alert"));
+  assert.equal(screen.queryByRole("button", { name: "ゲーム選択へ戻る" }), null);
 });

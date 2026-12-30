@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
-import { cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import { test, vi } from "vite-plus/test";
 import { MATCH_OUTCOME_MS } from "../../shared/round-timing.ts";
 import {
@@ -9,6 +9,7 @@ import {
   button,
   click,
   commands,
+  FakeSocket,
   fields,
   makeState,
   openMatch,
@@ -113,4 +114,20 @@ test("ホストは再戦とロビーへ戻るを選べ、参加者は待つだ�
   assert.equal(screen.queryByRole("button", { name: "再対戦" }), null);
   assert.equal(screen.queryByRole("button", { name: "ロビーへ戻る" }), null);
   assert.match(document.body.textContent!, /ホストの操作を待っています/);
+});
+
+test("再戦やロビーへ戻るが断られたら、結果の画面に知らせを出す", async () => {
+  await openMatch(finished());
+  await advance(MATCH_OUTCOME_MS);
+  assert.doesNotMatch(document.body.textContent!, /操作を反映できませんでした/);
+  await click(button("再対戦"));
+  await act(async () => FakeSocket.made[0]!.receive({ type: "error", code: "rejected" }));
+  assert.match(document.body.textContent!, /操作を反映できませんでした/);
+  cleanup();
+
+  // ロビーへ戻るは共通の部屋へ送るので、共通の部屋の知らせを出す。
+  FakeSocket.made = [];
+  await openMatch(finished(), { feedback: "操作を反映できませんでした" });
+  await advance(MATCH_OUTCOME_MS);
+  assert.match(document.body.textContent!, /操作を反映できませんでした/);
 });

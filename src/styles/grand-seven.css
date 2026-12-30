@@ -144,6 +144,13 @@
   color: #f4eedf;
   font-size: calc(22 * var(--gs));
 }
+.gs-card-second {
+  border-color: #e3c578;
+  background: #7e1426;
+  color: #f4eedf;
+  font-size: calc(9 * var(--gs));
+  text-align: center;
+}
 .gs-card-back {
   border-color: #e3c578;
   background: #0c3b2c;
@@ -175,6 +182,11 @@
   color: #efd25a;
   font-style: normal;
   font-weight: 700;
+}
+.gs-seat[aria-current="true"] {
+  border-width: 3px;
+  border-color: #fff3bf;
+  box-shadow: 0 0 calc(14 * var(--gs)) #efd25a;
 }
 .gs-seat.is-me {
   background: #efd25a;
@@ -266,7 +278,7 @@
   text-align: right;
   white-space: nowrap;
 }
-.gs-standings th[scope="row"] {
+.gs-standings :is(th:nth-child(2), th[scope="row"]) {
   text-align: left;
 }
 .gs-standings button {
@@ -291,6 +303,19 @@
   border-radius: 8px;
   background: #0e0908f2;
   font-size: 14px;
+}
+.gs-notice p {
+  margin: 0;
+}
+.gs-notice button {
+  display: block;
+  margin: 10px auto 0;
+  padding: 7px 16px;
+  border: 1px solid #c8a35d;
+  border-radius: 4px;
+  background: #282017;
+  color: #f4d68f;
+  cursor: pointer;
 }
 .gs-screen .gs-waiting h3 {
   margin: 0 0 6px;
