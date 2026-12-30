@@ -17,6 +17,8 @@ import {
   type SplenderSettings,
 } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
+import { freeActionLimit } from "../../../shared/games/splender-roulette/free-action.ts";
+import { withSplenderMultiplier } from "../../../shared/games/splender-roulette/payout.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
 import type { ChipDenomination } from "../../../shared/games/common/state/chip-model.ts";
 import {
@@ -216,6 +218,7 @@ export function SplenderPlayTable({
   const accepting = !connecting && state.phase === "betting" && !me.ready;
   const ownAction = !connecting && state.phase === "choosing" && state.active === state.me;
   const ownNoble = !connecting && state.phase === "choosingNoble" && state.active === state.me;
+  const freeLimit = ownAction ? freeActionLimit(ownBets, state.pocket) : 0;
   const marketKey = [
     ...state.market.flat().map(({ id }) => id),
     ...state.nobles.map((tile) => tile?.id ?? ""),
@@ -646,10 +649,15 @@ export function SplenderPlayTable({
             )}
           </>
         )}
+        {freeLimit > 0 && (
+          <p className="splender-ui-free" role="status">
+            {freeLimit.toLocaleString("ja-JP")} コインまでの行動が無料
+          </p>
+        )}
         {hand && !selection && !handPanel && (
           <SplenderReservedHand
             hand={hand}
-            upgrade={splenderDiscountUpgrade(me)}
+            upgrade={splenderDiscountUpgrade(me, freeLimit)}
             onOpenCard={(cardId) => openHandPanel({ cardId })}
             onOpenUpgrade={() => openHandPanel("upgrade")}
           />
@@ -666,7 +674,7 @@ export function SplenderPlayTable({
         )}
         {hand && handPanel === "upgrade" && (
           <SplenderDiscountUpgradePanel
-            upgrade={splenderDiscountUpgrade(me)}
+            upgrade={splenderDiscountUpgrade(me, freeLimit)}
             player={me}
             onUpgrade={() => send({ type: "action", action: { type: "upgrading" } })}
             onReturn={closeHandPanel}
@@ -676,6 +684,7 @@ export function SplenderPlayTable({
           <SplenderGemPanel
             selection={gemSelection}
             balance={me.balance}
+            freeLimit={freeLimit}
             onMode={(mode) => setGemSelection((before) => setGemTakeMode(before, mode))}
             onColor={(color) => setGemSelection((before) => toggleGemTakeColor(before, color))}
             onReturn={closeActionPanel}
@@ -691,6 +700,7 @@ export function SplenderPlayTable({
           <SplenderCardPanel
             card={marketCard}
             player={me}
+            freeLimit={freeLimit}
             payment={payment}
             setPayment={setPayment}
             onReturn={closeActionPanel}
@@ -704,6 +714,7 @@ export function SplenderPlayTable({
           <SplenderDeckPanel
             level={deck}
             player={me}
+            freeLimit={freeLimit}
             onReturn={closeActionPanel}
             onReserve={() => send({ type: "action", action: { type: "reserving", deck } })}
           />
@@ -723,7 +734,7 @@ export function SplenderPlayTable({
               <div className="integrated-bet">
                 <b>{bet.label}</b>
                 <span>
-                  {bet.numbers.length} numbers · {bet.multiplier}:1
+                  {bet.numbers.length} numbers · {withSplenderMultiplier(bet).multiplier}:1
                 </span>
               </div>
             )}
@@ -844,6 +855,7 @@ export function SplenderPlayTable({
       {guideOpen && accepting && (
         <BetGuide
           variant="jewelry"
+          adjustBet={withSplenderMultiplier}
           extraNote={<SplenderBetGuideNote />}
           onClose={() => setGuideOpen(false)}
         />

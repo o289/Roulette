@@ -1,4 +1,5 @@
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
+import { costLabel } from "./splender-action-panel.tsx";
 import { SplenderCardFace } from "./splender-card-face.tsx";
 import type { DiscountUpgrade, ReservedHand } from "./splender-hand-model.ts";
 import { SplenderGemImage, SplenderStageDots } from "./splender-hand-parts.tsx";
@@ -68,9 +69,7 @@ export function SplenderReservedHand({
             : `カード1枚の割引 ${upgrade.discount}個 → ${upgrade.nextDiscount}個`}
         </small>
         <span className="splender-hand-line">
-          <span>
-            {upgrade.price === null ? "" : `${upgrade.price.toLocaleString("ja-JP")} コイン`}
-          </span>
+          <span>{upgrade.price === null ? "" : costLabel(upgrade.price)}</span>
           <em data-buyable={!upgrade.reason}>
             {upgrade.reason ? upgrade.reason.split(" ― ").at(-1) : "強化できます ›"}
           </em>

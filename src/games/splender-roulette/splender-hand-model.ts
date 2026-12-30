@@ -1,4 +1,5 @@
 import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
+import { actionCost } from "../../../shared/games/splender-roulette/free-action.ts";
 import {
   UPGRADE_COINS,
   type SplenderPublicPlayer,
@@ -65,9 +66,14 @@ export function splenderReservedHand(
   };
 }
 
-export function splenderDiscountUpgrade(player: SplenderPublicPlayer): DiscountUpgrade {
+export function splenderDiscountUpgrade(
+  player: SplenderPublicPlayer,
+  freeLimit = 0,
+): DiscountUpgrade {
   const stage = player.discountStage;
-  const price = UPGRADE_COINS[stage] ?? null;
+  const listed = UPGRADE_COINS[stage];
+  // 次の強化で実際に払う額。タダなら 0。
+  const price = listed === undefined ? null : actionCost(listed, freeLimit);
   const shortage = price === null ? 0 : price - purseTotal(player.balance.coin);
   const upgraded = { ...player, discountStage: stage + 1 };
   return {

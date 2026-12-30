@@ -4,7 +4,7 @@ import {
   type SplenderPublicPlayer,
 } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
-import { SplenderActionPanel } from "./splender-action-panel.tsx";
+import { SplenderActionPanel, costLabel } from "./splender-action-panel.tsx";
 import { SplenderCardFace } from "./splender-card-face.tsx";
 import type { DiscountUpgrade } from "./splender-hand-model.ts";
 import { SplenderGemImage } from "./splender-hand-parts.tsx";
@@ -40,7 +40,7 @@ export function SplenderDiscountUpgradePanel({
             data-state={index < upgrade.stage ? "done" : index === upgrade.stage ? "next" : "later"}
           >
             <b>{index + 1}段階</b>
-            <span>{coins(price)}</span>
+            <span>{index === upgrade.stage && upgrade.price === 0 ? "無料" : coins(price)}</span>
             <small>
               {index < upgrade.stage ? "取得済み" : index === upgrade.stage ? "次の強化" : ""}
             </small>
@@ -87,7 +87,7 @@ export function SplenderDiscountUpgradePanel({
             disabled={!!upgrade.reason}
             onClick={onUpgrade}
           >
-            {coins(upgrade.price)} コインで強化する
+            {costLabel(upgrade.price)}で強化する
           </button>
         </>
       )}

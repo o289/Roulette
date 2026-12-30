@@ -213,35 +213,45 @@ const AMERICAN_BET_GUIDE: readonly GuideEntry[] = [
 ];
 
 const [americanStraight, ...americanRest] = AMERICAN_BET_GUIDE;
-// ジュエリーの盤はアメリカンの盤に宝石のマスを足したものなので、説明もアメリカン用を土台にする。
-const JEWELRY_BET_GUIDE: readonly GuideEntry[] = [
-  {
-    ...americanStraight,
-    placement:
-      "通常の番号マス、または番号欄の上にある6つの宝石マスのうち1つにコインを置きます。同じ枠への追加BETはできます。",
-    condition:
-      "数字は通常のストレート配当で、0と00は別々の番号として扱います。宝石ストレートは選んだ宝石だけが当選し、同じ枠への追加BETもできます。別の宝石や通常BETとは併用できません。宝石ストレートは元金込み54倍です。",
-    examples: [
-      ...americanStraight.examples,
-      ...JEWEL_POCKETS.map(({ id, name }) => sample(name, `straight:${id}`, "jewelry")),
-    ],
-  },
-  {
-    id: "all-jewels",
-    inside: true,
-    name: "全宝石BET",
-    english: "All Gems Bet",
-    placement: "赤・黒の直下にある金色の「ALL」枠にコインを置きます。同じ枠への追加BETもできます。",
-    condition:
-      "6種類の宝石のどれかが出ると当選です。受取は元金込み21倍で、純利益はBET額の20倍です。通常BETや個別の宝石ストレートとは併用できません。",
-    examples: [sample("6種類すべて", ALL_JEWELS_BET_ID, "jewelry")],
-  },
-  ...americanRest,
-];
+/** 宝石の配当が盤と違うゲームは、自分の倍率にした賭け先を返す。 */
+type AdjustBet = (bet: RouletteBet) => RouletteBet;
 
-export function betGuide(variant: RouletteVariant): readonly GuideEntry[] {
+// ジュエリーの盤はアメリカンの盤に宝石のマスを足したものなので、説明もアメリカン用を土台にする。
+function jewelryBetGuide(adjust: AdjustBet = (bet) => bet): readonly GuideEntry[] {
+  const jewels = JEWEL_POCKETS.map(({ id, name }) => sample(name, `straight:${id}`, "jewelry")).map(
+    ({ label, bet }) => ({ label, bet: adjust(bet) }),
+  );
+  const pool = adjust(getBoardBet(ALL_JEWELS_BET_ID, "jewelry")!);
+  return [
+    {
+      ...americanStraight,
+      placement:
+        "通常の番号マス、または番号欄の上にある6つの宝石マスのうち1つにコインを置きます。同じ枠への追加BETはできます。",
+      condition:
+        "数字は通常のストレート配当で、0と00は別々の番号として扱います。宝石ストレートは選んだ宝石だけが当選し、同じ枠への追加BETもできます。別の宝石や通常BETとは併用できません。宝石ストレートは元金込み" +
+        `${grossBetMultiplier(jewels[0].bet)}倍です。`,
+      examples: [...americanStraight.examples, ...jewels],
+    },
+    {
+      id: "all-jewels",
+      inside: true,
+      name: "全宝石BET",
+      english: "All Gems Bet",
+      placement:
+        "赤・黒の直下にある金色の「ALL」枠にコインを置きます。同じ枠への追加BETもできます。",
+      condition: `6種類の宝石のどれかが出ると当選です。受取は元金込み${grossBetMultiplier(pool)}倍で、純利益はBET額の${pool.multiplier}倍です。通常BETや個別の宝石ストレートとは併用できません。`,
+      examples: [{ label: "6種類すべて", bet: pool }],
+    },
+    ...americanRest,
+  ];
+}
+const JEWELRY_BET_GUIDE = jewelryBetGuide();
+
+export function betGuide(variant: RouletteVariant, adjust?: AdjustBet): readonly GuideEntry[] {
   return variant === "jewelry"
-    ? JEWELRY_BET_GUIDE
+    ? adjust
+      ? jewelryBetGuide(adjust)
+      : JEWELRY_BET_GUIDE
     : variant === "american"
       ? AMERICAN_BET_GUIDE
       : BET_GUIDE;

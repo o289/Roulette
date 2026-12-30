@@ -8,6 +8,7 @@ import {
 import { makeDenominations } from "../../../shared/games/common/state/roulette-settlement.ts";
 import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import type { ChipDenomination, ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
+import { splenderBoardBet } from "../../../shared/games/splender-roulette/payout.ts";
 import type {
   SplenderAsset,
   SplenderBet,
@@ -51,7 +52,7 @@ export type SplenderSettlement = {
 
 /**
  * 当たりの出目から、チップの回収と配当の計画を作る。
- * 勝ち負けの振り分けとコインの配当は、ROULETTE と同じ計画(`planSettlement`)を使う。
+ * 勝ち負けの振り分けとコインの配当は、ROULETTE と同じ計画(`planSettlement`)を、SPLENDER の倍率で使う。
  * 宝石は1個が1単位なので、配当を額面に分けず、1個ずつのチップにする。
  * 万能宝石は、サーバーのルールどおり、配当の倍率(元金を除いた分)が半分(切り捨て)になる。
  */
@@ -60,7 +61,7 @@ export function planSplenderSettlement(
   pocket: number,
 ): SplenderSettlement {
   const kinds = new Map(chips.map(({ id, kind }) => [id, kind]));
-  const base = planSettlement(chips, pocket, "jewelry");
+  const base = planSettlement(chips, pocket, "jewelry", splenderBoardBet);
   const payoutKinds = new Map<string, SplenderAsset>();
   let nextId = 0;
   const ids = new Set(chips.map(({ id }) => id));

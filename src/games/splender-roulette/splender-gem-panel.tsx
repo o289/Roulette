@@ -1,11 +1,13 @@
 import type { SplenderBalance } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { CardGemKind } from "../../../shared/games/splender-roulette/card-face.ts";
+import { GEM_TAKE_COUNTS } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import { GEM_CHIP_KINDS } from "./gem-chip.ts";
 import { GEM_CHIP_ORDER } from "../../../shared/games/splender-roulette/gem-kinds.ts";
 import {
   SplenderActionPanel,
   SplenderBalanceLine,
   SplenderGemMark,
+  costLabel,
 } from "./splender-action-panel.tsx";
 import { gemTakeQuote, type GemTakeMode, type GemTakeSelection } from "./splender-gem-selection.ts";
 
@@ -16,6 +18,7 @@ export function SplenderGemPanel({
   onColor,
   onReturn,
   onTake,
+  freeLimit = 0,
 }: {
   selection: GemTakeSelection;
   balance: SplenderBalance;
@@ -23,9 +26,11 @@ export function SplenderGemPanel({
   onColor(color: CardGemKind): void;
   onReturn(): void;
   onTake(): void;
+  freeLimit?: number;
 }) {
   const { mode, colors } = selection;
-  const quote = gemTakeQuote(selection, balance);
+  const quote = gemTakeQuote(selection, balance, freeLimit);
+  const { 1: same, 3: each } = GEM_TAKE_COUNTS;
   return (
     <SplenderActionPanel
       name="gems"
@@ -41,7 +46,7 @@ export function SplenderGemPanel({
           aria-pressed={mode === 3}
           onClick={() => onMode(3)}
         >
-          異なる3色を各5個
+          異なる3色を各{each}個
         </button>
         <button
           type="button"
@@ -49,7 +54,7 @@ export function SplenderGemPanel({
           aria-pressed={mode === 1}
           onClick={() => onMode(1)}
         >
-          同じ色を10個
+          同じ色を{same}個
         </button>
       </div>
       <div className="splender-ui-choice-list" aria-label="宝石の色">
@@ -67,7 +72,9 @@ export function SplenderGemPanel({
             >
               <SplenderGemMark kind={kind} />
               {GEM_CHIP_KINDS[kind].label}
-              <span>{index >= 0 ? (mode === 3 ? `×5・${index + 1}色目` : "×10") : "選ぶ"}</span>
+              <span>
+                {index >= 0 ? (mode === 3 ? `×${each}・${index + 1}色目` : `×${same}`) : "選ぶ"}
+              </span>
             </button>
           );
         })}
@@ -85,7 +92,7 @@ export function SplenderGemPanel({
             }`}
         </p>
         <p>
-          費用 <b>{quote.cost} コイン</b> ・ 獲得後の残高{" "}
+          費用 <b>{costLabel(quote.cost)}</b> ・ 獲得後の残高{" "}
           {quote.coinsAfter?.toLocaleString("ja-JP") ?? "—"}
         </p>
       </div>
@@ -96,7 +103,7 @@ export function SplenderGemPanel({
         aria-describedby={quote.reason ? "splender-gem-reason" : undefined}
         onClick={onTake}
       >
-        {quote.cost}コインで獲得する
+        {quote.cost === 0 ? "無料" : `${quote.cost}コイン`}で獲得する
       </button>
       {quote.reason && (
         <p className="splender-ui-reason" id="splender-gem-reason" role="status">

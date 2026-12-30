@@ -8,7 +8,7 @@ import {
   toggleGemTakeColor,
 } from "../../src/games/splender-roulette/splender-gem-selection.ts";
 
-test("異なる3色を各5個。選択と解除ができ、4色目は選べない", () => {
+test("異なる3色を各10個。選択と解除ができ、4色目は選べない", () => {
   const selection = (["ruby", "onyx", "sapphire"] as const).reduce(
     toggleGemTakeColor,
     initialGemTakeSelection,
@@ -25,16 +25,26 @@ test("異なる3色を各5個。選択と解除ができ、4色目は選べな�
     wild: 0,
   });
   assert.equal(quote.reason, null);
-  assert.deepEqual(quote.gemsAfter, { ruby: 7, onyx: 12, sapphire: 5 });
+  assert.deepEqual(quote.gemsAfter, { ruby: 12, onyx: 17, sapphire: 10 });
   assert.equal(quote.coinsAfter, 750);
 });
 
-test("同じ色を10個。モード変更で選択が消え、新しい色が前の色を置き換える", () => {
+test("同じ色を20個。モード変更で選択が消え、新しい色が前の色を置き換える", () => {
   const chosen = toggleGemTakeColor(initialGemTakeSelection, "ruby");
   const one = setGemTakeMode(chosen, 1);
   assert.deepEqual(one.colors, []);
   const swapped = toggleGemTakeColor(toggleGemTakeColor(one, "ruby"), "emerald");
   assert.deepEqual(swapped.colors, ["emerald"]);
+  const quote = gemTakeQuote(swapped, {
+    coin: purseFromTotal(1000),
+    ruby: 0,
+    onyx: 0,
+    sapphire: 0,
+    emerald: 3,
+    diamond: 0,
+    wild: 0,
+  });
+  assert.deepEqual(quote.gemsAfter, { emerald: 23 });
   assert.deepEqual(setGemTakeMode(swapped, 3).colors, []);
 });
 

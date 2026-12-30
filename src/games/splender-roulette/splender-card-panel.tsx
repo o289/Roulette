@@ -9,6 +9,7 @@ import {
   SplenderActionPanel,
   SplenderBalanceLine,
   SplenderGemMark,
+  costLabel,
 } from "./splender-action-panel.tsx";
 import {
   splenderCardPayment,
@@ -16,7 +17,12 @@ import {
   type CardGemPayment,
 } from "./splender-card-payment.ts";
 
-type PlayerPanel = { player: SplenderPublicPlayer; onReturn(): void; onReserve(): void };
+type PlayerPanel = {
+  player: SplenderPublicPlayer;
+  onReturn(): void;
+  onReserve(): void;
+  freeLimit?: number;
+};
 const coinsLabel = (coins: number | null) =>
   coins === null ? "—" : `${coins.toLocaleString("ja-JP")} コイン`;
 
@@ -28,14 +34,15 @@ export function SplenderCardPanel({
   onBuy,
   onReserve,
   onReturn,
+  freeLimit = 0,
 }: PlayerPanel & {
   card: CardFace;
   payment: CardGemPayment;
   setPayment(payment: CardGemPayment): void;
   onBuy(): void;
 }) {
-  const purchase = splenderCardPayment(card, player, payment);
-  const reservation = splenderReservation(card.level, player);
+  const purchase = splenderCardPayment(card, player, payment, false, freeLimit);
+  const reservation = splenderReservation(card.level, player, freeLimit);
   const discounts = purchase.rows.filter(({ base, needed }) => base > needed);
   return (
     <SplenderActionPanel
@@ -124,7 +131,7 @@ export function SplenderCardPanel({
       </div>
       <div className="splender-ui-money">
         <span>購入費</span>
-        <b>{coinsLabel(purchase.cost)}</b>
+        <b>{costLabel(purchase.cost)}</b>
       </div>
       <div className="splender-ui-money">
         <span>購入後の残高</span>
@@ -149,7 +156,7 @@ export function SplenderCardPanel({
         disabled={!!reservation.reason}
         onClick={onReserve}
       >
-        予約する ・ {coinsLabel(reservation.cost)}
+        予約する ・ {costLabel(reservation.cost)}
       </button>
       {reservation.reason && (
         <p role="status" className="splender-ui-reason">
@@ -165,8 +172,9 @@ export function SplenderDeckPanel({
   player,
   onReturn,
   onReserve,
+  freeLimit = 0,
 }: PlayerPanel & { level: CardLevel }) {
-  const reservation = splenderReservation(level, player);
+  const reservation = splenderReservation(level, player, freeLimit);
   return (
     <SplenderActionPanel
       name="market"
@@ -193,7 +201,7 @@ export function SplenderDeckPanel({
       <SplenderBalanceLine balance={player.balance} />
       <div className="splender-ui-money">
         <span>予約費(Lv{level})</span>
-        <b>{coinsLabel(reservation.cost)}</b>
+        <b>{costLabel(reservation.cost)}</b>
       </div>
       <div className="splender-ui-money">
         <span>予約後の残高</span>

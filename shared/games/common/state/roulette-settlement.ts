@@ -62,6 +62,8 @@ export function planSettlement(
   items: readonly PlacedBetChip[],
   number: number,
   variant: RouletteVariant = DEFAULT_ROULETTE_VARIANT,
+  /** 配当の倍率が盤と違うゲームは、自分の賭け先を返す。 */
+  betOf: (betId: string) => RouletteBet | null = (betId) => getBoardBet(betId, variant),
 ): SettlementPlan {
   if (!pocketOrder(variant).includes(number)) throw new RangeError("Invalid winning pocket");
   const stakes = new Map<string, SettlementCoin[]>();
@@ -78,7 +80,7 @@ export function planSettlement(
     winning: WinningBet[] = [];
   let nextId = 0;
   for (const [id, stake] of stakes) {
-    const bet = getBoardBet(id, variant);
+    const bet = betOf(id);
     if (!bet) throw new RangeError("Invalid BET in the round ledger");
     if (!bet.numbers.includes(number)) {
       losing.push({ bet, coins: stake });

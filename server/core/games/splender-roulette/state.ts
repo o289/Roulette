@@ -4,6 +4,7 @@ import {
   purseFromTotal,
   purseFromValues,
 } from "../../../../shared/games/common/chip-purse.ts";
+import { freeActionLimit } from "../../../../shared/games/splender-roulette/free-action.ts";
 import {
   NOBLE_SECONDS,
   PHASE_ANNOUNCE_MS,
@@ -352,7 +353,14 @@ function act(
   now: number,
   random: () => number,
 ) {
-  const result = applyAction(player, match.market, action, (level) => draw(match, level, random));
+  const result = applyAction(
+    player,
+    match.market,
+    action,
+    (level) => draw(match, level, random),
+    // BETと出目は、次のラウンドが始まるまで残るので、タダはこのラウンドの手番だけになる。
+    freeActionLimit(player.bets, match.pocket),
+  );
   if (!result) return false;
   player.acted = true;
   player.rescueStreak = 0;

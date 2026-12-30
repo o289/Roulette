@@ -43,6 +43,10 @@ export function SplenderActionPanel({
   );
 }
 
+/** 行動代の表示。払わない(0)ときは「無料」。 */
+export const costLabel = (cost: number) =>
+  cost === 0 ? "無料" : `${cost.toLocaleString("ja-JP")} コイン`;
+
 export function SplenderGemMark({ kind }: { kind: GemChipKind }) {
   return <i aria-hidden="true" className="splender-ui-gem-mark" data-gem={kind} />;
 }

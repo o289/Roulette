@@ -280,7 +280,7 @@ test("カード購入などの支払いは、額面の枚数から払い、お�
   );
   assert(result);
   assert.deepEqual(account.balance.coin, purse({ 10: 5 }));
-  assert.equal(account.balance.ruby, 10);
+  assert.equal(account.balance.ruby, 20);
 });
 
 test("両替は、同じ価値になる額面どうしでだけでき、端数が出る交換は拒否される", () => {

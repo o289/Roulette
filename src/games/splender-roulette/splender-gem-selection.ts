@@ -1,5 +1,7 @@
 import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
+import { actionCost } from "../../../shared/games/splender-roulette/free-action.ts";
 import {
+  GEM_TAKE_COUNTS,
   TAKE_GEMS_COINS,
   type SplenderBalance,
 } from "../../../shared/games/splender-roulette/splender-roulette.ts";
@@ -23,11 +25,12 @@ export function toggleGemTakeColor(
   return colors.length < mode ? { mode, colors: [...colors, color] } : selection;
 }
 
-export function gemTakeQuote(selection: GemTakeSelection, balance: SplenderBalance) {
+export function gemTakeQuote(selection: GemTakeSelection, balance: SplenderBalance, freeLimit = 0) {
   const { mode, colors } = selection;
-  const count = mode === 1 ? 10 : 5;
+  const count = GEM_TAKE_COUNTS[mode];
   const funds = purseTotal(balance.coin);
-  const shortfall = TAKE_GEMS_COINS - funds;
+  const cost = actionCost(TAKE_GEMS_COINS, freeLimit);
+  const shortfall = cost - funds;
   const remaining = mode - colors.length;
   const reason =
     shortfall > 0
@@ -37,8 +40,8 @@ export function gemTakeQuote(selection: GemTakeSelection, balance: SplenderBalan
         : null;
   return {
     funds,
-    cost: TAKE_GEMS_COINS,
-    coinsAfter: shortfall > 0 ? null : funds - TAKE_GEMS_COINS,
+    cost,
+    coinsAfter: shortfall > 0 ? null : funds - cost,
     count,
     gemsAfter: Object.fromEntries(colors.map((key) => [key, balance[key] + count])),
     reason,

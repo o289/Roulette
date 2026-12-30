@@ -105,19 +105,22 @@ export function BetGuide({
   actions,
   extraNote,
   variant = DEFAULT_ROULETTE_VARIANT,
+  adjustBet,
 }: {
   onClose: () => void;
   actions?: import("react").ReactNode;
   /** ゲーム固有のルールの説明。指定しなければ何も出ない(ROULETTE は指定しない)。 */
   extraNote?: import("react").ReactNode;
   variant?: RouletteVariant;
+  /** 宝石の配当が盤と違うゲームは、自分の倍率にした賭け先を返す(ROULETTE は指定しない)。 */
+  adjustBet?: (bet: RouletteBet) => RouletteBet;
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [entryIndex, setEntryIndex] = useState(0);
   const [exampleIndex, setExampleIndex] = useState(0);
   const [closing, setClosing] = useState(false);
-  const entries = betGuide(variant);
+  const entries = betGuide(variant, adjustBet);
   const entry = entries[entryIndex];
   const { bet } = entry.examples[exampleIndex];
   const multiplier = grossBetMultiplier(bet);

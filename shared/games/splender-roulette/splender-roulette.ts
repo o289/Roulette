@@ -48,6 +48,8 @@ export const PURCHASE_COINS = { 1: 500, 2: 1500, 3: 4500 } as const;
 export const RESERVE_COINS = { 1: 750, 2: 2250, 3: 6750 } as const;
 export const UPGRADE_COINS = [7500, 15000, 22500, 30000] as const;
 export const TAKE_GEMS_COINS = 250;
+/** 宝石獲得で、1色ごとに得る個数。キーは選ぶ色の数。 */
+export const GEM_TAKE_COUNTS = { 1: 20, 3: 10 } as const;
 export const MARKET_COUNTS = [6, 5, 4] as const;
 export const NOBLE_SECONDS = 10;
 /** フェーズ切り替えの案内を出している時間。サーバーはこの分だけ最初の手番を延ばし、画面は同じ長さで表示する。 */

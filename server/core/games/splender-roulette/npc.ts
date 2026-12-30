@@ -1,6 +1,7 @@
 import { boardBets } from "../../../../shared/games/common/board/board-model.ts";
 import { pocketOrder } from "../../../../shared/games/common/roulette.ts";
 import {
+  GEM_TAKE_COUNTS,
   SPLENDER_ASSETS,
   SPLENDER_GEMS,
   UPGRADE_COINS,
@@ -190,7 +191,7 @@ function action(match: Match, player: Player, personality: NpcPersonality) {
     );
   const score = (option: SplenderAction) => {
     if (option.type === "takingGems") {
-      const quantity = option.colors.length === 1 ? 10 : 5;
+      const quantity = GEM_TAKE_COUNTS[option.colors.length === 1 ? 1 : 3];
       return (
         rules.gems +
         option.colors.reduce(

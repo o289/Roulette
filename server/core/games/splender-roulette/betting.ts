@@ -19,6 +19,10 @@ import {
   type SplenderGemAsset,
 } from "../../../../shared/games/splender-roulette/splender-roulette.ts";
 import {
+  splenderBoardBet,
+  withSplenderMultiplier,
+} from "../../../../shared/games/splender-roulette/payout.ts";
+import {
   getBoardBet,
   type RouletteBet,
 } from "../../../../shared/games/common/board/board-model.ts";
@@ -154,7 +158,8 @@ export function splenderBook(nextId: () => string): BetBook<Wallet, SplenderGemA
 }
 
 export function returnMultiplier(bet: RouletteBet, asset: SplenderAsset) {
-  return 1 + (asset === "wild" ? Math.floor(bet.multiplier / 2) : bet.multiplier);
+  const { multiplier } = withSplenderMultiplier(bet);
+  return 1 + (asset === "wild" ? Math.floor(multiplier / 2) : multiplier);
 }
 
 export function evaluateBets(bets: readonly Bet[], pocket: number) {
@@ -163,7 +168,7 @@ export function evaluateBets(bets: readonly Bet[], pocket: number) {
   let payout = 0;
   let coins: ChipPurse = purseFromValues([]);
   for (const bet of bets) {
-    const definition = getBoardBet(bet.betId, "jewelry")!;
+    const definition = splenderBoardBet(bet.betId)!;
     amount += bet.amount;
     if (!definition.numbers.includes(pocket)) continue;
     const multiplier = returnMultiplier(definition, bet.asset);

@@ -1,4 +1,5 @@
 import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
+import { actionCost } from "../../../shared/games/splender-roulette/free-action.ts";
 import {
   PURCHASE_COINS,
   RESERVE_COINS,
@@ -22,6 +23,7 @@ export function splenderCardPayment(
   buyer: Buyer,
   payment: CardGemPayment = {},
   reserved = false,
+  freeLimit = 0,
 ) {
   const rows = SPLENDER_GEMS.map((kind) => {
     const owned = buyer.owned.filter((item) => item.discount === kind).length;
@@ -37,7 +39,7 @@ export function splenderCardPayment(
   );
   const wild = rows.reduce((total, { missing }) => total + missing, 0);
   const shortage = wild - buyer.balance.wild;
-  const cost = reserved ? 0 : PURCHASE_COINS[card.level];
+  const cost = reserved ? 0 : actionCost(PURCHASE_COINS[card.level], freeLimit);
   const coins = purseTotal(buyer.balance.coin);
   const reason = invalid
     ? "支払う宝石は必要数と保有数の範囲で選んでください"
@@ -47,8 +49,12 @@ export function splenderCardPayment(
   return { rows, wild, cost, reason, coinsAfter: coins >= cost ? coins - cost : null };
 }
 
-export function splenderReservation(level: CardLevel, buyer: Pick<Buyer, "balance" | "reserved">) {
-  const cost = RESERVE_COINS[level];
+export function splenderReservation(
+  level: CardLevel,
+  buyer: Pick<Buyer, "balance" | "reserved">,
+  freeLimit = 0,
+) {
+  const cost = actionCost(RESERVE_COINS[level], freeLimit);
   const coins = purseTotal(buyer.balance.coin);
   const count = buyer.reserved.length;
   const reason = count >= 3 ? "予約は最大3枚です" : insufficientCoins(cost - coins);

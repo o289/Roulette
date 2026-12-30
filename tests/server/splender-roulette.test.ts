@@ -197,7 +197,7 @@ test("BETは資産とJewelry領域を固定し、通常宝石と万能宝石の�
     priority: 1,
     coins: { 1: 0, 10: 0, 100: 0, 1000: 0 },
   });
-  assert.equal(returnMultiplier(getBoardBet("straight:38", "jewelry")!, "wild"), 27);
+  assert.equal(returnMultiplier(getBoardBet("straight:38", "jewelry")!, "wild"), 18);
   assert.equal(evaluateBets([bet("straight:1", "wild", 12)], 1).payout, 216);
 });
 
@@ -277,8 +277,8 @@ test("宝石2方式、割引5段階、万能宝石を優先する支払いを適
     ),
   );
   assert.equal(coinsOf(player), 9500);
-  assert.equal(player.balance.ruby, 10);
-  assert.equal(player.balance.diamond, 5);
+  assert.equal(player.balance.ruby, 20);
+  assert.equal(player.balance.diamond, 10);
   assert(
     !applyAction(
       player,
@@ -313,7 +313,7 @@ test("宝石2方式、割引5段階、万能宝石を優先する支払いを適
       draw,
     ),
   );
-  assert.equal(player.balance.ruby, 10);
+  assert.equal(player.balance.ruby, 20);
   assert.equal(player.balance.wild, 2);
 });
 

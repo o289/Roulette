@@ -1,4 +1,6 @@
+import { actionCost } from "../../../../shared/games/splender-roulette/free-action.ts";
 import {
+  GEM_TAKE_COUNTS,
   RESERVE_COINS,
   SPLENDER_GEMS,
   TAKE_GEMS_COINS,
@@ -62,6 +64,7 @@ function payment(account: Account, card: CardFace, chosen?: Partial<GemCost>) {
 
 /** コインの支払い。額面の枚数から払い、ちょうど払えなければ超過分をおつりで返す。 */
 function spendCoins(account: Account, price: number) {
+  if (price === 0) return true;
   const result = payFromPurse(account.balance.coin, price);
   if (!result) return false;
   account.balance.coin = result.purse;
@@ -134,7 +137,10 @@ export function applyAction(
   market: CardFace[][],
   action: SplenderAction,
   draw: (level: CardFace["level"]) => CardFace,
+  /** この金額以下の行動代は払わない(コインの当たり)。 */
+  freeLimit = 0,
 ) {
+  const costOf = (price: number) => actionCost(price, freeLimit);
   if (action.type === "takingGems") {
     const colors = action.colors;
     if (
@@ -142,18 +148,18 @@ export function applyAction(
       (colors.length !== 1 && colors.length !== 3) ||
       new Set(colors).size !== colors.length ||
       !colors.every((color) => SPLENDER_GEMS.includes(color)) ||
-      coinTotal(account.balance) < TAKE_GEMS_COINS
+      coinTotal(account.balance) < costOf(TAKE_GEMS_COINS)
     )
       return null;
-    spendCoins(account, TAKE_GEMS_COINS);
-    for (const color of colors) account.balance[color] += colors.length === 1 ? 10 : 5;
+    spendCoins(account, costOf(TAKE_GEMS_COINS));
+    for (const color of colors) account.balance[color] += GEM_TAKE_COUNTS[colors.length];
     return { points: 0 };
   }
 
   if (action.type === "upgrading") {
     const price = UPGRADE_COINS[account.discountStage];
-    if (price === undefined || coinTotal(account.balance) < price) return null;
-    spendCoins(account, price);
+    if (price === undefined || coinTotal(account.balance) < costOf(price)) return null;
+    spendCoins(account, costOf(price));
     account.discountStage++;
     return { points: 0 };
   }
@@ -166,12 +172,12 @@ export function applyAction(
     const level = "deck" in action ? action.deck : entry?.card.level;
     if (
       (level !== 1 && level !== 2 && level !== 3) ||
-      coinTotal(account.balance) < RESERVE_COINS[level]
+      coinTotal(account.balance) < costOf(RESERVE_COINS[level])
     )
       return null;
     const card = entry ? entry.card : draw(level);
     if (entry) market[entry.row][entry.slot] = draw(level);
-    spendCoins(account, RESERVE_COINS[level]);
+    spendCoins(account, costOf(RESERVE_COINS[level]));
     account.balance.wild += level;
     account.reserved.push({ card, hidden: !entry });
     return { points: 0 };
@@ -188,13 +194,14 @@ export function applyAction(
           reserved: true,
         }
       : open.find(({ card }) => card.id === action.cardId);
-  if (!item || (!item.reserved && coinTotal(account.balance) < item.card.coinCost)) return null;
+  if (!item || (!item.reserved && coinTotal(account.balance) < costOf(item.card.coinCost)))
+    return null;
   const cost = payment(account, item.card, action.regularGems);
   if (!cost) return null;
   if (item.reserved) account.reserved.splice(item.slot, 1);
   else {
     market[item.row][item.slot] = draw(item.card.level);
-    spendCoins(account, item.card.coinCost);
+    spendCoins(account, costOf(item.card.coinCost));
   }
   for (const color of SPLENDER_GEMS) account.balance[color] -= cost.regular[color] ?? 0;
   account.balance.wild -= cost.wild;
