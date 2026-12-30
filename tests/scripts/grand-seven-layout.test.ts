@@ -6,6 +6,9 @@ import {
   BET_Y,
   CARD_LENGTH,
   CARD_WIDTH,
+  DEALER_SIDE,
+  DEALER_STEP,
+  DEALER_Y,
   NUMBER_STEP,
   PILE_Y,
   SPECIAL_X,
@@ -65,7 +68,8 @@ test("6席の置き場は、布の内側にあり、互いに重ならない", a
   const seats = SEATS.map((seat) => {
     const cards = [
       ...[0, 1, 2, 3, 4, 5, 6].map((i) => cardSlot(seat, "number", i)),
-      cardSlot(seat, "bonus", 0),
+      // BONUS の枠に入る札は、加算5枚と×2の最大6枚。
+      ...[0, 1, 2, 3, 4, 5].map((i) => cardSlot(seat, "bonus", i)),
       cardSlot(seat, "second", 0),
       cardSlot(seat, "action", 0),
     ].map((slot) => rect(slot, slot.yaw, CARD_WIDTH, CARD_LENGTH));
@@ -74,6 +78,18 @@ test("6席の置き場は、布の内側にあり、互いに重ならない", a
     );
     return [...cards, ...bets];
   });
+  for (const seat of SEATS) {
+    // SECOND CHANCE の枠は、札より少し大きい(幅135mm、奥行き184mm)。
+    const slot = cardSlot(seat, "second", 0);
+    const frame = rect(slot, slot.yaw, CARD_WIDTH + 0.009, 0.184);
+    for (let i = 0; i < 6; i++) {
+      const bonus = cardSlot(seat, "bonus", i);
+      assert.ok(
+        !overlaps(rect(bonus, bonus.yaw, CARD_WIDTH, CARD_LENGTH), frame),
+        `席${seat + 1}の BONUS ${i + 1}枚目が SECOND CHANCE の枠に重なる`,
+      );
+    }
+  }
   const felt = feltOutline();
   seats.forEach((shapes, seat) => {
     for (const point of shapes.flat())
@@ -117,6 +133,22 @@ test("席の札(数字7枠、BONUS、SECOND CHANCE、ACTION)とBETの丸は、�
       assert.ok(cardSlot(seat, "number", i).y > cardSlot(seat, "number", i - 1).y);
     near(betSpot(seat, "bet"), seatPoint(seat, -BET_X, BET_Y), `席${seat + 1} BET`);
     near(betSpot(seat, "add"), seatPoint(seat, BET_X, BET_Y), `席${seat + 1} 追加BET`);
+  }
+});
+
+test("ディーラーの7枠と BONUS、SECOND CHANCE の札は、ディーラーの置き場に置かれる", async () => {
+  const { dealerSlot } = await layout();
+  const slots = [
+    ...[0, 1, 2, 3, 4, 5, 6].map((i) => ["number", i, (i - 3) * DEALER_STEP] as const),
+    ["bonus", 0, -DEALER_SIDE] as const,
+    ["second", 0, DEALER_SIDE] as const,
+  ];
+  for (const [zone, index, x] of slots) {
+    const slot = dealerSlot(zone, index);
+    const design = onFelt(x, DEALER_Y);
+    assert.ok(Math.hypot(slot.x - design.x, slot.z - design.z) < 0.001, `${zone} ${index} の位置`);
+    assert.ok(Math.abs(Math.atan2(Math.sin(slot.yaw), Math.cos(slot.yaw))) < 0.001, "札の向き");
+    assert.ok(slot.y >= 0 && slot.y < 0.05, "札は布の上に置く");
   }
 });
 

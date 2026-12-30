@@ -108,6 +108,8 @@ test("同じ出来事は、状態が再び届いても2回再生しない", asyn
   await stage.update(structuredClone(state));
   assert.equal(plays().length, 1);
   assert.equal(scene.created, 1);
+  assert.equal(stage.onReady.mock.calls.length, 1);
+  assert.equal(stage.onFailure.mock.calls.length, 0);
 });
 
 test("次の出来事が来たら、前の演出を最後の形にして切り替える", async () => {

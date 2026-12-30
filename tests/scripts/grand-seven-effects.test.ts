@@ -6,7 +6,7 @@ import { card, dealer, player, publicState, step } from "../helpers/grand-seven-
 
 const effectPlan = () => import("../../src/games/grand-seven/presentation/effect-plan.ts");
 
-type Place = { at: string; seat?: string; zone?: string; index?: number };
+type Place = { at: string; seat?: string; seatIndex?: number; zone?: string; index?: number };
 type Move = {
   kind: "card" | "chip";
   id?: string;
@@ -26,8 +26,9 @@ type Final = {
     index: number;
     face: string | null;
     gray: boolean;
+    seatIndex?: number;
   }[];
-  chips: { seat: string; kind: "bet" | "add"; amount: number }[];
+  chips: { seat: string; seatIndex?: number; kind: "bet" | "add"; amount: number }[];
 };
 
 /** サーバーの状態から決まる、札の置き場。 */
@@ -82,7 +83,10 @@ test("引いた札は、山札から裏向きで中央へ出て、表で大き�
       "中央で表にして大きく見せる",
     );
     const last = moves.at(-1)!;
-    assert.deepEqual(last.to, { at: "seat", seat: to, zone: "number", index: 1 });
+    assert.deepEqual(
+      [last.to.at, last.to.seat, last.to.zone, last.to.index],
+      ["seat", to, "number", 1],
+    );
     assert.deepEqual([last.faceUp, last.scale], [true, 1]);
     moves.forEach((move, i) => {
       assert.ok(move.endMs > move.startMs);
@@ -94,8 +98,13 @@ test("引いた札は、山札から裏向きで中央へ出て、表で大き�
 
 test("加算・×2・FREEZE・FLIP THREE・SECOND CHANCE の演出は、対象の席で起きる", async () => {
   const { planCue } = await effectPlan();
-  const state = publicState();
-  const seatsOf = (event: Parameters<typeof step>[1], name: string) =>
+  // 状態は出来事を適用した後の形なので、置き場に残る札はケースごとに入れる。
+  const seatsOf = (
+    event: Parameters<typeof step>[1],
+    name: string,
+    blue: Parameters<typeof player>[1] = {},
+    state = publicState({ players: [player("red"), player("blue", blue), player("green")] }),
+  ) =>
     (planCue(state, step(1, event)).effects as { name: string; seat: string }[])
       .filter((effect) => effect.name === name)
       .map((effect) => effect.seat)
@@ -103,10 +112,20 @@ test("加算・×2・FREEZE・FLIP THREE・SECOND CHANCE の演出は、対象�
   const draw = (face: "plus04" | "times2" | "freeze") =>
     ({ type: "draw", to: "blue", source: "turn", card: card("c1", face), result: "kept" }) as const;
 
-  assert.deepEqual(seatsOf(draw("plus04"), "bonus"), ["blue"]);
-  assert.deepEqual(seatsOf(draw("times2"), "double"), ["blue"]);
-  assert.deepEqual(seatsOf(draw("freeze"), "freeze"), ["blue"]);
-  assert.deepEqual(seatsOf({ type: "flipThreeStart", to: "blue" }, "flipThree"), ["blue"]);
+  assert.deepEqual(seatsOf(draw("plus04"), "bonus", { bonuses: [card("c1", "plus04")] }), ["blue"]);
+  assert.deepEqual(seatsOf(draw("times2"), "double", { double: card("c1", "times2") }), ["blue"]);
+  assert.deepEqual(
+    seatsOf(draw("freeze"), "freeze", { actions: [card("c1", "freeze")], frozen: true }),
+    ["blue"],
+  );
+  assert.deepEqual(
+    seatsOf({ type: "flipThreeStart", to: "blue" }, "flipThree", {
+      actions: [card("c0", "three")],
+      pendingFlipThree: 3,
+    }),
+    ["blue"],
+  );
+  // 重なった札と使った SECOND CHANCE は捨て札になり、元の札だけが残る。
   assert.deepEqual(
     seatsOf(
       {
@@ -118,6 +137,7 @@ test("加算・×2・FREEZE・FLIP THREE・SECOND CHANCE の演出は、対象�
         used: card("c3", "second"),
       },
       "secondChance",
+      { numbers: [card("c1", "n07")] },
     ),
     ["blue"],
   );
@@ -132,6 +152,10 @@ test("加算・×2・FREEZE・FLIP THREE・SECOND CHANCE の演出は、対象�
         result: "discarded",
       },
       "freeze",
+      {},
+      publicState({
+        players: (["red", "blue", "green"] as const).map((id) => player(id, { frozen: true })),
+      }),
     ),
     ["blue", "green", "red"],
   );
@@ -215,8 +239,14 @@ test("ディーラーの公開・清算・回収の後の配置は、サーバ�
     step(1, { type: "dealerReveal", card: card("c11", "n05"), result: "kept" }),
   ).final as Final;
   assert.deepEqual(layoutOf(reveal), sorted(placed(state)));
+  const grayIds = (final: Final) =>
+    final.cards
+      .filter((c) => c.gray)
+      .map((c) => c.id)
+      .sort();
+  assert.deepEqual(grayIds(reveal), ["c7", "c8"], "BUST した手札は灰色のまま");
   assert.deepEqual(
-    sorted(reveal.chips),
+    sorted(reveal.chips.map(({ seat, kind, amount }) => ({ seat, kind, amount }))),
     sorted([
       { seat: "red", kind: "bet", amount: 500 },
       { seat: "green", kind: "bet", amount: 500 },
@@ -236,6 +266,7 @@ test("ディーラーの公開・清算・回収の後の配置は、サーバ�
   ).final as Final;
   // 札の片付けは次のラウンドのリセット(#190 の要件51)なので、清算の後も状態のとおりに残る。
   assert.deepEqual(layoutOf(settled), sorted(placed(state)));
+  assert.deepEqual(grayIds(settled), ["c7", "c8"], "清算の後も灰色のまま");
   assert.deepEqual(settled.chips, [], "清算の後、BETの置き場にチップは残らない");
 
   // 公開の前の裏の札は、裏のまま置く。
@@ -326,4 +357,69 @@ test("動きを減らす設定では、最後の形を出す", async () => {
   const reduced = planCue(state, current, { now: current.startedAt, reducedMotion: true });
   assert.deepEqual(reduced.moves, []);
   assert.deepEqual(layoutOf(reduced.final), sorted(placed(state)));
+});
+
+test("ラウンドの開始で自動BETのチップが各席のBETの置き場へ移り、試合の終了の後はチップが残らない", async () => {
+  const { planCue } = await effectPlan();
+  const state = publicState({
+    players: [player("red"), player("blue", { bet: 700, autoBet: 700 })],
+  });
+  const start = planCue(
+    state,
+    step(1, {
+      type: "roundStart",
+      round: 1,
+      bets: [
+        { owner: "red", amount: 500 },
+        { owner: "blue", amount: 700 },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    sorted(
+      (start.moves as Move[])
+        .filter((move) => move.kind === "chip")
+        .map((move) => [move.to.at, move.to.seat, move.amount]),
+    ),
+    sorted([
+      ["bet", "red", 500],
+      ["bet", "blue", 700],
+    ]),
+  );
+  // 状態には BET の額が残っていても、終了の後の卓にチップは置かない。
+  const done = planCue(state, step(2, { type: "finished", winners: ["red"] })).final as Final;
+  assert.deepEqual(done.chips, []);
+});
+
+test("席の番号は、状態の並びではなく持ち主の番号から決まる", async () => {
+  const { planCue } = await effectPlan();
+  const state = publicState({
+    order: ["purple", "red"],
+    players: [
+      player("purple", { numbers: [card("c1", "n07")] }),
+      player("red", { numbers: [card("c2", "n03")] }),
+    ],
+  });
+  const plan = planCue(
+    state,
+    step(1, {
+      type: "draw",
+      to: "purple",
+      source: "turn",
+      card: card("c1", "n07"),
+      result: "kept",
+    }),
+  );
+  const final = plan.final as Final;
+  const expected = { purple: 5, red: 0 };
+  for (const [seat, seatIndex] of Object.entries(expected)) {
+    const placedAt = [...final.cards, ...final.chips].filter((item) => item.seat === seat);
+    assert.equal(placedAt.length, 2, `${seat} の札とBET`);
+    assert.ok(
+      placedAt.every((item) => item.seatIndex === seatIndex),
+      `${seat} の席の番号`,
+    );
+  }
+  const last = (plan.moves as Move[]).filter((move) => move.id === "c1").at(-1)!;
+  assert.deepEqual([last.to.seat, last.to.seatIndex], ["purple", 5]);
 });
