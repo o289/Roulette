@@ -16,6 +16,7 @@ type Move = {
   endMs: number;
   faceUp?: boolean; // 動き終わりの向き
   scale?: number; // 動き終わりの大きさ(置いた札は1)
+  amount?: number; // チップの動きの額
 };
 type Final = {
   cards: {
@@ -134,6 +135,20 @@ test("加算・×2・FREEZE・FLIP THREE・SECOND CHANCE の演出は、対象�
     ),
     ["blue", "green", "red"],
   );
+  // ディーラーが自分の番で引いた FREEZE は、どの席にも効かない。
+  assert.deepEqual(
+    seatsOf(
+      {
+        type: "draw",
+        to: "dealer",
+        source: "dealer",
+        card: card("c5", "freeze"),
+        result: "discarded",
+      },
+      "freeze",
+    ),
+    [],
+  );
 });
 
 test("BUST した席の札だけが灰色になり、ほかの席の同じ数字は変わらない", async () => {
@@ -219,6 +234,7 @@ test("ディーラーの公開・清算・回収の後の配置は、サーバ�
       ],
     }),
   ).final as Final;
+  // 札の片付けは次のラウンドのリセット(#190 の要件51)なので、清算の後も状態のとおりに残る。
   assert.deepEqual(layoutOf(settled), sorted(placed(state)));
   assert.deepEqual(settled.chips, [], "清算の後、BETの置き場にチップは残らない");
 
@@ -244,26 +260,34 @@ test("回収したチップはトレーへ、支払いのチップはトレー�
   const chipMoves = (event: Parameters<typeof step>[1]) =>
     (planCue(table(), step(1, event)).moves as Move[])
       .filter((move) => move.kind === "chip")
-      .map(({ from, to }) => ({
-        from: from.at === "bet" ? from.seat : from.at,
-        to: to.at === "bet" ? to.seat : to.at,
+      .map(({ from, to, amount }) => ({
+        from: from.seat ?? from.at,
+        to: to.seat ?? to.at,
+        amount,
       }));
+  // green は確定して負けた席。blue のチップは BUST の時に回収済み。
   const moves = chipMoves({
     type: "settlement",
     results: [
       { owner: "red", result: "win", received: 1_000 },
       { owner: "blue", result: "lose", received: 0 },
+      { owner: "green", result: "lose", received: 0 },
     ],
   });
   assert.ok(
     moves.some((m) => m.from === "tray" && m.to === "red"),
     "支払いはトレーから",
   );
-  assert.ok(
-    moves.some((m) => m.from === "blue" && m.to === "tray"),
-    "回収はトレーへ",
+  assert.deepEqual(
+    moves
+      .filter((m) => m.from === "green" && m.to === "tray")
+      .map((m) => m.amount)
+      .sort(),
+    [300, 500],
+    "BETと追加BETをトレーへ回収する",
   );
-  assert.ok(!moves.some((m) => m.to === "blue"), "負けた席にはチップを移さない");
+  assert.ok(!moves.some((m) => m.to === "green"), "負けた席にはチップを移さない");
+  assert.ok(!moves.some((m) => m.from === "blue" || m.to === "blue"), "回収済みの席は動かない");
 
   const bust = chipMoves({
     type: "draw",

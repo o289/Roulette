@@ -6,6 +6,7 @@ import { grandSevenEffectMs } from "../../shared/games/grand-seven/effect-timing
 import type { GrandSevenEvent } from "../../shared/games/grand-seven/events.ts";
 import type { GrandSevenPublicState } from "../../shared/games/grand-seven/protocol.ts";
 import { GrandSevenStage } from "../../src/games/grand-seven/presentation/grand-seven-stage.tsx";
+import { resetServerClock, syncServerClock } from "../../src/network/server-clock.ts";
 import { card, publicState, step } from "../helpers/grand-seven-state.ts";
 import { useScreenTest } from "./helpers/screen.ts";
 
@@ -48,9 +49,13 @@ const START = 1_000_000;
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(START);
+  resetServerClock();
   Object.assign(scene, { mode: "ready", created: 0, disposed: 0, calls: [] });
 });
-afterEach(() => void vi.useRealTimers());
+afterEach(() => {
+  resetServerClock();
+  vi.useRealTimers();
+});
 
 const plays = () => scene.calls.filter((call) => call.name === "play");
 const freeze: GrandSevenEvent = {
@@ -123,6 +128,18 @@ test("次の出来事が来たら、前の演出を最後の形にして切り�
   assert.equal(scene.calls[1]!.args[0], second);
   await wait(almost(flipThree));
   assert.ok(screen.queryByText(/最大3枚/));
+});
+
+test("長さを過ぎた出来事で開くと、再生せず最後の形を出す", async () => {
+  const state = stateAt(1, freeze);
+  // サーバーの時計は端末より進んでいて、演出はもう終わっている。
+  syncServerClock(Date.now() + grandSevenEffectMs(freeze) + 1_000);
+  await open(state);
+  assert.equal(plays().length, 0);
+  assert.equal(scene.calls.filter((call) => call.name === "setView").at(-1)?.args[0], state);
+  await wait(almost(freeze));
+  assert.equal(screen.queryByText(/追加BET不可/), null);
+  assert.equal(plays().length, 0);
 });
 
 test("文言は、FREEZE が「追加BET不可」、FLIP THREE が「最大3枚」", async () => {

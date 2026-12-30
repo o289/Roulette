@@ -59,10 +59,15 @@ function project(pose: Pose, aspect: number, points: readonly Point[]) {
 
 const onScreen = (p: THREE.Vector3) => Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z < 1;
 
+/** 数字の列の左端と右端の、画面の上の位置。 */
+function rowEnds(pose: Pose, aspect: number, seat: number) {
+  const edge = 3 * NUMBER_STEP + CARD_WIDTH / 2;
+  return project(pose, aspect, [seatPoint(seat, -edge, 0), seatPoint(seat, edge, 0)]);
+}
+
 /** 数字の列の、画面に写る長さ。 */
 function rowLength(pose: Pose, aspect: number, seat: number) {
-  const edge = 3 * NUMBER_STEP + CARD_WIDTH / 2;
-  const [a, b] = project(pose, aspect, [seatPoint(seat, -edge, 0), seatPoint(seat, edge, 0)]);
+  const [a, b] = rowEnds(pose, aspect, seat);
   return Math.hypot((a!.x - b!.x) * aspect, a!.y - b!.y);
 }
 
@@ -87,9 +92,11 @@ test("自分の番の視点は、自分の席が入り、全体より大きく�
         `席${seat + 1}が画面に入らない`,
       );
       assert.ok(
-        rowLength(own, aspect, seat) > rowLength(cameraPose("table", aspect), aspect, seat) * 1.2,
+        rowLength(own, aspect, seat) > rowLength(cameraPose("table", aspect), aspect, seat) * 1.5,
         `席${seat + 1}が全体より大きく写らない`,
       );
+      const [left, right] = rowEnds(own, aspect, seat);
+      assert.ok(left!.x < 0 && left!.x < right!.x, `席${seat + 1}の列の左端が画面の左に来ない`);
     }
   }
 });

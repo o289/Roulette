@@ -21,12 +21,21 @@ test("山札の全種類と裏面の絵がそろっている", () => {
 
 test("BETの額が大きくても、チップの枚数は上限を超えない", async () => {
   const { betStacks } = await chipLayout();
-  const spot = { x: 0, z: 0 };
+  const spot = { x: 0.5, z: 0.3 };
   assert.equal(count(betStacks(0, "red", spot)), 0);
   for (const amount of [MIN_BET, 9_999, 1_000_000, 999_999_999, MAX_BALANCE]) {
-    const chips = count(betStacks(amount, "red", spot));
+    const stacks = betStacks(amount, "red", spot);
+    const chips = count(stacks);
     // 1つの置き場に積むチップは、60枚を超えない。
     assert.ok(chips >= 1 && chips <= 60, `${amount} のチップが ${chips} 枚`);
+    for (const stack of stacks) {
+      // 1列は高くしすぎず(今の卓のチップの山と同じ12枚まで)、置き場の近くに置く。
+      assert.ok(stack.chips.length <= 12, `${amount} の1列が ${stack.chips.length} 枚`);
+      assert.ok(
+        Math.hypot(stack.x - spot.x, stack.z - spot.z) <= 0.1,
+        `${amount} の列が置き場から離れる`,
+      );
+    }
   }
 });
 
