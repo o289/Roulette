@@ -97,7 +97,10 @@ function emit(match: Match, now: number, event: GrandSevenEvent) {
     match.deadline = match.readyAt + seconds * 1_000;
   };
   if (next.kind === "turn") return choose("turn", next.player.id, match.settings.turnSeconds);
-  const seat = match.flip?.seat;
+  // 番の途中で引いた FLIP THREE は、始める前の間も、その席の強制ドロー中として見せる。
+  const seat =
+    match.flip?.seat ??
+    (next.kind === "flipStart" && match.stage !== "deal" ? next.seat : undefined);
   // 配布中の FLIP THREE には、追加BETの受付を開かない(要件42)。
   if (
     event.type === "flipThreeStart" &&

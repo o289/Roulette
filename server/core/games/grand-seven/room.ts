@@ -121,8 +121,9 @@ export function createGrandSevenRoom(
         progress();
         return;
       }
-      send(rejected);
+      // 画面の知らせが状態で消されないように、断りを最後に送る。
       if (match) send(view(id, match));
+      send(rejected);
     },
     disconnected: () => undefined,
     view: (id) => (checkpoint.match ? view(id, checkpoint.match) : rejected),

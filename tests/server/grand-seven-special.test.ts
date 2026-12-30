@@ -346,3 +346,29 @@ test("最初の配布中は、数字6種類の人にディーラーのFLIP THREE
   assert.equal(table.player(me).numbers.length, 6);
   assert.equal(table.player(me).bet, table.player(me).autoBet);
 });
+
+test("番の途中のFLIP THREEは、始まる前と次を待つ間もphaseがdrawingで、対象の席がactiveになる", () => {
+  const { table, me } = firstTurn("n02", ["three", "three", "n03", "n04", "n05", "n06", "n07"]);
+  const assertDrawing = (seat: string) => {
+    const { phase, active } = table.state();
+    assert.deepEqual([phase, active], ["drawing", seat]);
+  };
+  // 番で three を引いた直後(発動の表示の前)。
+  table.draw(me);
+  assertDrawing(me);
+  // 1つ目が終わり、処理待ちの2つ目を始める前。
+  table.nextEvent("flipThreeEnd");
+  assertDrawing(me);
+
+  // ディーラーの番で引いた FLIP THREE も同じ。
+  const dealer = startTable();
+  dealer.stack(["n02", "n03"], ["n12", "n11", "three", "n02", "n03", "n04"]);
+  for (const owner of dealer.state().order as Owner[]) {
+    dealer.turn(owner);
+    dealer.ok(owner, { type: "cashOut" });
+  }
+  dealer.until(
+    (state) => state.step?.event.type === "draw" && state.step.event.card.face === "three",
+  );
+  assert.deepEqual([dealer.state().phase, dealer.state().active], ["drawing", "dealer"]);
+});

@@ -322,3 +322,20 @@ test("2人から6人と、相手がNPCだけの場合で、最後のラウンド
     assert.ok(drawsOf(table.steps).length > 0, label);
   }
 });
+
+test("断られた再戦や操作では、状態の後にrejectedが届き、最後に届くのがrejectedになる", () => {
+  const table = startTable({ settings: { rounds: 5 } });
+  const lastOf = (owner: Owner) => table.seats.get(owner)!.replies.at(-1);
+  const rejected = { type: "error", code: "rejected" };
+  // 番でない操作。
+  const [me, other] = table.state().order as [Owner, Owner];
+  table.turn(me);
+  assert.equal(table.command(other, { type: "draw" }), false);
+  assert.deepEqual(lastOf(other), rejected);
+  table.finish();
+  assert.equal(table.command("blue", { type: "rematch" }), false);
+  assert.deepEqual(lastOf("blue"), rejected);
+  table.seats.get("blue")!.disconnect();
+  assert.equal(table.command("red", { type: "rematch" }), false);
+  assert.deepEqual(lastOf("red"), rejected);
+});
