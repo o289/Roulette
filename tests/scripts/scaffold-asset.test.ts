@@ -53,6 +53,7 @@ test("未知の種類や、ケバブケースでない名前は、エラーに�
 for (const [game, helper] of [
   ["roulette", "roulette"],
   ["splender-roulette", "splender"],
+  ["grand-seven", 'entry("grand-seven")'],
 ] as const) {
   test(`${game} を指定すると、デモとテストができ、登録表・カタログ・表示に差し込まれる`, async (context) => {
     const root = await fixture(context);

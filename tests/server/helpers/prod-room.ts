@@ -1,3 +1,4 @@
+import { DEDICATED_ROOM_BINDINGS } from "../../../server/prod/dedicated-room-names.ts";
 import { RouletteRoom } from "../../../server/prod/room-object.ts";
 import { SplenderRouletteRoom } from "../../../server/prod/splender-room-object.ts";
 import type { SplenderReply } from "../../../shared/games/splender-roulette/splender-roulette.ts";
@@ -60,16 +61,20 @@ export async function prodRoom({ name, saved }: { name: string; saved?: unknown 
     },
     blockConcurrencyWhile: (run: () => Promise<unknown>) => (ready = run()),
   };
-  const env = {
-    SPLENDER_ROOMS: {
-      getByName: () => ({
-        fetch: async (url: string) => {
-          splenderRequests.push(new URL(url).pathname);
-          return { ok: true, json: async () => ({ phase: "finished" }) };
-        },
-      }),
-    },
-  };
+  // 部屋が消える時は、登録した全部の専用の部屋へ片付けが届く。記録するのは SPLENDER だけ。
+  const env = Object.fromEntries(
+    Object.values(DEDICATED_ROOM_BINDINGS).map((binding) => [
+      binding,
+      {
+        getByName: () => ({
+          fetch: async (url: string) => {
+            if (binding === "SPLENDER_ROOMS") splenderRequests.push(new URL(url).pathname);
+            return { ok: true, json: async () => ({ phase: "finished" }) };
+          },
+        }),
+      },
+    ]),
+  );
   const room = new RouletteRoom(context as never, env as never);
   await ready;
 
