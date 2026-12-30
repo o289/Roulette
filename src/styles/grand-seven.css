@@ -1,0 +1,326 @@
+/* 寸法は、1280×720 のデザイン案の px を `--gs` 倍にする。 */
+.gs-screen {
+  --gs: min(0.078125vw, 0.138889vh);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #3a2620, #0d0807);
+  color: #f3efe2;
+  font-family: system-ui, sans-serif;
+}
+.gs-box {
+  border: 1px solid #c9a253;
+  border-radius: calc(10 * var(--gs));
+  background: rgb(14 9 8 / 0.9);
+  color: #f3efe2;
+}
+.gs-box > p,
+.gs-box > span {
+  color: #d9cba6;
+}
+.gs-hud {
+  position: absolute;
+  top: calc(14 * var(--gs));
+  left: calc(16 * var(--gs));
+  display: flex;
+  gap: calc(10 * var(--gs));
+}
+.gs-hud .gs-box,
+.gs-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(2 * var(--gs));
+  padding: calc(8 * var(--gs)) calc(18 * var(--gs));
+  font-size: calc(12 * var(--gs));
+}
+.gs-screen button.gs-box {
+  font-size: calc(12 * var(--gs));
+  cursor: pointer;
+}
+.gs-hud strong,
+.gs-timer strong {
+  color: #f3efe2;
+  font-size: calc(22 * var(--gs));
+}
+.gs-timer {
+  position: absolute;
+  top: calc(14 * var(--gs));
+  right: calc(16 * var(--gs));
+}
+.gs-timer strong,
+.gs-dealer b,
+.gs-hand b {
+  color: #efd25a;
+}
+.gs-dealer,
+.gs-hand {
+  position: absolute;
+  padding: calc(8 * var(--gs)) calc(12 * var(--gs));
+  font-size: calc(13 * var(--gs));
+}
+.gs-dealer {
+  top: calc(86 * var(--gs));
+  right: calc(16 * var(--gs));
+}
+.gs-hand {
+  bottom: calc(14 * var(--gs));
+  left: calc(16 * var(--gs));
+  max-width: calc(620 * var(--gs));
+}
+.gs-dealer p,
+.gs-hand p {
+  display: flex;
+  align-items: baseline;
+  gap: calc(8 * var(--gs));
+  margin: 0 0 calc(6 * var(--gs));
+}
+.gs-dealer b,
+.gs-hand b {
+  font-size: calc(18 * var(--gs));
+}
+.gs-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4 * var(--gs));
+  min-width: calc(158 * var(--gs));
+  min-height: calc(70 * var(--gs));
+}
+.gs-card {
+  display: grid;
+  place-items: center;
+  width: calc(50 * var(--gs));
+  height: calc(70 * var(--gs));
+  border: 2px solid #a9812f;
+  border-radius: calc(7 * var(--gs));
+  background: #f4eedf;
+  color: #4b4a52;
+  font:
+    700 calc(30 * var(--gs)) Georgia,
+    serif;
+}
+.gs-card[data-number="1"] {
+  color: #7a5a3a;
+}
+.gs-card[data-number="2"] {
+  color: #4f7a2f;
+}
+.gs-card[data-number="3"] {
+  color: #a2214b;
+}
+.gs-card[data-number="4"] {
+  color: #0f6e86;
+}
+.gs-card[data-number="5"] {
+  color: #17734a;
+}
+.gs-card[data-number="6"] {
+  color: #6b2c86;
+}
+.gs-card[data-number="7"] {
+  color: #b0701a;
+}
+.gs-card[data-number="8"] {
+  color: #1f5f5b;
+}
+.gs-card[data-number="9"] {
+  color: #b4511f;
+}
+.gs-card[data-number="10"] {
+  color: #9c1c22;
+}
+.gs-card[data-number="11"] {
+  color: #1d4d9b;
+}
+.gs-card[data-number="12"] {
+  color: #3a2e63;
+}
+.gs-card[data-number="13"] {
+  color: #151515;
+}
+.gs-card-bonus {
+  border-color: #e3c578;
+  background: #7c4a12;
+  color: #f4eedf;
+  font-size: calc(22 * var(--gs));
+}
+.gs-card-second {
+  border-color: #e3c578;
+  background: #7e1426;
+  color: #f4eedf;
+  font-size: calc(9 * var(--gs));
+  text-align: center;
+}
+.gs-card-back {
+  border-color: #e3c578;
+  background: #0c3b2c;
+  color: #f4eedf;
+  font-size: calc(24 * var(--gs));
+}
+.gs-card-bust {
+  outline: 3px solid #e0444c;
+  opacity: 0.75;
+}
+.gs-seat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: calc(84 * var(--gs));
+  padding: calc(3 * var(--gs)) calc(4 * var(--gs));
+  transform: translate(-50%, -50%);
+  border: 1px solid #c9a253;
+  border-radius: calc(8 * var(--gs));
+  background: rgb(14 9 8 / 0.9);
+  font-size: calc(11 * var(--gs));
+  white-space: nowrap;
+}
+.gs-seat strong {
+  font-size: calc(18 * var(--gs));
+}
+.gs-seat em {
+  color: #efd25a;
+  font-style: normal;
+  font-weight: 700;
+}
+.gs-seat[aria-current="true"] {
+  border-width: 3px;
+  border-color: #fff3bf;
+  box-shadow: 0 0 calc(14 * var(--gs)) #efd25a;
+}
+.gs-seat.is-me {
+  background: #efd25a;
+  color: #17100f;
+}
+.gs-seat.is-me em {
+  color: #7e1426;
+}
+.gs-actions {
+  position: absolute;
+  right: calc(16 * var(--gs));
+  bottom: calc(14 * var(--gs));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(10 * var(--gs));
+}
+.gs-action-buttons {
+  display: flex;
+  gap: calc(12 * var(--gs));
+}
+.gs-action-buttons button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(190 * var(--gs));
+  height: calc(66 * var(--gs));
+  border: 2px solid #e3c578;
+  border-radius: calc(12 * var(--gs));
+  font-size: calc(22 * var(--gs));
+  font-weight: 700;
+  cursor: pointer;
+}
+.gs-action-buttons small {
+  font-size: calc(12 * var(--gs));
+  font-weight: 400;
+}
+.gs-action-buttons button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.gs-add-bet {
+  background: #1d4d9b;
+  color: #fff;
+}
+.gs-draw {
+  background: #9c1c22;
+  color: #fff;
+}
+.gs-cash-out {
+  background: #efd25a;
+  color: #17100f;
+}
+.gs-chips {
+  width: max(340px, calc(394 * var(--gs)));
+  padding: calc(10 * var(--gs));
+}
+/* GRAND SEVEN は額面ごとの枚数を持たないので、合計の金額だけを出す。 */
+.gs-chips .bet-chip-counts {
+  display: none;
+}
+.gs-standings {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border: 1px solid #c9a253;
+  border-radius: 12px;
+  background: #15100d;
+  color: #f3efe2;
+  font-family: system-ui, sans-serif;
+}
+.gs-standings::backdrop {
+  background: #090704c9;
+}
+.gs-standings h2 {
+  margin: 0 0 10px;
+  color: #efd25a;
+  font-size: 18px;
+}
+.gs-standings table {
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.gs-standings :is(th, td) {
+  padding: 6px 10px;
+  border-bottom: 1px solid #caa46038;
+  text-align: right;
+  white-space: nowrap;
+}
+.gs-standings :is(th:nth-child(2), th[scope="row"]) {
+  text-align: left;
+}
+.gs-standings button {
+  display: block;
+  margin: 12px 0 0 auto;
+  padding: 7px 18px;
+  border: 1px solid #c8a35d;
+  border-radius: 4px;
+  background: #282017;
+  color: #f4d68f;
+  cursor: pointer;
+}
+.gs-notice {
+  position: absolute;
+  z-index: 36;
+  top: 45%;
+  left: 50%;
+  margin: 0;
+  padding: 12px 20px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #c9a253;
+  border-radius: 8px;
+  background: #0e0908f2;
+  font-size: 14px;
+}
+.gs-notice p {
+  margin: 0;
+}
+.gs-notice button {
+  display: block;
+  margin: 10px auto 0;
+  padding: 7px 16px;
+  border: 1px solid #c8a35d;
+  border-radius: 4px;
+  background: #282017;
+  color: #f4d68f;
+  cursor: pointer;
+}
+.gs-screen .gs-waiting h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+.gs-screen .match-results-table :is(td:first-child, th:nth-child(2), th[scope="row"]) {
+  text-align: left;
+}

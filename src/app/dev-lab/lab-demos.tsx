@@ -83,6 +83,7 @@ const VIEWS: Views = {
     // scaffold:asset-view:splender-roulette
   },
   "grand-seven": {
+    画面: lazy(() => import("./demos/grand-seven/screen.tsx")),
     // scaffold:asset-view:grand-seven
   },
   // ゲームに属さない共通のデモと、まだゲームごとの形に移していないデモ。
