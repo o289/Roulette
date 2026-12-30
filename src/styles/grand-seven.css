@@ -321,6 +321,6 @@
   margin: 0 0 6px;
   font-size: 12px;
 }
-.gs-screen .match-results-table :is(th:nth-child(2), th[scope="row"]) {
+.gs-screen .match-results-table :is(td:first-child, th:nth-child(2), th[scope="row"]) {
   text-align: left;
 }

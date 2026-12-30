@@ -130,6 +130,7 @@ export function grandSevenScenario(
       dealer: {
         ...state.dealer,
         numbers: cards("n10", "n07", "n09", "n08"),
+        secondChance: cards("second")[0]!,
         hole: null,
         total: 38,
         status: "stood",
