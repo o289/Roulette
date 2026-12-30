@@ -18,7 +18,7 @@ function cardMaterial(map: THREE.Texture) {
     shader.fragmentShader = `uniform float uGray;\n${shader.fragmentShader}`.replace(
       "#include <map_fragment>",
       `#include <map_fragment>
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * 0.27), uGray);`,
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * 0.32), uGray);`,
     );
   };
   material.customProgramCacheKey = () => "grand-seven-card";

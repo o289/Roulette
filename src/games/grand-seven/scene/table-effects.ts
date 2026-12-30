@@ -12,6 +12,9 @@ const COLORS = {
   ice: "#9fdcff",
 } as const;
 
+/** 数字の列の枠の奥行き。 */
+const ROW_DEPTH = LAYOUT.card.length + 0.03;
+
 export function createTableEffects(seatIndex: (seat: GrandSevenSeat) => number | null) {
   const root = new THREE.Group();
   const ringGeometry = new THREE.RingGeometry(0.86, 1, 64).rotateX(-Math.PI / 2);
@@ -29,6 +32,30 @@ export function createTableEffects(seatIndex: (seat: GrandSevenSeat) => number |
     gold: material(COLORS.gold, 0.95),
     ice: material(COLORS.ice, 0.95),
     frost: material(COLORS.ice, 0.3),
+  };
+
+  /** 内側を抜いた四角の枠。大きさごとに1つ作って使い回す。 */
+  const frames = new Map<string, THREE.ShapeGeometry>();
+  const frameGeometry = (width: number, depth: number) => {
+    const key = `${width}:${depth}`;
+    let geometry = frames.get(key);
+    if (!geometry) {
+      const rect = (path: THREE.Path, w: number, d: number) =>
+        path
+          .moveTo(-w / 2, -d / 2)
+          .lineTo(w / 2, -d / 2)
+          .lineTo(w / 2, d / 2)
+          .lineTo(-w / 2, d / 2)
+          .closePath();
+      const shape = new THREE.Shape();
+      rect(shape, width, depth);
+      const hole = new THREE.Path();
+      rect(hole, width - 0.018, depth - 0.018);
+      shape.holes.push(hole);
+      geometry = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+      frames.set(key, geometry);
+    }
+    return geometry;
   };
 
   function mesh(
@@ -86,7 +113,7 @@ export function createTableEffects(seatIndex: (seat: GrandSevenSeat) => number |
       root.clear();
       for (const seat of frozen) {
         const { at, yaw, width } = row(seat);
-        mesh(plateGeometry, "frost", at, yaw, width, LAYOUT.card.length + 0.03, 0.019);
+        mesh(plateGeometry, "frost", at, yaw, width, ROW_DEPTH, 0.019);
       }
       for (const effect of effects) {
         if (elapsed < effect.startMs || elapsed >= effect.endMs) continue;
@@ -103,14 +130,14 @@ export function createTableEffects(seatIndex: (seat: GrandSevenSeat) => number |
               ringAt("bust", slot(seat, "number", card.index), scale);
         } else if (name === "freeze") {
           const { at, yaw, width } = row(seat);
-          mesh(plateGeometry, "frost", at, yaw, width, LAYOUT.card.length + 0.03, 0.022);
-          mesh(ringGeometry, "ice", at, yaw, width * 0.62 * scale, 0.16 * scale);
+          mesh(plateGeometry, "frost", at, yaw, width, ROW_DEPTH, 0.022);
+          mesh(frameGeometry(width + 0.03, ROW_DEPTH), "ice", at, yaw, scale, scale, 0.023);
         } else if (name === "bonus" || name === "double")
           ringAt("gold", slot(seat, "bonus", 0), scale);
         else if (name === "secondChance") ringAt("gold", slot(seat, "second", 0), scale);
         else if (name === "grandSeven" || name === "flipThree" || name === "win") {
           const { at, yaw, width } = row(seat);
-          mesh(ringGeometry, "gold", at, yaw, width * 0.66 * scale, 0.19 * scale);
+          mesh(frameGeometry(width + 0.05, ROW_DEPTH + 0.02), "gold", at, yaw, scale, scale);
         }
       }
     },
@@ -118,6 +145,7 @@ export function createTableEffects(seatIndex: (seat: GrandSevenSeat) => number |
       root.removeFromParent();
       ringGeometry.dispose();
       plateGeometry.dispose();
+      frames.forEach((geometry) => geometry.dispose());
       Object.values(materials).forEach((value) => value.dispose());
     },
   };

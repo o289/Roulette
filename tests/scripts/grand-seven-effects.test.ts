@@ -121,7 +121,7 @@ test("加算・×2・FREEZE・FLIP THREE・SECOND CHANCE の演出は、対象�
   assert.deepEqual(
     seatsOf({ type: "flipThreeStart", to: "blue" }, "flipThree", {
       actions: [card("c0", "three")],
-      pendingFlipThree: 3,
+      pendingFlipThree: 1,
     }),
     ["blue"],
   );
@@ -420,6 +420,9 @@ test("席の番号は、状態の並びではなく持ち主の番号から決�
       `${seat} の席の番号`,
     );
   }
-  const last = (plan.moves as Move[]).filter((move) => move.id === "c1").at(-1)!;
+  const last = (plan.moves as Move[])
+    .filter((move) => move.id === "c1")
+    .sort((a, b) => a.startMs - b.startMs)
+    .at(-1)!;
   assert.deepEqual([last.to.seat, last.to.seatIndex], ["purple", 5]);
 });

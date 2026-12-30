@@ -70,8 +70,11 @@ function bannersOf(event: GrandSevenEvent, state: GrandSevenPublicState): Banner
 }
 
 /** 文字を出し始める時刻(長さに対する割合)。札が中央に出てから、置き場へ向かう頃。 */
-const appearAt = (event: GrandSevenEvent) =>
-  event.type !== "draw" ? 0 : event.result === "bust" ? 0.45 : 0.3;
+const appearAt = (event: GrandSevenEvent) => {
+  if (event.type === "dealerReveal") return 0.6; // 裏の札がめくれてから
+  if (event.type !== "draw") return 0;
+  return event.result === "bust" ? 0.45 : 0.3;
+};
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 function Banners({
@@ -99,9 +102,9 @@ function Banners({
             className={`grand-seven-banner is-${banner.tone}${banners.length > 1 ? " is-small" : ""}`}
             style={
               {
-                // 下の端と右上は、操作のボタンと残り時間の場所なので空ける。
+                // 札に重ねないように、席の札の下に出す。下の端と右上(操作のボタンと残り時間)は空ける。
                 left: `${clamp(anchor.x, 0.14, 0.8) * 100}%`,
-                top: `${clamp(anchor.y - 0.08, 0.2, 0.68) * 100}%`,
+                top: `${clamp(anchor.y + 0.07, 0.2, 0.74) * 100}%`,
                 animationDelay: `${delay}ms`,
               } as CSSProperties
             }

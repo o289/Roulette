@@ -8,12 +8,14 @@ import type {
   GrandSevenStep,
 } from "../../../../shared/games/grand-seven/events.ts";
 import type { GrandSevenPublicState } from "../../../../shared/games/grand-seven/protocol.ts";
+import type { GrandSevenFace } from "../../../../shared/games/grand-seven/cards.ts";
 import { serverNow } from "../../../network/server-clock.ts";
 import { createChipVisualFactory } from "../../common/scene/chip-scene.ts";
 import { disposeObjectTree } from "../../common/scene/table-assets.ts";
 import { tableCameraEase } from "../../common/scene/table-camera-ease.ts";
 import { loadVictoryCoins, type VictoryCoins } from "../../common/scene/victory-coins.ts";
 import {
+  BET_CHIP_COLORS,
   finalLayout,
   planCue,
   type CardMove,
@@ -23,7 +25,6 @@ import {
   type Place,
 } from "../presentation/effect-plan.ts";
 import { createGrandSevenCards, type GrandSevenCardVisual } from "./card-visual.ts";
-import { BET_CHIP_COLORS } from "../presentation/effect-plan.ts";
 import { CHIP_SCALE, betStacks, trayStacks } from "./chip-layout.ts";
 import {
   LAYOUT,
@@ -81,6 +82,7 @@ export class GrandSevenTableScene {
   private layout: FinalLayout | null = null;
   private playback: Playback | null = null;
   private chipKey = "";
+  private anchorKey = "";
   private focus: "table" | number = "table";
   private cameraMove: { from: CameraPose; started: number } | null = null;
   private pose: CameraPose = cameraPose("table", 16 / 9);
@@ -294,6 +296,10 @@ export class GrandSevenTableScene {
     for (const player of this.state.players)
       add(player.id, seatSpot(CHIP_PLAYER_NUMBERS[player.id] - 1, 0, 0.31));
     add("dealer", onFelt(0, 0.56));
+    // 同じ位置は知らせ直さない(受け取った画面の描き直しが、繰り返しにならない)。
+    const key = JSON.stringify(anchors);
+    if (key === this.anchorKey) return;
+    this.anchorKey = key;
     this.options.onAnchors(anchors);
   }
 
@@ -318,20 +324,14 @@ export class GrandSevenTableScene {
 
     const shown = new Set<string>();
     const bust = plan?.effects.find((effect) => effect.name === "bust");
-    const visualOf = (id: string, face: string | null) => {
+    const visualOf = (id: string, face: GrandSevenFace | null) => {
       let entry = this.cards.get(id);
       if (entry && entry.face !== (face ?? "")) {
         entry.visual.dispose();
         entry = undefined;
       }
       if (!entry) {
-        const found = state.players
-          .flatMap((p) => [...p.numbers, ...p.bonuses])
-          .find((card) => card.id === id);
-        entry = {
-          visual: cardFactory.create((face ?? found?.face ?? null) as never),
-          face: face ?? "",
-        };
+        entry = { visual: cardFactory.create(face), face: face ?? "" };
         this.cards.set(id, entry);
         this.cardLayer.add(entry.visual.object);
       }
@@ -392,7 +392,12 @@ export class GrandSevenTableScene {
       );
       visual.setGray(false);
     }
-    for (const [id, { visual }] of this.cards) if (!shown.has(id)) visual.object.visible = false;
+    // 卓からなくなった札は捨てる(ラウンドを重ねても増え続けない)。
+    for (const [id, { visual }] of this.cards)
+      if (!shown.has(id)) {
+        visual.dispose();
+        this.cards.delete(id);
+      }
 
     this.piles.get("dealerDeck")?.setCount(shownPileCards("dealerDeck", state.deck.dealer));
     this.piles.get("playerDeck")?.setCount(shownPileCards("playerDeck", state.deck.player));
