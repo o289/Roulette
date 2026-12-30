@@ -99,7 +99,8 @@ export function startRound(match: Match, random: () => number) {
   match.order = order;
   return match.players.map((player) => {
     // 不足分は場が補い、後で回収しない(要件12)。
-    const amount = Math.max(MIN_BET, Math.floor((player.balance * AUTO_BET_PERCENT) / 100));
+    // 掛けてから割ると、上限の近くで整数の精度を超えるので、割合の逆数で割る。
+    const amount = Math.max(MIN_BET, Math.floor(player.balance / (100 / AUTO_BET_PERCENT)));
     Object.assign(player, emptyHand(), {
       actions: [],
       frozen: false,

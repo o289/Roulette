@@ -191,6 +191,16 @@ test("接続中の人とNPCが2人未満なら、再戦できない", () => {
   assert.equal(table.state().gameId, first.gameId);
 });
 
+test("再戦に加わらなかった人が後から入っても、断って試合は進む", () => {
+  const table = startTable({ npcs: ["cautious"], settings: { rounds: 5 } });
+  table.finish();
+  table.seats.get("blue")!.disconnect();
+  table.ok("red", { type: "rematch" });
+  const late = table.open({ type: "join", name: "参加者", token: "blue-token" });
+  assert.deepEqual(late.replies, [{ type: "error", code: "rejected" }]);
+  assert.equal(table.finish().round, 5);
+});
+
 /** 共通の部屋が使う形の GRAND SEVEN。専用の部屋へ渡した内容を記録する。 */
 function commonRoom() {
   const seeds: any[] = [];

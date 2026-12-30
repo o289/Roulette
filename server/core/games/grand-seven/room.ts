@@ -102,7 +102,10 @@ export function createGrandSevenRoom(
       if (request.type !== "join") return null;
       // 参加者は、共通の部屋で決まった人だけ。
       const member = checkpoint.members.find((entry) => entry.token === request.token);
-      return member ? { id: member.owner, token: member.token } : { error: rejected };
+      // 再戦に加わらなかった人は、その試合の席がないので断る。
+      const seated =
+        !!member && (checkpoint.match?.players.some(({ id }) => id === member.owner) ?? true);
+      return seated ? { id: member.owner, token: member.token } : { error: rejected };
     },
     joined: (token) => ({ type: "joined", token }),
     entered() {},
