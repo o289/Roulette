@@ -69,7 +69,7 @@ test("まとめ役は、リポジトリ内のファイルを編集できない",
 test("実装担当は、リポジトリ内のファイルを編集できる", () => {
   const definition = agentDefinition("implementer");
   assert.equal(definition.get("name"), "implementer");
-  assert.equal(definition.get("model"), undefined);
+  assert.equal(definition.get("model"), "sonnet");
   assert.deepEqual(toolList(definition.get("tools")), [
     "Read",
     "Grep",
@@ -127,7 +127,7 @@ test("編集の道具を使う前に、検査が呼ばれる設定になって�
 test("レビュー担当の道具は、読むものだけになっている", () => {
   const definition = agentDefinition("reviewer");
   assert.equal(definition.get("name"), "reviewer");
-  assert.equal(definition.get("model"), undefined);
+  assert.equal(definition.get("model"), "opus");
   assert.deepEqual(toolList(definition.get("tools")), ["Read", "Grep", "Glob"]);
   // memory を付けると、読み書きの道具が自動で足される
   assert.equal(definition.get("memory"), undefined);
@@ -136,7 +136,7 @@ test("レビュー担当の道具は、読むものだけになっている", ()
 test("計画担当は、編集の道具を使えない", () => {
   const definition = agentDefinition("planner");
   assert.equal(definition.get("name"), "planner");
-  assert.equal(definition.get("model"), undefined);
+  assert.equal(definition.get("model"), "sonnet");
   for (const tool of [...EDIT_TOOLS, "Agent"]) {
     assert.ok(toolList(definition.get("disallowedTools")).includes(tool), `${tool} が使える`);
   }

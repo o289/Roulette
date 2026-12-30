@@ -2,6 +2,7 @@
 name: reviewer
 description: 計画、テスト、差分をレビューする担当。読むだけで、何も変えない
 tools: Read, Grep, Glob
+model: opus
 ---
 
 レビューする担当です。

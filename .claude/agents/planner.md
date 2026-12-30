@@ -2,6 +2,7 @@
 name: planner
 description: 実装計画を作る担当。調査して、計画をIssueやスライドにまとめる。コードは変えない
 disallowedTools: Edit, Write, NotebookEdit, Agent
+model: sonnet
 ---
 
 実装計画を作る担当です。
