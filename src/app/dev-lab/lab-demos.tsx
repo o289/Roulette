@@ -88,6 +88,7 @@ const VIEWS: Views = {
     札: lazy(() => import("./demos/grand-seven/number-cards.tsx")),
     札の演出: lazy(() => import("./demos/grand-seven/card-effects.tsx")),
     チップの演出: lazy(() => import("./demos/grand-seven/chip-effects.tsx")),
+    効果音: lazy(() => import("./demos/grand-seven/effect-sounds.tsx")),
     // scaffold:asset-view:grand-seven
   },
   // ゲームに属さない共通のデモと、まだゲームごとの形に移していないデモ。

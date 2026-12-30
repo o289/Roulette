@@ -1,9 +1,5 @@
 // 仕様の音の中身。GRAND SEVEN の効果音は Issue #221 の表、SPLENDER の音は整理の前の今の音。
-import type { HeardPart } from "./fake-sound.ts";
-
-const round = (value: number) => Math.round(value * 10_000) / 10_000;
-const sorted = (parts: HeardPart[]) =>
-  parts.sort((a, b) => a.at - b.at || a.sound.localeCompare(b.sound) || a.volume - b.volume);
+import { round, sorted, type HeardPart } from "./fake-sound.ts";
 
 /** SPLENDER の音(カードの音を含む)の全体の音量。圧縮はしない。 */
 const CARD = "0.5";

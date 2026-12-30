@@ -108,6 +108,7 @@ export const LAB_CATALOG = [
       button("札"),
       button("札の演出"),
       button("チップの演出"),
+      button("効果音"),
       // scaffold:asset-catalog:grand-seven
     ],
   },

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { waitingRoomProps, type CasinoGameRoomProps } from "../../game/casino-game-room.ts";
 import type { GameViewProps } from "../../game/game-client.ts";
 import { GrandSevenPlayScreen } from "./play-screen.tsx";
+import { useRoomAudio } from "./sound/use-room-audio.ts";
 import { useGrandSevenRoom } from "./use-grand-seven-room.ts";
 import { GrandSevenWaitingPanel } from "./waiting-panel.tsx";
 import "../../styles/grand-seven.css";
@@ -14,6 +15,8 @@ function GrandSevenRoom(props: CasinoGameRoomProps) {
   const match = useGrandSevenRoom(roomId, common.owner, started);
   const [sceneFailed, setSceneFailed] = useState(false);
   const [prepared, setPrepared] = useState(false);
+  // 待機画面の操作でも使えるようになり、再戦でも使い回す。
+  const audio = useRoomAudio();
   const roundId = common.round.id;
   // 枠は、移動を始めた時の effect で準備の状況を消す。子の effect はその前に動くので、
   // 準備の完了は、次の描画で知らせる。待機中は3Dを描かないので、待つものはない。
@@ -39,6 +42,7 @@ function GrandSevenRoom(props: CasinoGameRoomProps) {
         key={match.state.gameId}
         state={match.state}
         before={match.before}
+        audio={audio}
         connected={match.connected}
         problem={match.problem}
         send={match.send}

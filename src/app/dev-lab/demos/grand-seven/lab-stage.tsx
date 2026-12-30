@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { GrandSevenPublicState } from "../../../../../shared/games/grand-seven/protocol.ts";
 import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
+import { unlockBetCloseAudio } from "../../../../games/common/presentation/no-more-bets.tsx";
 import { GrandSevenStage } from "../../../../games/grand-seven/presentation/grand-seven-stage.tsx";
+import { useRoomAudio } from "../../../../games/grand-seven/sound/use-room-audio.ts";
 import { resetServerClock, serverNow, syncServerClock } from "../../../../network/server-clock.ts";
 import { sampleState, type Scenario } from "./sample.ts";
 
@@ -39,11 +41,15 @@ export function LabStage({
   const last = useRef("");
   const seq = useRef(0);
   useLabClock(speed);
+  const audio = useRoomAudio();
 
   /** `passed` は、出来事がすでに過ぎた時間(大きくすると最後の形になる)。 */
-  const run = (name: string, passed = 0, own = ownView) => {
+  const run = async (name: string, passed = 0, own = ownView) => {
     const make = scenarios[name];
     if (!make) return;
+    // 最初の1回は、音が使えるようになるのを待ってから出来事を流す。
+    audio.current = unlockBetCloseAudio(audio.current);
+    if (audio.current?.state === "suspended") await audio.current.resume().catch(() => {});
     last.current = name;
     const { state: next, event } = make();
     if (own && event.type === "draw" && event.to !== "dealer") {
@@ -57,11 +63,11 @@ export function LabStage({
     <>
       <LabControls>
         {Object.keys(scenarios).map((name) => (
-          <button key={name} type="button" data-lab-play onClick={() => run(name)}>
+          <button key={name} type="button" data-lab-play onClick={() => void run(name)}>
             {name}
           </button>
         ))}
-        <button type="button" onClick={() => run(last.current)}>
+        <button type="button" onClick={() => void run(last.current)}>
           再再生
         </button>
         {(
@@ -80,7 +86,7 @@ export function LabStage({
             {label}
           </button>
         ))}
-        <button type="button" onClick={() => run(last.current, 60_000)}>
+        <button type="button" onClick={() => void run(last.current, 60_000)}>
           最後の形(動きを減らす設定と同じ置き方)
         </button>
         <label>
@@ -91,6 +97,7 @@ export function LabStage({
       <main style={{ position: "relative", height: "100dvh" }} aria-label={title}>
         <GrandSevenStage
           state={state}
+          audio={audio}
           onSeatAnchors={() => {}}
           onReady={() => setStatus("")}
           onFailure={() => setStatus("3D画面を作れませんでした")}

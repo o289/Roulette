@@ -579,5 +579,16 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     ],
     "チップの演出",
   ),
+  entry("grand-seven")(
+    "effect-sounds",
+    "effect",
+    "効果音",
+    [
+      "src/games/grand-seven/sound/effect-sounds.ts",
+      "src/games/grand-seven/sound/sound-cues.ts",
+      "src/games/grand-seven/sound/use-effect-sounds.ts",
+    ],
+    "効果音",
+  ),
   // scaffold:asset-registry
 ];

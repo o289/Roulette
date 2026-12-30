@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import type {
   GrandSevenCommand,
   GrandSevenPublicState,
@@ -17,6 +17,7 @@ import "../../styles/grand-seven.css";
 export function GrandSevenPlayScreen({
   state,
   before,
+  audio,
   connected,
   problem,
   send,
@@ -28,6 +29,8 @@ export function GrandSevenPlayScreen({
 }: {
   state: GrandSevenPublicState;
   before: GrandSevenPublicState | null;
+  /** 部屋が持つ音の出力。 */
+  audio?: RefObject<AudioContext | null>;
   connected: boolean;
   problem: string;
   send(command: GrandSevenCommand): void;
@@ -46,6 +49,7 @@ export function GrandSevenPlayScreen({
     <div className="gs-screen">
       <GrandSevenStage
         state={state}
+        audio={audio}
         onSeatAnchors={setAnchors}
         onReady={onSceneReady}
         onFailure={onSceneFailure}
@@ -54,6 +58,7 @@ export function GrandSevenPlayScreen({
         <GrandSevenMatchResult
           key={state.gameId}
           state={state}
+          audio={audio?.current}
           connected={connected}
           onRematch={() => send({ type: "rematch" })}
           onReturn={onReturn}

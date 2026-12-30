@@ -1,7 +1,7 @@
 // ブラウザの音(Web Audio API)の代わり。鳴らした音を控え、何がいつ鳴ったかを答える。
 // 音の時計は、テストの時計と同じ速さで進む(予約しても、時刻を待って鳴らしても、同じ結果になる)。
 
-const round = (value: number) => Math.round(value * 10_000) / 10_000;
+export const round = (value: number) => Math.round(value * 10_000) / 10_000;
 
 class Param {
   private current: number;
@@ -192,7 +192,7 @@ export type HeardPart = {
   master: string;
 };
 
-const sorted = (parts: HeardPart[]) =>
+export const sorted = (parts: HeardPart[]) =>
   parts.sort((a, b) => a.at - b.at || a.sound.localeCompare(b.sound) || a.volume - b.volume);
 
 function describe(source: Source, origin: number): HeardPart | null {

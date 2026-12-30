@@ -1,13 +1,8 @@
 import type { SplenderPhase } from "../../../shared/games/splender-roulette/splender-roulette.ts";
+import { CARD_SOUND } from "../common/sound/card-sound.ts";
+import { noise, tone, type SoundPart } from "../common/sound/sound-part.ts";
 
 export type ActionSound = "gem" | "buy" | "reserve" | "upgrade";
-
-/** 高さのある音。`bell` は、倍音を重ねた余韻のある音。 */
-type Tone = { type: "tone"; freq: number; timbre: "bell" | "soft" | "plain" };
-/** こすれる音。帯域をしぼった雑音の高さが `from` から `to` へ動く。`peak` は、最も大きくなる位置(0〜1)。 */
-type Noise = { type: "noise"; from: number; to: number; q: number; peak: number };
-/** 効果音を作る部品。`at` は開始からの秒数、`length` は長さ(秒)。 */
-export type ActionSoundPart = { at: number; length: number; volume: number } & (Tone | Noise);
 
 const ACTION_SOUNDS: Partial<Record<SplenderPhase, ActionSound>> = {
   takingGems: "gem",
@@ -28,28 +23,11 @@ export function actionSound(
   return ACTION_SOUNDS[current] ?? null;
 }
 
-const tone = (
-  at: number,
-  freq: number,
-  volume: number,
-  length: number,
-  timbre: Tone["timbre"] = "bell",
-): ActionSoundPart => ({ type: "tone", at, freq, volume, length, timbre });
-const noise = (
-  at: number,
-  length: number,
-  from: number,
-  to: number,
-  q: number,
-  volume: number,
-  peak: number,
-): ActionSoundPart => ({ type: "noise", at, length, from, to, q, volume, peak });
-
-const PARTS: Record<ActionSound, readonly ActionSoundPart[]> = {
+const PARTS: Record<ActionSound, readonly SoundPart[]> = {
   // 宝石: 高い鈴が駆け上がる「キラン」。
   gem: [2093, 2637, 3136, 4186].map((freq, index) => tone(index * 0.055, freq, 0.22, 0.6)),
-  // 購入: カードを切る「スカッ」と、当たる音。
-  buy: [noise(0, 0.22, 900, 6000, 1.6, 0.5, 0.6), noise(0.2, 0.05, 5000, 3000, 1, 0.4, 0.05)],
+  // 購入: カードの音(GRAND SEVEN と共通)。
+  buy: CARD_SOUND.parts,
   // 予約: カードを滑らせて伏せる「スッ、パタッ」。
   reserve: [
     noise(0, 0.18, 3500, 900, 1.4, 0.4, 0.5),
@@ -63,6 +41,6 @@ const PARTS: Record<ActionSound, readonly ActionSoundPart[]> = {
   ],
 };
 
-export function actionSoundParts(kind: ActionSound): readonly ActionSoundPart[] {
+export function actionSoundParts(kind: ActionSound): readonly SoundPart[] {
   return PARTS[kind];
 }

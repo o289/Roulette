@@ -8,6 +8,7 @@ const noCoins = () => undefined;
 /** 勝敗の表示の後に、順位の表と再戦を出す。順位はサーバーの値を使う。 */
 export function GrandSevenMatchResult({
   state,
+  audio,
   connected,
   onRematch,
   onReturn,
@@ -15,6 +16,7 @@ export function GrandSevenMatchResult({
   returnPending,
 }: {
   state: GrandSevenPublicState;
+  audio?: AudioContext | null;
   connected: boolean;
   onRematch(): void;
   onReturn(): void;
@@ -32,6 +34,7 @@ export function GrandSevenMatchResult({
       subtitle={win ? "あなたの勝ちです" : `勝者 · ${winnerText}`}
       finishedAt={state.finishedAt}
       skipOutcome={false}
+      audio={audio}
       onVictory={noCoins}
     >
       {(resultsAt) => (

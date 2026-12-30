@@ -1,8 +1,9 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { GrandSevenSeat } from "../../../../shared/games/grand-seven/events.ts";
 import type { GrandSevenPublicState } from "../../../../shared/games/grand-seven/protocol.ts";
 import { bootScene } from "../../common/scene/scene-boot.ts";
 import { GrandSevenTableScene } from "../scene/table-scene.ts";
+import { useEffectSounds } from "../sound/use-effect-sounds.ts";
 import { EffectOverlay } from "./effect-overlay.tsx";
 import { useCuePlayback } from "./use-cue-playback.ts";
 import "../../../styles/grand-seven-stage.css";
@@ -10,9 +11,11 @@ import "../../../styles/grand-seven-stage.css";
 /** 表示領域に対する割合 0〜1。 */
 export type GrandSevenSeatAnchors = Partial<Record<GrandSevenSeat, { x: number; y: number }>>;
 
-/** GRAND SEVEN の画面と3Dの境目。卓を描き、出来事を1回ずつ再生して、演出の文字を重ねる。 */
+/** GRAND SEVEN の画面と3Dの境目。卓を描き、出来事を1回ずつ再生して、音を鳴らし、演出の文字を重ねる。 */
 export function GrandSevenStage(props: {
   state: GrandSevenPublicState;
+  /** 音の出力。渡さない場合は、音を鳴らさない。 */
+  audio?: RefObject<AudioContext | null>;
   onSeatAnchors(anchors: GrandSevenSeatAnchors): void;
   onReady(): void;
   onFailure(): void;
@@ -30,6 +33,7 @@ export function GrandSevenStage(props: {
   const [anchors, setAnchors] = useState<GrandSevenSeatAnchors>({});
   const { key, playing } = useCuePlayback(state.gameId, state.step);
   const active = playing !== null;
+  useEffectSounds(state, key, playing, props.audio);
 
   const boot = useEffectEvent(() =>
     bootScene(
