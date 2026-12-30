@@ -1,9 +1,16 @@
 /**
  * GRAND SEVEN の専用の部屋を、仮想の時計と固定した乱数の上で動かす道具。
  *
- * 部屋の中身に触るのは次だけ。実装が合わせる前提になる。
+ * テストが部屋の中身に触るのは次だけ。実装が合わせる前提になる。
+ * - `newGrandSevenRoom(seed)` が返した checkpoint を、部屋がそのまま使って書き換える。
  * - `checkpoint.match.decks.player` と `.dealer` は、次に引く札が先頭の配列(要素は face か `{ face }`)。
  *   ラウンド開始の出来事(roundStart)の時点で作り終え、まだ1枚も配っていない。
+ * - `checkpoint.match.round` と、`match.players[]` の `id`・`balance`・`totalBet` は、書き換えると効く
+ *   (順位と NPC のテストだけ)。
+ *
+ * NPC のテストは、ほかに `npc.ts` の次の export を前提にする。
+ * - `decideGrandSeven(公開状態, 公開済みの札の配列, ...)`。部屋は `npc.ts` から読み込んで呼ぶ。
+ * - `duplicateChance({ playerCount, held, seen })` と `remainingCards({ playerCount, seen })`。
  */
 import assert from "node:assert/strict";
 import {

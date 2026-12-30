@@ -87,7 +87,6 @@ test("追加BETは、自分の番で数字が6種類(0も1種類)の時だけで
   table.draw(me, TO_SIX.length - 1);
   table.turn(me);
   assert.equal(table.player(me).numbers.length, 5);
-  assert.equal(table.state().players.length, 2);
   assert.equal(table.seats.get(me)!.state().mine.canBet, false);
   assert.equal(table.command(me, { type: "betChip", value: 1000 }), false);
   table.draw(me);
@@ -103,7 +102,7 @@ test("SECOND CHANCEを持つ間、FREEZEの間、所持が250未満の時は、�
     table.turn(owner);
     assert.equal(table.player(owner).numbers.length, 6);
     assert.equal(table.seats.get(owner)!.state().mine.canBet, false);
-    assert.equal(table.command(owner, { type: "betChip", value: 1000 }), false);
+    assert.equal(table.command(owner, { type: "betChip", value: 100 }), false);
     assert.equal(table.seats.get(owner)!.state().mine.pendingBet, 0);
   };
   for (const special of ["second", "freeze"] as const) {
@@ -112,7 +111,9 @@ test("SECOND CHANCEを持つ間、FREEZEの間、所持が250未満の時は、�
     assertCannot(table, me);
   }
   const table = startTable({ settings: { initialChips: 2_500 } });
-  losingAllBut(table, 100);
+  // 400 を残すと、次の自動BET(250)の後の所持は150になる。
+  losingAllBut(table, 400);
+  assert.equal(table.player("red").balance, 150);
   table.deal({ red: "n00", blue: "n12" }, TO_SIX);
   table.turn("red", true);
   table.draw("red", TO_SIX.length);
@@ -123,6 +124,15 @@ test("追加BETは1・10・100・1,000で積め、所持を超えては積めな
   const { table, me } = sixNumbers();
   const mine = () => table.seats.get(me)!.state().mine;
   assert.equal(mine().maxBet, 4_500);
+  // 同じ回の番号の betChip は、2回とも積まれる(回の番号は、引く・確定の区切り)。
+  const seat = table.seats.get(me)!;
+  const { gameId, decision, readyAt } = seat.state();
+  table.clock.advanceTo(readyAt);
+  const chip = { type: "betChip", value: 100 };
+  seat.receive({ type: "command", gameId, decision, command: chip });
+  seat.receive({ type: "command", gameId, decision, command: chip });
+  assert.equal(mine().pendingBet, 200);
+  table.ok(me, { type: "clearBet" });
   for (const value of [1, 10, 100, 1000] as const) table.ok(me, { type: "betChip", value });
   assert.equal(mine().pendingBet, 1_111);
   assert.equal(mine().maxBet, 4_500 - 1_111);
@@ -140,13 +150,19 @@ test("未確定の追加BETは1つ戻すことと全部消すことができ、�
     assert.equal(table.player(me).bet, 500);
     assert.equal(table.player(me).totalBet, 500);
   };
+  const { deadline, readyAt } = table.state();
+  table.clock.advanceTo(readyAt + 5_000);
+  const sameDeadline = () => assert.equal(table.state().deadline, deadline);
   table.ok(me, { type: "betChip", value: 1000 });
+  sameDeadline();
   table.ok(me, { type: "betChip", value: 100 });
   unchanged();
   table.ok(me, { type: "undoBet" });
+  sameDeadline();
   assert.equal(mine().pendingBet, 1_000);
   table.ok(me, { type: "betChip", value: 10 });
   table.ok(me, { type: "clearBet" });
+  sameDeadline();
   assert.equal(mine().pendingBet, 0);
   unchanged();
 });
@@ -156,8 +172,7 @@ test("未確定が1〜249の間はDRAWできず、250以上か0ならできる",
   const mine = () => table.seats.get(me)!.state().mine;
   assert.equal(mine().canDraw, true);
   for (const amount of [1, 249]) {
-    table.ok(me, { type: "clearBet" });
-    table.bet(me, amount);
+    table.bet(me, amount - mine().pendingBet);
     assert.equal(mine().canDraw, false, String(amount));
     assert.equal(table.command(me, { type: "draw" }), false, String(amount));
     assert.equal(table.player(me).bonuses.length, 0);

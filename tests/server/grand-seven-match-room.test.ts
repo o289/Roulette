@@ -167,6 +167,8 @@ test("再戦は接続中の人とNPCだけで始め、設定と性格を引き�
   table.ok("red", { type: "rematch" });
   const next = table.state();
   assert.notEqual(next.gameId, first.gameId);
+  // 出来事の番号は、再戦しても戻らない(画面は同じ番号を再生しない)。
+  assert.ok(next.step!.seq > first.step!.seq);
   assert.equal(next.round, 1);
   assert.deepEqual(next.settings, settings);
   assert.deepEqual(next.players.map(({ id }) => id).sort(), ["green", "red"]);

@@ -108,8 +108,27 @@ test("条件を満たす人はFLIP THREEの前に15秒の追加BETができ、DR
   assert.equal(state.active, me);
   assert.equal(state.deadline, state.readyAt + 15_000);
   table.clock.advanceTo(state.readyAt);
-  assert.equal(table.seats.get(me)!.state().mine.canBet, true);
+  const mine = () => table.seats.get(me)!.state().mine;
+  assert.equal(mine().canBet, true);
   assert.equal(forcedDraws(table).length, 0);
+  // 受付中は確定できない。
+  assert.equal(mine().canCashOut, false);
+  assert.equal(table.command(me, { type: "cashOut" }), false);
+  // 249 では始められない。
+  table.bet(me, 249);
+  assert.equal(mine().canDraw, false);
+  assert.equal(table.command(me, { type: "draw" }), false);
+  assert.equal(forcedDraws(table).length, 0);
+  // 積む、戻す、消すのどれでも、締切は延びない。
+  table.clock.advanceTo(state.readyAt + 5_000);
+  for (const command of [
+    { type: "betChip", value: 1 },
+    { type: "undoBet" },
+    { type: "clearBet" },
+  ] as const) {
+    table.ok(me, command);
+    assert.equal(table.state().deadline, state.deadline, command.type);
+  }
   table.bet(me, 300);
   table.ok(me, { type: "draw" });
   table.turn(me);
@@ -202,6 +221,8 @@ test("強制ドロー中のFLIP THREEは、今の3枚の後に引いた順で処
   table.ok(me, { type: "draw" });
   betWindow(table);
   table.until(() => forcedDraws(table).length === 1);
+  // pendingFlipThree は、処理待ちの FLIP THREE の数(残りのドロー数ではない)。
+  assert.equal(table.player(me).pendingFlipThree, 1);
   const second = betWindow(table);
   assert.equal(forcedDraws(table).length, 3);
   assert.equal(second.deadline, second.readyAt + 15_000);
@@ -244,6 +265,24 @@ test("ディーラーが配布で引いたFREEZEは全員に効き、FLIP THREE�
   );
   table.until((state) => state.phase === "turn");
   assert.ok(table.state().players.every((entry) => entry.frozen));
+  // ディーラーの特殊カードは、引いたその場で効く(FREEZE の時点で全員に、three の直後に強制ドロー)。
+  const freeze = table.steps.find(
+    ({ event }) => event.type === "draw" && event.card.face === "freeze",
+  )!;
+  assert.ok(freeze.state.players.every((entry) => entry.frozen));
+  assert.deepEqual(
+    drawsOf(table.steps).map(({ to, source }) => `${to}:${source}`),
+    [
+      `${order[0]}:deal`,
+      `${order[1]}:deal`,
+      "dealer:deal",
+      "dealer:deal",
+      ...Array(6).fill(`${order[0]}:flipThree`),
+      ...Array(3).fill(`${order[1]}:flipThree`),
+      "dealer:deal",
+      "dealer:deal",
+    ],
+  );
   assert.deepEqual(
     forcedDraws(table).map(({ to, card }) => `${to}:${card.face}`),
     [
@@ -253,4 +292,57 @@ test("ディーラーが配布で引いたFREEZEは全員に効き、FLIP THREE�
       ...["n02", "n03", "n04"].map((face) => `${order[1]}:${face}`),
     ],
   );
+
+  // 配布中の FLIP THREE で挑戦を終えた人は、ディーラーの three でも引かず、番も来ない。
+  const ended = startTable();
+  const [out, rest] = ended.state().order as [Owner, Owner];
+  ended.stack(["three", "n02", "n07", "n07", "n03", "n04", "n05"], ["three", "n10", "n09"]);
+  ended.until((state) => state.phase === "turn");
+  assert.equal(ended.player(out).status, "bust");
+  assert.deepEqual(
+    forcedDraws(ended).map(({ to, card }) => `${to}:${card.face}`),
+    [`${out}:n07`, `${out}:n07`, `${rest}:n03`, `${rest}:n04`, `${rest}:n05`],
+  );
+  assert.equal(ended.state().active, rest);
+});
+
+test("最初の配布中は、数字6種類の人にディーラーのFLIP THREEが効いても、追加BETの受付を開かない", () => {
+  const table = startTable();
+  const [me, other] = table.state().order as [Owner, Owner];
+  // 配布の three を続けて、配布の中で数字6種類にする。その後、ディーラーが three を引く。
+  table.stack(
+    [
+      ...(["three", "n12", "n01", "n02", "three", "n03", "n04", "three", "n05", "n06"] as const),
+      ...(["plus02", "plus04", "plus06", "plus08", "n11", "n10", "n09"] as const),
+    ],
+    ["three", "n10", "n09"],
+  );
+  while (table.state().phase !== "turn") {
+    assert.notEqual(table.state().phase, "flipThreeBet");
+    for (const owner of [me, other])
+      assert.equal(table.seats.get(owner)!.state().mine.canBet, false);
+    table.run();
+  }
+  assert.equal(table.steps.filter(({ state }) => state.phase === "flipThreeBet").length, 0);
+  assert.deepEqual(
+    forcedDraws(table)
+      .filter(({ to }) => to === me)
+      .map(({ card }) => card.face),
+    [
+      "n01",
+      "n02",
+      "three",
+      "n03",
+      "n04",
+      "three",
+      "n05",
+      "n06",
+      "plus02",
+      "plus04",
+      "plus06",
+      "plus08",
+    ],
+  );
+  assert.equal(table.player(me).numbers.length, 6);
+  assert.equal(table.player(me).bet, table.player(me).autoBet);
 });

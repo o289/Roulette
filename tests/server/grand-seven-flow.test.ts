@@ -246,6 +246,11 @@ test("次のラウンドでは手札・BET・倍率・SECOND CHANCE・FREEZE・�
   assert.equal(table.player(me).frozen, true);
   table.ok(me, { type: "cashOut" });
   const settled = table.nextEvent("settlement").state;
+  // 清算では卓の札を消さない。次のラウンドの開始でリセットする。
+  const kept = table.player(me, settled);
+  assert.deepEqual([kept.numbers.length, kept.bonuses.length, kept.actions.length], [1, 1, 1]);
+  assert.ok(kept.double && kept.secondChance);
+  assert.ok(settled.dealer.numbers.length > 0);
   const next = table.nextEvent("roundStart").state;
   assert.equal(next.round, 2);
   for (const entry of next.players) {

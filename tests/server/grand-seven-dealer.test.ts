@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import type { GrandSevenFace } from "../../shared/games/grand-seven/cards.ts";
+import { grandSevenEffectMs } from "../../shared/games/grand-seven/effect-timing.ts";
 import { drawsOf, startTable, type Plan } from "./helpers/grand-seven.ts";
 
 /** 全員が1枚目で確定した後の、ディーラーの番。清算まで進める。 */
@@ -55,6 +56,26 @@ test("裏のカードの中身は公開まで、状態にも出来事にも含�
   assert.equal(reveal.event.card.face, "plus08");
   assert.equal(reveal.state.dealer.hole, null);
   assert.equal(reveal.state.dealer.total, 18);
+
+  // 裏の札の待ち時間と結果から、種類が分からない(届いた内容だけで決まる)。
+  for (const cards of [
+    ["n10", "plus08"],
+    ["n10", "times2"],
+    ["n07", "n07"],
+  ] as const) {
+    const other = startTable();
+    other.stack(["n02", "n03"], cards);
+    other.until((state) => state.phase === "turn");
+    const hidden = other.steps.find(
+      ({ event }) => event.type === "draw" && event.card.face === null,
+    )!;
+    assert.equal(hidden.event.result, "kept", cards.join());
+    assert.equal(
+      hidden.state.readyAt,
+      hidden.startedAt + grandSevenEffectMs(hidden.event),
+      cards.join(),
+    );
+  }
 });
 
 test("全員がバーストかGRAND SEVENなら、裏を公開するだけで引かない", () => {
@@ -196,6 +217,20 @@ test("ディーラーのバーストか倍率が上なら受け取り、同じ�
     green: ["lose", 0],
     black: ["lose", 0],
   });
+  // 清算の結果は、各席の状態にも出る。
+  const shown = startTable({ humans: 4 });
+  const { state } = shown.playRound(plans, ["n12", "n11", "n03", "n04"]);
+  assert.deepEqual(
+    (["red", "blue", "green"] as const).map((owner) => {
+      const { result, received } = shown.player(owner, state);
+      return [result, received];
+    }),
+    [
+      ["push", 500],
+      ["win", 500 * 31],
+      ["lose", 0],
+    ],
+  );
   assert.deepEqual(round(["n05", "n06", "n05"]), {
     red: ["win", 500 * 30],
     blue: ["win", 500 * 31],

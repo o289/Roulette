@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test, vi } from "vite-plus/test";
+import { onTestFinished, test, vi } from "vite-plus/test";
 import { DEDICATED_ROOM_BINDINGS } from "../../server/prod/dedicated-room-names.ts";
 import * as entrance from "../../server/prod/worker.ts";
 import { parseJsonc } from "../helpers/parse-jsonc.ts";
@@ -61,6 +61,10 @@ test("GRAND SEVENの本番の部屋は、開始の内容で試合を始めて保
   // 時刻と予約は、仮のもので固定する。
   vi.useFakeTimers();
   vi.spyOn(performance, "now").mockImplementation(() => Date.now());
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
   const Room = (entrance as Record<string, unknown>).GrandSevenRoom as new (
     context: unknown,
     env: unknown,
@@ -114,6 +118,4 @@ test("GRAND SEVENの本番の部屋は、開始の内容で試合を始めて保
   assert.ok(!["waiting", "finished", "invalid", null].includes(phase), phase);
   assert.equal((await send("/reset", "POST")).status, 204);
   assert.equal(data.size, 0);
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
