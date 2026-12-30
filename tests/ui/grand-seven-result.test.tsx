@@ -5,12 +5,15 @@ import { test, vi } from "vite-plus/test";
 import { MATCH_OUTCOME_MS } from "../../shared/round-timing.ts";
 import {
   advance,
+  amount,
   button,
   click,
   commands,
+  fields,
   makeState,
   openMatch,
   player,
+  receive,
   useGrandSevenTest,
 } from "./helpers/grand-seven.tsx";
 
@@ -21,8 +24,11 @@ vi.mock(
 
 useGrandSevenTest();
 
-/** AOI と MIDORI が同順位の1位、KAEDE が3位で終わった状態。 */
-function finished() {
+/**
+ * 2人が同順位の1位、1人が3位で終わった状態。自分(AOI)が勝つか、負けるかを選ぶ。
+ * 1億以上の値は、最終結果でも省略しないことの確認に使う。
+ */
+function finished({ lose = false } = {}) {
   const now = Date.now();
   return makeState({
     phase: "finished",
@@ -30,33 +36,53 @@ function finished() {
     active: null,
     deadline: null,
     finishedAt: now,
-    step: { seq: 90, startedAt: now, event: { type: "finished", winners: ["red", "blue"] } },
+    step: {
+      seq: 90,
+      startedAt: now,
+      event: { type: "finished", winners: lose ? ["blue", "green"] : ["red", "blue"] },
+    },
     players: [
-      player("red", "AOI", { balance: 12_000, totalBet: 4_321, rank: 1 }),
-      player("blue", "MIDORI", { balance: 12_000, totalBet: 4_321, rank: 1 }),
-      player("green", "KAEDE", { balance: 800, totalBet: 9_876, rank: 3 }),
+      lose
+        ? player("red", "AOI", { balance: 800, totalBet: 9_876, rank: 3 })
+        : player("red", "AOI", { balance: 12_345_678_901, totalBet: 456_789_123, rank: 1 }),
+      player("blue", "MIDORI", { balance: 12_345_678_901, totalBet: 456_789_123, rank: 1 }),
+      lose
+        ? player("green", "KAEDE", { balance: 12_345_678_901, totalBet: 456_789_123, rank: 1 })
+        : player("green", "KAEDE", { balance: 800, totalBet: 9_876, rank: 3 }),
     ],
     mine: { pendingBet: 0, canBet: false, maxBet: 0, canDraw: false, canCashOut: false },
   });
 }
 
 test("試合が終わると勝敗と順位の表(所持、累計BET)を出し、同順位は同じ順位になる", async () => {
-  await openMatch(finished());
+  // 試合中の画面に終了が届いたら、待たずに勝敗を出す。
+  await openMatch(makeState());
+  await receive(finished());
   assert.ok(screen.getByRole("status", { name: "YOU WIN" }));
   await advance(MATCH_OUTCOME_MS);
   const result = screen.getByRole("region", { name: "最終結果" });
   for (const [name, rank, balance, totalBet] of [
-    ["AOI", "1", "12,000", "4,321"],
-    ["MIDORI", "1", "12,000", "4,321"],
+    ["AOI", "1", "12,345,678,901", "456,789,123"],
+    ["MIDORI", "1", "12,345,678,901", "456,789,123"],
     ["KAEDE", "3", "800", "9,876"],
-  ]) {
+  ] as const) {
     const row = within(result)
       .getAllByRole("row")
-      .find((element) => element.textContent!.includes(name!))!;
-    assert.equal(row.firstElementChild!.textContent, rank, `${name}の順位`);
-    assert.ok(row.textContent!.includes(balance!), `${name}の所持`);
-    assert.ok(row.textContent!.includes(totalBet!), `${name}の累計BET`);
+      .find((element) => element.textContent!.includes(name))!;
+    const cells = fields(row);
+    assert.equal(cells[0], rank, `${name}の順位`);
+    for (const value of [balance, totalBet])
+      assert.ok(
+        cells.some((cell) => amount(value).test(cell)),
+        `${name}の${value}`,
+      );
   }
+
+  cleanup();
+  await openMatch(makeState());
+  await receive(finished({ lose: true }));
+  assert.ok(screen.getByRole("status", { name: "YOU LOSE" }));
+  assert.equal(screen.queryByRole("status", { name: "YOU WIN" }), null);
 });
 
 test("ホストは再戦とロビーへ戻るを選べ、参加者は待つだけになる", async () => {

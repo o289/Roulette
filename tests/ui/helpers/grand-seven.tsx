@@ -152,6 +152,19 @@ export const pressable = (name: string | RegExp) => {
 };
 export const text = () => document.body.textContent!;
 
+/**
+ * 範囲の中のどれか1つの欄(要素)に書かれているか。
+ * 範囲全体の文は、隣の欄の数字とつながるので、数字の照合に使わない。
+ */
+export const shows = (root: Element, pattern: RegExp) =>
+  [root, ...root.querySelectorAll("*")].some((element) =>
+    pattern.test(element.textContent!.trim()),
+  );
+/** 一覧や表の1行の、欄ごとの文。 */
+export const fields = (row: Element) => [...row.children].map((child) => child.textContent!.trim());
+/** その数だけが書かれているか(前後に別の数字が続くものは、認めない)。 */
+export const amount = (value: string) => new RegExp(`(?<![\\d,])${value}(?![\\d,])`);
+
 /** 範囲の中の札などの名前(読み上げ名、画像の代わりの文、要素ごとの文)。 */
 export const labels = (root: Element) =>
   [root, ...root.querySelectorAll("*")].flatMap((element) =>
@@ -221,9 +234,9 @@ export function makeState(over: Partial<GrandSevenPublicState> = {}): GrandSeven
     players: [player("red", "AOI"), player("blue", "MIDORI")],
     dealer: {
       ...emptyHand(),
-      numbers: [card("n12"), card("n02")],
+      numbers: [card("n12")],
       hole: { id: "hole", face: null },
-      total: 14,
+      total: 12,
       status: "waiting",
     },
     step: null,

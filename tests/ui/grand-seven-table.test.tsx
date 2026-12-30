@@ -7,11 +7,13 @@ import type { GrandSevenEvent } from "../../shared/games/grand-seven/events.ts";
 import type { GrandSevenPublicState } from "../../shared/games/grand-seven/protocol.ts";
 import {
   advance,
+  amount,
   button,
   card,
   click,
   commands,
   FakeSocket,
+  fields,
   join,
   labels,
   makeState,
@@ -19,6 +21,7 @@ import {
   player,
   pressable,
   receive,
+  shows,
   text,
   useGrandSevenTest,
 } from "./helpers/grand-seven.tsx";
@@ -73,36 +76,46 @@ test("自分の手札と、倍率と配当額を出す", async () => {
   const me = player("red", "AOI", {
     numbers: [card("n08"), card("n05")],
     bonuses: [card("plus04")],
-    // 手札から計算した値(17)ではなく、サーバーの値を出すことを確かめる。
-    multiplier: 34,
     double: card("times2"),
-    payout: 8_500,
+    // 札や確定BETから計算しても出ない値にして、サーバーの値を出すことを確かめる。
+    multiplier: 91,
+    payout: 7_777,
   });
   await openMatch(makeState({ players: [me, player("blue", "MIDORI")] }));
   const shown = labels(hand());
   for (const name of ["8", "5", "+4", "×2"]) assert.ok(shown.includes(name), `${name}の札`);
-  assert.match(hand().textContent!, times(34));
-  assert.match(text(), /8,500/);
+  assert.ok(shows(hand(), times(91)), "×91");
+  assert.match(text(), /7,777/);
 });
 
 test("ディーラーは、公開前は見えている合計と「?」を、公開後は合計だけを出す", async () => {
   const state = makeState();
-  await openMatch(state);
-  assert.match(dealer().textContent!, /14\s*\+?\s*[?？]/);
+  const open = card("n12");
+  const bonus = card("plus06");
+  // 合計は、札から計算しても出ない値にする。
+  await openMatch(
+    makeState({ dealer: { ...state.dealer, numbers: [open], bonuses: [bonus], total: 37 } }),
+  );
+  assert.match(dealer().textContent!, /37\s*\+?\s*[?？]/);
+  for (const name of ["12", "+6"]) assert.ok(labels(dealer()).includes(name), `表の札 ${name}`);
+  assert.ok(!labels(dealer()).includes("9"), "裏の札は出さない");
+
   await receive(
     makeState({
       phase: "dealer",
       dealer: {
         ...state.dealer,
-        numbers: [...state.dealer.numbers, card("n09")],
+        numbers: [open, card("n09")],
+        bonuses: [bonus],
         hole: null,
-        total: 23,
+        total: 58,
         status: "stood",
       },
     }),
   );
-  assert.match(dealer().textContent!, /23/);
+  assert.match(dealer().textContent!, /58/);
   assert.doesNotMatch(dealer().textContent!, /[?？]/);
+  for (const name of ["12", "+6", "9"]) assert.ok(labels(dealer()).includes(name), `札 ${name}`);
 });
 
 test("ほかの席に、倍率と状態(BUST、確定、GRAND SEVEN、追加BET不可)を出す", async () => {
@@ -124,8 +137,9 @@ test("ほかの席に、倍率と状態(BUST、確定、GRAND SEVEN、追加BET�
     ["SUMI", 33],
     ["KOGANE", 44],
   ].forEach(([name, multiplier], index) => {
-    const seat = screen.getByLabelText(`${name}の席`).textContent!;
-    assert.match(seat, times(multiplier as number), `${name}の倍率`);
+    const tag = screen.getByLabelText(`${name}の席`);
+    assert.ok(shows(tag, times(multiplier as number)), `${name}の倍率`);
+    const seat = tag.textContent!;
     states.forEach((state, other) => {
       if (other === index) assert.match(seat, state, `${name}の状態`);
       else assert.doesNotMatch(seat, state, `${name}に別の状態`);
@@ -137,19 +151,20 @@ test("一覧で、全員の所持・BET・倍率・配当額・累計BET・NPC�
   await openMatch(
     makeState({
       players: [
+        // 一覧では、1億以上も省略せずに正確な値を出す。
         player("red", "AOI", {
-          balance: 8_765,
-          bet: 1_250,
-          multiplier: 13,
-          payout: 16_250,
-          totalBet: 3_333,
+          balance: 12_345_678_901,
+          bet: 234_567_891,
+          multiplier: 91,
+          payout: 345_678_912_345,
+          totalBet: 456_789_123,
         }),
         player("blue", "NPC 01", {
           npc: { number: 1, personality: "gambler" },
           balance: 2_468,
           bet: 500,
-          multiplier: 6,
-          payout: 3_000,
+          multiplier: 67,
+          payout: 3_777,
           totalBet: 1_111,
         }),
       ],
@@ -162,16 +177,24 @@ test("一覧で、全員の所持・BET・倍率・配当額・累計BET・NPC�
       ...within(dialog).queryAllByRole("row"),
       ...within(dialog).queryAllByRole("listitem"),
     ];
-    return rows.find((element) => element.textContent!.includes(name))!.textContent!;
+    return rows.find((element) => element.textContent!.includes(name))!;
   };
   for (const [name, values, multiplier] of [
-    ["AOI", ["8,765", "1,250", "16,250", "3,333"], 13],
-    ["NPC 01", ["2,468", "500", "3,000", "1,111", "ギャンブラー型"], 6],
+    ["AOI", ["12,345,678,901", "234,567,891", "345,678,912,345", "456,789,123"], 91],
+    ["NPC 01", ["2,468", "500", "3,777", "1,111"], 67],
   ] as const) {
-    const content = row(name);
-    for (const value of values) assert.ok(content.includes(value), `${name}の${value}`);
-    assert.match(content, times(multiplier), `${name}の倍率`);
+    const cells = fields(row(name));
+    for (const value of values)
+      assert.ok(
+        cells.some((cell) => amount(value).test(cell)),
+        `${name}の${value}`,
+      );
+    assert.ok(
+      cells.some((cell) => times(multiplier).test(cell)),
+      `${name}の倍率`,
+    );
   }
+  assert.ok(row("NPC 01").textContent!.includes("ギャンブラー型"));
   assert.match(text(), /山札\D*61/);
 });
 
@@ -299,8 +322,8 @@ test("演出の間は手札・倍率・所持を前の表示のままにし、�
   const drawn = card("n05");
   const before = player("red", "AOI", {
     numbers: [first],
-    multiplier: 8,
-    payout: 2_000,
+    multiplier: 81,
+    payout: 2_111,
     balance: 6_100,
   });
   const rival = player("blue", "MIDORI");
@@ -325,8 +348,8 @@ test("演出の間は手札・倍率・所持を前の表示のままにし、�
         {
           ...before,
           numbers: [first, drawn],
-          multiplier: 13,
-          payout: 16_250,
+          multiplier: 93,
+          payout: 16_999,
           balance: 5_100,
           bet: 1_250,
         },
@@ -336,15 +359,15 @@ test("演出の間は手札・倍率・所持を前の表示のままにし、�
   );
   const old = () => {
     assert.ok(!labels(hand()).includes("5"), "引いた札はまだ出さない");
-    assert.match(hand().textContent!, times(8));
+    assert.ok(shows(hand(), times(81)), "×81");
     assert.match(text(), /6,100/);
-    assert.doesNotMatch(text(), /5,100|16,250/);
+    assert.doesNotMatch(text(), /5,100|16,999/);
   };
   old();
   await advance(duration - 300);
   old();
   await advance(600);
   assert.ok(labels(hand()).includes("5"));
-  assert.match(hand().textContent!, times(13));
+  assert.ok(shows(hand(), times(93)), "×93");
   assert.match(text(), /5,100/);
 });
