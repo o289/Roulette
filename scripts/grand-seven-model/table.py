@@ -9,8 +9,8 @@ from mathutils import Vector
 from cards import GAME_NAME, SERIF
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "public/flip-seven"                # ゲームが読む出力
-REVIEW = ROOT / "assets/flip-seven-review"      # 絵の元と確認用の画像
+OUT = ROOT / "public/grand-seven"                # ゲームが読む出力
+REVIEW = ROOT / "assets/grand-seven-review"      # 絵の元と確認用の画像
 FACE = OUT / "faces"
 CHIP = ROOT / "public/chips/casino-chip.glb"
 A, B, N = 1.9, 1.1, 3.4                       # フェルトの半幅・半奥行き・角の丸み
