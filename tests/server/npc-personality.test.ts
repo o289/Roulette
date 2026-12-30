@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import { NPC_TRAITS } from "../../server/core/games/grand-seven/npc.ts";
 import { traits } from "../../server/core/games/roulette/modes/deathmatch/npc-strategy.ts";
 import { profile } from "../../server/core/games/roulette/modes/bluff/npc-strategy.ts";
 import { TENDENCIES } from "../../server/core/games/splender-roulette/npc.ts";
@@ -21,8 +22,9 @@ const RISK_VALUES = {
     "bluff risk": (name) => profile[name].risk,
   },
   "splender-roulette": { risk: (name) => TENDENCIES[name].risk },
+  "grand-seven": { risk: (name) => NPC_TRAITS[name].risk },
 } satisfies Record<
-  EnterableGameId,
+  EnterableGameId | "grand-seven",
   Record<string, (name: keyof typeof NPC_PERSONALITIES) => number>
 >;
 
