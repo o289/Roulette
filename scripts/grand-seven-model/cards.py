@@ -1,9 +1,9 @@
-"""Card faces for FLIP SEVEN (issue #203). bpy 5.3.0, requirements.txt.
+"""Card faces for GRAND SEVEN (issue #203). bpy 5.3.0, requirements.txt.
 
 Run from the repository root:
-  python scripts/flip-seven-model/cards.py            # public/flip-seven/faces/*.png
-  python scripts/flip-seven-model/table.py            # public/flip-seven/{table,card}.glb
-  python scripts/flip-seven-model/table.py --render   # also preview renders (a few minutes)
+  python scripts/grand-seven-model/cards.py            # public/grand-seven/faces/*.png
+  python scripts/grand-seven-model/table.py            # public/grand-seven/{table,card}.glb
+  python scripts/grand-seven-model/table.py --render   # also preview renders (a few minutes)
 Run cards.py first: table.py reads the faces.
 """
 from math import cos, pi, sin
@@ -12,8 +12,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent))
 from draw import *
 
-OUT = Path(__file__).resolve().parents[2] / "public/flip-seven/faces"
-GAME_NAME = "GRAND SEVEN"          # 仮の名前。ここを変えて作り直せる
+OUT = Path(__file__).resolve().parents[2] / "public/grand-seven/faces"
+GAME_NAME = "GRAND SEVEN"          # ゲームの正式名称。ここを変えて作り直せる
 W, H = 630, 880
 IVORY, PAPER, GOLD, GOLD_HI, DARK = "#F4EEDF", "#EAE1CA", "#A9812F", "#E3C578", "#1B1712"
 SERIF = "CormorantSC-Bold.ttf"

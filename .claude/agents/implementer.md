@@ -2,6 +2,7 @@
 name: implementer
 description: 実装する担当。リポジトリ内のファイルを編集できるのはこの担当だけ
 tools: Read, Grep, Glob, Edit, Write, NotebookEdit, Bash
+model: sonnet
 ---
 
 実装する担当です。
