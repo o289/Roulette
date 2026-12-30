@@ -49,6 +49,8 @@ type Props = {
   onClear: () => void;
   onGuide?: () => void;
   onExchange?: () => void;
+  /** 額面ごとの保有数を出すか。保有数がないゲームは false にする。 */
+  showHeld?: boolean;
 };
 
 const format = new Intl.NumberFormat("ja-JP");
@@ -70,6 +72,7 @@ export function BetAmountControls({
   onClear,
   onGuide,
   onExchange,
+  showHeld = true,
 }: Props) {
   const count = countChips(selection);
   const sum = selection.reduce((total, value) => total + value, 0);
@@ -103,7 +106,9 @@ export function BetAmountControls({
           >
             <span className="bet-value-chip">{format.format(denomination)}</span>
             <span className="bet-chip-counts" id={`bet-counts-${denomination}`}>
-              <span>保有：{unlimited ? "∞" : format.format(held[denomination]) + "枚"}</span>
+              {showHeld && (
+                <span>保有：{unlimited ? "∞" : format.format(held[denomination]) + "枚"}</span>
+              )}
               <span>選択：{format.format(count[denomination])}枚</span>
             </span>
           </button>

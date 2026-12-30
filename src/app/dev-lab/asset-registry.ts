@@ -531,5 +531,17 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     ["src/games/splender-roulette/splender-settings-dialog.tsx"],
     "ルール設定",
   ),
+  entry("grand-seven")(
+    "grand-seven-screen",
+    "ui",
+    "GRAND SEVEN の画面",
+    [
+      "src/games/grand-seven/play-screen.tsx",
+      "src/games/grand-seven/action-panel.tsx",
+      "src/games/grand-seven/card-panel.tsx",
+      "src/games/grand-seven/waiting-panel.tsx",
+    ],
+    "画面",
+  ),
   // scaffold:asset-registry
 ];

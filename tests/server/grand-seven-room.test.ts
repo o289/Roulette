@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "vite-plus/test";
+import { onTestFinished, test, vi } from "vite-plus/test";
 import { DEDICATED_ROOM_BINDINGS } from "../../server/prod/dedicated-room-names.ts";
 import * as entrance from "../../server/prod/worker.ts";
 import { parseJsonc } from "../helpers/parse-jsonc.ts";
@@ -57,22 +57,34 @@ test("binding名の表の保存先は、すべて本番の設定の binding に�
   for (const binding of bindings) assert.ok(names.includes(binding), `binding ${binding}`);
 });
 
-test("GRAND SEVEN の本番の部屋は、開始を400で断って何も保存せず、状況の確認と片付けに答える", async () => {
+test("GRAND SEVENの本番の部屋は、開始の内容で試合を始めて保存し、違う形は400で断る", async () => {
+  // 時刻と予約は、仮のもので固定する。
+  vi.useFakeTimers();
+  vi.spyOn(performance, "now").mockImplementation(() => Date.now());
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
   const Room = (entrance as Record<string, unknown>).GrandSevenRoom as new (
     context: unknown,
     env: unknown,
   ) => { fetch(request: unknown): Promise<Response> };
   assert.equal(typeof Room, "function", "export GrandSevenRoom");
   const data = new Map<string, unknown>();
+  let alarmAt: number | null = null;
   let ready: Promise<unknown> = Promise.resolve();
   const room = new Room(
     {
       storage: {
         get: async (key: string) => data.get(key),
-        put: async (key: string, value: unknown) => void data.set(key, value),
+        put: async (key: string, value: unknown) => void data.set(key, structuredClone(value)),
         delete: async (key: string) => void data.delete(key),
-        setAlarm: async () => {},
-        deleteAlarm: async () => {},
+        setAlarm: async (time: number) => {
+          alarmAt = time;
+        },
+        deleteAlarm: async () => {
+          alarmAt = null;
+        },
       },
       blockConcurrencyWhile: (run: () => Promise<unknown>) => (ready = run()),
     },
@@ -81,11 +93,29 @@ test("GRAND SEVEN の本番の部屋は、開始を400で断って何も保存�
   await ready;
   const send = (path: string, method: string, body?: unknown) =>
     room.fetch({ url: `https://room.internal${path}`, method, json: async () => body });
-  const seed = { host: "red", members: [{ owner: "red", token: "red-token" }] };
+  const seed = {
+    host: "red",
+    members: [{ owner: "red", token: "red-token" }],
+    npcs: { blue: { number: 1, preference: "cautious", personality: "cautious" } },
+    settings: { initialChips: 5_000, rounds: 7, turnSeconds: 30 },
+  };
 
-  // 開始を実装したら、この確認は、開始できることの確認に置き換える。
-  assert.equal((await send("/start", "POST", seed)).status, 400);
+  for (const wrong of [
+    null,
+    { ...seed, host: "green" },
+    { ...seed, members: [] },
+    { ...seed, npcs: {} },
+    { ...seed, settings: { ...seed.settings, rounds: 6 } },
+  ])
+    assert.equal((await send("/start", "POST", wrong)).status, 400, JSON.stringify(wrong));
   assert.equal(data.size, 0);
   assert.deepEqual(await (await send("/status", "GET")).json(), { phase: null });
+
+  assert.equal((await send("/start", "POST", seed)).status, 204);
+  assert.equal(data.size, 1);
+  assert.ok(alarmAt);
+  const { phase } = (await (await send("/status", "GET")).json()) as { phase: string };
+  assert.ok(!["waiting", "finished", "invalid", null].includes(phase), phase);
   assert.equal((await send("/reset", "POST")).status, 204);
+  assert.equal(data.size, 0);
 });

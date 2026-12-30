@@ -10,7 +10,11 @@ import { createRouletteGameRoom, type RouletteRoomBindings } from "../games/roul
 import type { Scheduler } from "../ports/scheduler.ts";
 import type { CasinoGameRoom, DedicatedRoom, DedicatedRoomTransport } from "./game-room.ts";
 import { createGrandSevenGameRoom as engine_grand_seven } from "../games/grand-seven/engine.ts";
-import { createGrandSevenRoom as room_grand_seven } from "../games/grand-seven/room.ts";
+import {
+  createGrandSevenRoom,
+  newGrandSevenRoom,
+  type GrandSevenSeed,
+} from "../games/grand-seven/room.ts";
 // scaffold:game-engine-imports
 
 export const DEFAULT_CASINO_GAME_ID = "roulette";
@@ -22,7 +26,8 @@ export type DedicatedRoomFactory = (seed: never, scheduler: Scheduler) => Dedica
 export const DEDICATED_ROOMS = {
   "splender-roulette": (seed: SplenderRoomSeed, scheduler) =>
     createSplenderRoom(newSplenderRoomFromSeed(seed), scheduler, () => {}, Math.random, true),
-  "grand-seven": room_grand_seven,
+  "grand-seven": (seed: GrandSevenSeed, scheduler) =>
+    createGrandSevenRoom(newGrandSevenRoom(seed), scheduler),
   // scaffold:dedicated-rooms
 } satisfies Partial<Record<CasinoGameId, DedicatedRoomFactory>>;
 
