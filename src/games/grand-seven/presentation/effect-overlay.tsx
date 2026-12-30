@@ -30,8 +30,7 @@ function bannersOf(event: GrandSevenEvent, state: GrandSevenPublicState): Banner
       return one(event.owner, "CASH OUT", `×${event.multiplier}`);
     case "dealerReveal":
       if (event.result === "bust") return one("dealer", "BUST", undefined, "bust");
-      if (event.result === "secondChance")
-        return one("dealer", "SECOND CHANCE", "セーフ", "safe");
+      if (event.result === "secondChance") return one("dealer", "SECOND CHANCE", "セーフ", "safe");
       return [];
     case "settlement":
       return event.results.map(({ owner, result }, order) => ({

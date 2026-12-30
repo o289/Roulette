@@ -105,7 +105,8 @@ export function createTableEffects(seatIndex: (seat: GrandSevenSeat) => number |
           const { at, yaw, width } = row(seat);
           mesh(plateGeometry, "frost", at, yaw, width, LAYOUT.card.length + 0.03, 0.022);
           mesh(ringGeometry, "ice", at, yaw, width * 0.62 * scale, 0.16 * scale);
-        } else if (name === "bonus" || name === "double") ringAt("gold", slot(seat, "bonus", 0), scale);
+        } else if (name === "bonus" || name === "double")
+          ringAt("gold", slot(seat, "bonus", 0), scale);
         else if (name === "secondChance") ringAt("gold", slot(seat, "second", 0), scale);
         else if (name === "grandSeven" || name === "flipThree" || name === "win") {
           const { at, yaw, width } = row(seat);

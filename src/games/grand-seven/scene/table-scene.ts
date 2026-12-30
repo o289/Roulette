@@ -361,7 +361,9 @@ export class GrandSevenTableScene {
         }),
         card.face === null ? 0 : 1,
       );
-      visual.setGray(card.gray && (!bust || bust.seat !== card.seat || elapsed >= bust.startMs + 300));
+      visual.setGray(
+        card.gray && (!bust || bust.seat !== card.seat || elapsed >= bust.startMs + 300),
+      );
     }
     for (const [id, moves] of cardMoves) {
       if (elapsed >= moves.at(-1)!.endMs) continue;

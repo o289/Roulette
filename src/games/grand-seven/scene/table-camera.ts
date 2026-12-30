@@ -48,6 +48,7 @@ export function cameraFocus(state: {
   active: string | null;
   me: ChipOwner;
 }): "table" | number {
-  const own = state.active === state.me && ["turn", "flipThreeBet", "drawing"].includes(state.phase);
+  const own =
+    state.active === state.me && ["turn", "flipThreeBet", "drawing"].includes(state.phase);
   return own ? CHIP_PLAYER_NUMBERS[state.me] - 1 : "table";
 }

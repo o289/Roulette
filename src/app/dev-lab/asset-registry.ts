@@ -530,5 +530,41 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     ["src/games/splender-roulette/splender-settings-dialog.tsx"],
     "ルール設定",
   ),
+  entry("grand-seven")(
+    "dealer-table",
+    "3d",
+    "卓と視点",
+    ["src/games/grand-seven/scene/table-scene.ts", "src/games/grand-seven/scene/table-camera.ts"],
+    "卓と視点",
+  ),
+  entry("grand-seven")(
+    "number-cards",
+    "3d",
+    "数字の札と特殊の札",
+    ["src/games/grand-seven/scene/card-visual.ts"],
+    "札",
+  ),
+  entry("grand-seven")(
+    "card-effects",
+    "effect",
+    "札の演出",
+    [
+      "src/games/grand-seven/presentation/effect-overlay.tsx",
+      "src/games/grand-seven/presentation/effect-plan.ts",
+      "src/games/grand-seven/presentation/grand-seven-stage.tsx",
+      "src/games/grand-seven/presentation/use-cue-playback.ts",
+    ],
+    "札の演出",
+  ),
+  entry("grand-seven")(
+    "chip-effects",
+    "effect",
+    "チップの演出",
+    [
+      "src/games/grand-seven/scene/chip-layout.ts",
+      "src/games/grand-seven/presentation/effect-plan.ts",
+    ],
+    "チップの演出",
+  ),
   // scaffold:asset-registry
 ];

@@ -114,11 +114,7 @@ export function finalLayout(
   ];
   const cards = hands.flatMap(({ seat, hand, actions, hole }) => {
     const zones = {
-      number: [
-        ...hand.numbers,
-        ...(hand.bustCard ? [hand.bustCard] : []),
-        ...(hole ? [hole] : []),
-      ],
+      number: [...hand.numbers, ...(hand.bustCard ? [hand.bustCard] : []), ...(hole ? [hole] : [])],
       bonus: [...hand.bonuses, ...(hand.double ? [hand.double] : [])],
       second: hand.secondChance ? [hand.secondChance] : [],
       action: actions,
@@ -343,14 +339,7 @@ export function planCue(
     }
 
     if (addBet && to !== "dealer" && to !== state.me)
-      chip(
-        { at: "player", ...seatFields(to) },
-        betPlace(to, "add"),
-        addBet,
-        "add",
-        0,
-        at(0.2),
-      );
+      chip({ at: "player", ...seatFields(to) }, betPlace(to, "add"), addBet, "add", 0, at(0.2));
     if (result === "secondChance" && used)
       discard(used, slotOf(used.id, to, "second"), landed, 0.8);
 
@@ -377,8 +366,7 @@ export function planCue(
     if (result === "grandSeven") effect("grandSeven", to, 0.45, 1);
     if (result === "bust") {
       effect("bust", to, landed, 1);
-      if (to !== "dealer")
-        moveBets(to, { at: "tray" }, at(0.75), durationMs, addBet ? at(0.2) : 0);
+      if (to !== "dealer") moveBets(to, { at: "tray" }, at(0.75), durationMs, addBet ? at(0.2) : 0);
     }
   }
 

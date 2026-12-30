@@ -103,6 +103,10 @@ export const LAB_CATALOG = [
     id: "grand-seven",
     label: "GRAND SEVEN",
     buttons: [
+      button("卓と視点"),
+      button("札"),
+      button("札の演出"),
+      button("チップの演出"),
       // scaffold:asset-catalog:grand-seven
     ],
   },
