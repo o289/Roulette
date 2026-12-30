@@ -125,3 +125,50 @@ test("どの卓の敷物も重ならない", async () => {
   assert.deepEqual(overlapping, []);
   assert.equal(mats.length, GAMES.length);
 });
+
+/** #200 の表の、卓の中心(px)。部屋は横 2600・縦 1650。 */
+const TABLE_CENTERS = {
+  CRAPS: [1300, 454],
+  ROULETTE: [940, 662],
+  BLACKJACK: [1660, 662],
+  "GRAND SEVEN": [580, 870],
+  POKER: [2020, 870],
+  "SPLENDER ROULETTE": [940, 1078],
+  BACCARAT: [1660, 1078],
+} as const;
+
+test("7つの卓は、決めた位置に、同じ大きさの敷物で置かれる", async () => {
+  await openFloor();
+  const near = (a: number, b: number) => Math.abs(a - b) <= 0.5;
+  const mats = drawnMats();
+  for (const [name, [x, y]] of Object.entries(TABLE_CENTERS)) {
+    const { left, top } = button(name).style;
+    assert.ok(
+      near((parseFloat(left) / 100) * 2600, x) && near((parseFloat(top) / 100) * 1650, y),
+      `${name} の吹き出しの位置が ${left}, ${top}`,
+    );
+    assert.ok(
+      mats.some((mat) => near(mat.x, x) && near(mat.y, y)),
+      `${name} の敷物が (${x}, ${y}) にない`,
+    );
+  }
+  for (const ellipse of document.querySelectorAll('svg ellipse[transform^="rotate("]')) {
+    assert.equal(ellipse.getAttribute("rx"), "174");
+    assert.equal(ellipse.getAttribute("ry"), "92");
+  }
+});
+
+test("GRAND SEVEN の卓の絵には数字の違う7枚のカードと名前があり、吹き出しのマークは7", async () => {
+  await openFloor();
+  assert.equal(button("GRAND SEVEN").querySelector("i")?.textContent, "7");
+  const texts = (root: Element) =>
+    [...root.querySelectorAll("svg text")].map((text) => text.textContent?.trim() ?? "");
+  assert.ok(texts(document.body).includes("GRAND SEVEN"), "地図の卓の文字");
+  click("GRAND SEVEN");
+  const card = texts(dialog("GRAND SEVEN"));
+  assert.ok(card.includes("GRAND SEVEN"), "説明画面の卓の文字");
+  assert.deepEqual(
+    card.filter((text) => /^\d+$/.test(text)).sort((a, b) => Number(a) - Number(b)),
+    ["0", "3", "5", "7", "9", "11", "12"],
+  );
+});

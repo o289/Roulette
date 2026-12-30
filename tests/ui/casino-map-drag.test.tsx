@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import { CASINO_FLOOR_GAMES } from "../../shared/casino-games.ts";
 import { openFloor } from "./helpers/casino-floor.tsx";
@@ -57,6 +57,8 @@ function bubbleInMap(placement: { left: number; top: number }) {
 }
 
 const observers = new Set<() => void>();
+/** 指やボタンを離した後の、ポインターの捕捉の解除。 */
+let releaseAll = () => {};
 const added: [object, string][] = [];
 function define(target: object, name: string, descriptor: PropertyDescriptor) {
   Object.defineProperty(target, name, { configurable: true, ...descriptor });
@@ -113,29 +115,54 @@ beforeEach(() => {
       ? new DOMRect(moved.x, moved.y, mapSize().width, mapSize().height)
       : new DOMRect(0, 0, size.width, size.height);
   });
-  define(Element.prototype, "setPointerCapture", { value() {} });
-  define(Element.prototype, "releasePointerCapture", { value() {} });
-  define(Element.prototype, "hasPointerCapture", { value: () => false });
+  // ポインターの捕捉は、ブラウザと同じく、捕まえた要素だけが持ち、離すと消える。
+  const captured = new Map<number, Element>();
+  define(Element.prototype, "setPointerCapture", {
+    value(this: Element, id: number) {
+      captured.set(id, this);
+    },
+  });
+  define(Element.prototype, "releasePointerCapture", {
+    value(this: Element, id: number) {
+      if (captured.get(id) === this) captured.delete(id);
+    },
+  });
+  define(Element.prototype, "hasPointerCapture", {
+    value(this: Element, id: number) {
+      return captured.get(id) === this;
+    },
+  });
+  releaseAll = () => captured.clear();
   vi.stubGlobal("innerWidth", size.width);
   vi.stubGlobal("innerHeight", size.height);
+  // ブラウザと同じく、見始めた時に1回と、大きさが変わった時に知らせる。大きさに移動は含めない。
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      private readonly notify: () => void;
+      private readonly callback: ResizeObserverCallback;
       private readonly targets = new Set<Element>();
+      private readonly notify = () => {
+        if (this.targets.size === 0) return;
+        const entries = [...this.targets].map((target) => {
+          const { width, height } = sizeOf(target);
+          const box = [{ inlineSize: width, blockSize: height }];
+          return {
+            target,
+            contentRect: new DOMRect(0, 0, width, height),
+            contentBoxSize: box,
+            borderBoxSize: box,
+            devicePixelContentBoxSize: box,
+          };
+        });
+        this.callback(entries, this as unknown as ResizeObserver);
+      };
       constructor(callback: ResizeObserverCallback) {
-        this.notify = () =>
-          callback(
-            [...this.targets].map(
-              (target) =>
-                ({ target, contentRect: target.getBoundingClientRect() }) as ResizeObserverEntry,
-            ),
-            this as unknown as ResizeObserver,
-          );
+        this.callback = callback;
       }
       observe(target: Element) {
         this.targets.add(target);
         observers.add(this.notify);
+        queueMicrotask(this.notify);
       }
       unobserve(target: Element) {
         this.targets.delete(target);
@@ -175,8 +202,10 @@ const down = (target: Element, pointerType = "mouse") =>
   fireEvent.pointerDown(target, pointer(0, 0, pointerType, 1));
 const move = (target: Element, dx: number, dy: number, pointerType = "mouse") =>
   fireEvent.pointerMove(target, pointer(dx, dy, pointerType, 1));
-const up = (target: Element, dx: number, dy: number, pointerType = "mouse") =>
+function up(target: Element, dx: number, dy: number, pointerType = "mouse") {
   fireEvent.pointerUp(target, pointer(dx, dy, pointerType, 0));
+  releaseAll();
+}
 /** 押して、少しずつ動かして、離す。 */
 function drag(target: Element, dx: number, dy: number, pointerType = "mouse") {
   down(target, pointerType);
@@ -232,32 +261,75 @@ test("「中央に戻る」で、最初の位置になる", async () => {
   assertOffset(-200, -90);
   fireEvent.click(button("中央に戻る"));
   assertOffset(-500, -290);
+  // 画面の大きさを変えた後も、その大きさでの最初の位置に戻る(地図 2080×1320)。
+  await resize(1280, 720);
+  drag(map(), 100, 60);
+  fireEvent.click(button("中央に戻る"));
+  assertOffset(-400, -232);
+  // 1280×720 で開いた時も、同じ位置から始まる。
+  cleanup();
+  await openFloor();
+  assertOffset(-400, -232);
 });
 
 test("キーボードで選んだ卓が、画面に入る", async () => {
   await openFloor();
+  /** 敷物の範囲。卓の中心から、横に ±10.9u、下に 6.3u。 */
+  const tableArea = (name: string) => {
+    const { placement } = CASINO_FLOOR_GAMES.find((game) => game.name === name)!;
+    const moved = offset();
+    const bubble = bubbleInMap(placement);
+    const x = moved.x + bubble.x;
+    const bubbleY = moved.y + bubble.y;
+    return {
+      left: x - unit() * 10.9,
+      right: x + unit() * 10.9,
+      top: bubbleY - BUBBLE.height / 2,
+      bottom: bubbleY + unit() * (6.4 + 6.3),
+    };
+  };
+  const inside = (name: string) => {
+    const area = tableArea(name);
+    return (
+      area.left >= -0.5 &&
+      area.right <= size.width + 0.5 &&
+      area.top >= -0.5 &&
+      area.bottom <= size.height + 0.5
+    );
+  };
   const focusByKeyboard = async (name: string) => {
+    assert.ok(!inside(name), `${name} は、選ぶ前は画面に収まっていない`);
     await act(async () => {
       fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab" });
       button(name).focus();
     });
-    const { placement } = CASINO_FLOOR_GAMES.find((game) => game.name === name)!;
-    const moved = offset();
-    const bubble = bubbleInMap(placement);
-    const left = moved.x + bubble.x;
-    const top = moved.y + bubble.y;
-    // 吹き出しの全体と、その下の卓の中心が、画面の中にある。
-    assert.ok(left >= BUBBLE.width / 2 && left <= size.width - BUBBLE.width / 2, `${name} 横`);
-    assert.ok(top >= BUBBLE.height / 2, `${name} 吹き出しの上`);
-    const table = top + unit() * 6.4;
-    assert.ok(table <= size.height, `${name} 卓の下`);
+    assert.ok(inside(name), `${name} の範囲 ${JSON.stringify(tableArea(name))}`);
   };
   // 左上の端へ動かすと、POKER は右の画面の外になる。
   drag(map(), 5000, 5000);
   await focusByKeyboard("POKER");
-  // 右下の端へ動かすと、CRAPS は左上の画面の外になる。
+  // 右下の端へ動かすと、CRAPS は上の画面の外になる。
   drag(map(), -5000, -5000);
   await focusByKeyboard("CRAPS");
+  // 右下の端へ動かすと、GRAND SEVEN は左の画面の外になる。
+  drag(map(), -5000, -5000);
+  await focusByKeyboard("GRAND SEVEN");
+});
+
+test("マウスで吹き出しを押した瞬間の focus では、地図は動かない", async () => {
+  await openFloor();
+  // 最初の位置では、POKER の卓は右の端で切れている。
+  const bubble = button("POKER");
+  assert.ok(bubble.getBoundingClientRect().right > size.width);
+  down(bubble);
+  fireEvent.mouseDown(bubble);
+  await act(async () => bubble.focus());
+  assertOffset(-500, -290);
+  up(bubble, 0, 0);
+  fireEvent.mouseUp(bubble);
+  fireEvent.click(bubble);
+  assertOffset(-500, -290);
+  assert.ok(screen.getByRole("dialog", { name: "POKER" }));
 });
 
 test("画面の大きさが変わっても、部屋の外を出さない", async () => {
