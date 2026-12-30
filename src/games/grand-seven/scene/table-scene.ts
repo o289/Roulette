@@ -291,10 +291,23 @@ export class GrandSevenTableScene {
       const point = new THREE.Vector3().copy(spot).project(this.camera);
       const x = (point.x + 1) / 2;
       const y = (1 - point.y) / 2;
-      if (x >= 0 && x <= 1 && y >= 0 && y <= 1) anchors[seat] = { x, y };
+      // 画面の外の席は、その方向の端に寄せる(画面の部品が、仮の位置に置き直さないようにする)。
+      // 席の札が切れたり、下の操作のボタンや右上の欄に隠れたりしない範囲にする。
+      const inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
+      const left = THREE.MathUtils.clamp(x, 0.05, 0.95);
+      const top = inside ? Math.min(y, 0.78) : THREE.MathUtils.clamp(y, 0.34, 0.7);
+      let place = left > 0.84 ? Math.max(top, 0.34) : top;
+      // 端に寄せた札どうしが同じ位置にならないように、下へずらす。
+      const taken = () =>
+        Object.values(anchors).some(
+          (other) => Math.abs(other.x - left) < 0.07 && Math.abs(other.y - place) < 0.1,
+        );
+      while (!inside && place < 0.78 && taken()) place += 0.11;
+      anchors[seat] = { x: left, y: place };
     };
     for (const player of this.state.players)
-      add(player.id, seatSpot(CHIP_PLAYER_NUMBERS[player.id] - 1, 0, 0.31));
+      // 席の札は、BETの置き場に重ねないように、PLAYER の文字の少し手前に置く。
+      add(player.id, seatSpot(CHIP_PLAYER_NUMBERS[player.id] - 1, 0, 0.47));
     add("dealer", onFelt(0, 0.56));
     // 同じ位置は知らせ直さない(受け取った画面の描き直しが、繰り返しにならない)。
     const key = JSON.stringify(anchors);

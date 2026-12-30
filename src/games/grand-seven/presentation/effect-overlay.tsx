@@ -104,7 +104,7 @@ function Banners({
               {
                 // 札に重ねないように、席の札の下に出す。下の端と右上(操作のボタンと残り時間)は空ける。
                 left: `${clamp(anchor.x, 0.14, 0.8) * 100}%`,
-                top: `${clamp(anchor.y + 0.07, 0.2, 0.74) * 100}%`,
+                top: `${clamp(anchor.y + 0.03, 0.2, 0.74) * 100}%`,
                 animationDelay: `${delay}ms`,
               } as CSSProperties
             }

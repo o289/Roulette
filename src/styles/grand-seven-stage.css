@@ -14,8 +14,10 @@
   height: 100%;
 }
 
+/* 画面の席の札より手前に、演出の間だけ出す。 */
 .grand-seven-banners {
   position: absolute;
+  z-index: 2;
   inset: 0;
   pointer-events: none;
 }
