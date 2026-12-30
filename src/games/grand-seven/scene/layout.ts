@@ -39,12 +39,16 @@ export function seatSpot(seat: number, lx: number, ly: number, height = 0) {
   );
 }
 
-export function cardSlot(seat: number, zone: CardZone, index: number): FeltSlot {
+/** `total` を渡すと、BONUS の枠はデザイン案と同じく、いちばん上の札を枠に合わせて下の札を左へ出す。 */
+export function cardSlot(seat: number, zone: CardZone, index: number, total?: number): FeltSlot {
   const [lx, ly] =
     zone === "number"
       ? [(index - 3) * data.numberStep, 0]
       : zone === "bonus"
-        ? [-data.specialX - index * data.stackShift, data.specialY]
+        ? [
+            -data.specialX - (total === undefined ? index : total - 1 - index) * data.stackShift,
+            data.specialY,
+          ]
         : zone === "second"
           ? [0, data.specialY]
           : [data.specialX + index * data.stackShift, data.specialY];

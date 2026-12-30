@@ -98,6 +98,7 @@ export class GrandSevenTableScene {
     this.scene.background = new THREE.Color("#1e1210");
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 0.82;
     this.renderer.domElement.setAttribute("aria-label", "GRAND SEVENの卓");
     const key = new THREE.DirectionalLight("#ffe9c6", 1.7);
     key.position.set(-1.6, 3, 1.4);
@@ -467,7 +468,15 @@ export class GrandSevenTableScene {
       const slot =
         seatIndex === undefined
           ? dealerSlot(zone === "action" ? "number" : zone, index)
-          : cardSlot(seatIndex, zone, index);
+          : cardSlot(
+              seatIndex,
+              zone,
+              index,
+              zone === "bonus"
+                ? this.layout?.cards.filter((c) => c.seatIndex === seatIndex && c.zone === zone)
+                    .length || undefined
+                : undefined,
+            );
       return flat(slot, slot.yaw);
     }
     if (at === "center")
