@@ -3,6 +3,8 @@
 座標は画面(three.js)の値で書く。x は右、y は高さ、z は手前(プレイヤー側)。原点は卓の布の中央。
 明かりと影は頂点の色に焼き込み、照明を使わない材質1つで、まとまりごとに1つの形にして出力する。
 色は、画面に出したい色(sRGB、0〜255)で計算し、出力の直前に線形の値にする。
+
+作り直し(リポジトリの一番上で): python scripts/grand-seven-model/room.py  # public/grand-seven/room.glb
 """
 from math import atan2, cos, exp, hypot, pi, sin, tau
 from pathlib import Path
@@ -20,7 +22,7 @@ RANDOM = Random(222)
 GOLD, GOLD_DARK, GOLD_LIGHT = (201, 163, 86), (141, 108, 48), (226, 190, 112)
 BLACK_STONE = (30, 33, 37)
 WATER, STAGE = (7, 26, 31), (23, 25, 27)
-FLOATING = ((-2.75, -.9), (2.72, -1.05), (1.55, -2.1), (-1.55, -2.15), (2.75, .08), (-2.8, .55))
+FLOATING = ((-2.75, -.9), (2.72, -1.05), (1.55, -2.1), (-1.55, -2.15), (2.8, .08), (-2.8, .55))
 STONE = ((-1.66, -1.55), (1.66, -1.55))
 
 sections = {}
@@ -319,6 +321,9 @@ def maple_leaves():
         a, r = RANDOM.uniform(0, tau), RANDOM.uniform(1.12, 1.57)
         x, z = 2.7 * cos(a) * r, CZ + 1.8 * sin(a) * r
         # 右奥の一部は、席6の視点でボタンの後ろになる。
+        # 灯籠の台に埋まる位置には置かない(距離は、台の端と葉の大きさの和)。
+        if any(hypot(x - a, z - b) < .27 for a, b in FLOATING) or any(hypot(x - a, z - b) < .37 for a, b in STONE):
+            continue
         if z > .55 or hypot(x - 2.2, z + 1.6) < .4 or on_stage(x, z, 1.08) or x < LEFT + .2 or x > RIGHT - .2:
             continue
         placed += 1

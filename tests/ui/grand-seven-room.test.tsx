@@ -154,3 +154,15 @@ test("画面を閉じると、読み込みの途中でも、部屋の形と材�
     assert.deepEqual(late.held(), [], "読み込みの途中で閉じると解放していない"),
   );
 });
+
+test("読み込んだ部屋は、卓の3D画面の scene に、卓と一緒に入る", async () => {
+  const room = fakeRoom();
+  const table = new THREE.Group();
+  models.results.set(ROOM, async () => room.gltf);
+  models.results.set("/grand-seven/table.glb", async () => ({ scene: table }));
+  const scene = open();
+  await scene.ready;
+  assert.ok(room.gltf.scene.parent instanceof THREE.Scene, "部屋が scene に入っていない");
+  assert.equal(room.gltf.scene.parent, table.parent, "部屋と卓の scene が違う");
+  scene.dispose();
+});

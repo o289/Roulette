@@ -4,6 +4,7 @@ Run from the repository root:
   python scripts/grand-seven-model/cards.py            # public/grand-seven/faces/*.webp
   python scripts/grand-seven-model/table.py            # public/grand-seven/{table,card}.glb
   python scripts/grand-seven-model/table.py --render   # also preview renders (a few minutes)
+  python scripts/grand-seven-model/room.py             # public/grand-seven/room.glb
 Run cards.py first: table.py reads the faces.
 """
 from math import cos, pi, sin
