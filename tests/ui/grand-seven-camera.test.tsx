@@ -33,6 +33,7 @@ vi.mock("three", async (original) => {
 });
 vi.mock("three/addons/environments/RoomEnvironment.js", () => ({
   RoomEnvironment: class {
+    traverse() {}
     dispose() {}
   },
 }));

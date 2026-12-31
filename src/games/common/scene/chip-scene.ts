@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import {
   CHIP_OWNERS,
   CHIP_THICKNESS_M,
@@ -10,6 +9,7 @@ import {
   type ChipRecord,
 } from "../../../../shared/games/common/state/chip-model.ts";
 import { createRetryingAsset } from "./chip-asset.ts";
+import { createStudioEnvironment } from "./studio-environment.ts";
 import type { StackSpec } from "../../../../shared/games/common/board/stack-spec.ts";
 
 const OWNER_KEYS = Object.keys(CHIP_OWNERS) as ChipOwner[];
@@ -204,7 +204,6 @@ export function createChipVisualFactory() {
   const stackPoses = new WeakMap<StackSpec, DrawPose[]>();
   let environment: THREE.Texture | null = null;
   let environmentTarget: THREE.WebGLRenderTarget | null = null;
-  let pmrem: THREE.PMREMGenerator | null = null;
   let primitives: Primitive[] | null = null;
   const goldClones = new Map<THREE.Material, THREE.Material>();
   const denominationMaterials = new Map<ChipDenomination, THREE.MeshBasicMaterial>();
@@ -333,13 +332,7 @@ export function createChipVisualFactory() {
   };
   const setRenderer = (renderer: THREE.WebGLRenderer) => {
     environmentTarget?.dispose();
-    pmrem?.dispose();
-    pmrem = new THREE.PMREMGenerator(renderer);
-    const room = new RoomEnvironment();
-    environmentTarget = pmrem.fromScene(room, 0.04);
-    room.dispose();
-    pmrem.dispose();
-    pmrem = null;
+    environmentTarget = createStudioEnvironment(renderer);
     environment = environmentTarget.texture;
     primitives?.forEach((primitive) => applyEnvironment(primitive));
   };
@@ -404,7 +397,6 @@ export function createChipVisualFactory() {
       groups.forEach((_specs, group) => clear(group));
       groups.clear();
       environmentTarget?.dispose();
-      pmrem?.dispose();
       goldClones.forEach((material) => material.dispose());
       goldClones.clear();
       denominationGeometry.dispose();
