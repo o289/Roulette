@@ -1,19 +1,16 @@
 // 配当の後の精算表。だれがいくら賭けて、いくら戻り、手持ちがいくらになったかを出す。
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import type { SplenderPublicPlayer } from "../../shared/splender-roulette.ts";
-import { purseFromTotal } from "../../shared/chip-purse.ts";
+import type { SplenderPublicPlayer } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { purseFromTotal } from "../../shared/games/common/chip-purse.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
-import { CHIP_OWNERS, type ChipOwner } from "../../src/game/state/chip-model.ts";
-import { planSettlement } from "../../src/game/state/roulette-settlement.ts";
-import {
-  roulettePayoutRows,
-  showsPayoutSummary,
-  splenderPayoutRows,
-} from "../../src/game/presentation/payout-summary/payout-summary-model.ts";
-import { withPayoutSummary } from "../../src/game/presentation/payout-summary/payout-summary-flow.ts";
-import { presentPayout } from "../../src/game/splender-roulette/payout-report.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../shared/games/common/state/chip-model.ts";
+import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
+import { roulettePayoutRows, showsPayoutSummary } from "../../src/games/roulette/payout-rows.ts";
+import { splenderPayoutRows } from "../../src/games/splender-roulette/payout-rows.ts";
+import { withPayoutSummary } from "../../src/games/common/presentation/payout-summary/payout-summary-flow.ts";
+import { presentPayout } from "../../src/games/splender-roulette/payout-report.ts";
 
 const [first, second, third] = Object.keys(CHIP_OWNERS) as ChipOwner[];
 

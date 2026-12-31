@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentProps } from "react";
 import { IntegratedTableDemo } from "../../game/GameView.tsx";
+import type { RouletteViewExtras } from "../../games/roulette/view-props.ts";
 import { createLocalRoom, type LocalRoom } from "../../network/local-room.ts";
 
 type TableProps = Omit<NonNullable<ComponentProps<typeof IntegratedTableDemo>>, "entry">;
@@ -11,8 +12,10 @@ type TableProps = Omit<NonNullable<ComponentProps<typeof IntegratedTableDemo>>, 
  */
 export function LocalIntegratedTable({
   onRoom,
+  onDebugApi,
+  outcomePreview,
   ...props
-}: TableProps & { onRoom?: (room: LocalRoom | null) => void }) {
+}: TableProps & RouletteViewExtras & { onRoom?: (room: LocalRoom | null) => void }) {
   const [room, setRoom] = useState<LocalRoom | null>(null);
   useEffect(() => {
     const created = createLocalRoom();
@@ -24,5 +27,11 @@ export function LocalIntegratedTable({
       onRoom?.(null);
     };
   }, [onRoom]);
-  return room ? <IntegratedTableDemo {...props} entry={room.entry} /> : null;
+  return room ? (
+    <IntegratedTableDemo
+      {...props}
+      gameProps={{ onDebugApi, outcomePreview } satisfies RouletteViewExtras}
+      entry={room.entry}
+    />
+  ) : null;
 }

@@ -1,6 +1,6 @@
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { PHASE_ANNOUNCE_MS } from "../../shared/splender-roulette.ts";
+import { PHASE_ANNOUNCE_MS } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import {
   createMatch,
   commandMatch,
@@ -8,12 +8,12 @@ import {
   finishSpin,
   invalidateMatch,
   matchView,
-} from "../../server/core/splender-roulette/state.ts";
+} from "../../server/core/games/splender-roulette/state.ts";
 import {
   applyAction,
   discountedCost,
   eligibleNobles,
-} from "../../server/core/splender-roulette/actions.ts";
+} from "../../server/core/games/splender-roulette/actions.ts";
 import {
   assetAmount,
   canAddBet,
@@ -21,24 +21,28 @@ import {
   evaluateBets,
   returnMultiplier,
   type Bet,
-} from "../../server/core/splender-roulette/betting.ts";
-import { dealNobles, drawSplenderCard } from "../../server/core/splender-roulette/market.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+} from "../../server/core/games/splender-roulette/betting.ts";
+import { dealNobles, drawSplenderCard } from "../../server/core/games/splender-roulette/market.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
 import {
   createSplenderRoom,
   newSplenderRoom,
   newSplenderRoomFromSeed,
-} from "../../server/core/splender-roulette/room.ts";
-import { purseFromTotal, purseTotal, type ChipPurse } from "../../shared/chip-purse.ts";
-import { makeDenominations } from "../../src/game/state/roulette-settlement.ts";
-import { getBoardBet, boardBets } from "../../src/game/board/board-model.ts";
+} from "../../server/core/games/splender-roulette/room.ts";
 import {
-  defaultSplenderSettings,
+  purseFromTotal,
+  purseTotal,
+  type ChipPurse,
+} from "../../shared/games/common/chip-purse.ts";
+import { makeDenominations } from "../../shared/games/common/state/roulette-settlement.ts";
+import { getBoardBet, boardBets } from "../../shared/games/common/board/board-model.ts";
+import {
   SPLENDER_GEMS,
   type SplenderReply,
   type SplenderSeat,
-} from "../../shared/splender-roulette.ts";
-import type { CardFace, CardLevel } from "../../src/game/splender-roulette/card-artwork.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
+import type { CardFace, CardLevel } from "../../shared/games/splender-roulette/card-face.ts";
 
 const random = () => 0.42;
 const sit: SplenderSeat[] = [
@@ -193,7 +197,7 @@ test("BETは資産とJewelry領域を固定し、通常宝石と万能宝石の�
     priority: 1,
     coins: { 1: 0, 10: 0, 100: 0, 1000: 0 },
   });
-  assert.equal(returnMultiplier(getBoardBet("straight:38", "jewelry")!, "wild"), 27);
+  assert.equal(returnMultiplier(getBoardBet("straight:38", "jewelry")!, "wild"), 18);
   assert.equal(evaluateBets([bet("straight:1", "wild", 12)], 1).payout, 216);
 });
 
@@ -273,8 +277,8 @@ test("宝石2方式、割引5段階、万能宝石を優先する支払いを適
     ),
   );
   assert.equal(coinsOf(player), 9500);
-  assert.equal(player.balance.ruby, 10);
-  assert.equal(player.balance.diamond, 5);
+  assert.equal(player.balance.ruby, 20);
+  assert.equal(player.balance.diamond, 10);
   assert(
     !applyAction(
       player,
@@ -309,7 +313,7 @@ test("宝石2方式、割引5段階、万能宝石を優先する支払いを適
       draw,
     ),
   );
-  assert.equal(player.balance.ruby, 10);
+  assert.equal(player.balance.ruby, 20);
   assert.equal(player.balance.wild, 2);
 });
 

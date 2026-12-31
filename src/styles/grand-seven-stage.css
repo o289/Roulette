@@ -1,0 +1,100 @@
+/* GRAND SEVEN の卓の表示領域と、演出の文字。画面は暗くしない。 */
+.grand-seven-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #1e1210;
+}
+
+.grand-seven-canvas,
+.grand-seven-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 画面の席の札より手前に、演出の間だけ出す。 */
+.grand-seven-banners {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+
+.grand-seven-banner {
+  position: absolute;
+  margin: 0;
+  padding: 0.5rem 1.25rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid #e3c578;
+  border-radius: 14px;
+  background: rgb(23 19 16 / 0.9);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  color: #f4eedf;
+  text-align: center;
+  white-space: nowrap;
+  animation: grand-seven-banner-in 0.4s ease-out both;
+}
+
+.grand-seven-banner strong {
+  display: block;
+  color: #ffd66b;
+  font-family: Georgia, serif;
+  font-size: clamp(1.6rem, 3.2vw, 3rem);
+  letter-spacing: 0.04em;
+}
+
+.grand-seven-banner span {
+  display: block;
+  font-size: clamp(0.85rem, 1.3vw, 1.2rem);
+  font-weight: 700;
+}
+
+.grand-seven-banner.is-small {
+  padding: 0.25rem 0.75rem;
+}
+
+.grand-seven-banner.is-small strong {
+  font-size: clamp(1.1rem, 1.7vw, 1.6rem);
+}
+
+.grand-seven-banner.is-ice {
+  border-color: #9fdcff;
+  background: rgb(16 54 95 / 0.92);
+}
+
+.grand-seven-banner.is-ice strong {
+  color: #e8f7ff;
+}
+
+.grand-seven-banner.is-bust {
+  border-color: #ff8b7e;
+  background: rgb(110 20 28 / 0.92);
+}
+
+.grand-seven-banner.is-bust strong {
+  color: #fff1ee;
+}
+
+.grand-seven-banner.is-safe {
+  border-color: #ffd66b;
+  background: rgb(126 20 38 / 0.92);
+}
+
+.grand-seven-banner.is-plain strong {
+  color: #f4eedf;
+}
+
+@keyframes grand-seven-banner-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grand-seven-banner {
+    animation: none;
+  }
+}

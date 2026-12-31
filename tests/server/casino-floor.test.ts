@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
+import { createDevDedicatedRooms } from "../../server/dev/dedicated-rooms.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
+import type { GrandSevenReply } from "../../shared/games/grand-seven/protocol.ts";
 import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
+import { fakeClock } from "./helpers/grand-seven.ts";
 
 test("ホストが入室を開始し、各参加者の準備完了後にゲーム状態へ遷移する", () => {
   const hostToken = crypto.randomUUID();
@@ -45,11 +48,13 @@ test("ホストが入室を開始し、各参加者の準備完了後にゲー�
 test("SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す", async () => {
   const hostToken = crypto.randomUUID();
   const state = createWaitingRoomState(hostToken);
-  let seed: import("../../shared/splender-roulette.ts").SplenderRoomSeed | null = null;
+  let seed:
+    | import("../../shared/games/splender-roulette/splender-roulette.ts").SplenderRoomSeed
+    | null = null;
   let reset = false;
   const room = createRoom(state, undefined, {
     casinoGames: {
-      splender: {
+      "splender-roulette": {
         start(value) {
           seed = value;
         },
@@ -97,7 +102,9 @@ test("SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す", a
   host.send({ type: "startSelectedGame", gameId: "splender-roulette" });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(state.floor.started, true);
-  const startedSeed = seed as import("../../shared/splender-roulette.ts").SplenderRoomSeed | null;
+  const startedSeed = seed as
+    | import("../../shared/games/splender-roulette/splender-roulette.ts").SplenderRoomSeed
+    | null;
   assert.equal(startedSeed?.host, "red");
   assert.equal(startedSeed?.settings.initialCoins, 50000);
   assert.deepEqual(
@@ -118,7 +125,7 @@ test("試合開始準備中に共通ルームが閉じた場合は開始を取�
   let cleaned = false;
   const room = createRoom(state, undefined, {
     casinoGames: {
-      splender: {
+      "splender-roulette": {
         start: () =>
           new Promise<void>((resolve) => {
             finishInitialization = resolve;
@@ -181,4 +188,55 @@ test("結果画面からのフロア帰還は既定設定とNPC初期状態へ�
   assert.deepEqual(state.room?.settings, DEFAULT_GAME_SETTINGS);
   assert.equal(state.npcs, undefined);
   assert.deepEqual(state.round, { id: 2, phase: "open" });
+});
+
+test("地図からGRAND SEVENに入室してホストが開始すると、専用の部屋で人とNPCの試合が始まる", async () => {
+  const hostToken = crypto.randomUUID();
+  const state = createWaitingRoomState(hostToken);
+  const dedicated = createDevDedicatedRooms(fakeClock());
+  const room = createRoom(state, undefined, { casinoGames: dedicated.bindings("ABC123") });
+  room.bindRoundDriver({ after: () => () => {}, playRound() {} });
+  function connect(token?: string) {
+    const messages: RoomMessage[] = [];
+    const connection = room.connect((message) => messages.push(message));
+    const send = (value: Record<string, unknown>) =>
+      connection.receive(JSON.stringify({ ...value, roundId: state.round.id }));
+    send({ type: "join", token });
+    const joined = messages.find((message) => message.type === "joined");
+    assert.ok(joined?.type === "joined");
+    return { send, token: joined.token, owner: joined.state.owner };
+  }
+  const host = connect(hostToken);
+  const guest = connect();
+  assert.notEqual(host.owner, guest.owner);
+
+  host.send({ type: "enterGame", gameId: "grand-seven", transitionId: 1 });
+  assert.equal(state.floor.phase, "transitioning", "入室が始まらない");
+  host.send({ type: "gameReady", transitionId: 1 });
+  guest.send({ type: "gameReady", transitionId: 1 });
+  assert.equal(state.floor.phase, "game");
+  host.send({ type: "addNpc" });
+  const settings = { initialChips: 10_000, rounds: 5, turnSeconds: 45 };
+  host.send({ type: "updateSelectedGameSettings", gameId: "grand-seven", settings });
+  host.send({ type: "startSelectedGame", gameId: "grand-seven" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(state.floor.started, true);
+
+  // 共通の部屋の参加者は、同じ合言葉で専用の部屋の試合に入れる。
+  const match = dedicated.find("grand-seven", "ABC123");
+  assert.ok(match, "専用の部屋がない");
+  for (const { token, owner } of [host, guest]) {
+    const replies: GrandSevenReply[] = [];
+    match
+      .connect((reply) => replies.push(reply as GrandSevenReply))
+      .receive(JSON.stringify({ type: "join", name: "参加者", token }));
+    const reply = replies.find((entry) => entry.type === "state");
+    assert.ok(reply?.type === "state", "試合の状態が届かない");
+    assert.equal(reply.state.me, owner);
+    assert.deepEqual(reply.state.settings, settings);
+    assert.equal(reply.state.round, 1);
+    assert.equal(reply.state.players.length, 3);
+    assert.equal(reply.state.players.filter(({ npc }) => npc).length, 1);
+  }
+  dedicated.dispose();
 });

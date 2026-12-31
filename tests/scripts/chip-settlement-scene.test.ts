@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import * as THREE from "three";
 
 // 演出の再生は、ブラウザの機能(画面の描画用のキャンバスなど)を使うので、テストでは、何もしない代わりのものを用意する。
@@ -20,10 +20,11 @@ Object.assign(globalThis, {
     createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => context }),
   },
 });
-const { ChipSettlementScene } = await import("../../src/game/scene/chip-settlement-scene.ts");
-const { planSettlement } = await import("../../src/game/state/roulette-settlement.ts");
-import type { SettlementGeometry } from "../../src/game/scene/chip-settlement-scene.ts";
-import type { PlacedBetChip } from "../../src/game/state/board-bets.ts";
+const { ChipSettlementScene } =
+  await import("../../src/games/common/scene/chip-settlement-scene.ts");
+const { planSettlement } = await import("../../shared/games/common/state/roulette-settlement.ts");
+import type { SettlementGeometry } from "../../src/games/common/scene/chip-settlement-scene.ts";
+import type { PlacedBetChip } from "../../shared/games/common/state/board-bets.ts";
 
 const round = (value: number) => Number(value.toFixed(4));
 

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { WheelPhysics, type WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
-import type { RouletteVariant } from "../../shared/roulette.ts";
+import { test } from "vite-plus/test";
+import {
+  WheelPhysics,
+  type WheelPhysicsState,
+} from "../../shared/games/common/wheel/wheel-physics.ts";
+import type { RouletteVariant } from "../../shared/games/common/roulette.ts";
 
 const VARIANTS: readonly RouletteVariant[] = ["european", "american", "jewelry"];
 const SEEDS = [1, 2, 3, 4, 5].map((i) => i * 104729);

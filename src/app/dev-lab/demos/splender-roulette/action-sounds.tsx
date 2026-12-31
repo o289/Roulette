@@ -1,8 +1,8 @@
 import { useRef } from "react";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
-import { unlockBetCloseAudio } from "../../../../game/presentation/no-more-bets.tsx";
-import type { ActionSound } from "../../../../game/splender-roulette/action-sound.ts";
-import { playActionSound } from "../../../../game/splender-roulette/action-sound-audio.ts";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
+import { unlockBetCloseAudio } from "../../../../games/common/presentation/no-more-bets.tsx";
+import type { ActionSound } from "../../../../games/splender-roulette/action-sound.ts";
+import { playActionSound } from "../../../../games/splender-roulette/action-sound-audio.ts";
 
 const SOUNDS = [
   ["gem", "宝石の獲得"],

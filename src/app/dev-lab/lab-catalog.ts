@@ -1,5 +1,5 @@
 import type { CasinoGameId } from "../../../shared/casino-games.ts";
-import { SPLENDER_VIEWS } from "../../game/splender-roulette/table-camera.ts";
+import { SPLENDER_VIEWS } from "../../games/splender-roulette/table-camera.ts";
 
 /**
  * devlab のグループとボタンの一覧。表示の部品は `lab-demos.tsx` で結びつける。
@@ -7,7 +7,9 @@ import { SPLENDER_VIEWS } from "../../game/splender-roulette/table-camera.ts";
  * テスト(Node)からも読むので、`.tsx` は読み込まない。
  */
 /** devlab に画面があるゲームと、ゲームに属さない「その他」。 */
-export type LabGroupId = Extract<CasinoGameId, "roulette" | "splender-roulette"> | "other";
+export type LabGroupId =
+  | Extract<CasinoGameId, "roulette" | "splender-roulette" | "grand-seven">
+  | "other";
 
 type CatalogGroup = {
   readonly id: LabGroupId;
@@ -93,7 +95,22 @@ export const LAB_CATALOG = [
       button("割引強化"),
       button("精算表"),
       button("行動の効果音"),
+      button("ルール設定"),
       // scaffold:asset-catalog:splender-roulette
+    ],
+  },
+  {
+    id: "grand-seven",
+    label: "GRAND SEVEN",
+    buttons: [
+      button("画面"),
+      button("卓と視点"),
+      button("札"),
+      button("札の演出"),
+      button("チップの演出"),
+      button("効果音"),
+      button("月夜の水盤の庭"),
+      // scaffold:asset-catalog:grand-seven
     ],
   },
   {
@@ -101,6 +118,7 @@ export const LAB_CATALOG = [
     label: "その他",
     buttons: [
       button("カジノフロア"),
+      button("入口と受付"),
       button("カジノ背景"),
       button("ルール設定（ホスト）"),
       button("ルール確認（参加者）"),

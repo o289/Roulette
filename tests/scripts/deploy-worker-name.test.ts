@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { test } from "vite-plus/test";
 
 test("画面の配備では、末尾カンマのある設定ファイルからWorkerの名前を読める", () => {
   // 配備の手順の行を取り出して、本物の設定ファイルを読ませる。

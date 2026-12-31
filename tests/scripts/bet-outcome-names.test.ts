@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, test } from "node:test";
+import { afterAll, test } from "vite-plus/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -9,7 +9,7 @@ const server = await createServer({
   appType: "custom",
   logLevel: "silent",
 });
-after(() => server.close());
+afterAll(() => server.close());
 
 const NAMES: Record<string, string> = {
   straight: "ストレート",
@@ -29,9 +29,9 @@ const NAMES: Record<string, string> = {
 
 test("どの盤のどのBETでも、当たり目の一覧に種類名が表示される", async () => {
   const { BetOutcomePanel } = await server.ssrLoadModule(
-    "/src/game/presentation/bet-outcome/bet-outcome-panel.tsx",
+    "/src/games/common/presentation/bet-outcome/bet-outcome-panel.tsx",
   );
-  const { boardBets } = await server.ssrLoadModule("/src/game/board/board-model.ts");
+  const { boardBets } = await server.ssrLoadModule("/shared/games/common/board/board-model.ts");
   const missing: string[] = [];
   for (const variant of ["european", "american", "jewelry"])
     for (const bet of boardBets(variant)) {

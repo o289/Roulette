@@ -1261,6 +1261,11 @@ button {
   color: #f3e8d2;
   background: #080907;
 }
+/* ゲームの画面をまとめるだけの要素。配置は、外側の .integrated-demo を基準にする。 */
+.integrated-table {
+  display: contents;
+}
+
 .integrated-scene {
   position: absolute;
   inset: 0;

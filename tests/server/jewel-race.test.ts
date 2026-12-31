@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import {
   recordJewel,
   settleJewelRace,
   startJewelRace,
-} from "../../server/core/game-modes/jewel-race/rules.ts";
-import { NPC_PERSONALITIES, type NpcPersonality } from "../../shared/game-modes/npc.ts";
-import { JEWEL_RACE } from "../../shared/game-modes/jewel-race.ts";
-import { selectGameMode, readGameSettings } from "../../shared/game-modes/settings.ts";
-import { DOUBLE_ZERO, JEWEL_POCKETS } from "../../shared/roulette.ts";
+} from "../../server/core/games/roulette/modes/jewel-race/rules.ts";
+import { NPC_PERSONALITIES, type NpcPersonality } from "../../shared/games/common/npc.ts";
+import { JEWEL_RACE } from "../../shared/games/roulette/modes/jewel-race.ts";
+import { selectGameMode, readGameSettings } from "../../shared/games/roulette/settings.ts";
+import { DOUBLE_ZERO, JEWEL_POCKETS } from "../../shared/games/common/roulette.ts";
 import { ELIMINATION_MS, STANDINGS_MS } from "../../shared/round-timing.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import { createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
-import { chooseJewelRacePlan } from "../../server/core/game-modes/jewel-race/npc-strategy.ts";
+import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
+import { chooseJewelRacePlan } from "../../server/core/games/roulette/modes/jewel-race/npc-strategy.ts";
 
 const settings = selectGameMode(undefined, JEWEL_RACE);
 const [ruby, sapphire] = JEWEL_POCKETS;

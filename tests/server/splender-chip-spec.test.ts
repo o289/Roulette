@@ -1,7 +1,7 @@
 // 仕様テスト(Issue #53 フェーズA)。
 // SPLENDER ROULETTE のコインを ROULETTE と同じ額面別の枚数で持つ仕様を固定する。
 // 実装は Issue #55(フェーズC)で入れた。
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   commandMatch,
@@ -9,12 +9,13 @@ import {
   expireMatch,
   finishSpin,
   matchView,
-} from "../../server/core/splender-roulette/state.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
-import { defaultSplenderSettings, type SplenderSeat } from "../../shared/splender-roulette.ts";
+} from "../../server/core/games/splender-roulette/state.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
+import { type SplenderSeat } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 
 // 実装前はモジュールが存在しないため、型の解決を避けて動的に読み込む。
-const PURSE_MODULE: string = "../../shared/chip-purse.ts";
+const PURSE_MODULE: string = "../../shared/games/common/chip-purse.ts";
 const purseModule = () => import(PURSE_MODULE);
 const DENOMINATIONS = [1000, 100, 10, 1] as const;
 type Purse = Record<1 | 10 | 100 | 1000, number>;
@@ -254,7 +255,7 @@ test("当たったBETは、賭けた額面と配当が額面の枚数で保有�
 });
 
 test("カード購入などの支払いは、額面の枚数から払い、おつりが戻る", async () => {
-  const actions = await import("../../server/core/splender-roulette/actions.ts");
+  const actions = await import("../../server/core/games/splender-roulette/actions.ts");
   const applyAction = actions.applyAction as (...args: unknown[]) => unknown;
   // 宝石3色を獲得する(250 コイン)。100×3 しかない場合は 300 を払い、10×5 が戻る。
   const account = {
@@ -279,7 +280,7 @@ test("カード購入などの支払いは、額面の枚数から払い、お�
   );
   assert(result);
   assert.deepEqual(account.balance.coin, purse({ 10: 5 }));
-  assert.equal(account.balance.ruby, 10);
+  assert.equal(account.balance.ruby, 20);
 });
 
 test("両替は、同じ価値になる額面どうしでだけでき、端数が出る交換は拒否される", () => {

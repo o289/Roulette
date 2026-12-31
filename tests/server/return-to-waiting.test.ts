@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import { SIMPLE } from "../../shared/game-modes/simple.ts";
-import { selectGameMode } from "../../shared/game-modes/settings.ts";
+import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
+import { selectGameMode } from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 
 test("終了した部屋で、部屋と参加者を保ったまま全員を待機状態へ戻す", () => {

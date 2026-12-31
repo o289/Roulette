@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import test, { type TestContext } from "node:test";
+import { test, type TestContext } from "vite-plus/test";
 import { scaffoldAsset } from "../../scripts/scaffold-asset.ts";
 
 const project = path.resolve(import.meta.dirname, "../..");
@@ -13,7 +13,7 @@ const registries = [registry, catalog, views];
 
 async function fixture(context: TestContext) {
   const root = await mkdtemp(path.join(tmpdir(), "roulette-asset-scaffold-"));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }));
   for (const file of registries) {
     await mkdir(path.dirname(path.join(root, file)), { recursive: true });
     await writeFile(path.join(root, file), await readFile(path.join(project, file)));
@@ -53,6 +53,7 @@ test("未知の種類や、ケバブケースでない名前は、エラーに�
 for (const [game, helper] of [
   ["roulette", "roulette"],
   ["splender-roulette", "splender"],
+  ["grand-seven", 'entry("grand-seven")'],
 ] as const) {
   test(`${game} を指定すると、デモとテストができ、登録表・カタログ・表示に差し込まれる`, async (context) => {
     const root = await fixture(context);
@@ -91,4 +92,10 @@ test("差し込み先のマーカーがないと、エラーになり何も作�
   const root = await fixture(context);
   await writeFile(path.join(root, views), "// マーカーなし\n");
   await assertRejected(root, ["roulette", "ui", "chip-help"], /マーカー/);
+});
+
+test("grand-seven で作った名前は、roulette でも断られる", async (context) => {
+  const root = await fixture(context);
+  await scaffoldAsset(root, "grand-seven", "ui", "chip-help");
+  await assertRejected(root, ["roulette", "ui", "chip-help"], /すでに/);
 });

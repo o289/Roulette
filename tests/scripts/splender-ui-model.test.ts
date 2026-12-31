@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import {
-  defaultSplenderSettings,
   type SplenderPublicPlayer,
   type SplenderPublicState,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import {
   splenderHud,
   splenderPlayerCards,
   splenderUiDensity,
-} from "../../src/game/splender-roulette/splender-ui-model.ts";
+} from "../../src/games/splender-roulette/splender-ui-model.ts";
 
 const player: SplenderPublicPlayer = {
   id: "red",

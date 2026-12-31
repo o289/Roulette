@@ -2,15 +2,13 @@ import type {
   WebSocketPair as WorkerSocketPair,
   Response as WorkerResponse,
 } from "@cloudflare/workers-types";
-import type { RoomConnection } from "../core/ports/connection.ts";
-import type { RoomMessage } from "../../shared/protocol.ts";
-import type { SplenderReply } from "../../shared/splender-roulette.ts";
+import type { OutgoingMessage, RoomConnection } from "../core/ports/connection.ts";
 import { workerScheduler } from "./runtime.ts";
 
 declare const Response: typeof WorkerResponse;
 declare const WebSocketPair: typeof WorkerSocketPair;
 
-export function upgradeRoomConnection<Message extends RoomMessage | SplenderReply>(
+export function upgradeRoomConnection<Message extends OutgoingMessage>(
   connect: (send: (message: Message) => void) => RoomConnection,
 ): WorkerResponse {
   const { 0: client, 1: server } = new WebSocketPair();

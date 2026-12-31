@@ -1,14 +1,17 @@
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { createMatch } from "../../server/core/splender-roulette/state.ts";
-import { createSplenderRoom, newSplenderRoom } from "../../server/core/splender-roulette/room.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+import { createMatch } from "../../server/core/games/splender-roulette/state.ts";
 import {
-  defaultSplenderSettings,
+  createSplenderRoom,
+  newSplenderRoom,
+} from "../../server/core/games/splender-roulette/room.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
+import {
   type SplenderPhase,
   type SplenderReply,
   type SplenderSeat,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 
 // フェーズA(Issue #60): SPLENDER ROULETTE の「再戦」を受け付ける条件を、今の動作のまま固定する。
 // ROULETTE と同じ結果表示を導入するとき、サーバーの再戦の仕様は変えない。

@@ -1,9 +1,9 @@
-import { purseFromTotal } from "../../../../../shared/chip-purse.ts";
+import { purseFromTotal } from "../../../../../shared/games/common/chip-purse.ts";
 import type {
   SplenderPublicPlayer,
   SplenderPublicState,
-} from "../../../../../shared/splender-roulette.ts";
-import type { CardFace } from "../../../../game/splender-roulette/card-artwork.ts";
+} from "../../../../../shared/games/splender-roulette/splender-roulette.ts";
+import type { CardFace } from "../../../../../shared/games/splender-roulette/card-face.ts";
 
 const sample = (id: string, discount: CardFace["discount"], gemCost: CardFace["gemCost"]) => ({
   id,

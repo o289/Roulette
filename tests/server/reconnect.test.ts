@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 
 const HOST = "11111111-1111-4111-8111-111111111111";
 const landed: WheelPhysicsState = {

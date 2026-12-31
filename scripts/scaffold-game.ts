@@ -19,11 +19,29 @@ const root = path.resolve(import.meta.dirname, "..");
 const catalogPath = "shared/casino-games.ts";
 const screensPath = "src/app/casino-game-screens.ts";
 const enginesPath = "server/core/casino-games/registry.ts";
+const bindingNamesPath = "server/prod/dedicated-room-names.ts";
+const workerPath = "server/prod/worker.ts";
+const wranglerPath = "server/prod/wrangler.jsonc";
 
 function insert(source: string, marker: string, entry: string): string {
   if (!source.includes(marker) || source.indexOf(marker) !== source.lastIndexOf(marker))
     throw new Error(`ゲーム登録先のマーカーが一つではありません: ${marker}`);
   return source.replace(marker, () => `${entry}\n${marker}`);
+}
+
+/** wrangler.jsonc に、専用の部屋の binding と、今ある最大の次の番号の migration を足す。 */
+function addToWrangler(source: string, binding: string, className: string): string {
+  const tags = [...source.matchAll(/"tag"\s*:\s*"v(\d+)"/g)].map((match) => Number(match[1]));
+  const tag = `v${Math.max(0, ...tags) + 1}`;
+  return insert(
+    insert(
+      source,
+      "      // scaffold:game-bindings",
+      `      { "name": "${binding}", "class_name": "${className}" },`,
+    ),
+    "    // scaffold:game-migrations",
+    `    { "tag": "${tag}", "new_sqlite_classes": ["${className}"] },`,
+  );
 }
 
 async function info(file: string) {
@@ -50,22 +68,29 @@ export async function scaffoldGame(
     throw new Error("別のゲーム雛形を生成中です", { cause: error });
   }
   try {
-    const screenFile = `src/game/${id}/room.tsx`;
+    const screenFile = `src/games/${id}/room.tsx`;
     const engineFile = `server/core/games/${id}/engine.ts`;
+    const npcFile = `server/core/games/${id}/npc.ts`;
+    const roomFile = `server/core/games/${id}/room.ts`;
+    const roomObjectFile = `server/prod/${id}-room-object.ts`;
     const readProject = (file: string) => readFile(path.join(project, file), "utf8");
     const readTemplate = (file: string) =>
       readFile(new URL(`./template/game/${file}.template`, import.meta.url), "utf8");
-    const [catalog, screens, engines, roomTemplate, engineTemplate] = await Promise.all([
-      readProject(catalogPath),
-      readProject(screensPath),
-      readProject(enginesPath),
-      readTemplate("room.tsx"),
-      readTemplate("engine.ts"),
-    ]);
+    const [catalog, screens, engines, bindingNames, worker, wrangler] = await Promise.all(
+      [catalogPath, screensPath, enginesPath, bindingNamesPath, workerPath, wranglerPath].map(
+        readProject,
+      ),
+    );
+    const [screenTemplate, engineTemplate, npcTemplate, roomTemplate, roomObjectTemplate] =
+      await Promise.all(
+        ["room.tsx", "engine.ts", "npc.ts", "dedicated-room.ts", "room-object.ts"].map(
+          readTemplate,
+        ),
+      );
     const entry = new RegExp(`^\\s*(?:"${id}"|'${id}'|${id})\\s*:`, "m");
-    if (entry.test(screens) || entry.test(engines))
+    if (entry.test(screens!) || entry.test(engines!))
       throw new Error(`ゲームIDは既に画面またはサーバーに登録されています: ${id}`);
-    for (const file of [screenFile, engineFile]) {
+    for (const file of [screenFile, engineFile, npcFile, roomFile, roomObjectFile]) {
       if (await info(path.join(project, file))) throw new Error(`生成先が既に存在します: ${file}`);
     }
 
@@ -74,49 +99,76 @@ export async function scaffoldGame(
       .split("-")
       .map((part) => part[0]!.toUpperCase() + part.slice(1))
       .join("");
-    const screenBinding = `room_${id.replaceAll("-", "_")}`;
+    const screenBinding = `view_${id.replaceAll("-", "_")}`;
     const engineBinding = `engine_${id.replaceAll("-", "_")}`;
+    const roomBinding = `room_${id.replaceAll("-", "_")}`;
+    const namespaceBinding = `${id.replaceAll("-", "_").toUpperCase()}_ROOMS`;
     const render = (template: string) =>
       template
         .replaceAll("{{Pascal}}", pascal)
         .replaceAll("{{id}}", id)
         .replaceAll("{{name}}", name);
 
-    const catalogHasGame = new RegExp(`\\bid\\s*:\\s*["']${id}["']`).test(catalog);
+    const catalogHasGame = new RegExp(`\\bid\\s*:\\s*["']${id}["']`).test(catalog!);
     const nextCatalog = catalogHasGame
-      ? catalog
+      ? catalog!
       : insert(
-          catalog,
+          catalog!,
           "  // scaffold:game-drafts",
           `  { id: "${id}", name: "${name}", enterable: false, status: "COMING SOON" },`,
         );
     const nextScreens = insert(
       insert(
-        screens,
+        screens!,
         "// scaffold:game-screen-imports",
-        `import { ${pascal}Room as ${screenBinding} } from "../game/${id}/room.tsx";`,
+        `import { ${pascal}Game as ${screenBinding} } from "../games/${id}/room.tsx";`,
       ),
       "  // scaffold:game-screens",
-      `  "${id}": { Screen: ${screenBinding}, replacesTable: true },`,
+      `  "${id}": { View: ${screenBinding} },`,
     );
     const nextEngines = insert(
       insert(
-        engines,
-        "// scaffold:game-engine-imports",
-        `import { create${pascal}GameRoom as ${engineBinding} } from "../games/${id}/engine.ts";`,
+        insert(
+          engines!,
+          "// scaffold:game-engine-imports",
+          [
+            `import { create${pascal}GameRoom as ${engineBinding} } from "../games/${id}/engine.ts";`,
+            `import { create${pascal}Room as ${roomBinding} } from "../games/${id}/room.ts";`,
+          ].join("\n"),
+        ),
+        "  // scaffold:dedicated-rooms",
+        `  "${id}": ${roomBinding},`,
       ),
       "    // scaffold:game-engines",
-      `    "${id}": ${engineBinding}(),`,
+      `    "${id}": dedicated["${id}"] && ${engineBinding}(dedicated["${id}"]),`,
     );
+    const nextBindingNames = insert(
+      bindingNames!,
+      "  // scaffold:dedicated-room-bindings",
+      `  "${id}": "${namespaceBinding}",`,
+    );
+    const nextWorker = insert(
+      worker!,
+      "// scaffold:game-room-exports",
+      `export { ${pascal}Room } from "./${id}-room-object.ts";`,
+    );
+    const nextWrangler = addToWrangler(wrangler!, namespaceBinding, `${pascal}Room`);
     const changes: Change[] = [
-      { file: screenFile, contents: render(roomTemplate) },
-      { file: engineFile, contents: render(engineTemplate) },
+      { file: screenFile, contents: render(screenTemplate!) },
+      { file: engineFile, contents: render(engineTemplate!) },
+      { file: npcFile, contents: render(npcTemplate!) },
+      { file: roomFile, contents: render(roomTemplate!) },
+      { file: roomObjectFile, contents: render(roomObjectTemplate!) },
       { file: screensPath, contents: nextScreens, before: screens },
       { file: enginesPath, contents: nextEngines, before: engines },
+      { file: bindingNamesPath, contents: nextBindingNames, before: bindingNames },
+      { file: workerPath, contents: nextWorker, before: worker },
+      { file: wranglerPath, contents: nextWrangler, before: wrangler },
     ];
     if (!catalogHasGame)
       changes.push({ file: catalogPath, contents: nextCatalog, before: catalog });
 
+    // ほかの生成先は、下の2つのフォルダか、今ある server/prod。戻り値は、画面と開始の受付の2つ。
     const outputs = [screenFile, engineFile];
     const directories = outputs.map((file) => path.dirname(path.join(project, file)));
     for (const directory of directories) {
@@ -190,5 +242,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const [id, ...extra] = process.argv.slice(2);
   if (!id || extra.length) throw new Error("使い方: npm run scaffold:game -- <id>");
   const files = await scaffoldGame(root, id);
-  console.log(`生成しました: ${files.join(", ")}`);
+  const others = [
+    `server/core/games/${id}/npc.ts`,
+    `server/core/games/${id}/room.ts`,
+    `server/prod/${id}-room-object.ts`,
+  ];
+  console.log(`生成しました: ${[...files, ...others].join(", ")}`);
 }

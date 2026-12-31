@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import {
   CHIP_DIAMETER_M,
   CHIP_OWNERS,
   CHIP_DENOMINATIONS,
-} from "../../src/game/state/chip-model.ts";
-import { DEALER_STOCK_LIMITS } from "../../src/game/state/roulette-settlement.ts";
+} from "../../shared/games/common/state/chip-model.ts";
+import { DEALER_STOCK_LIMITS } from "../../shared/games/common/state/roulette-settlement.ts";
 import {
   DEALER_CHANNEL_LENGTH_M,
   DEALER_CHANNEL_PITCH_M,
@@ -14,8 +14,8 @@ import {
   dealerChannelRoom,
   dealerChannelX,
   dealerStackBackZ,
-} from "../../src/game/scene/dealer-tray-layout.ts";
-import { TABLE_ANCHORS, TRAY_SLOT_INSET } from "../../src/game/scene/table-model.ts";
+} from "../../src/games/common/scene/dealer-tray-layout.ts";
+import { TABLE_ANCHORS, TRAY_SLOT_INSET } from "../../src/games/common/scene/table-model.ts";
 
 test("dealer tray has one channel per owner and denomination", () => {
   assert.equal(DEALER_TRAY.groups, Object.keys(CHIP_OWNERS).length);

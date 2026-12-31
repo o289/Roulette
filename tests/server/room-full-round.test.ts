@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import type { RoomMessage, RoomRequest, RoomSnapshot } from "../../shared/protocol.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWheelRuntime } from "../../server/core/room/wheel-runtime.ts";
-import { chipValue } from "../../src/game/state/chip-exchange.ts";
+import { createWheelRuntime } from "../../server/core/games/roulette/wheel-runtime.ts";
+import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
 test("実際の物理演算で、BETから結果・精算・次のラウンドまでが、仮想時間で完走する", async () => {

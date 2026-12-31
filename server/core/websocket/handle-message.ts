@@ -1,13 +1,11 @@
 import type { RoomRequest } from "../../../shared/protocol.ts";
-import { readGameSettings } from "../../../shared/game-modes/settings.ts";
-import { isNpcPreference } from "../../../shared/game-modes/npc.ts";
-import {
-  CHIP_OWNERS,
-  type ChipOwner,
-  isChipDenomination,
-} from "../../../src/game/state/chip-model.ts";
+import { isNpcPreference } from "../../../shared/games/common/npc.ts";
+import { CHIP_OWNERS, type ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import { CASINO_GAMES, type CasinoGameId } from "../../../shared/casino-games.ts";
+// ROULETTE は共通の部屋で動くため、ここから読み取りを呼ぶ(読み込みのテストの例外)。
+import { parseRouletteRequest } from "./parse-roulette-request.ts";
 
+/** 受け取った文字列を、部屋への命令として読み取る。形が違う時は null。 */
 export function parseRoomRequest(raw: string): RoomRequest | null {
   let message: unknown;
   try {
@@ -30,8 +28,6 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
           ? null
           : { type: "leave", roundId }
         : { type: "leave" };
-    case "endPractice":
-      return { type: "endPractice" };
     case "enterGame": {
       if (
         roundId === null ||
@@ -82,29 +78,6 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
         ? { type: "join", token: message.token }
         : null;
     }
-    case "place": {
-      if (!("betId" in message) || typeof message.betId !== "string" || !("values" in message))
-        return null;
-      const { betId, values } = message;
-      return roundId !== null &&
-        Array.isArray(values) &&
-        values.length > 0 &&
-        values.every(isChipDenomination)
-        ? { type: "place", betId, values, roundId }
-        : null;
-    }
-    case "selectBluffVote":
-      if (roundId === null || !("choice" in message)) return null;
-      return message.choice === null ||
-        (typeof message.choice === "string" && Object.hasOwn(CHIP_OWNERS, message.choice))
-        ? {
-            type: "selectBluffVote",
-            roundId,
-            choice: message.choice as ChipOwner | null,
-          }
-        : null;
-    case "confirmBluffVote":
-    case "closeBluffVote":
     case "addNpc":
       return roundId === null ? null : { type: message.type, roundId };
     case "removeNpc":
@@ -127,40 +100,12 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
           }
         : null;
     }
-    case "updateSettings": {
-      if (roundId === null || !("settings" in message)) return null;
-      const settings = readGameSettings(message.settings);
-      return settings ? { type: "updateSettings", roundId, settings } : null;
-    }
     case "startGame":
     case "rematch":
     case "returnToWaiting":
     case "returnToSettings":
       return roundId !== null && !("settings" in message) ? { type: message.type, roundId } : null;
-    case "exchange": {
-      if (roundId === null || !("from" in message) || !("to" in message)) return null;
-      const { from, to } = message;
-      const count = "count" in message ? message.count : undefined;
-      if (
-        typeof from !== "number" ||
-        typeof to !== "number" ||
-        !isChipDenomination(from) ||
-        !isChipDenomination(to)
-      )
-        return null;
-      if (
-        count !== undefined &&
-        (typeof count !== "number" || !Number.isSafeInteger(count) || count < 1)
-      )
-        return null;
-      return { type: "exchange", from, to, count, roundId };
-    }
-    case "confirmBet":
-    case "undo":
-    case "start":
-    case "settlementDone":
-      return roundId === null ? null : { type: message.type, roundId };
     default:
-      return null;
+      return parseRouletteRequest(message, roundId);
   }
 }

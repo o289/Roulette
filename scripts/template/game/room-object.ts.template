@@ -1,0 +1,31 @@
+import type { DurableObjectState, Request } from "@cloudflare/workers-types";
+import {
+  create{{Pascal}}Room,
+  type {{Pascal}}Reply,
+  type {{Pascal}}Seed,
+} from "../core/games/{{id}}/room.ts";
+import { createDedicatedRoomObject } from "./dedicated-room-object.ts";
+import { workerScheduler } from "./runtime.ts";
+
+/** {{name}} の本番の部屋。中身ができるまで、開始の内容は全部断る。 */
+export class {{Pascal}}Room {
+  private readonly host: ReturnType<typeof createDedicatedRoomObject>;
+
+  constructor(context: DurableObjectState) {
+    this.host = createDedicatedRoomObject<{{Pascal}}Seed, {{Pascal}}Seed, {{Pascal}}Reply>(context, {
+      key: "{{id}}-room",
+      create: (seed) => create{{Pascal}}Room(seed, workerScheduler),
+      readSeed: () => null,
+      fromSeed: (seed) => seed,
+      notFound: { type: "error", code: "not_found" },
+    });
+  }
+
+  fetch(request: Request) {
+    return this.host.fetch(request);
+  }
+
+  alarm() {
+    this.host.alarm();
+  }
+}

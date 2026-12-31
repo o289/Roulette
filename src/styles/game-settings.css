@@ -238,6 +238,14 @@
   }
 }
 
+/* 内容が設定の1列だけのダイアログ。 */
+.game-settings.is-single {
+  width: min(520px, calc(100vw - 40px));
+}
+.game-settings.is-single .game-settings-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .game-settings-demo {
   position: relative;
   width: 100%;

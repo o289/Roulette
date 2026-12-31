@@ -1,8 +1,9 @@
 import { useRef } from "react";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
-import type { PayoutSummaryRow } from "../../../../game/presentation/payout-summary/payout-summary-model.ts";
-import { PayoutSummaryPresentation } from "../../../../game/presentation/payout-summary/payout-summary-presentation.tsx";
-import { usePayoutSummary } from "../../../../game/presentation/payout-summary/use-payout-summary.ts";
+import { gemAssetImage } from "../../../../games/splender-roulette/payout-rows.ts";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
+import type { PayoutSummaryRow } from "../../../../games/common/presentation/payout-summary/payout-summary-model.ts";
+import { PayoutSummaryPresentation } from "../../../../games/common/presentation/payout-summary/payout-summary-presentation.tsx";
+import { usePayoutSummary } from "../../../../games/common/presentation/payout-summary/use-payout-summary.ts";
 
 const ROWS: PayoutSummaryRow[] = [
   {
@@ -85,7 +86,7 @@ export default function SplenderPayoutSummaryDemo() {
         </button>
       </LabControls>
       <main style={{ height: "100dvh", background: "#1f4d33" }}>
-        <PayoutSummaryPresentation data={summary.data} />
+        <PayoutSummaryPresentation data={summary.data} gemImage={gemAssetImage} />
       </main>
     </>
   );

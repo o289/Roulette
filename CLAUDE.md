@@ -37,6 +37,9 @@
 | アニメーション、演出、効果音                   | `rules/演出・サウンド.md` |
 | 独立した機能の実装、デモ、デバッグ             | `rules/デモ・デバッグ.md` |
 | 描画負荷、処理負荷、リソース管理に影響する変更 | `rules/パフォーマンス.md` |
+| 実装計画の作成(判断用のスライド)               | `rules/実装計画.md`       |
+| コードを変更する作業のレビュー、レビューの担当 | `rules/レビュー.md`       |
+| 定期実行で、ラベルの付いたIssueを進める作業    | `rules/自動運用.md`       |
 
 ### 3.4 読み込み時のルール
 
@@ -76,10 +79,11 @@
 
 - 新しいカジノゲームを追加する場合は、最初に `npm run scaffold:game -- <id>` を実行してひな形を生成すること。
 - 新しいゲームモードを追加する場合は、最初に `npm run scaffold:mode -- <id>` を実行して共通のファイルと登録を生成すること。生成後に既存ルールの内容を実装する。
+- 入れるゲーム(`enterable: true`)の待機画面には、そのゲームの部屋と台を描くこと。ゲームを入れるようにする前に、`tests/ui/waiting-scenery.test.tsx` にそのゲームの確認を足すこと(足さないとテストが失敗する)。
 
 ## 4.2 新しいアセット
 
-- ゲームのアセット(3D、演出、操作UI、状態)を追加する場合は、必ず対象のゲームを決め、最初に `npm run scaffold:asset -- <ゲームID> <種類> <名前>` を実行すること。ゲームIDは `roulette` か `splender-roulette`、種類は `3d` | `effect` | `ui` | `state`。
+- ゲームのアセット(3D、演出、操作UI、状態)を追加する場合は、必ず対象のゲームを決め、最初に `npm run scaffold:asset -- <ゲームID> <種類> <名前>` を実行すること。ゲームIDは `roulette`、`splender-roulette`、`grand-seven` のいずれか、種類は `3d` | `effect` | `ui` | `state`。
 - 本体を作った後、登録表(`src/app/dev-lab/asset-registry.ts`)の `source` を本体のファイルに書き換えること。
 - 本番の部品のファイル(`*-scene.ts`、`*-visual.ts`、`*-presentation.tsx`、`*-panel.tsx`、`*-overlay.tsx`)が登録表にも除外の一覧にもないと、`tests/scripts/dev-lab-registry.test.ts` が失敗する。
 

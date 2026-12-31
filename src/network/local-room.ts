@@ -5,7 +5,7 @@ import {
   createWaitingRoomState,
   type RoomState,
 } from "../../server/core/room/room-state.ts";
-import { createWheelRuntime } from "../../server/core/room/wheel-runtime.ts";
+import { createWheelRuntime } from "../../server/core/games/roulette/wheel-runtime.ts";
 import type { RoomCommand, RoomMessage, RoomRequest, RoomSnapshot } from "../../shared/protocol.ts";
 import type { EnteredRoom } from "./room-client.ts";
 

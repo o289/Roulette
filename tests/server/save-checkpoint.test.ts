@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { saveCheckpoint } from "../../server/prod/save-checkpoint.ts";
 
 test("部屋の保存に失敗すると、理由が記録に残る", async () => {

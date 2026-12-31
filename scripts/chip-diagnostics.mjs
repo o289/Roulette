@@ -9,7 +9,7 @@ import {
   chipUnitValue,
   stackHeight,
   validateChipStack,
-} from "../src/game/state/chip-model.ts";
+} from "../shared/games/common/state/chip-model.ts";
 
 const ownerKeys = Object.keys(CHIP_OWNERS);
 assert.deepEqual(ownerKeys, Object.keys(DEFAULT_CHIP_UNIT_VALUES));

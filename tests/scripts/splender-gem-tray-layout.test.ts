@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from "../../src/game/state/chip-model.ts";
-import layout from "../../src/game/splender-roulette/splender-table-layout.json" with { type: "json" };
+import { test } from "vite-plus/test";
+import { CHIP_DIAMETER_M, CHIP_THICKNESS_M } from "../../shared/games/common/state/chip-model.ts";
+import layout from "../../src/games/splender-roulette/splender-table-layout.json" with { type: "json" };
 
 const { gems } = layout;
 const chipDiameter = gems.chipScale * CHIP_DIAMETER_M;

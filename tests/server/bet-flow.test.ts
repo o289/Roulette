@@ -1,19 +1,19 @@
 // 共通のBETの流れ(`server/core/betting/bet-flow.ts`)を、2種類の台帳のアダプターで確かめる。
 // ROULETTE の台帳(チップ1枚ずつ)と、SPLENDER の台帳(まとめた形)が、同じ関数で動くこと。
 import assert from "node:assert/strict";
-import test from "node:test";
-import { chipStake, type BetCommand } from "../../shared/bet-command.ts";
-import { JEWEL_POCKETS } from "../../shared/roulette.ts";
-import { ALL_JEWELS_BET_ID } from "../../shared/game-modes/roulette-rules.ts";
+import { test } from "vite-plus/test";
+import { chipStake, type BetCommand } from "../../shared/games/common/bet-command.ts";
+import { JEWEL_POCKETS } from "../../shared/games/common/roulette.ts";
+import { ALL_JEWELS_BET_ID } from "../../shared/games/common/roulette-rules.ts";
 import { canTargetBet, runBetCommand, type BetBook } from "../../server/core/betting/bet-flow.ts";
-import { applyBetCommand } from "../../server/core/room/bets.ts";
+import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
 import {
   splenderBook,
   emptyBalance,
   type Wallet,
-} from "../../server/core/splender-roulette/betting.ts";
-import { createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
-import type { SplenderGemAsset } from "../../shared/splender-roulette.ts";
+} from "../../server/core/games/splender-roulette/betting.ts";
+import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
+import type { SplenderGemAsset } from "../../shared/games/splender-roulette/splender-roulette.ts";
 
 const ruby = `straight:${JEWEL_POCKETS[0].id}`;
 const sapphire = `straight:${JEWEL_POCKETS[1].id}`;

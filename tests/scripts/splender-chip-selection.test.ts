@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { boardBets } from "../../src/game/board/board-model.ts";
+import { test } from "vite-plus/test";
+import { boardBets } from "../../shared/games/common/board/board-model.ts";
 import {
   canDropOn,
   canSelect,
@@ -13,8 +13,8 @@ import {
   undoSelection,
   type ChipSelection,
   type SelectedChip,
-} from "../../src/game/splender-roulette/splender-chip-selection.ts";
-import type { SplenderBalance } from "../../shared/splender-roulette.ts";
+} from "../../src/games/splender-roulette/splender-chip-selection.ts";
+import type { SplenderBalance } from "../../shared/games/splender-roulette/splender-roulette.ts";
 
 const held: SplenderBalance = {
   coin: { 1: 2, 10: 1, 100: 3, 1000: 1 },

@@ -1,17 +1,17 @@
 // 全員がBETしなかったラウンドは、回転と配当を飛ばして、SPLENDERの手番へ進む。
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import {
   commandMatch,
   createMatch,
   expireMatch,
-} from "../../server/core/splender-roulette/state.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+} from "../../server/core/games/splender-roulette/state.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
 import {
-  defaultSplenderSettings,
   PHASE_ANNOUNCE_MS,
   type SplenderSeat,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 
 const random = () => 0.42;
 const seats: SplenderSeat[] = [

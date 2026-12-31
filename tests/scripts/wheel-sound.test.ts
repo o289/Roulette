@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 
 import {
   createTickCounter,
   rollingSoundSettings,
   writeRollingSamples,
-} from "../../src/game/wheel/wheel-audio.ts";
+} from "../../src/games/common/wheel/wheel-audio.ts";
 
 const at = (turns: number) => ({
   x: Math.sin(turns * 2 * Math.PI) * 0.35,

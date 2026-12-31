@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import {
   AMERICAN_ORDER,
   JEWELRY_ORDER,
   JEWEL_POCKETS,
   pocketOrder,
   type RouletteVariant,
-} from "../../shared/roulette.ts";
-import { DEATHMATCH } from "../../shared/game-modes/deathmatch.ts";
-import { PRACTICE } from "../../shared/game-modes/practice.ts";
+} from "../../shared/games/common/roulette.ts";
+import { DEATHMATCH } from "../../shared/games/roulette/modes/deathmatch.ts";
+import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import {
   ALL_JEWELS_BET_ID,
   blockedJewelryBetCategories,
   compatibleAutoBetTargets,
   JEWELRY_VARIANT_RULES,
   jewelryBetCategory,
-} from "../../shared/game-modes/roulette-rules.ts";
+} from "../../shared/games/common/roulette-rules.ts";
 import {
   ALL_JEWELS_ZONE,
   BOARD,
@@ -24,11 +24,11 @@ import {
   jewelCellRect,
   numberCellRect,
   boardBets,
-} from "../../src/game/board/board-model.ts";
-import { addBetBatch, undoBetChip } from "../../src/game/state/board-bets.ts";
-import { planSettlement } from "../../src/game/state/roulette-settlement.ts";
-import { DEFAULT_GAME_SETTINGS, readGameSettings } from "../../shared/game-modes/settings.ts";
-import { betGuide } from "../../src/game/presentation/bet-guide-data.ts";
+} from "../../shared/games/common/board/board-model.ts";
+import { addBetBatch, undoBetChip } from "../../shared/games/common/state/board-bets.ts";
+import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
+import { DEFAULT_GAME_SETTINGS, readGameSettings } from "../../shared/games/roulette/settings.ts";
+import { betGuide } from "../../src/games/common/presentation/bet-guide-data.ts";
 
 const variant: RouletteVariant = "jewelry";
 
@@ -336,4 +336,30 @@ test("練習モードとDEATH MATCHで既定設定を変えずにジュエリー
   assert.equal(DEFAULT_GAME_SETTINGS.variant, undefined);
   const parsed = readGameSettings({ ...DEFAULT_GAME_SETTINGS, variant });
   assert.equal(parsed?.variant, variant);
+});
+
+test("ジュエリーのBET説明の例は、すべてジュエリーの盤に置ける", () => {
+  const examples = betGuide("jewelry").flatMap((entry) => entry.examples);
+  const missing = examples.filter(({ bet }) => !getBoardBet(bet.id, "jewelry"));
+  assert.deepEqual(
+    missing.map(({ bet }) => bet.id),
+    [],
+  );
+});
+
+test("ジュエリーの盤にある賭け方は、すべてBET説明の例に載る", () => {
+  const explained = new Set(
+    betGuide("jewelry").flatMap((entry) => entry.examples.map(({ bet }) => bet.type)),
+  );
+  const unexplained = new Set(
+    boardBets("jewelry")
+      .map((bet) => bet.type)
+      .filter((type) => !explained.has(type)),
+  );
+  assert.deepEqual([...unexplained], []);
+});
+
+test("ジュエリーのストレートの説明に、00の例が載る", () => {
+  const straight = betGuide("jewelry").find(({ id }) => id === "straight");
+  assert.ok(straight?.examples.some(({ label }) => label === "00"));
 });

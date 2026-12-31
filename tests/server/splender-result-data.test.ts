@@ -1,13 +1,13 @@
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { createMatch, matchView } from "../../server/core/splender-roulette/state.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+import { createMatch, matchView } from "../../server/core/games/splender-roulette/state.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
 import {
-  defaultSplenderSettings,
   SPLENDER_GEMS,
   type SplenderSeat,
-} from "../../shared/splender-roulette.ts";
-import type { CardFace } from "../../src/game/splender-roulette/card-artwork.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
+import type { CardFace } from "../../shared/games/splender-roulette/card-face.ts";
 
 // フェーズA(Issue #60): 結果の順位表に出す項目(順位、プレイヤー名、ポイント、宝石の数(種類別)、
 // 所有カード(Lv別))が、SPLENDER ROULETTE の公開状態から、どの視点でも取得できることを固定する。

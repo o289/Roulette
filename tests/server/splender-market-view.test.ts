@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import * as THREE from "three";
 import {
   SPLENDER_TABLE_LAYOUT,
   SplenderTableCamera,
   type SplenderView,
-} from "../../src/game/splender-roulette/table-camera.ts";
-import { showsPlayerList } from "../../src/game/splender-roulette/splender-ui-model.ts";
+} from "../../src/games/splender-roulette/table-camera.ts";
+import { showsPlayerList } from "../../src/games/splender-roulette/splender-ui-model.ts";
 
 const { market } = SPLENDER_TABLE_LAYOUT;
 // 画面の大きさと、左右に重なる部品(左の手番表示・右の購入パネル)の端の位置(px)。

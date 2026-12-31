@@ -266,12 +266,3 @@
     animation-timing-function: steps(1, jump-start);
   }
 }
-.spectator-panel button {
-  margin-left: auto;
-  padding: 5px 9px;
-  border: 1px solid #caa46088;
-  background: #172016;
-  color: #f3e8d2;
-  font: inherit;
-  cursor: pointer;
-}

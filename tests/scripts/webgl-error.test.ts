@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, test } from "node:test";
+import { afterAll, test } from "vite-plus/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -9,12 +9,12 @@ const server = await createServer({
   appType: "custom",
   logLevel: "silent",
 });
-after(() => server.close());
+afterAll(() => server.close());
 
 const load = (path: string) => server.ssrLoadModule(path);
 const SCREEN = "/src/game/presentation/webgl-error/webgl-error.tsx";
 const SUPPORT = "/src/game/scene/webgl-support.ts";
-const BOOT = "/src/game/scene/scene-boot.ts";
+const BOOT = "/src/games/common/scene/scene-boot.ts";
 
 async function renderGate(supported: boolean) {
   const { WebglGate } = await load(SCREEN);

@@ -1,6 +1,6 @@
 # Roulette Wheel Demo
 
-A desktop-first European roulette prototype with Blender-authored GLB models and a fixed-step Rapier simulation. React and Three.js load and display the exported assets. The European pocket order and colors live in `shared/roulette.ts`.
+A desktop-first European roulette prototype with Blender-authored GLB models and a fixed-step Rapier simulation. React and Three.js load and display the exported assets. The European pocket order and colors live in `shared/games/common/roulette.ts`.
 
 ## Run
 
@@ -22,7 +22,7 @@ npm run diagnose:physics
 npm run check_app_before_push
 ```
 
-`npm run check_app_before_push` runs the type check, the build, the unit tests (`test:scaffold`), the server integration tests (`test:server`) and the browser E2E tests (`test:e2e`, Playwright) in that order. It stops at the first failing step and prints its name. Run it before pushing.
+`npm run check_app_before_push` runs the type check, the build, the unit tests (`test:scaffold`), the server integration tests (`test:server`), the React screen tests (`test:ui`), the layout tests that run in a real browser (`test:browser`, Vitest Browser Mode) and the browser E2E tests (`test:e2e`, Playwright) in that order. It stops at the first failing step and prints its name. Run it before pushing.
 
 The physics diagnostic runs 50 seeded starts at 30, 60 and 144 FPS, then 50 consecutive launches at 60 FPS. It checks that each ball settles inside the pocket band and that the observed result is one of the 37 European pockets.
 
@@ -32,7 +32,7 @@ The physics diagnostic runs 50 seeded starts at 30, 60 and 144 FPS, then 50 cons
 npm run scaffold:asset -- <game-id> <kind> <name>
 ```
 
-`<game-id>` is `roulette` or `splender-roulette`, `<kind>` is `3d`, `effect`, `ui` or `state`, and `<name>` is lowercase kebab-case. The command creates a demo screen under `src/app/dev-lab/demos/` and a test under `tests/scripts/`, and adds the entry to the asset registry, the dev lab catalog and its view list. Then write the asset itself and point the registry `source` at its files.
+`<game-id>` is `roulette`, `splender-roulette` or `grand-seven`, `<kind>` is `3d`, `effect`, `ui` or `state`, and `<name>` is lowercase kebab-case. The command creates a demo screen under `src/app/dev-lab/demos/` and a test under `tests/scripts/`, and adds the entry to the asset registry, the dev lab catalog and its view list. Then write the asset itself and point the registry `source` at its files.
 
 ## Rebuild the roulette models
 
@@ -63,7 +63,7 @@ Drag chips onto the layout to place wagers. Pointer raycasting identifies the bo
 
 ## Integrated table preview
 
-Open `/` to view the integrated roulette wheel, betting layout, and chip trays on the modeled table. The テーブル button in the INTEGRATED LAB panel opens the standalone table model. Both use the same meter-based X/Z layout anchors and Y-up felt datum in `src/game/scene/table-model.ts`.
+Open `/` to view the integrated roulette wheel, betting layout, and chip trays on the modeled table. The テーブル button in the INTEGRATED LAB panel opens the standalone table model. Both use the same meter-based X/Z layout anchors and Y-up felt datum in `src/games/common/scene/table-model.ts`.
 
 The integrated scene loads `public/table/casino-table.glb`, `public/roulette/roulette-wheel.glb`, `public/roulette/roulette-ball.glb`, and `public/chips/casino-chip.glb`, with `public/roulette/salon.hdr` as the shared environment image. The table model includes a walnut top and legs, green felt, a padded armrest, brass trim, and divided chip trays. The betting layout is drawn as a canvas texture from shared data; it is not a GLB. The table GLB is 2.82 × 1.48 m, with the felt at Y=0 and tray contact surfaces at Y=0.016 m.
 
@@ -99,6 +99,14 @@ Durable Object. The workflow reads the account's `workers.dev` subdomain to
 build the Pages WebSocket URL and allows the production `pages.dev` origin
 on the Worker. The account needs an active `workers.dev` subdomain, and the
 token needs permission to read the subdomain, deploy Workers, and manage Pages.
+
+Production rooms are limited as follows. The fixed development table
+(`/?room=roulette`) is not served. A room with nobody connected for 24 hours is
+deleted with its saved data. Creating rooms is limited to 5 per minute for each
+client IP address by the Workers Rate Limiting binding (`ratelimits` in
+`server/prod/wrangler.jsonc`, Wrangler 4.36.0 or later). Its counts are
+approximate and kept per Cloudflare location, and people who share an address
+share the limit.
 
 Open `/` on the deployed Pages project to enter the casino. Click the VIP doors and use the reception desk to create a room or join using its ID. Demos and debug controls are available in development.
 The Durable Object saves bets, balances, and reconnect tokens. If the runtime

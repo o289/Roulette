@@ -1,12 +1,12 @@
 // ROULETTE と SPLENDER ROULETTE が共通で使う、ホイールの回転の流れ。
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import {
   createWheelFlow,
   snapAtStart,
   snapFirstAndStopped,
-} from "../../src/game/wheel/wheel-flow.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
+} from "../../src/games/common/wheel/wheel-flow.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 
 function fakeWheel() {
   const calls: string[] = [];

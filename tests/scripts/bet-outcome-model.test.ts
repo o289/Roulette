@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { BOARD_BETS } from "../../src/game/board/board-model.ts";
-import type { PlacedBetChip } from "../../src/game/state/board-bets.ts";
-import type { ChipDenomination, ChipOwner } from "../../src/game/state/chip-model.ts";
+import { test } from "vite-plus/test";
+import { BOARD_BETS } from "../../shared/games/common/board/board-model.ts";
+import type { PlacedBetChip } from "../../shared/games/common/state/board-bets.ts";
+import type { ChipDenomination, ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 
 // 実装前でもテストを1件ずつ失敗させるため、対象はテストの中で読み込む。
-const load = () => import("../../src/game/state/bet-outcome.ts");
+const load = () => import("../../src/games/common/state/bet-outcome.ts");
 
 let id = 0;
 const chip = (

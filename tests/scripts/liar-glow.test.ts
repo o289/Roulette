@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { registerHooks, stripTypeScriptTypes } from "node:module";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import * as THREE from "three";
 import {
   BOARD_METERS,
@@ -9,19 +7,15 @@ import {
   zeroCells,
   jewelCellRect,
   type Rect,
-} from "../../src/game/board/board-model.ts";
-import { publicBluff, type BluffRound } from "../../server/core/game-modes/bluff/round.ts";
-import { DOUBLE_ZERO, type RouletteVariant } from "../../shared/roulette.ts";
+} from "../../shared/games/common/board/board-model.ts";
+import {
+  publicBluff,
+  type BluffRound,
+} from "../../server/core/games/roulette/modes/bluff/round.ts";
+import { DOUBLE_ZERO, type RouletteVariant } from "../../shared/games/common/roulette.ts";
 
-// 盤の部品は、Nodeが型を取り除くだけでは読めない書き方を含むので、変換してから読み込む。
-registerHooks({
-  load(url, context, nextLoad) {
-    if (!url.includes("/src/") || !url.endsWith(".ts")) return nextLoad(url, context);
-    const source = stripTypeScriptTypes(readFileSync(new URL(url), "utf8"), { mode: "transform" });
-    return { format: "module", source, shortCircuit: true };
-  },
-});
-const { RouletteBoardComponent } = await import("../../src/game/board/board-component.ts");
+const { LiarBoardComponent: RouletteBoardComponent } =
+  await import("../../src/games/roulette/board/liar-board-component.ts");
 
 type Stroke = Rect & { color: string };
 
@@ -116,7 +110,7 @@ test("うそつきのBET中は、当選番号のマスの周りに濃赤の光�
 });
 
 test("当選番号を知らない人と、BET中でない時は、光が描かれない", async () => {
-  const { secretPocket } = await import("../../src/game/state/secret-pocket.ts");
+  const { secretPocket } = await import("../../src/games/roulette/state/secret-pocket.ts");
   const round = { since: 0, liar: "red", spin: { seed: 1, pocket: 17 } } as BluffRound;
   assert.equal(secretPocket(publicBluff(round, "open", "red", true)), 17);
   assert.equal(secretPocket(publicBluff(round, "open", "blue", true)), null);

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { evaluateBets, type Bet } from "../../server/core/splender-roulette/betting.ts";
+import { test } from "vite-plus/test";
+import { evaluateBets, type Bet } from "../../server/core/games/splender-roulette/betting.ts";
 import {
   planSplenderSettlement,
   splenderBoardChips,
-} from "../../src/game/splender-roulette/splender-settlement.ts";
-import type { ChipDenomination } from "../../src/game/state/chip-model.ts";
+} from "../../src/games/splender-roulette/splender-settlement.ts";
+import type { ChipDenomination } from "../../shared/games/common/state/chip-model.ts";
 
 const coinBet = (id: string, betId: string, values: ChipDenomination[]): Bet => ({
   id,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import * as THREE from "three";
-import { addTableLights } from "../../src/game/scene/table-lighting.ts";
+import { addTableLights } from "../../src/games/roulette/scene/table-lighting.ts";
 
 test("テーブルの照明は、環境光1つと、影を落とす主光と、補助光を、決まった色と強さと位置で足す", () => {
   const scene = new THREE.Scene();

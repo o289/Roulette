@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { test } from "node:test";
-import { purseFromTotal } from "../../shared/chip-purse.ts";
-import type { SplenderPublicPlayer } from "../../shared/splender-roulette.ts";
-import type { CardFace } from "../../src/game/splender-roulette/card-artwork.ts";
-import { splenderDiscountUpgrade } from "../../src/game/splender-roulette/splender-hand-model.ts";
+import { test } from "vite-plus/test";
+import { purseFromTotal } from "../../shared/games/common/chip-purse.ts";
+import type { SplenderPublicPlayer } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import type { CardFace } from "../../shared/games/splender-roulette/card-face.ts";
+import { splenderDiscountUpgrade } from "../../src/games/splender-roulette/splender-hand-model.ts";
 import { ASSET_REGISTRY } from "../../src/app/dev-lab/asset-registry.ts";
 
 test("「discount-upgrade」は、splender-roulette のアセットとして登録表に載り、ファイルがある", () => {

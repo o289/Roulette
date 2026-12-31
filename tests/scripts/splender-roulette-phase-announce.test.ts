@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { test } from "node:test";
-import { defaultSplenderSettings, PHASE_ANNOUNCE_MS } from "../../shared/splender-roulette.ts";
+import { test } from "vite-plus/test";
+import { PHASE_ANNOUNCE_MS } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import { ASSET_REGISTRY } from "../../src/app/dev-lab/asset-registry.ts";
 import {
   announceBells,
   phaseAnnouncement,
-} from "../../src/game/splender-roulette/phase-announce.ts";
-import { splenderHud } from "../../src/game/splender-roulette/splender-ui-model.ts";
+} from "../../src/games/splender-roulette/phase-announce.ts";
+import { splenderHud } from "../../src/games/splender-roulette/splender-ui-model.ts";
 
 test("「phase-announce」は、splender-roulette のアセットとして登録表に載り、ファイルがある", () => {
   const entry = ASSET_REGISTRY.find(({ id }) => id === "phase-announce");

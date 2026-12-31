@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import { selectGameMode } from "../../shared/game-modes/settings.ts";
-import { SIMPLE } from "../../shared/game-modes/simple.ts";
-import { TARGET_RACE } from "../../shared/game-modes/target-race.ts";
+import { selectGameMode } from "../../shared/games/roulette/settings.ts";
+import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
+import { TARGET_RACE } from "../../shared/games/roulette/modes/target-race.ts";
 import type { RoomMessage } from "../../shared/protocol.ts";
 
 /** 参加者2人とNPC1人でSIMPLEを始めた部屋。`finish` で試合終了の状態にする。 */

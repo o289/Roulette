@@ -1,12 +1,15 @@
 // 配当は、決まった秒数ではなく、遊んでいる人の演出が終わった時に、次の手番へ進む。
 import assert from "node:assert/strict";
-import test from "node:test";
-import { createSplenderRoom, newSplenderRoom } from "../../server/core/splender-roulette/room.ts";
+import { test } from "vite-plus/test";
+import {
+  createSplenderRoom,
+  newSplenderRoom,
+} from "../../server/core/games/splender-roulette/room.ts";
 import type {
   SplenderCommand,
   SplenderPublicState,
   SplenderReply,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
 type Virtual = ReturnType<typeof createVirtualScheduler>;

@@ -1,6 +1,6 @@
 name: Check
 
-# サーバーテストと scaffold テストを自動で実行する。E2Eは手元で実行する。配備(deploy.yml)の前提にはしない。
+# サーバーテスト、scaffold テスト、Reactの画面テストを自動で実行する。E2Eは手元で実行する。配備(deploy.yml)の前提にはしない。
 on:
   push:
     branches: [develop]
@@ -23,3 +23,4 @@ jobs:
       - run: npm ci
       - run: npm run test:server
       - run: npm run test:scaffold
+      - run: npm run test:ui

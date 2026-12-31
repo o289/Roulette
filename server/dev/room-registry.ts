@@ -6,8 +6,8 @@ import {
   type RoomState,
 } from "../core/room/room-state.ts";
 import type { RoomStore } from "../core/ports/room-store.ts";
-import { createWheelRuntime } from "../core/room/wheel-runtime.ts";
-import { nodeScheduler } from "./runtime.ts";
+// ROULETTE は共通の部屋で動くため、部屋ごとにホイールの実行を持つ(読み込みのテストの例外)。
+import { createRouletteRuntime } from "./roulette-runtime.ts";
 import type { CasinoGameBindings } from "../core/casino-games/registry.ts";
 
 function createMemoryRoomStore(): RoomStore {
@@ -28,11 +28,11 @@ function createMemoryRoomStore(): RoomStore {
 
 type ActiveRoom = {
   room: ReturnType<typeof createRoom>;
-  runtime: ReturnType<typeof createWheelRuntime>;
+  runtime: ReturnType<typeof createRouletteRuntime>;
 };
 
 export function createRoomRegistry(
-  logger: Parameters<typeof createWheelRuntime>[1],
+  logger: Parameters<typeof createRouletteRuntime>[1],
   store = createMemoryRoomStore(),
   hooks: {
     games?(roomId: string): CasinoGameBindings;
@@ -57,7 +57,7 @@ export function createRoomRegistry(
             store.delete(roomId);
           },
         });
-        activeRooms.set(roomId, { room, runtime: createWheelRuntime(room, logger, nodeScheduler) });
+        activeRooms.set(roomId, { room, runtime: createRouletteRuntime(room, logger) });
         return { roomId, token };
       }
       return null;
@@ -73,7 +73,7 @@ export function createRoomRegistry(
         casinoGames: hooks.games?.(id),
         onDelete: () => hooks.onDelete?.(id),
       });
-      const active = { room, runtime: createWheelRuntime(room, logger, nodeScheduler) };
+      const active = { room, runtime: createRouletteRuntime(room, logger) };
       activeRooms.set(id, active);
       return active;
     },

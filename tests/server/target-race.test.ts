@@ -1,25 +1,28 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { TARGET_RACE } from "../../shared/game-modes/target-race.ts";
+import { test } from "vite-plus/test";
+import { TARGET_RACE } from "../../shared/games/roulette/modes/target-race.ts";
 import {
   availableTargetAssets,
   cyclePreset,
   getGameMode,
   readGameSettings,
   selectGameMode,
-} from "../../shared/game-modes/settings.ts";
+} from "../../shared/games/roulette/settings.ts";
 import { STANDINGS_MS } from "../../shared/round-timing.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import { TARGET_RACE_RULES } from "../../server/core/game-modes/target-race/rules.ts";
-import { chooseTargetRacePlan } from "../../server/core/game-modes/target-race/npc-strategy.ts";
+import { TARGET_RACE_RULES } from "../../server/core/games/roulette/modes/target-race/rules.ts";
+import { chooseTargetRacePlan } from "../../server/core/games/roulette/modes/target-race/npc-strategy.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
-import { closeBetting } from "../../server/core/game-modes/deathmatch/rules.ts";
-import { countChips, createPlayerRound } from "../../src/game/state/player-chip-wallet.ts";
-import { makeDenominations } from "../../src/game/state/roulette-settlement.ts";
-import { getBoardBet } from "../../src/game/board/board-model.ts";
-import type { ChipOwner } from "../../src/game/state/chip-model.ts";
-import { NPC_PERSONALITIES } from "../../shared/game-modes/npc.ts";
+import { closeBetting } from "../../server/core/games/roulette/modes/deathmatch/rules.ts";
+import {
+  countChips,
+  createPlayerRound,
+} from "../../shared/games/common/state/player-chip-wallet.ts";
+import { makeDenominations } from "../../shared/games/common/state/roulette-settlement.ts";
+import { getBoardBet } from "../../shared/games/common/board/board-model.ts";
+import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
+import { NPC_PERSONALITIES } from "../../shared/games/common/npc.ts";
 
 const defaults = selectGameMode(undefined, TARGET_RACE);
 const settings = {

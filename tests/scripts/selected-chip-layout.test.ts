@@ -1,6 +1,6 @@
-import type { ChipOwner } from "../../src/game/state/chip-model.ts";
+import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import {
   createSelectedChipLayout,
   layoutSelectedChips,
@@ -9,7 +9,7 @@ import {
   SELECTED_CHIP_ENTRY_Z,
   SELECTED_CHIP_VISIBLE_LIMIT,
   SELECTED_CHIPS_PER_STACK,
-} from "../../src/game/scene/selected-chip-layout.ts";
+} from "../../src/games/common/scene/selected-chip-layout.ts";
 
 // ROULETTE の選択チップの置き場の座標。Issue #54 で位置の計算を引数化する前に取った値で、
 // 引数化の前後で座標が変わらないことを確かめる。

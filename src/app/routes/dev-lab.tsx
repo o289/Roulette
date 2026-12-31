@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { LabSlotContext } from "../../game/presentation/lab-controls.tsx";
+import { LabSlotContext } from "../../games/common/presentation/lab-controls.tsx";
 import { LAB_GROUPS, labGroup, type LabGroup } from "../dev-lab/lab-demos.tsx";
 import "../../styles/dev-lab.css";
 

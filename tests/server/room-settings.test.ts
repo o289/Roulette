@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import {
   DEFAULT_GAME_SETTINGS,
   cyclePreset,
   readGameSettings,
   selectGameMode,
-} from "../../shared/game-modes/settings.ts";
-import { DEATHMATCH } from "../../shared/game-modes/deathmatch.ts";
-import { confirmRoomSettings } from "../../server/core/room/room-settings.ts";
+} from "../../shared/games/roulette/settings.ts";
+import { DEATHMATCH } from "../../shared/games/roulette/modes/deathmatch.ts";
+import { confirmRoomSettings } from "../../server/core/games/roulette/room-settings.ts";
 
 test("DEATH MATCHは指定された5つの初期値で始まる", () => {
   assert.deepEqual(DEFAULT_GAME_SETTINGS, {

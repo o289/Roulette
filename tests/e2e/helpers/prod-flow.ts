@@ -1,21 +1,18 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** 3D のフロアは、描画面(canvas)の中の位置で選ぶ。基準にしたのは、1280×720 の画面。 */
+/** 3D の盤面は、描画面(canvas)の中の位置で選ぶ。基準にしたのは、1280×720 の画面。 */
 const BASE = { width: 1280, height: 720 } as const;
 
-/** 画面の大きさに合わせて、基準の位置(1280×720)を、クリックする位置に直す。 */
-async function clickBasePoint(page: Page, x: number, y: number): Promise<void> {
+/** 基準の位置(1280×720)を、今の画面の大きさでの位置に直す。 */
+function toViewport(page: Page, point: { x: number; y: number }): [number, number] {
   const size = page.viewportSize() ?? BASE;
-  const px = (x / BASE.width) * size.width;
-  const py = (y / BASE.height) * size.height;
-  await page.mouse.move(px, py);
-  await page.mouse.click(px, py);
+  return [(point.x / BASE.width) * size.width, (point.y / BASE.height) * size.height];
 }
 
-/** 入口の扉を開けて、部屋を作成し、カジノフロアに入るまで進める。 */
+/** 入口の扉を開けて、部屋を作成し、カジノの地図に入るまで進める。 */
 export async function createRoomFromEntrance(page: Page): Promise<void> {
   await page.goto("/?demo=prod");
-  // 扉のボタンは、キーボード用に見えない形で置かれている。キーボードで押す。
+  // 扉のボタンは、キーボードで押す。
   const door = page.getByRole("button", { name: "VIP専用扉を開く" });
   await door.focus();
   await door.press("Enter");
@@ -27,31 +24,15 @@ export async function createRoomFromEntrance(page: Page): Promise<void> {
   });
 }
 
-function floorLocation(page: Page) {
-  return page.locator(".casino-floor-view");
-}
-
-async function moveTo(page: Page, location: string, x: number, y: number): Promise<void> {
-  await expect(async () => {
-    await clickBasePoint(page, x, y);
-    await expect(floorLocation(page)).toHaveAttribute("data-floor-location", location, {
-      timeout: 4_000,
-    });
-  }).toPass({ timeout: 60_000, intervals: [1_000, 2_000] });
-}
-
-/** フロアの床の矢印を選んで、ゲームの看板の前まで移動する。 */
-export async function walkToGame(page: Page, gameId: "roulette" | "splender-roulette") {
-  await expect(floorLocation(page)).toHaveAttribute("data-floor-location", "hall:0", {
-    timeout: 60_000,
-  });
-  // 矢印は、左がゲーム、中央が「奥へ」。ROULETTE は、最初の地点の左にある。
-  if (gameId === "splender-roulette") await moveTo(page, "hall:1", 715, 410);
-  await moveTo(page, `game:${gameId}`, 400, 485);
+/** 地図の吹き出しを押して、ゲームの説明画面を開く。 */
+export async function openGame(page: Page, gameId: "roulette" | "splender-roulette") {
+  const name = gameId === "roulette" ? "ROULETTE" : "SPLENDER ROULETTE";
+  await page.getByRole("button", { name, exact: true }).dispatchEvent("click");
+  await expect(page.getByRole("dialog", { name, exact: true })).toBeVisible();
 }
 
 /**
- * 看板の「ゲームに入る」を押して、待機画面を開く。
+ * 説明画面の「ゲームに入る」を押して、待機画面を開く。
  * サーバーは、全員が20秒以内にテーブルを準備できないと、読み込み失敗にして「再試行」を出す。
  * 描画の遅い環境でも、ホストが「再試行」を押せば進めるので、その操作も行う。
  */
@@ -105,63 +86,24 @@ export async function joinRoomFromEntrance(
 /** BET の盤面(1280×720 の画面での位置)。BET盤に寄った視点での、数字の 17 の枠。出目や勝敗には関係しない。 */
 export const ROULETTE_BOARD_17 = { x: 608, y: 278 } as const;
 export const SPLENDER_BOARD_17 = { x: 608, y: 278 } as const;
+/** SPLENDER で、選んだチップの山が置かれる位置。ここから盤へドラッグして、BETを置く。 */
+export const SPLENDER_CHIP_PILE = { x: 640, y: 505 } as const;
+
+/** 基準の位置で、押したまま動かして離す。 */
+export async function dragBoard(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): Promise<void> {
+  await page.mouse.move(...toViewport(page, from));
+  await page.mouse.down();
+  await page.mouse.move(...toViewport(page, to), { steps: 5 });
+  await page.mouse.up();
+}
 
 /** 3D の盤面の枠を、基準の位置で押す。 */
 export async function clickBoard(page: Page, point: { x: number; y: number }): Promise<void> {
-  await clickBasePoint(page, point.x, point.y);
-}
-
-/** 待機画面で、ゲームモードを選んで確定する(ホストだけ)。 */
-export async function selectGameMode(
-  page: Page,
-  modeName: string,
-  { longestBetTime = false } = {},
-): Promise<void> {
-  await page.getByRole("button", { name: "ゲームルール設定" }).dispatchEvent("click");
-  await page.getByRole("button", { name: modeName, exact: true }).dispatchEvent("click");
-  if (longestBetTime) {
-    // 描画の遅い環境でも、BET受付中に画面を測り終えられるように、60秒から120秒にする。
-    const next = page.getByRole("button", { name: "BET受付時間を次の候補に変更" });
-    await next.dispatchEvent("click");
-    await next.dispatchEvent("click");
-  }
-  await page.getByRole("button", { name: "設定を確定する" }).dispatchEvent("click");
-  await expect(page.getByRole("button", { name: "設定を確定する" })).toBeHidden({
-    timeout: 30_000,
-  });
-}
-
-/**
- * BET盤に寄った視点で、盤面とディーラーのチップ置き場が、画面の上で占める範囲。
- * 横長の画面では、カメラの縦の見える範囲が固定なので、画面の高さに比例し、横は中央に揃う。
- * 1280×720 の画面を撮って測った値(x=320〜958、y=63〜478)を、高さに対する割合にしている。
- */
-export function betBoardArea(size: { width: number; height: number }) {
-  return {
-    left: size.width / 2 - size.height * 0.444,
-    right: size.width / 2 + size.height * 0.442,
-    top: size.height * 0.0875,
-    bottom: size.height * 0.665,
-  };
-}
-
-/** 画面の上に重ねた表示が、BET盤の範囲にかかっていないことを、1280×720 と 1920×1080 で確かめる。 */
-export async function expectClearOfBetBoard(page: Page, selector: string): Promise<void> {
-  const element = page.locator(selector);
-  await expect(element).toBeVisible({ timeout: 90_000 });
-  for (const size of [BASE, { width: 1920, height: 1080 }]) {
-    await page.setViewportSize(size);
-    // 大きい画面は、ソフトウェア描画では応答が遅いので、位置の読み取りは長めに待つ。
-    const box = await element.boundingBox({ timeout: 90_000 });
-    if (!box) throw new Error(`${selector} の位置を読み取れませんでした。`);
-    // 重なりの判定は再試行しない(再試行の間に画面が進むと、失敗の理由が分からなくなる)。
-    const area = betBoardArea(size);
-    const overlaps =
-      box.x < area.right &&
-      box.x + box.width > area.left &&
-      box.y < area.bottom &&
-      box.y + box.height > area.top;
-    expect(overlaps, `${selector} ${JSON.stringify(box)} が BET盤にかかっている`).toBe(false);
-  }
-  await page.setViewportSize(BASE);
+  const [x, y] = toViewport(page, point);
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
 }

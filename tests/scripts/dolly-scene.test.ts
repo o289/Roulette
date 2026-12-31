@@ -1,23 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-// 開発環境(Vite)だけが用意する値を、テストでは固定の値に置き換える。
-registerHooks({
-  load(url, context, nextLoad) {
-    const loaded = nextLoad(url, context);
-    if (!url.endsWith("/roulette-model.ts")) return loaded;
-    const source = String(loaded.source).replaceAll("import.meta.env.BASE_URL", '"/"');
-    return { ...loaded, source };
-  },
-});
 // ブラウザの外なので、3Dモデルの読み込みと「動きを減らす設定」は代わりのものを使う。
 GLTFLoader.prototype.loadAsync = (async () => ({ scene: new THREE.Group() })) as never;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false }) });
-const { DollyScene } = await import("../../src/game/scene/dolly-scene.ts");
+const { DollyScene } = await import("../../src/games/common/scene/dolly-scene.ts");
 
 const HOME = { x: 0.45, y: 0, z: -0.66 };
 const NUMBER = { x: -0.2, y: 0, z: 0.05 };
@@ -78,7 +68,7 @@ test("出発点を指定しないROULETTEのドリーは、盤の右の待機場
 test("SPLENDERのドリーの出発点は、ディーラートレイの奥で、カードの場所より左にある", () => {
   const layout = JSON.parse(
     readFileSync(
-      new URL("../../src/game/splender-roulette/splender-table-layout.json", import.meta.url),
+      new URL("../../src/games/splender-roulette/splender-table-layout.json", import.meta.url),
       "utf8",
     ),
   ) as {

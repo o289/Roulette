@@ -1,10 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { SpectatorPanel } from "../../game/presentation/deathmatch/elimination.tsx";
-import { MatchControls } from "../../game/presentation/deathmatch/match-controls.tsx";
-import { RouletteRoom } from "../../game/roulette-room.tsx";
+import { SpectatorPanel } from "../../games/roulette/presentation/deathmatch/elimination.tsx";
+import { MatchControls } from "../../games/roulette/presentation/deathmatch/match-controls.tsx";
+import { RouletteRoom } from "../../games/roulette/roulette-room.tsx";
 import { createLocalRoom, type LocalRoom } from "../../network/local-room.ts";
-import { DEATHMATCH } from "../../../shared/game-modes/deathmatch.ts";
-import { selectGameMode } from "../../../shared/game-modes/settings.ts";
+import { DEATHMATCH } from "../../../shared/games/roulette/modes/deathmatch.ts";
+import { selectGameMode } from "../../../shared/games/roulette/settings.ts";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import "../../styles/room.css";
 import "../../styles/elimination.css";
@@ -58,11 +58,9 @@ export function WaitingRoomLab() {
           onInvite={() => {}}
           onLeave={() => {}}
           feedback=""
-          sceneReady
-          sceneFailure={false}
           inviteUrl=""
           leaveError={false}
-          renderFloor={() => null}
+          reportScene={() => {}}
         />
       )}
     </Screen>

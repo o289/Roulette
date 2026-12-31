@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
-import { getGameMode, selectGameMode } from '../../shared/game-modes/settings.ts';
-import { {{UPPER}} } from '../../shared/game-modes/{{id}}.ts';
-import { {{UPPER}}_RULES } from '../../server/core/game-modes/{{id}}/rules.ts';
+import { test } from 'vite-plus/test';
+import { getGameMode, selectGameMode } from '../../shared/games/roulette/settings.ts';
+import { {{UPPER}} } from '../../shared/games/roulette/modes/{{id}}.ts';
+import { {{UPPER}}_RULES } from '../../server/core/games/roulette/modes/{{id}}/rules.ts';
 
 test('{{id}}が開始・精算・NPCルールに登録される', () => {
   assert.equal(getGameMode('{{id}}'), {{UPPER}});

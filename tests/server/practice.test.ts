@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import {
@@ -8,16 +8,16 @@ import {
   continuePractice,
   endPracticeSettings,
   startPractice,
-} from "../../server/core/game-modes/practice/rules.ts";
-import { startGameMode } from "../../server/core/game-modes/registry.ts";
+} from "../../server/core/games/roulette/modes/practice/rules.ts";
+import { startGameMode } from "../../server/core/games/roulette/modes/registry.ts";
 import {
   DEFAULT_GAME_SETTINGS,
   GAME_MODES,
   selectGameMode,
-} from "../../shared/game-modes/settings.ts";
+} from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
-import { chipValue } from "../../src/game/state/chip-exchange.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
+import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 
 const completedSpin: WheelPhysicsState = {
   elapsed: 20,

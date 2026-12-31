@@ -1,0 +1,10 @@
+export const AUTO_BET_PERCENT = 10;
+export const MIN_BET = 250;
+export const MAX_BALANCE = 999_000_000_000_000;
+export const SEVEN_TARGET = 7;
+export const ADD_BET_NUMBERS = 6;
+export const DEALER_MIN_NUMBERS = 4;
+export const DEALER_STAND_TOTAL = 30;
+export const DEALER_ALWAYS_DRAW_NUMBERS = 6;
+export const FLIP_THREE_DRAWS = 3;
+export const FLIP_THREE_BET_SECONDS = 15;

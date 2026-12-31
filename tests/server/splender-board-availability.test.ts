@@ -1,10 +1,21 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { canAddBet, emptyBalance, type Bet } from "../../server/core/splender-roulette/betting.ts";
-import { isOutsideBet, type SplenderAsset } from "../../shared/splender-roulette.ts";
-import { boardBets, COURTESY_ZONE, getBoardBet } from "../../src/game/board/board-model.ts";
-import * as texture from "../../src/game/board/board-texture.ts";
-import * as selection from "../../src/game/splender-roulette/splender-chip-selection.ts";
+import { test } from "vite-plus/test";
+import {
+  canAddBet,
+  emptyBalance,
+  type Bet,
+} from "../../server/core/games/splender-roulette/betting.ts";
+import {
+  isOutsideBet,
+  type SplenderAsset,
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
+import {
+  boardBets,
+  COURTESY_ZONE,
+  getBoardBet,
+} from "../../shared/games/common/board/board-model.ts";
+import * as texture from "../../src/games/common/board/board-texture.ts";
+import * as selection from "../../src/games/splender-roulette/splender-chip-selection.ts";
 
 const all = boardBets("jewelry");
 const outside = all.filter(isOutsideBet);

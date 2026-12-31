@@ -57,7 +57,7 @@ function sharedIds(settingsSource: string, sharedFiles: ReadonlyMap<string, stri
     throw new Error("Shared GAME_MODES registration markers are missing.");
   const imports = [
     ...settingsSource.matchAll(
-      /import\s+\{\s*([A-Z][A-Z0-9_]*)\s*\}\s+from\s+['"]\.\/([a-z0-9-]+)\.ts['"];?/g,
+      /import\s+\{\s*([A-Z][A-Z0-9_]*)\s*\}\s+from\s+['"]\.\/modes\/([a-z0-9-]+)\.ts['"];?/g,
     ),
   ];
   const imported = new Map<string, string>();
@@ -135,7 +135,7 @@ function sharedSettingsWithMode(source: string, id: string) {
   let next = insertAfterMarker(
     source,
     SHARED_IMPORT_MARKER,
-    `import { ${upper} } from './${id}.ts';`,
+    `import { ${upper} } from './modes/${id}.ts';`,
   );
   const list = next.match(
     /export const GAME_MODES = \[([\s\S]*?)\] as const satisfies readonly GameModeDefinition\[\];/,
@@ -174,15 +174,15 @@ export async function scaffoldMode(root: string, id: string, io: FileIo = { writ
   assertModeId(id);
   const paths = {
     package: path.join(root, "package.json"),
-    settings: path.join(root, "shared/game-modes/settings.ts"),
-    registry: path.join(root, "server/core/game-modes/registry.ts"),
+    settings: path.join(root, "shared/games/roulette/settings.ts"),
+    registry: path.join(root, "server/core/games/roulette/modes/registry.ts"),
     agents: path.join(root, "AGENTS.md"),
     architecture: path.join(root, "rules/アーキテクチャ.md"),
-    sharedDirectory: path.join(root, "shared/game-modes"),
-    modeDirectory: path.join(root, `server/core/game-modes/${id}`),
+    sharedDirectory: path.join(root, "shared/games/roulette/modes"),
+    modeDirectory: path.join(root, `server/core/games/roulette/modes/${id}`),
     testsDirectory: path.join(root, "tests/server"),
-    outputMode: path.join(root, `shared/game-modes/${id}.ts`),
-    outputRules: path.join(root, `server/core/game-modes/${id}/rules.ts`),
+    outputMode: path.join(root, `shared/games/roulette/modes/${id}.ts`),
+    outputRules: path.join(root, `server/core/games/roulette/modes/${id}/rules.ts`),
     outputTest: path.join(root, `tests/server/${id}.test.ts`),
   };
   const [packageText, settingsText, registryText, agentsText, architectureText] = await Promise.all(
@@ -219,10 +219,7 @@ export async function scaffoldMode(root: string, id: string, io: FileIo = { writ
     throw new Error(`Mode ID "${id}" is already registered.`);
   if (packageJson.scripts?.["scaffold:mode"] !== SCRIPT_COMMAND)
     throw new Error("package.json scaffold:mode command is missing or inconsistent.");
-  if (
-    packageJson.scripts?.["test:scaffold"] !==
-    "node --experimental-strip-types --test tests/scripts/*.test.ts"
-  ) {
+  if (packageJson.scripts?.["test:scaffold"] !== "vp test run tests/scripts") {
     throw new Error("package.json test:scaffold command is missing or inconsistent.");
   }
   if (!docsHaveInstructions(agentsText, architectureText))

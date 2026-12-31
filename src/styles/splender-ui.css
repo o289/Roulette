@@ -700,3 +700,29 @@
 .splender-ui[data-density="compact"] .splender-ui-noble-choice {
   min-height: max(34px, calc(57 * var(--splender-ui-unit)));
 }
+
+/* コインの当たりで、行動代がタダになる手番の知らせ。 */
+.splender-ui-free {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(8 * var(--splender-ui-unit));
+  translate: -50% 0;
+  margin: 0;
+  padding: calc(10 * var(--splender-ui-unit)) calc(24 * var(--splender-ui-unit));
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--splender-ui-selection);
+  background: rgb(22 18 13 / 95%);
+  border: 1px solid rgb(185 155 99 / 80%);
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+  font-family: "Yu Mincho", YuMincho, "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  font-size: calc((var(--splender-ui-font-size) + 5) * var(--splender-ui-unit));
+}
+/* 低い画面では、下の列のカードに重ならない大きさにする。 */
+.splender-ui[data-density="compact"] .splender-ui-free {
+  bottom: 2px;
+  padding: 4px 12px;
+  font-size: 14px;
+}

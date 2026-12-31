@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { purseFromTotal } from "../../shared/chip-purse.ts";
-import type { CardFace } from "../../src/game/splender-roulette/card-artwork.ts";
+import { test } from "vite-plus/test";
+import { purseFromTotal } from "../../shared/games/common/chip-purse.ts";
+import type { CardFace } from "../../shared/games/splender-roulette/card-face.ts";
 import {
   splenderCardPayment,
   splenderReservation,
-} from "../../src/game/splender-roulette/splender-card-payment.ts";
+} from "../../src/games/splender-roulette/splender-card-payment.ts";
 
 const card: CardFace = {
   id: "market",

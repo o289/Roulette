@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, test } from "node:test";
+import { afterAll, test } from "vite-plus/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -9,11 +9,11 @@ const server = await createServer({
   appType: "custom",
   logLevel: "silent",
 });
-after(() => server.close());
+afterAll(() => server.close());
 
 test("チップの上限で拒否された時は、枚数と直し方を表示する", async () => {
   const { ChipLimitNotice } = await server.ssrLoadModule(
-    "/src/game/presentation/chip-limit-notice/chip-limit-notice.tsx",
+    "/src/games/roulette/presentation/chip-limit-notice/chip-limit-notice.tsx",
   );
   const html = renderToStaticMarkup(createElement(ChipLimitNotice));
   assert.match(html, /role="alert"/);
@@ -24,7 +24,7 @@ test("チップの上限で拒否された時は、枚数と直し方を表示�
 
 test("上限のエラーには、その試合の枚数が表示される", async () => {
   const { ChipLimitNotice } = await server.ssrLoadModule(
-    "/src/game/presentation/chip-limit-notice/chip-limit-notice.tsx",
+    "/src/games/roulette/presentation/chip-limit-notice/chip-limit-notice.tsx",
   );
   const html = renderToStaticMarkup(createElement(ChipLimitNotice, { limit: 300 }));
   assert.match(html, /盤に置けるチップは300枚までです/);

@@ -1,6 +1,6 @@
-import { emptyBalance } from "../../../server/core/splender-roulette/betting.ts";
-import { drawSplenderCard } from "../../../server/core/splender-roulette/market.ts";
-import { splenderNpc } from "../../../server/core/splender-roulette/npc.ts";
+import { emptyBalance } from "../../../server/core/games/splender-roulette/betting.ts";
+import { drawSplenderCard } from "../../../server/core/games/splender-roulette/market.ts";
+import { splenderNpc } from "../../../server/core/games/splender-roulette/npc.ts";
 import {
   commandMatch,
   createMatch,
@@ -8,13 +8,13 @@ import {
   invalidateMatch,
   type Match,
   type Player,
-} from "../../../server/core/splender-roulette/state.ts";
+} from "../../../server/core/games/splender-roulette/state.ts";
 import {
   SPLENDER_GEMS,
-  defaultSplenderSettings,
   type SplenderSeat,
-} from "../../../shared/splender-roulette.ts";
-import type { CardFace } from "../../game/splender-roulette/card-artwork.ts";
+} from "../../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../../shared/games/splender-roulette/modes/simple.ts";
+import type { CardFace } from "../../../shared/games/splender-roulette/card-face.ts";
 import { fixedRandom } from "./fixed-random.ts";
 import { SPLENDER_SCENARIO_NAMES, type SplenderScenarioName } from "./lab-catalog.ts";
 

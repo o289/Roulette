@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { chipValue, exchangeStep, quoteExchange } from "../../src/game/state/chip-exchange.ts";
+import { test } from "vite-plus/test";
+import {
+  chipValue,
+  exchangeStep,
+  quoteExchange,
+} from "../../shared/games/common/state/chip-exchange.ts";
 import {
   closeBetting,
   exchangeChips,
@@ -9,16 +13,19 @@ import {
   minimumBet,
   startMatch,
   updateStake,
-} from "../../server/core/game-modes/deathmatch/rules.ts";
-import { BOARD_BETS } from "../../src/game/board/board-model.ts";
-import { applyBetCommand } from "../../server/core/room/bets.ts";
+} from "../../server/core/games/roulette/modes/deathmatch/rules.ts";
+import { BOARD_BETS } from "../../shared/games/common/board/board-model.ts";
+import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { ELIMINATION_MS, SHOWDOWN_MS } from "../../shared/round-timing.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
-import { createPlayerRound, updatePlayerRound } from "../../src/game/state/player-chip-wallet.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
+import {
+  createPlayerRound,
+  updatePlayerRound,
+} from "../../shared/games/common/state/player-chip-wallet.ts";
 
 const defaults = DEFAULT_GAME_SETTINGS.values;
 const completedSpin: WheelPhysicsState = {
@@ -464,22 +471,29 @@ test("ゲストが待機中に退出すると席を解放する", () => {
   assert.equal(connect().snapshot().owner, "blue");
 });
 
-test("BET中に退出したゲストを試合から外す", () => {
+test("試合中はゲストの退出を断り、参加者と順位表に残す", () => {
   const { host, connect, state } = game();
   const guest = connect();
-  const other = connect();
+  connect();
   host.send({ type: "startGame" });
   guest.send({ type: "place", betId: BOARD_BETS[0].id, values: [1000] });
   guest.receive({ type: "leave" });
+  assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
+  assert.ok(state.sessions.blue);
+  assert.ok(state.deathmatch?.players.blue);
+  assert.equal(state.ledger.bets.length, 1);
+  assert.equal(host.snapshot().room?.phase, "playing");
+});
+
+test("脱落したゲストは、試合中でも退出できる", () => {
+  const { host, connect, state } = game();
+  const guest = connect();
+  connect();
+  host.send({ type: "startGame" });
+  Object.assign(state.deathmatch!.players.blue!, { eliminated: true });
+  guest.receive({ type: "leave" });
   assert.deepEqual(guest.last(), { type: "left" });
   assert.equal(state.sessions.blue, undefined);
-  assert.equal(state.deathmatch?.players.blue, undefined);
-  assert.deepEqual(state.ledger.bets, []);
-  assert.deepEqual(other.snapshot().players, ["red", "green"]);
-  assert.equal(other.snapshot().room?.phase, "playing");
-  other.receive({ type: "leave" });
-  assert.equal(host.snapshot().room?.phase, "finished");
-  assert.deepEqual(host.snapshot().deathmatch?.result, { kind: "win", winners: ["red"] });
 });
 
 test("ホストの明示的な退出で待機中・試合中の部屋を閉じる", () => {

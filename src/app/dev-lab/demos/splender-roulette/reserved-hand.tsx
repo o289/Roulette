@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { LabControls } from "../../../../game/presentation/lab-controls.tsx";
+import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
 import {
   splenderDiscountUpgrade,
   splenderReservedHand,
-} from "../../../../game/splender-roulette/splender-hand-model.ts";
-import { SplenderReservedHand } from "../../../../game/splender-roulette/splender-reserved-hand.tsx";
+} from "../../../../games/splender-roulette/splender-hand-model.ts";
+import { SplenderReservedHand } from "../../../../games/splender-roulette/splender-reserved-hand.tsx";
 import { sampleHandState } from "./hand-sample.ts";
 import "../../../../styles/splender-ui.css";
 

@@ -5,8 +5,8 @@ import { WebSocketServer } from "ws";
 import { ROOM_ID, ROOMS_PATH, isRoomId } from "../../shared/protocol.ts";
 import { attachRoomConnection } from "./connection.ts";
 import { createRoomRegistry } from "./room-registry.ts";
-import type { SplenderReply } from "../../shared/splender-roulette.ts";
-import { createSplenderRoom, newSplenderRoomFromSeed } from "../core/splender-roulette/room.ts";
+import { dedicatedGameAt } from "../core/casino-games/registry.ts";
+import { createDevDedicatedRooms } from "./dedicated-rooms.ts";
 import { nodeScheduler } from "./runtime.ts";
 
 export function rouletteRoom(): Plugin {
@@ -15,36 +15,10 @@ export function rouletteRoom(): Plugin {
     configureServer(server) {
       const { httpServer } = server;
       if (!httpServer) return;
-      const splenderRooms = new Map<string, ReturnType<typeof createSplenderRoom>>();
-      const resetSplenderRoom = (roomId: string) => {
-        splenderRooms.get(roomId)?.dispose();
-        splenderRooms.delete(roomId);
-      };
+      const dedicated = createDevDedicatedRooms(nodeScheduler);
       const registry = createRoomRegistry(server.config.logger, undefined, {
-        games: (roomId) => ({
-          splender: {
-            start(seed) {
-              const room = createSplenderRoom(
-                newSplenderRoomFromSeed(seed),
-                nodeScheduler,
-                () => {},
-                Math.random,
-                true,
-              );
-              if (!room.startFromCommon()) {
-                room.dispose();
-                throw new Error("SPLENDERの開始に失敗しました");
-              }
-              splenderRooms.set(roomId, room);
-            },
-            reset: () => resetSplenderRoom(roomId),
-            canReturn() {
-              const phase = splenderRooms.get(roomId)?.getPhase();
-              return phase === "waiting" || phase === "finished" || phase === "invalid";
-            },
-          },
-        }),
-        onDelete: resetSplenderRoom,
+        games: dedicated.bindings,
+        onDelete: dedicated.discard,
       });
       const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
@@ -69,10 +43,12 @@ export function rouletteRoom(): Plugin {
       });
 
       const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
-        const splender = request.url?.match(/^\/api\/rooms\/([^/]+)\/splender\/ws$/);
-        const match = /^\/api\/rooms\/([^/]+)\/(?:ws|splender\/ws)$/.exec(request.url ?? "");
-        if (!match || !isRoomId(match[1])) return;
-        const id = match[1];
+        // 区分があれば専用の部屋、なければ共通の部屋への接続。
+        const [, id, segment] =
+          /^\/api\/rooms\/([^/]+)\/(?:([^/]+)\/)?ws$/.exec(request.url ?? "") ?? [];
+        if (!id || !isRoomId(id)) return;
+        const game = segment === undefined ? undefined : dedicatedGameAt(segment);
+        if (segment !== undefined && !game) return;
         const origin = request.headers.origin;
         const allowedOrigin = [`http://${request.headers.host}`, `https://${request.headers.host}`];
         if (!origin || !allowedOrigin.includes(origin)) {
@@ -80,10 +56,10 @@ export function rouletteRoom(): Plugin {
           return;
         }
 
-        if (splender) {
-          const room = splenderRooms.get(id);
+        if (game) {
+          const room = dedicated.find(game, id);
           sockets.handleUpgrade(request, socket, head, (peer) => {
-            if (room) attachRoomConnection<SplenderReply>(peer, room.connect, nodeScheduler);
+            if (room) attachRoomConnection(peer, room.connect, nodeScheduler);
             else {
               peer.send(JSON.stringify({ type: "error", code: "not_found" }));
               peer.close();
@@ -112,7 +88,7 @@ export function rouletteRoom(): Plugin {
       httpServer.once("close", () => {
         httpServer.off("upgrade", upgrade);
         registry.dispose();
-        for (const room of splenderRooms.values()) room.dispose();
+        dedicated.dispose();
         for (const peer of sockets.clients) peer.terminate();
         sockets.close();
       });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import { fileURLToPath } from "node:url";
 import { ASSET_REGISTRY, type AssetEntry } from "../../src/app/dev-lab/asset-registry.ts";
 import { LAB_CATALOG } from "../../src/app/dev-lab/lab-catalog.ts";
@@ -13,8 +13,8 @@ const PENDING: Record<string, string> = {};
 
 /** 登録表に載せない本番の部品のファイルと、その理由。 */
 const EXCLUDED: Record<string, string> = {
-  "src/features/lobby/entrance-scene.ts": "入口は、本番プレビュー(/?demo=prod)で確認する",
-  "src/game/presentation/chip-benchmark-scene.ts": "描画の計測用の道具で、ゲームのアセットではない",
+  "src/games/roulette/presentation/chip-benchmark-scene.ts":
+    "描画の計測用の道具で、ゲームのアセットではない",
 };
 
 const ASSET_FILE = /(-scene\.ts|-visual\.ts|-presentation\.tsx|-panel\.tsx|-overlay\.tsx)$/;
@@ -72,7 +72,11 @@ test("未対応の一覧には、入口がまだない登録項目だけが載�
 
 test("本番の部品のファイルは、登録表か、理由つきの除外の一覧にある", () => {
   const registered = new Set(ASSET_REGISTRY.flatMap(({ source }) => source));
-  const files = [...assetFiles("src/game"), ...assetFiles("src/features")];
+  const files = [
+    ...assetFiles("src/game"),
+    ...assetFiles("src/games"),
+    ...assetFiles("src/features"),
+  ];
   assert.ok(files.length > 0);
   assert.deepEqual(
     files.filter((file) => !registered.has(file) && !EXCLUDED[file]),

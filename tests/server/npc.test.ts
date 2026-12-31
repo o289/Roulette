@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { createRoom } from "../../server/core/room/room-service.ts";
 import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import { applyBetCommand } from "../../server/core/room/bets.ts";
-import { fundStake, startMatch } from "../../server/core/game-modes/deathmatch/rules.ts";
+import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
+import { fundStake, startMatch } from "../../server/core/games/roulette/modes/deathmatch/rules.ts";
 import {
   chooseNpcPlan,
   projectedAssets,
-} from "../../server/core/game-modes/deathmatch/npc-strategy.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../shared/game-modes/settings.ts";
+} from "../../server/core/games/roulette/modes/deathmatch/npc-strategy.ts";
+import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
 import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import { chipValue } from "../../src/game/state/chip-exchange.ts";
-import { JEWEL_POCKETS } from "../../shared/roulette.ts";
-import { ALL_JEWELS_BET_ID, jewelryBetCategory } from "../../shared/game-modes/roulette-rules.ts";
-import type { WheelPhysicsState } from "../../src/game/wheel/wheel-physics.ts";
-import type { PlacedBetChip } from "../../src/game/state/board-bets.ts";
+import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
+import { JEWEL_POCKETS } from "../../shared/games/common/roulette.ts";
+import { ALL_JEWELS_BET_ID, jewelryBetCategory } from "../../shared/games/common/roulette-rules.ts";
+import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
+import type { PlacedBetChip } from "../../shared/games/common/state/board-bets.ts";
 
 function setup(npcRandom = () => 0.33) {
   let time = 100;

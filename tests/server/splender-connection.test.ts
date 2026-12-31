@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import {
   createSplenderRoom,
   newSplenderRoomFromSeed,
-} from "../../server/core/splender-roulette/room.ts";
-import { defaultSplenderSettings, type SplenderReply } from "../../shared/splender-roulette.ts";
+} from "../../server/core/games/splender-roulette/room.ts";
+import { type SplenderReply } from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
 /** 共通の部屋から開始した直後の専用卓。参加者は、まだ誰も接続していない。 */

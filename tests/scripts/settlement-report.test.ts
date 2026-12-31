@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { settlementStep } from "../../src/game/presentation/settlement-report.ts";
-import { payoutStatus } from "../../src/game/splender-roulette/payout-report.ts";
+import { test } from "vite-plus/test";
+import { settlementStep } from "../../src/games/roulette/presentation/settlement-report.ts";
+import { payoutStatus } from "../../src/games/splender-roulette/payout-report.ts";
 
 const screen = { hasScene: true, sceneFailed: false, hidden: false, presented: false };
 

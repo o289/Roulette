@@ -1,27 +1,27 @@
 // SPLENDER ROULETTE の出目を、ROULETTE と同じ実時間の物理演算で出す(Issue #106 フェーズD)。
 // 仮想時間で進めるので、実時間を待たない。出目を指定する手段はない(物理演算が決める)。
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vite-plus/test";
 import { BET_CLOSE_MS } from "../../shared/round-timing.ts";
-import { JEWELRY_ORDER } from "../../shared/roulette.ts";
+import { JEWELRY_ORDER } from "../../shared/games/common/roulette.ts";
 import {
   createMatch,
   commandMatch,
   expireMatch,
   restartSpin,
-} from "../../server/core/splender-roulette/state.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
+} from "../../server/core/games/splender-roulette/state.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
 import {
   createSplenderRoom,
   newSplenderRoomFromSeed,
   type SplenderRoomCheckpoint,
-} from "../../server/core/splender-roulette/room.ts";
+} from "../../server/core/games/splender-roulette/room.ts";
 import {
-  defaultSplenderSettings,
   type SplenderPhase,
   type SplenderReply,
   type SplenderSeat,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
 const random = () => 0.42;

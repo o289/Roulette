@@ -1,20 +1,20 @@
 import type { Scheduler } from "../../server/core/ports/scheduler.ts";
-import { splenderNpc } from "../../server/core/splender-roulette/npc.ts";
-import { createSplenderRoom } from "../../server/core/splender-roulette/room.ts";
+import { splenderNpc } from "../../server/core/games/splender-roulette/npc.ts";
+import { createSplenderRoom } from "../../server/core/games/splender-roulette/room.ts";
 import {
   createMatch,
   expireMatch,
   finishSpin,
   matchView,
   type Match,
-} from "../../server/core/splender-roulette/state.ts";
+} from "../../server/core/games/splender-roulette/state.ts";
 import {
-  defaultSplenderSettings,
   type SplenderCommand,
   type SplenderPhase,
   type SplenderPublicState,
   type SplenderReply,
-} from "../../shared/splender-roulette.ts";
+} from "../../shared/games/splender-roulette/splender-roulette.ts";
+import { defaultSplenderSettings } from "../../shared/games/splender-roulette/modes/simple.ts";
 import { createPausableScheduler } from "./pausable-scheduler.ts";
 
 export type SplenderLabViewer = "red" | "blue";

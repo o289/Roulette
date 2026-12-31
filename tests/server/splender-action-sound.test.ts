@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import {
   actionSound,
   actionSoundParts,
   type ActionSound,
-} from "../../src/game/splender-roulette/action-sound.ts";
+} from "../../src/games/splender-roulette/action-sound.ts";
 
 const KINDS: readonly ActionSound[] = ["gem", "buy", "reserve", "upgrade"];
 

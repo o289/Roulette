@@ -2,7 +2,7 @@ import {
   NPC_PERSONALITIES,
   type NpcPersonality,
   type NpcRoster,
-} from "../../../shared/game-modes/npc.ts";
+} from "../../../shared/games/common/npc.ts";
 
 export function nextNpcNumber(roster: NpcRoster) {
   const numbers = new Set(Object.values(roster).map(({ number }) => number));

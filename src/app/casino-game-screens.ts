@@ -1,25 +1,17 @@
-import type { ComponentType } from "react";
-import type { CasinoGameId } from "../../shared/casino-games.ts";
-import type { RoomSnapshot } from "../../shared/protocol.ts";
-import type { CasinoGameRoomProps } from "../game/casino-game-room.ts";
-import { RouletteRoom } from "../game/roulette-room.tsx";
-import { SplenderRoom } from "../game/splender-roulette/splender-room.tsx";
+import type { GameClient, GameClients } from "../game/game-client.ts";
+import { RouletteGame } from "../games/roulette/roulette-game.tsx";
+import { SplenderGame } from "../games/splender-roulette/splender-game.tsx";
+import { GrandSevenGame as view_grand_seven } from "../games/grand-seven/room.tsx";
 // scaffold:game-screen-imports
 
-type CasinoGameScreen = {
-  Screen: ComponentType<CasinoGameRoomProps>;
-  replacesTable?: boolean;
-};
-
-const CASINO_GAME_SCREENS: Readonly<Partial<Record<CasinoGameId, CasinoGameScreen>>> = {
-  roulette: { Screen: RouletteRoom },
-  "splender-roulette": { Screen: SplenderRoom, replacesTable: true },
+/** ゲームのIDと、画面の対応表。 */
+export const GAME_CLIENTS = {
+  roulette: { View: RouletteGame },
+  "splender-roulette": { View: SplenderGame },
+  "grand-seven": { View: view_grand_seven },
   // scaffold:game-screens
-};
+} satisfies GameClients;
 
-export function casinoGameScreen(state: RoomSnapshot): CasinoGameScreen | undefined {
-  const floor = state.floor;
-  if (!floor?.targetGameId || floor.phase === "floor") return undefined;
-  const screen = CASINO_GAME_SCREENS[floor.targetGameId];
-  if (floor.phase === "game" || screen?.replacesTable) return screen;
+export function gameClient(id: keyof GameClients): GameClient | undefined {
+  return (GAME_CLIENTS as GameClients)[id as keyof typeof GAME_CLIENTS];
 }
