@@ -4,12 +4,16 @@ import { GrandSevenTableScene } from "../../../../games/grand-seven/scene/table-
 import { OWNERS, sampleState, type Owner } from "./sample.ts";
 import "../../../../styles/grand-seven-stage.css";
 
-/** 「卓」の確認画面。卓、山札、チップトレー、視点の切り替えと、描画の回数を確かめる。 */
-export default function DealerTableDemo() {
+/**
+ * 「卓」の確認画面。卓、山札、チップトレー、視点の切り替えと、描画の回数を確かめる。
+ * `roomSwitch` を渡すと、部屋のある・なしを切り替えて比べられる。
+ */
+export default function DealerTableDemo({ roomSwitch = false }: { roomSwitch?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<GrandSevenTableScene | null>(null);
   const [seat, setSeat] = useState<Owner | null>(null);
   const [ready, setReady] = useState(false);
+  const [room, setRoom] = useState(true);
   const [report, setReport] = useState("読み込み中");
 
   useEffect(() => {
@@ -42,6 +46,10 @@ export default function DealerTableDemo() {
     );
   }, [ready, seat]);
 
+  useEffect(() => {
+    if (ready) scene.current?.setRoomVisible(room);
+  }, [ready, room]);
+
   return (
     <>
       <LabControls>
@@ -53,6 +61,12 @@ export default function DealerTableDemo() {
             席{i + 1}
           </button>
         ))}
+        {roomSwitch && (
+          <label>
+            <input type="checkbox" checked={room} onChange={(e) => setRoom(e.target.checked)} />
+            部屋を表示する
+          </label>
+        )}
       </LabControls>
       <main style={{ position: "relative", height: "100dvh", overflow: "hidden" }}>
         <div ref={host} className="grand-seven-canvas" />

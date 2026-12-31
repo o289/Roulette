@@ -37,6 +37,7 @@ import {
   shownPileCards,
   type PileName,
 } from "./layout.ts";
+import { loadGrandSevenRoom } from "./room-scene.ts";
 import { cameraFocus, cameraPose, cueFocus, type CameraPose } from "./table-camera.ts";
 import { createTableEffects } from "./table-effects.ts";
 
@@ -84,6 +85,7 @@ export class GrandSevenTableScene {
   private pileHeight: (count: number) => number = () => 0;
   private cardFactory: Awaited<ReturnType<typeof createGrandSevenCards>> | null = null;
   private table: THREE.Group | null = null;
+  private room: THREE.Group | null = null;
   private environment: THREE.WebGLRenderTarget | null = null;
   private state: GrandSevenPublicState | null = null;
   private layout: FinalLayout | null = null;
@@ -124,24 +126,27 @@ export class GrandSevenTableScene {
   }
 
   private async load() {
-    const [table, cards, chipsReady] = await Promise.all([
+    const [table, room, cards, chipsReady] = await Promise.all([
       new GLTFLoader().loadAsync("/grand-seven/table.glb"),
+      loadGrandSevenRoom(),
       createGrandSevenCards(),
       this.chipFactory.ready,
     ]);
     if (this.disposed) {
       disposeObjectTree(table.scene);
+      disposeObjectTree(room);
       cards.dispose();
       return;
     }
     this.table = table.scene;
     this.cardFactory = cards;
-    this.scene.add(table.scene);
+    this.room = room;
+    this.scene.add(table.scene, room);
     if (!chipsReady) throw new Error("チップのモデルを読み込めませんでした");
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.environment = pmrem.fromScene(room, 0.04);
-    room.dispose();
+    const studio = new RoomEnvironment();
+    this.environment = pmrem.fromScene(studio, 0.04);
+    studio.dispose();
     pmrem.dispose();
     this.scene.environment = this.environment.texture;
     this.scene.environmentIntensity = 0.45;
@@ -196,6 +201,12 @@ export class GrandSevenTableScene {
     this.show();
   }
 
+  /** 部屋を出し入れする(確認画面で、部屋のある・なしを比べる)。 */
+  setRoomVisible(visible: boolean) {
+    if (this.room) this.room.visible = visible;
+    this.requestFrame();
+  }
+
   stats() {
     const { calls, triangles } = this.renderer.info.render;
     return { calls, triangles, frameMs: this.frameMs };
@@ -212,6 +223,7 @@ export class GrandSevenTableScene {
     this.piles.forEach((pile) => pile.dispose());
     this.cardFactory?.dispose();
     if (this.table) disposeObjectTree(this.table);
+    if (this.room) disposeObjectTree(this.room);
     this.effects.dispose();
     this.chipFactory.dispose();
     this.environment?.dispose();

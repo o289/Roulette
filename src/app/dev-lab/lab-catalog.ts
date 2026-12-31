@@ -109,6 +109,7 @@ export const LAB_CATALOG = [
       button("札の演出"),
       button("チップの演出"),
       button("効果音"),
+      button("月夜の水盤の庭"),
       // scaffold:asset-catalog:grand-seven
     ],
   },

@@ -590,5 +590,12 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     ],
     "効果音",
   ),
+  entry("grand-seven")(
+    "moon-garden",
+    "3d",
+    "月夜の水盤の庭",
+    ["src/games/grand-seven/scene/room-scene.ts"],
+    "月夜の水盤の庭",
+  ),
   // scaffold:asset-registry
 ];
