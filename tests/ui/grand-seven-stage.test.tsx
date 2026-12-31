@@ -5,9 +5,13 @@ import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import { grandSevenEffectMs } from "../../shared/games/grand-seven/effect-timing.ts";
 import type { GrandSevenEvent } from "../../shared/games/grand-seven/events.ts";
 import type { GrandSevenPublicState } from "../../shared/games/grand-seven/protocol.ts";
+import type { RoomSnapshot } from "../../shared/protocol.ts";
+import type { GameViewProps } from "../../src/game/game-client.ts";
 import { GrandSevenStage } from "../../src/games/grand-seven/presentation/grand-seven-stage.tsx";
+import { GrandSevenGame } from "../../src/games/grand-seven/room.tsx";
 import { resetServerClock, syncServerClock } from "../../src/network/server-clock.ts";
 import { card, publicState, step } from "../helpers/grand-seven-state.ts";
+import { FakeSocket, join, makeState, receive } from "./helpers/grand-seven.tsx";
 import { useScreenTest } from "./helpers/screen.ts";
 
 /** 3D画面の代わりが受けた呼び出し。 */
@@ -53,6 +57,7 @@ beforeEach(() => {
   Object.assign(scene, { mode: "ready", created: 0, disposed: 0, calls: [] });
 });
 afterEach(() => {
+  sessionStorage.clear();
   resetServerClock();
   vi.useRealTimers();
 });
@@ -173,4 +178,65 @@ test("画面を閉じると、3D画面を解放し、タイマーを残さない
   stage.unmount();
   assert.equal(scene.disposed, 1);
   assert.equal(vi.getTimerCount(), 0);
+});
+
+test("試合の開始と再戦で、3D画面を作り直さない", async () => {
+  FakeSocket.made = [];
+  vi.stubGlobal("WebSocket", FakeSocket);
+  sessionStorage.setItem("roulette-room:ROOM42", "secret");
+  const element = (started: boolean) => {
+    const room = {
+      owner: "red",
+      role: "host",
+      host: "red",
+      players: ["red", "blue"],
+      round: { id: 1, phase: "open" },
+      room: { phase: "waiting", settings: { mode: "simple" } },
+      floor: {
+        phase: "game",
+        transitionId: 1,
+        targetGameId: "grand-seven",
+        status: "ready",
+        required: [],
+        ready: [],
+        started,
+      },
+    } as unknown as RoomSnapshot;
+    const props = {
+      session: { room, roomPending: false, roomStatus: "", send: () => true, saveSettings() {} },
+      lobby: {
+        roomId: "ROOM42",
+        inviteUrl: "",
+        leaveError: false,
+        onInvite() {},
+        onLeave() {},
+        renderFloor: () => null,
+      },
+      reportScene() {},
+      memory: {},
+    } as unknown as GameViewProps;
+    return <GrandSevenGame {...props} />;
+  };
+  /** 各時点の [3D画面を作った回数, 解放した回数]。 */
+  const counts: [number, number][] = [];
+  const record = () => counts.push([scene.created, scene.disposed]);
+
+  let view!: ReturnType<typeof render>;
+  await act(async () => void (view = render(element(false))));
+  record(); // 待機
+  await act(async () => view.rerender(element(true)));
+  await join();
+  await receive(makeState());
+  record(); // 試合の開始
+  await receive(makeState({ phase: "finished" }));
+  record(); // 試合の終了
+  await receive(makeState({ gameId: "match-2" }));
+  record(); // 再戦
+  assert.deepEqual(counts, [
+    [1, 0],
+    [1, 0],
+    [1, 0],
+    [1, 0],
+  ]);
+  view.unmount();
 });

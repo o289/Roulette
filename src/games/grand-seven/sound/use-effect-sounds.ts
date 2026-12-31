@@ -10,11 +10,12 @@ import { soundCues } from "./sound-cues.ts";
 const LATE_MS = 500;
 
 /**
- * 演出を始めた出来事の音を、1回だけ予約する。画面が隠れた時と閉じる時は止め、次の出来事では止めない。
+ * 演出を始めた出来事の音を、1回だけ予約する。画面が隠れた時、閉じる時、試合が替わる時は止め、
+ * 次の出来事では止めない。
  * `key` と `playing` は `useCuePlayback` の値。
  */
 export function useEffectSounds(
-  state: GrandSevenPublicState,
+  state: GrandSevenPublicState | null,
   key: string | null,
   playing: GrandSevenStep | null,
   audio?: RefObject<AudioContext | null>,
@@ -25,7 +26,7 @@ export function useEffectSounds(
 
   const play = useEffectEvent((step: GrandSevenStep) => {
     const context = audio?.current;
-    if (!context) return;
+    if (!context || !state) return;
     sounds.current = sounds.current.filter(({ endsAt }) => endsAt > context.currentTime);
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     for (const { sound, atMs } of soundCues(state, step, reducedMotion)) {
@@ -55,7 +56,7 @@ export function useEffectSounds(
       stopAll();
       played.current = null;
     };
-  }, []);
+  }, [state?.gameId]);
 
   const active = playing !== null;
   useEffect(() => {

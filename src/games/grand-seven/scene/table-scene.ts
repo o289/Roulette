@@ -241,9 +241,10 @@ export class GrandSevenTableScene {
     this.coins = null;
   }
 
-  /** 状態が変わった後に、視点を決めて描く。 */
+  /** 読み込みか状態が変わった後に、視点を決めて描く。 */
   private show() {
-    if (!this.state || !this.cardFactory) return;
+    if (!this.cardFactory) return;
+    if (!this.state) return this.requestFrame();
     const playing = this.playback;
     const focus =
       playing && serverNow() < playing.step.startedAt + playing.plan.durationMs
@@ -351,7 +352,8 @@ export class GrandSevenTableScene {
   /** `elapsed` の時点の、札、山、チップ、輪を置く。 */
   private arrange(elapsed: number) {
     const { state, layout, cardFactory, playback } = this;
-    if (!state || !layout || !cardFactory) return;
+    if (!cardFactory) return;
+    if (!state || !layout) return this.arrangeWaiting();
     const plan = playback?.plan;
     const cardMoves = new Map<string, CardMove[]>();
     for (const move of plan?.moves ?? [])
@@ -447,10 +449,19 @@ export class GrandSevenTableScene {
     );
   }
 
+  /** 状態が届く前(待機画面)は、山札を積み、捨て札を空にして、トレイのチップを並べる。 */
+  private arrangeWaiting() {
+    for (const name of PILES) {
+      const count = name === "discard" ? 0 : Number.MAX_SAFE_INTEGER;
+      this.piles.get(name)?.setCount(shownPileCards(name, count));
+    }
+    this.arrangeChips(Number.POSITIVE_INFINITY);
+  }
+
   private arrangeChips(elapsed: number) {
     const moving = this.playback?.chips ?? [];
     const stacks: StackSpec[] = [...trayStacks()];
-    for (const { seat, seatIndex, kind, amount } of this.layout!.chips) {
+    for (const { seat, seatIndex, kind, amount } of this.layout?.chips ?? []) {
       const arriving = moving.some(
         ({ move }) =>
           move.to.at === "bet" &&

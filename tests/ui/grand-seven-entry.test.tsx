@@ -14,6 +14,11 @@ vi.mock("../../src/app/casino-game-screens.ts", async () => {
   const client = { View: GrandSevenGame };
   return { gameClient: () => client };
 });
+// 待機画面も3Dを作るので、テスト環境で作れない3D画面は代わりにする。
+vi.mock(
+  "../../src/games/grand-seven/presentation/grand-seven-stage.tsx",
+  () => import("./helpers/fake-grand-seven-stage.tsx"),
+);
 
 useScreenTest();
 

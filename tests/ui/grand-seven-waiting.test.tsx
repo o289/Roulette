@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vite-plus/test";
 import { stage } from "./helpers/fake-grand-seven-stage.tsx";
 import {
   advance,
@@ -22,6 +22,9 @@ vi.mock(
 );
 
 useGrandSevenTest();
+beforeEach(() => {
+  stage.holdReady = false;
+});
 
 const setting = (name: RegExp) => screen.getByRole("group", { name });
 const value = (name: RegExp) => within(setting(name)).getByRole("status").textContent!;
@@ -161,4 +164,25 @@ test("3Dの準備ができると枠へ知らせ、失敗すると失敗を知ら
   assert.equal(reportScene.mock.lastCall?.[0].ready, true);
   await act(async () => stage.props!.onFailure());
   assert.equal(reportScene.mock.lastCall?.[0].failed, true);
+});
+
+test("待機画面では、3Dの準備が終わるまで準備完了を知らせない", async () => {
+  stage.holdReady = true;
+  const { reportScene } = await openGrandSeven({ phase: "transitioning" });
+  await advance(0);
+  assert.equal(reportScene.mock.lastCall?.[0].ready, false, "3Dの準備の前に、準備完了を知らせた");
+  assert.equal(reportScene.mock.lastCall?.[0].failed, false);
+  await act(async () => stage.props!.onReady());
+  assert.equal(reportScene.mock.lastCall?.[0].ready, true);
+});
+
+test("待機画面で3D画面を作れないと、枠へ失敗を知らせる", async () => {
+  stage.holdReady = true;
+  const { reportScene } = await openGrandSeven({ phase: "transitioning" });
+  await advance(0);
+  assert.ok(stage.props, "待機画面に、3Dの部品が表示されていない");
+  await act(async () => stage.props!.onFailure());
+  assert.equal(reportScene.mock.lastCall?.[0].failed, true);
+  assert.equal(reportScene.mock.lastCall?.[0].ready, false);
+  assert.equal(reportScene.mock.lastCall?.[0].errorScreen, "unavailable");
 });

@@ -13,7 +13,8 @@ export type GrandSevenSeatAnchors = Partial<Record<GrandSevenSeat, { x: number; 
 
 /** GRAND SEVEN の画面と3Dの境目。卓を描き、出来事を1回ずつ再生して、音を鳴らし、演出の文字を重ねる。 */
 export function GrandSevenStage(props: {
-  state: GrandSevenPublicState;
+  /** null は、状態が届く前(待機画面)。卓と部屋だけを描く。 */
+  state: GrandSevenPublicState | null;
   /** 音の出力。渡さない場合は、音を鳴らさない。 */
   audio?: RefObject<AudioContext | null>;
   onSeatAnchors(anchors: GrandSevenSeatAnchors): void;
@@ -31,7 +32,7 @@ export function GrandSevenStage(props: {
   const playingKey = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
   const [anchors, setAnchors] = useState<GrandSevenSeatAnchors>({});
-  const { key, playing } = useCuePlayback(state.gameId, state.step);
+  const { key, playing } = useCuePlayback(state?.gameId ?? "", state?.step ?? null);
   const active = playing !== null;
   useEffectSounds(state, key, playing, props.audio);
 
@@ -72,12 +73,13 @@ export function GrandSevenStage(props: {
 
   useEffect(() => {
     const table = scene.current;
-    if (!ready || !table) return;
+    if (!ready || !table || !state) return;
     const previous = shown.current;
     shown.current = { key, state };
     if (playing && key !== previous.key) {
       // 前の演出は、直前の状態の形にそろえて終える。
-      if (previous.state) table.setView(previous.state);
+      // 再戦の最初の出来事では、前の試合の形に戻さない。
+      if (previous.state?.gameId === state.gameId) table.setView(previous.state);
       table.play(state, playing);
       playingKey.current = key;
     } else if (!playing || playingKey.current !== key) {
@@ -90,7 +92,7 @@ export function GrandSevenStage(props: {
   return (
     <div className="grand-seven-stage">
       <div className="grand-seven-canvas" ref={host} />
-      {playing && <EffectOverlay state={state} step={playing} anchors={anchors} />}
+      {state && playing && <EffectOverlay state={state} step={playing} anchors={anchors} />}
     </div>
   );
 }

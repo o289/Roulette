@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { LabControls } from "../../../../games/common/presentation/lab-controls.tsx";
 import { GrandSevenPlayScreen } from "../../../../games/grand-seven/play-screen.tsx";
+import {
+  GrandSevenStage,
+  type GrandSevenSeatAnchors,
+} from "../../../../games/grand-seven/presentation/grand-seven-stage.tsx";
 import { GrandSevenWaitingPanel } from "../../../../games/grand-seven/waiting-panel.tsx";
 import type { RoomSnapshot } from "../../../../../shared/protocol.ts";
 import { grandSevenScenario, SCENARIOS, type Scenario } from "./screen-states.ts";
@@ -64,16 +68,24 @@ export default function ScreenDemo() {
 
 function Play({ name }: { name: Exclude<Scenario, "待機"> }) {
   const [state] = useState(() => grandSevenScenario(name, Date.now()));
+  const [anchors, setAnchors] = useState<GrandSevenSeatAnchors>({});
   return (
-    <GrandSevenPlayScreen
-      state={state}
-      before={null}
-      connected
-      problem=""
-      send={nothing}
-      onReturn={nothing}
-      onSceneReady={nothing}
-      onSceneFailure={nothing}
-    />
+    <div className="gs-screen">
+      <GrandSevenStage
+        state={state}
+        onSeatAnchors={setAnchors}
+        onReady={nothing}
+        onFailure={nothing}
+      />
+      <GrandSevenPlayScreen
+        state={state}
+        before={null}
+        anchors={anchors}
+        connected
+        problem=""
+        send={nothing}
+        onReturn={nothing}
+      />
+    </div>
   );
 }

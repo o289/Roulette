@@ -6,17 +6,18 @@ import type {
 import { GrandSevenActionPanel } from "./action-panel.tsx";
 import { DealerPanel, HandPanel } from "./card-panel.tsx";
 import { GrandSevenMatchResult } from "./match-result.tsx";
-import { GrandSevenStage, type GrandSevenSeatAnchors } from "./presentation/grand-seven-stage.tsx";
+import type { GrandSevenSeatAnchors } from "./presentation/grand-seven-stage.tsx";
 import { SeatLabels } from "./seat-labels.tsx";
 import { GrandSevenStandingsDialog } from "./standings-dialog.tsx";
 import { GrandSevenStatusHud } from "./status-hud.tsx";
 import { useShownState } from "./use-shown-state.ts";
 import "../../styles/grand-seven.css";
 
-/** 試合の画面。3Dの置き場と、部品の配置。 */
+/** 試合の画面。3D画面の上に重ねる部品の配置(3D画面は、呼び出し側が持つ)。 */
 export function GrandSevenPlayScreen({
   state,
   before,
+  anchors,
   audio,
   connected,
   problem,
@@ -24,11 +25,11 @@ export function GrandSevenPlayScreen({
   onReturn,
   returnStatus,
   returnPending,
-  onSceneReady,
-  onSceneFailure,
 }: {
   state: GrandSevenPublicState;
   before: GrandSevenPublicState | null;
+  /** 3D画面が知らせた、席の位置。 */
+  anchors: GrandSevenSeatAnchors;
   /** 部屋が持つ音の出力。 */
   audio?: RefObject<AudioContext | null>;
   connected: boolean;
@@ -38,22 +39,12 @@ export function GrandSevenPlayScreen({
   /** 再戦やロビーへ戻るが断られた時の知らせ。 */
   returnStatus?: string;
   returnPending?: boolean;
-  onSceneReady(): void;
-  onSceneFailure(): void;
 }) {
-  const [anchors, setAnchors] = useState<GrandSevenSeatAnchors>({});
   const [standings, setStandings] = useState(false);
   const shown = useShownState(state, before);
   const me = shown.players.find(({ id }) => id === shown.me)!;
   return (
-    <div className="gs-screen">
-      <GrandSevenStage
-        state={state}
-        audio={audio}
-        onSeatAnchors={setAnchors}
-        onReady={onSceneReady}
-        onFailure={onSceneFailure}
-      />
+    <>
       {state.phase === "finished" ? (
         <GrandSevenMatchResult
           key={state.gameId}
@@ -98,6 +89,6 @@ export function GrandSevenPlayScreen({
           </p>
         )
       )}
-    </div>
+    </>
   );
 }
