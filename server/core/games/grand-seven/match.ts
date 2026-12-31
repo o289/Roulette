@@ -76,7 +76,7 @@ const emptyHand = (): GrandSevenHand => ({
   bustCard: null,
 });
 
-/** 前のラウンドを消して、山札と行動順を作り直し、全員が自動BETする。出来事は呼ぶ側が出す。 */
+/** 前のラウンドを消して、山札を作り直して行動順を席の順にし、全員が自動BETする。出来事は呼ぶ側が出す。 */
 export function startRound(match: Match, random: () => number) {
   const count = match.players.length;
   match.round++;
@@ -91,12 +91,7 @@ export function startRound(match: Match, random: () => number) {
   match.cards = 0;
   match.dealt = 0;
   match.dealer = { ...emptyHand(), hole: null, status: "waiting", pendingFlipThree: 0 };
-  const order = match.players.map(({ id }) => id);
-  for (let index = order.length - 1; index > 0; index--) {
-    const other = Math.floor(random() * (index + 1));
-    [order[index], order[other]] = [order[other]!, order[index]!];
-  }
-  match.order = order;
+  match.order = match.players.map(({ id }) => id);
   return match.players.map((player) => {
     // 不足分は場が補い、後で回収しない(要件12)。
     // 掛けてから割ると、上限の近くで整数の精度を超えるので、割合の逆数で割る。

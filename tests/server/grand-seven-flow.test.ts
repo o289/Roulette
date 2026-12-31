@@ -27,20 +27,51 @@ function assertNoOverlap(steps: readonly Step[]) {
   });
 }
 
-test("行動順はラウンドごとに無作為に決まり、ラウンドの途中では変わらない", () => {
+test("行動順は毎ラウンドPLAYER 1から6の順になる", () => {
   const table = startTable({ humans: 6, settings: { rounds: 10 } });
-  const orders = new Map<number, string>();
+  const rounds = new Set<number>();
   for (let count = 0; table.state().phase !== "finished"; count++) {
     assert.ok(count < 20_000);
     const { round, order } = table.state();
-    assert.deepEqual([...order].sort(), ["black", "blue", "gold", "green", "purple", "red"]);
-    const known = orders.get(round);
-    if (known) assert.equal(order.join(), known, `ラウンド${round}`);
-    orders.set(round, order.join());
+    assert.deepEqual(
+      order,
+      ["red", "blue", "green", "black", "gold", "purple"],
+      `ラウンド${round}`,
+    );
+    rounds.add(round);
     table.run();
   }
-  assert.equal(orders.size, 10);
-  assert.ok(new Set(orders.values()).size > 1);
+  assert.equal(rounds.size, 10);
+  const seats = ["red", "blue", "green", "black", "gold", "purple"];
+  // 清算の結果と、最初の1枚の配布も、毎ラウンド同じ順になる。
+  const settlements = table.steps.filter(({ event }) => event.type === "settlement");
+  assert.equal(settlements.length, 10);
+  for (const { event } of settlements)
+    assert.deepEqual(
+      event.results.map((entry: any) => entry.owner),
+      seats,
+    );
+  const dealt = drawsOf(table.steps, (event) => event.source === "deal" && event.to !== "dealer");
+  assert.deepEqual(
+    dealt.map((event) => event.to),
+    Array(10).fill(seats).flat(),
+  );
+});
+
+test("空いた席は飛ばして、残りの人がPLAYER番号の順になる", () => {
+  const table = startTable({ humans: 3, settings: { rounds: 5 } });
+  table.finish();
+  table.seats.get("blue")!.disconnect();
+  table.ok("red", { type: "rematch" });
+  const rounds = new Set<number>();
+  for (let count = 0; table.state().phase !== "finished"; count++) {
+    assert.ok(count < 20_000);
+    const { round, order } = table.state();
+    assert.deepEqual(order, ["red", "green"], `ラウンド${round}`);
+    rounds.add(round);
+    table.run();
+  }
+  assert.equal(rounds.size, 5);
 });
 
 test("行動順に1枚ずつ配り、ディーラーに表1枚と裏1枚を配ってから、最初の人の番になる", () => {
