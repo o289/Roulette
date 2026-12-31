@@ -81,7 +81,7 @@ test("実装担当は、リポジトリ内のファイルを編集できる", ()
 });
 
 test("実装担当以外の担当は、リポジトリ内のファイルを編集できない", () => {
-  for (const agent of ["planner", "reviewer", "general-purpose", "claude"]) {
+  for (const agent of ["planner", "plan-reviewer", "code-reviewer", "general-purpose", "claude"]) {
     for (const tool of EDIT_TOOLS) assertBlocked(hookInput(tool, inside, agent));
   }
 });
@@ -124,10 +124,19 @@ test("編集の道具を使う前に、検査が呼ばれる設定になって�
   assert.equal(implementer.status, 0, implementer.stderr);
 });
 
-test("レビュー担当の道具は、読むものだけになっている", () => {
-  const definition = agentDefinition("reviewer");
-  assert.equal(definition.get("name"), "reviewer");
+test("計画書担当は、読む道具だけを持ち、モデルはOpus", () => {
+  const definition = agentDefinition("plan-reviewer");
+  assert.equal(definition.get("name"), "plan-reviewer");
   assert.equal(definition.get("model"), "opus");
+  assert.deepEqual(toolList(definition.get("tools")), ["Read", "Grep", "Glob"]);
+  // memory を付けると、読み書きの道具が自動で足される
+  assert.equal(definition.get("memory"), undefined);
+});
+
+test("コード担当は、読む道具だけを持ち、モデルはSonnet", () => {
+  const definition = agentDefinition("code-reviewer");
+  assert.equal(definition.get("name"), "code-reviewer");
+  assert.equal(definition.get("model"), "sonnet");
   assert.deepEqual(toolList(definition.get("tools")), ["Read", "Grep", "Glob"]);
   // memory を付けると、読み書きの道具が自動で足される
   assert.equal(definition.get("memory"), undefined);
