@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { CHIP_PLAYER_NUMBERS } from "../../../../shared/games/common/state/chip-model.ts";
 import type { StackSpec } from "../../../../shared/games/common/board/stack-spec.ts";
 import type {
@@ -12,6 +11,7 @@ import type { GrandSevenFace } from "../../../../shared/games/grand-seven/cards.
 import { serverNow } from "../../../network/server-clock.ts";
 import { createChipVisualFactory } from "../../common/scene/chip-scene.ts";
 import { disposeObjectTree } from "../../common/scene/table-assets.ts";
+import { createStudioEnvironment } from "../../common/scene/studio-environment.ts";
 import { tableCameraEase } from "../../common/scene/table-camera-ease.ts";
 import { loadVictoryCoins, type VictoryCoins } from "../../common/scene/victory-coins.ts";
 import {
@@ -143,11 +143,7 @@ export class GrandSevenTableScene {
     this.room = room;
     this.scene.add(table.scene, room);
     if (!chipsReady) throw new Error("チップのモデルを読み込めませんでした");
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const studio = new RoomEnvironment();
-    this.environment = pmrem.fromScene(studio, 0.04);
-    studio.dispose();
-    pmrem.dispose();
+    this.environment = createStudioEnvironment(this.renderer);
     this.scene.environment = this.environment.texture;
     this.scene.environmentIntensity = 0.45;
     for (const name of PILES) {
