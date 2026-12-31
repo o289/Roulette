@@ -78,8 +78,7 @@ export function GrandSevenStage(props: {
     shown.current = { key, state };
     if (playing && key !== previous.key) {
       // 前の演出は、直前の状態の形にそろえて終える。
-      // 再戦の最初の出来事では、前の試合の形に戻さない。
-      if (previous.state?.gameId === state.gameId) table.setView(previous.state);
+      if (previous.state) table.setView(previous.state);
       table.play(state, playing);
       playingKey.current = key;
     } else if (!playing || playingKey.current !== key) {
