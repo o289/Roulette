@@ -81,3 +81,53 @@ test("SPLENDERのドリーの出発点は、ディーラートレイの奥で、
   assert.ok(layout.dolly.z > -layout.outline.halfDepth, "卓の上");
   assert.ok(layout.dolly.x < layout.outline.marketStart, "カードの場所より左");
 });
+
+/** 実際の dolly.glb を読み込んだドリーを置き、画面に出る材質を集める。 */
+async function shownMaterials() {
+  const file = readFileSync(new URL("../../public/table/dolly.glb", import.meta.url));
+  const data = new Uint8Array(file).buffer;
+  const stub = GLTFLoader.prototype.loadAsync;
+  GLTFLoader.prototype.loadAsync = function (this: GLTFLoader) {
+    return this.parseAsync(data, "");
+  };
+  let dolly: InstanceType<typeof DollyScene>;
+  try {
+    dolly = new DollyScene(HOME);
+  } finally {
+    GLTFLoader.prototype.loadAsync = stub;
+  }
+  await play(dolly, dolly.place(NUMBER, 0, false, null));
+  const materials: THREE.Material[] = [];
+  dolly.root.traverse((object) => {
+    if (object instanceof THREE.Mesh) materials.push(...[object.material].flat());
+  });
+  assert.ok(materials.length > 0, "ドリーの3Dデータが読み込まれている");
+  return materials;
+}
+
+test("ドリーの3Dデータは、透ける材質を使わない", async () => {
+  for (const material of await shownMaterials()) {
+    const { transmission = 0 } = material as THREE.MeshPhysicalMaterial;
+    assert.equal(transmission, 0, `${material.name}: 光を通さない`);
+    assert.equal(material.transparent, false, `${material.name}: 半透明にしない`);
+    assert.equal(material.opacity, 1, `${material.name}: 不透明度は100%`);
+  }
+});
+
+test("ドリーの3Dデータの材質は、金属である", async () => {
+  for (const material of await shownMaterials()) {
+    const { metalness } = material as THREE.MeshStandardMaterial;
+    assert.equal(metalness, 1, `${material.name}: 金属`);
+  }
+});
+
+test("ドリーの3Dデータの材質は、銀色である", async () => {
+  for (const material of await shownMaterials()) {
+    // 材質のない3Dデータは、名前のない白い金属で表示されるので、定義されていることも確かめる。
+    assert.notEqual(material.name, "", "材質が3Dデータに定義されている");
+    // 銀色は、色味がなく(R・G・Bがほぼ同じ)、明るい色とする。値は光の強さ(リニア色)。
+    const { r, g, b } = (material as THREE.MeshStandardMaterial).color;
+    assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 0.1, `${material.name}: 色味がない`);
+    assert.ok(Math.min(r, g, b) >= 0.5, `${material.name}: 明るい`);
+  }
+});

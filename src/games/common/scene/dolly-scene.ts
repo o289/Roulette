@@ -44,15 +44,6 @@ export class DollyScene {
           disposeObjectTree(scene);
           return false;
         }
-        scene.traverse((object) => {
-          if (
-            object instanceof THREE.Mesh &&
-            object.material instanceof THREE.MeshPhysicalMaterial
-          ) {
-            object.material.thickness = 0.009;
-            object.material.transmission = 0.96;
-          }
-        });
         this.root.add(scene);
         return true;
       })
