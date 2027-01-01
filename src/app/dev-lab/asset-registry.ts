@@ -104,7 +104,7 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "roulette-background",
     "3d",
     "背景",
-    ["src/games/roulette/scene/casino-background.ts"],
+    ["src/games/roulette/scene/room-scene.ts"],
     "カジノ背景",
     {
       group: "other",

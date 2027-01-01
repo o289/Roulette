@@ -156,7 +156,7 @@ function open() {
 }
 
 /** 視点の切り替えが終わるまで描画を進め、最後に描いた scene とカメラを返す。 */
-function switchView(scene: IntegratedTableScene, focus: "table" | "board" | "wheel") {
+function switchView(scene: IntegratedTableScene, focus: "table" | "board" | "wheel" | "result") {
   const render = vi.spyOn(scene.renderer, "render");
   let completed = false;
   scene.setCameraFocus(focus, () => (completed = true));
@@ -297,5 +297,33 @@ test("ROULETTEのBET盤とホイールの視点は、切り替え終わると今
   near(wheel.position.toArray(), [-0.85, 1.72, 0], "ホイールの視点の位置");
   near([wheel.top], [wheelGeometry.outerRadius / 0.9], "ホイールの視点の映る高さ");
   assertLooksAt(wheel, new THREE.Vector3(-0.85, 0.074, 0), "ホイールの視点");
+  scene.dispose();
+});
+
+test("ROULETTEの結果の視点に切り替え終わると、カメラはボールを向き、位置と画角は結果の視点の値になる", async () => {
+  const { resultViewPose } = (await import(
+    /* @vite-ignore */ TABLE_CAMERA
+  )) as typeof import("../../src/games/roulette/scene/table-camera.ts");
+  const scene = open();
+  await scene.ready;
+  const pose = resultViewPose(scene.wheel.resultBallWorldPosition(new THREE.Vector3()));
+  const { camera } = switchView(scene, "result");
+  assert.ok(camera instanceof THREE.PerspectiveCamera);
+  near(
+    camera.position.toArray(),
+    [pose.position.x, pose.position.y, pose.position.z],
+    "結果の視点の位置",
+  );
+  near([camera.fov], [pose.fov], "結果の視点の画角");
+  near(
+    [camera.projectionMatrix.elements[5]!],
+    [1 / Math.tan((pose.fov * Math.PI) / 360)],
+    "結果の視点の投影",
+  );
+  assertLooksAt(
+    camera,
+    new THREE.Vector3(pose.target.x, pose.target.y, pose.target.z),
+    "結果の視点",
+  );
   scene.dispose();
 });

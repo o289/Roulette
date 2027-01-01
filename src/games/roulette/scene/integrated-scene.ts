@@ -28,7 +28,8 @@ import {
   loadDealerTray,
 } from "../../common/scene/table-assets.ts";
 import { addTableLights } from "./table-lighting.ts";
-import { loadCasinoEnvironment, type CasinoEnvironmentAreas } from "./casino-background.ts";
+import { loadRouletteRoom } from "./room-scene.ts";
+import { resultViewPose, tableViewPose } from "./table-camera.ts";
 import type { PlacedBetChip } from "../../../../shared/games/common/state/board-bets.ts";
 import type { SettlementPlan } from "../../../../shared/games/common/state/roulette-settlement.ts";
 import { DollyScene } from "../../common/scene/dolly-scene.ts";
@@ -41,12 +42,12 @@ import wheelGeometry from "../../../../shared/games/common/wheel/wheel-geometry.
 const WHEEL_FRAME_FRACTION = 0.9;
 const WHEEL_TRANSITION_MS = 1000;
 
-export type TableFocus = "table" | "wheel" | "board" | "result" | "background";
+export type TableFocus = "table" | "wheel" | "board" | "result";
 export class IntegratedTableScene {
   readonly ready: Promise<void>;
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(44, 1, 0.01, 30);
+  readonly camera = new THREE.PerspectiveCamera(38, 1, 0.01, 30);
   private readonly wheelCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
   private activeCamera: THREE.Camera = this.camera;
   readonly wheel: RouletteWheel;
@@ -63,11 +64,13 @@ export class IntegratedTableScene {
   private focusStarted = performance.now();
   private focusDuration = 450;
   private onFocusComplete?: () => void;
-  private targetPosition = new THREE.Vector3(0, 2.65, 3.15);
-  private targetLook = new THREE.Vector3(0, 0, 0);
+  private targetPosition = new THREE.Vector3();
+  private targetLook = new THREE.Vector3();
   private fromPosition = this.targetPosition.clone();
   private fromLook = this.targetLook.clone();
   private currentLook = this.targetLook.clone();
+  private targetFov = this.camera.fov;
+  private fromFov = this.camera.fov;
   private projectionBlend = 0;
   private fromProjectionBlend = 0;
   private halfViewHeight = 0;
@@ -76,16 +79,12 @@ export class IntegratedTableScene {
   private readonly orthographicProjection = new THREE.Matrix4();
   private table: THREE.Group | null = null;
   private boardInk: THREE.CanvasTexture | null = null;
-  private casino: CasinoEnvironmentAreas | null = null;
+  private room: THREE.Group | null = null;
   private backgroundLight: THREE.PointLight | null = null;
   private tableKeyLight: THREE.DirectionalLight | null = null;
   private tableFillLight: THREE.DirectionalLight | null = null;
   private readonly backgroundFog = new THREE.FogExp2("#120a08", 0.04);
   private backgroundVisible = true;
-  private vipVisible = true;
-  private farVisible = true;
-  private backgroundLightsEnabled = true;
-  private backgroundBrightness = 1;
   private backgroundWireframe = false;
   private environmentTarget: THREE.WebGLRenderTarget | null = null;
   private cameraUp = new THREE.Vector3(0, 1, 0);
@@ -112,7 +111,7 @@ export class IntegratedTableScene {
     remoteWheel = false,
     readonly variant?: RouletteVariant,
   ) {
-    this.scene.background = new THREE.Color("#080907");
+    this.scene.background = new THREE.Color("#1a0a0c");
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: false,
@@ -125,8 +124,7 @@ export class IntegratedTableScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     host.appendChild(this.renderer.domElement);
-    this.camera.position.set(0, 2.65, 3.15);
-    this.camera.lookAt(0, 0, 0);
+    this.placeAtTableView();
     document.addEventListener("visibilitychange", this.handleVisibility);
     this.lighting();
     this.wheel = new RouletteWheel(
@@ -177,7 +175,7 @@ export class IntegratedTableScene {
     this.scene.add(this.selectedChips.root, this.dolly.root);
     this.ready = Promise.all([this.loadTable(), this.loadWheelEnvironment()]).then(() => undefined);
     this.resize();
-    void this.loadCasinoBackground();
+    void this.loadRoom();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
     this.frame = requestAnimationFrame(this.animate);
@@ -202,30 +200,28 @@ export class IntegratedTableScene {
         : startDistance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     this.fromProjectionBlend = this.projectionBlend;
     this.focusDuration = changingProjection ? WHEEL_TRANSITION_MS : 450;
-    this.camera.fov = focus === "table" || focus === "background" ? 44 : 38;
+    this.fromFov = this.camera.fov;
     this.fromPosition.copy(this.camera.position);
     this.fromLook.copy(this.currentLook);
     this.fromUp.copy(this.camera.up);
     this.focus = focus;
     this.focusBlend = 0;
     this.focusStarted = performance.now();
-    const tanVertical = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    // 画角は位置と一緒に少しずつ変えるので、ここでは目標の画角だけを決める。
+    this.targetFov = 38;
+    const tanVertical = Math.tan(THREE.MathUtils.degToRad(this.targetFov / 2));
     const horizontalFov = 2 * Math.atan(tanVertical * this.camera.aspect);
     if (focus === "result") {
       const ball = this.wheel.resultBallWorldPosition(new THREE.Vector3());
-      this.targetLook.copy(ball);
-      // 少し高い近距離の視点から、確定したポケットとボールを発表画面の中央に映す。
-      this.targetPosition.copy(ball).add(new THREE.Vector3(0.38, 0.62, 0.92));
+      const pose = resultViewPose(ball);
+      this.targetLook.copy(pose.target);
+      this.targetPosition.copy(pose.position);
+      this.targetFov = pose.fov;
       this.targetUp.set(0, 1, 0);
     } else if (focus === "wheel") {
       this.targetLook.copy(this.wheel.root.position);
       this.targetPosition.copy(this.targetLook).setY(1.72);
       this.targetUp.set(0, 0, -1);
-    } else if (focus === "background") {
-      this.camera.fov = 58;
-      this.targetPosition.set(0, 4.6, 7.4);
-      this.targetLook.set(0, 1.0, -6.2);
-      this.targetUp.set(0, 1, 0);
     } else if (focus === "board") {
       const distance = Math.max(
         2.25,
@@ -236,16 +232,24 @@ export class IntegratedTableScene {
       this.targetLook.set(0.4, 0, 0.06);
       this.targetUp.set(0, 0, -1);
     } else {
-      const distance = Math.max(
-        3.5,
-        2.15 / (2 * tanVertical),
-        3.08 / (2 * Math.tan(horizontalFov / 2)),
-      );
-      this.targetPosition.set(0, distance * 0.42, distance * 0.92);
-      this.targetLook.set(0, 0.38, -0.15);
+      const pose = tableViewPose(this.camera.aspect);
+      this.targetPosition.copy(pose.position);
+      this.targetLook.copy(pose.target);
+      this.targetFov = pose.fov;
       this.targetUp.set(0, 1, 0);
     }
     if (!changingProjection) this.camera.updateProjectionMatrix();
+  }
+
+  /** 開いた時は、動かさずに卓全体の視点から始める。 */
+  private placeAtTableView() {
+    const pose = tableViewPose((this.host.clientWidth || 1) / (this.host.clientHeight || 1));
+    this.targetPosition.copy(pose.position);
+    this.targetLook.copy(pose.target);
+    this.currentLook.copy(pose.target);
+    this.camera.position.copy(pose.position);
+    this.camera.lookAt(this.currentLook);
+    this.camera.fov = this.targetFov = pose.fov;
   }
 
   private updateCamera(now: number) {
@@ -256,6 +260,7 @@ export class IntegratedTableScene {
     this.camera.up.lerpVectors(this.fromUp, this.targetUp, t).normalize();
     this.currentLook.lerpVectors(this.fromLook, this.targetLook, t);
     this.camera.lookAt(this.currentLook);
+    this.camera.fov = THREE.MathUtils.lerp(this.fromFov, this.targetFov, t);
     this.projectionBlend = THREE.MathUtils.lerp(
       this.fromProjectionBlend,
       this.focus === "wheel" ? 1 : 0,
@@ -271,7 +276,7 @@ export class IntegratedTableScene {
       return;
     }
     if (this.projectionBlend === 0) {
-      if (this.fromProjectionBlend > 0) this.camera.updateProjectionMatrix();
+      this.camera.updateProjectionMatrix();
       return;
     }
 
@@ -279,7 +284,7 @@ export class IntegratedTableScene {
       this.focus === "wheel"
         ? this.wheelHalfViewHeight
         : this.targetPosition.distanceTo(this.targetLook) *
-          Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+          Math.tan(THREE.MathUtils.degToRad(this.targetFov / 2));
     this.halfViewHeight = THREE.MathUtils.lerp(this.fromHalfViewHeight, targetHeight, t);
     const { near, far, aspect, coordinateSystem, projectionMatrix, projectionMatrixInverse } =
       this.camera;
@@ -332,39 +337,8 @@ export class IntegratedTableScene {
   }
   setBackgroundVisible(enabled: boolean) {
     this.backgroundVisible = enabled;
-    if (this.casino) this.casino.root.visible = enabled;
-    if (this.backgroundLight)
-      this.backgroundLight.visible = enabled && this.backgroundLightsEnabled;
-  }
-  setVipVisible(enabled: boolean) {
-    this.vipVisible = enabled;
-    if (this.casino) this.casino.vip.visible = enabled;
-  }
-  setCasinoFloorVisible(enabled: boolean) {
-    this.farVisible = enabled;
-    if (this.casino) {
-      this.casino.middle.visible = enabled;
-      this.casino.far.visible = enabled;
-    }
-  }
-  setBackgroundLighting(enabled: boolean, brightness = 1) {
-    this.backgroundLightsEnabled = enabled;
-    this.backgroundBrightness = brightness;
-    if (this.backgroundLight) {
-      this.backgroundLight.intensity = 1.6 * brightness;
-      this.backgroundLight.visible = enabled && this.backgroundVisible;
-    }
-    this.casino?.root.traverse((object) => {
-      const mesh = object as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        const standard = material as THREE.MeshStandardMaterial;
-        standard.userData.casinoBaseEmissive ??= standard.emissiveIntensity;
-        standard.emissiveIntensity = enabled
-          ? standard.userData.casinoBaseEmissive * brightness
-          : 0;
-      }
-    });
+    if (this.room) this.room.visible = enabled;
+    if (this.backgroundLight) this.backgroundLight.visible = enabled;
   }
   setTableLighting(brightness: number) {
     if (this.tableKeyLight) this.tableKeyLight.intensity = 2.4 * brightness;
@@ -376,7 +350,7 @@ export class IntegratedTableScene {
   }
   setBackgroundWireframe(enabled: boolean) {
     this.backgroundWireframe = enabled;
-    this.casino?.root.traverse((object) => {
+    this.room?.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material])
@@ -554,34 +528,28 @@ export class IntegratedTableScene {
     });
     this.scene.add(dealerTray);
   }
-  private async loadCasinoBackground() {
+  private async loadRoom() {
     try {
-      const environment = await loadCasinoEnvironment();
+      const room = await loadRouletteRoom();
       if (this.disposed) {
-        disposeObjectTree(environment.root);
+        disposeObjectTree(room);
         return;
       }
-      this.casino = environment;
-      environment.root.visible = this.backgroundVisible;
-      environment.vip.visible = this.vipVisible;
-      environment.middle.visible = this.farVisible;
-      environment.far.visible = this.farVisible;
+      this.room = room;
+      room.visible = this.backgroundVisible;
       this.setBackgroundWireframe(this.backgroundWireframe);
-      this.setBackgroundLighting(this.backgroundLightsEnabled, this.backgroundBrightness);
-      if (this.backgroundLight)
-        this.backgroundLight.visible = this.backgroundVisible && this.backgroundLightsEnabled;
-      this.scene.add(environment.root);
+      this.scene.add(room);
     } catch (error) {
-      if (!this.disposed) console.error("VIP casino background failed to load", error);
+      if (!this.disposed) console.error("ルーレットの部屋を読み込めませんでした", error);
     }
   }
   private lighting() {
     const { key, fill } = addTableLights(this.scene);
     this.tableKeyLight = key;
     this.tableFillLight = fill;
-    const background = new THREE.PointLight(0xffb968, 1.6 * this.backgroundBrightness, 12, 2);
+    const background = new THREE.PointLight(0xffb968, 1.6, 12, 2);
     background.position.set(0, 1.8, -3);
-    background.visible = this.backgroundVisible && this.backgroundLightsEnabled;
+    background.visible = this.backgroundVisible;
     this.backgroundLight = background;
     this.scene.add(background);
   }
