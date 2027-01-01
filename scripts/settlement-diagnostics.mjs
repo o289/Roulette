@@ -11,10 +11,11 @@ import {
 } from "../shared/games/common/state/roulette-settlement.ts";
 
 const sum = (values) => values.reduce((a, b) => a + b, 0);
-assert.deepEqual(makeDenominations(3500), [1000, 1000, 1000, 100, 100, 100, 100, 100]);
-assert.deepEqual(makeDenominations(1111), [1000, 100, 10, 1]);
+assert.deepEqual(makeDenominations(3500), [1000, 1000, 1000, 500]);
+assert.deepEqual(makeDenominations(1142.5), [1000, 100, 25, 10, 5, 2.5]);
 assert.throws(() => makeDenominations(1.5), RangeError);
-for (let amount = 0; amount < 5000; amount++) assert.equal(sum(makeDenominations(amount)), amount);
+for (let amount = 0; amount < 5000; amount += 2.5)
+  assert.equal(sum(makeDenominations(amount)), amount);
 
 const fixtures = [];
 for (const bet of BOARD_BETS) {
@@ -22,7 +23,7 @@ for (const bet of BOARD_BETS) {
   fixtures.push(
     ...addBetBatch(
       [],
-      { playerId: owner, betId: bet.id, batchId: bet.id, denominations: [100, 10, 1] },
+      { playerId: owner, betId: bet.id, batchId: bet.id, denominations: [100, 10, 5] },
       true,
     ),
   );
@@ -40,12 +41,12 @@ for (let number = 0; number <= 36; number++) {
   assert.equal(new Set(paid.map((coin) => coin.id)).size, paid.length);
   for (const { bet, players, total } of round.winning) {
     assert.ok(bet.numbers.includes(number));
-    assert.equal(total, 111 * bet.multiplier);
+    assert.equal(total, 115 * bet.multiplier);
     assert.equal(sum(players.flatMap((player) => player.payout.map((coin) => coin.amount))), total);
     for (const { owner, stake, payout } of players) {
       assert.deepEqual(
         stake.map((coin) => coin.amount),
-        [100, 10, 1],
+        [100, 10, 5],
       );
       assert.ok(payout.every((coin) => coin.owner === owner && coin.betId === bet.id));
     }
@@ -57,7 +58,7 @@ for (let number = 0; number <= 36; number++) {
 }
 let stakes = addBetBatch(
   [],
-  { playerId: "blue", betId: "straight:15", batchId: "b", denominations: [10, 1] },
+  { playerId: "blue", betId: "straight:15", batchId: "b", denominations: [10, 5] },
   true,
 );
 stakes = addBetBatch(
@@ -71,7 +72,7 @@ assert.deepEqual(
   result.winning[0].players.map((player) => [player.owner, player.amount]),
   [
     ["red", 7000],
-    ["blue", 385],
+    ["blue", 525],
   ],
 );
 assert.equal(
@@ -80,14 +81,14 @@ assert.equal(
       [...player.stake, ...player.payout].map((coin) => coin.amount),
     ),
   ),
-  7596,
+  7740,
 );
 assert.equal(planSettlement(stakes, 0).winning.length, 0);
 assert.deepEqual(planSettlement([], 0), { winning: [], losing: [] });
 assert.throws(() => planSettlement(stakes, 37), RangeError);
 
 const stock = new DealerStock();
-assert.equal(DEALER_OWNERS.length * DEALER_VALUES.length, 24);
+assert.equal(DEALER_OWNERS.length * DEALER_VALUES.length, 42);
 assert.equal(stock.count("red", 1000), DEALER_STOCK_LIMITS.initial);
 stock.add("red", 1000, 50);
 assert.equal(stock.count("red", 1000), 56);

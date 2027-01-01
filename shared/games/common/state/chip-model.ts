@@ -28,11 +28,20 @@ export const DEFAULT_CHIP_UNIT_VALUES: Readonly<ChipUnitValues> = {
   gold: 1,
   purple: 1,
 };
-export const CHIP_DENOMINATIONS = [1, 10, 100, 1000] as const;
+export const CHIP_DENOMINATIONS = [2.5, 5, 10, 25, 100, 500, 1000] as const;
 export type ChipDenomination = (typeof CHIP_DENOMINATIONS)[number];
 export function isChipDenomination(value: number): value is ChipDenomination {
   return (CHIP_DENOMINATIONS as readonly number[]).includes(value);
 }
+/** すべての金額の最小の単位。2.5の倍数は、浮動小数点でも誤差なく足し引きできる。 */
+export const CHIP_AMOUNT_UNIT = 2.5;
+/** NPC と自動BETが、割合で決める額の単位。2.5は、端数やあまりが出た時だけ使う。 */
+export const AUTO_AMOUNT_UNIT = 5;
+export function isChipAmount(value: number) {
+  return value >= 0 && Number.isSafeInteger(value / CHIP_AMOUNT_UNIT);
+}
+export const floorToUnit = (amount: number, unit: number) => Math.floor(amount / unit) * unit;
+export const ceilToUnit = (amount: number, unit: number) => Math.ceil(amount / unit) * unit;
 export type ChipRecord = {
   id: string;
   owner: ChipOwner;

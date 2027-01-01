@@ -35,7 +35,15 @@ export function GrandSevenActionPanel({
           <BetAmountControls
             owner={state.me}
             showHeld={false}
-            held={{ 1: held(1), 10: held(10), 100: held(100), 1000: held(1000) }}
+            held={{
+              2.5: 0,
+              5: held(5),
+              10: held(10),
+              25: held(25),
+              100: held(100),
+              500: held(500),
+              1000: held(1000),
+            }}
             selection={[]}
             total={{ label: "BET予定金額", value: formatChips(pendingBet) }}
             hasSelection={pendingBet > 0}

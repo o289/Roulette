@@ -5,6 +5,7 @@ import { chipsByPlayer } from "../board/board-chip-layout.ts";
 import {
   CHIP_DENOMINATIONS,
   CHIP_OWNERS,
+  isChipAmount,
   isChipDenomination,
   type ChipDenomination,
   type ChipOwner,
@@ -19,7 +20,14 @@ export const DEALER_STOCK_LIMITS = {
 } as const;
 export const DEALER_OWNERS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 export const DEALER_VALUES: readonly ChipDenomination[] = HIGH_FIRST;
-export type SettlementCoin = PlacedBetChip & { amount: ChipDenomination };
+/**
+ * SPLENDER の宝石のチップ1枚の単位。額面ではないので、ROULETTE のBETでは受け付けない。
+ * 精算の台帳は、コインと同じ形で扱う。
+ */
+export const GEM_CHIP_AMOUNT = 1;
+export type SettlementCoin = PlacedBetChip & {
+  amount: ChipDenomination | typeof GEM_CHIP_AMOUNT;
+};
 export type PayoutPlayer = {
   owner: ChipOwner;
   stake: readonly SettlementCoin[];
@@ -34,8 +42,8 @@ export type WinningBet = {
 export type LosingBet = { bet: RouletteBet; coins: readonly SettlementCoin[] };
 
 export function makeDenominations(amount: number): ChipDenomination[] {
-  if (!Number.isSafeInteger(amount) || amount < 0)
-    throw new RangeError("A payout must be a nonnegative integer");
+  if (!isChipAmount(amount))
+    throw new RangeError("A payout must be a nonnegative multiple of the chip unit");
   const coins: ChipDenomination[] = [];
   for (const value of HIGH_FIRST) {
     const count = Math.floor(amount / value);
@@ -69,7 +77,7 @@ export function planSettlement(
   const stakes = new Map<string, SettlementCoin[]>();
   const ids = new Set(items.map((item) => item.id));
   for (const item of items) {
-    if (!isChipDenomination(item.amount))
+    if (!isChipDenomination(item.amount) && item.amount !== GEM_CHIP_AMOUNT)
       throw new RangeError("Invalid denomination in the round ledger");
     const entry: SettlementCoin = { ...item, amount: item.amount };
     const group = stakes.get(item.betId);
@@ -88,7 +96,13 @@ export function planSettlement(
     }
     const players = chipsByPlayer(stake).map(([owner, group]) => {
       const amount = group.reduce((sum, coin) => sum + coin.amount, 0) * bet.multiplier;
-      const payout = makeDenominations(amount).map((value) => {
+      // 宝石は額面に分けず、1単位ずつ配る。
+      const values: SettlementCoin["amount"][] = group.every(
+        (coin) => coin.amount === GEM_CHIP_AMOUNT,
+      )
+        ? Array.from({ length: amount }, () => GEM_CHIP_AMOUNT)
+        : makeDenominations(amount);
+      const payout = values.map((value): SettlementCoin => {
         let coinId: string;
         do {
           coinId = `payout:${nextId++}`;

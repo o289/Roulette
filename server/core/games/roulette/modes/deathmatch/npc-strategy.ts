@@ -14,7 +14,12 @@ import {
   type RouletteBet,
 } from "../../../../../../shared/games/common/board/board-model.ts";
 import type { PlacedBetChip } from "../../../../../../shared/games/common/state/board-bets.ts";
-import type { ChipOwner } from "../../../../../../shared/games/common/state/chip-model.ts";
+import {
+  AUTO_AMOUNT_UNIT,
+  ceilToUnit,
+  floorToUnit,
+  type ChipOwner,
+} from "../../../../../../shared/games/common/state/chip-model.ts";
 
 export type NpcWager = { betId: string; amount: number };
 type Plan = { wagers: readonly NpcWager[]; score: number };
@@ -202,7 +207,7 @@ export function chooseNpcPlan(
     ? valid.flatMap((bet) => {
         const needed = Math.max(
           minimum,
-          Math.ceil((ranking.target!.assets - assets) / bet.multiplier),
+          ceilToUnit((ranking.target!.assets - assets) / bet.multiplier, AUTO_AMOUNT_UNIT),
         );
         return needed <= assets ? [{ betId: bet.id, amount: needed }] : [];
       })
@@ -229,8 +234,13 @@ export function chooseNpcPlan(
       if (!best || score > best.score) best = { wagers: [wager], score };
     }
     const fraction = index % 7 === 0 ? 1 : preferredShare * (0.55 + random());
-    const amount = Math.max(minimum, Math.min(assets, Math.floor(fraction * assets)));
-    const targetCount = Math.min(amount, index % 5 === 0 ? 1 : index % 5 === 4 ? 3 : trait.spread);
+    // 全額と最低BET額は、そのまま置く。割合で出す額は、5の倍数にする。
+    const portion = fraction >= 1 ? assets : floorToUnit(fraction * assets, AUTO_AMOUNT_UNIT);
+    const amount = Math.max(minimum, Math.min(assets, portion));
+    const targetCount = Math.min(
+      Math.ceil(amount / AUTO_AMOUNT_UNIT),
+      index % 5 === 0 ? 1 : index % 5 === 4 ? 3 : trait.spread,
+    );
     const wagers: NpcWager[] = [];
     let remaining = amount;
     for (let slot = 0; slot < targetCount && remaining > 0; slot++) {
@@ -254,7 +264,13 @@ export function chooseNpcPlan(
       const share =
         slot === targetCount - 1
           ? remaining
-          : Math.max(1, Math.min(remaining, Math.floor(remaining * (0.3 + random() * 0.4))));
+          : Math.min(
+              remaining,
+              Math.max(
+                AUTO_AMOUNT_UNIT,
+                floorToUnit(remaining * (0.3 + random() * 0.4), AUTO_AMOUNT_UNIT),
+              ),
+            );
       remaining -= share;
       wagers.push({ betId, amount: share });
     }

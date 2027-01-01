@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { GEM_CHIP_AMOUNT } from "../../../shared/games/common/state/roulette-settlement.ts";
+import type { ChipDenomination } from "../../../shared/games/common/state/chip-model.ts";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RouletteBoardComponent } from "../common/board/board-component.ts";
 import { BOARD_METERS, type RouletteBet } from "../../../shared/games/common/board/board-model.ts";
@@ -127,7 +129,7 @@ export class GemDemoScene {
 
   beginDrag(kind: GemChipKind) {
     this.dragging = kind;
-    this.board.beginDrag("red", [1]);
+    this.board.beginDrag("red", [GEM_CHIP_AMOUNT as ChipDenomination]);
   }
 
   previewAt(x: number, y: number) {

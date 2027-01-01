@@ -27,6 +27,7 @@ import {
   type RouletteBet,
 } from "../../../../shared/games/common/board/board-model.ts";
 import {
+  isChipAmount,
   isChipDenomination,
   type ChipDenomination,
   type ChipOwner,
@@ -63,7 +64,7 @@ export function stakeFromPayload(payload: unknown): SplenderBetPayload | null {
     const { values } = payload as { values?: unknown };
     if (!Array.isArray(values) || !values.length || !values.every(isChipDenomination)) return null;
     const amount = values.reduce((sum: number, value: ChipDenomination) => sum + value, 0);
-    return Number.isSafeInteger(amount) ? { asset, values: [...values] } : null;
+    return isChipAmount(amount) ? { asset, values: [...values] } : null;
   }
   if (asset !== "wild" && !SPLENDER_GEMS.some((gem) => gem === asset)) return null;
   const { count } = payload as { count?: unknown };
@@ -114,7 +115,7 @@ export function canAddBet(bets: readonly Bet[], candidate: Bet, balance: Balance
 /** SPLENDER 固有の規則(資産の固定、万能宝石の外側BET禁止、外側BETの排他)で、置けないとき `true`。 */
 function rejectsSplenderBet(bets: readonly Bet[], candidate: Bet) {
   const { betId, amount, asset } = candidate;
-  if (!Number.isSafeInteger(amount)) return true;
+  if (asset === "coin" ? !isChipAmount(amount) : !Number.isSafeInteger(amount)) return true;
   const definition = getBoardBet(betId, "jewelry");
   if (!definition || !SPLENDER_ASSETS.includes(asset) || amount <= 0) return true;
   const placed = bets.map((bet) => getBoardBet(bet.betId, "jewelry")!);

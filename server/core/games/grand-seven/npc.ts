@@ -2,6 +2,7 @@ import type { NpcPersonality } from "../../../../shared/games/common/npc.ts";
 import { numberValue, type GrandSevenFace } from "../../../../shared/games/grand-seven/cards.ts";
 import type { GrandSevenPublicState } from "../../../../shared/games/grand-seven/protocol.ts";
 import { ADD_BET_NUMBERS, MIN_BET } from "../../../../shared/games/grand-seven/rules.ts";
+import { AUTO_AMOUNT_UNIT, floorToUnit } from "../../../../shared/games/common/state/chip-model.ts";
 import { deckComposition } from "./deck.ts";
 
 // export が4つあるのは、どれも「NPC がどう選ぶか」の1つの役割だから。
@@ -90,6 +91,8 @@ export function decideGrandSeven(
   const adds = view.mine.canBet && chance <= trait.addLimit + adjust.risk;
   return {
     type: "draw",
-    addBet: adds ? Math.max(MIN_BET, Math.floor(me.balance * trait.addShare)) : 0,
+    addBet: adds
+      ? Math.max(MIN_BET, floorToUnit(me.balance * trait.addShare, AUTO_AMOUNT_UNIT))
+      : 0,
   };
 }

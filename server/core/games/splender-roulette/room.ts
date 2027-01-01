@@ -21,6 +21,7 @@ import {
   isChipDenomination,
   type ChipOwner,
 } from "../../../../shared/games/common/state/chip-model.ts";
+import { EMPTY_PURSE } from "../../../../shared/games/common/chip-purse.ts";
 import type { Scheduler } from "../../ports/scheduler.ts";
 import { createWheelSpinner } from "../../room/wheel-spinner.ts";
 import { createDedicatedRoom } from "../../room/dedicated-room.ts";
@@ -291,7 +292,7 @@ export function createSplenderRoom(
         name,
         connected: room.isConnected(id),
         balance: {
-          coin: { 1: 0, 10: 0, 100: 0, 1000: 0 },
+          coin: { ...EMPTY_PURSE },
           ruby: 0,
           sapphire: 0,
           emerald: 0,

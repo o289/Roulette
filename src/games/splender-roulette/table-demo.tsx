@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { EMPTY_PURSE } from "../../../shared/games/common/chip-purse.ts";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import {
   type SplenderSettings,
@@ -47,7 +48,7 @@ const NO_ROOM: RoomSnapshot = {
   settlement: null,
   bets: [],
   owner: "red",
-  held: { 1: 0, 10: 0, 100: 0, 1000: 0 },
+  held: EMPTY_PURSE,
 };
 
 /** 待機画面の確認用。本番の開始待機の画面に、ホストと NPC 1人の部屋を渡す(表示の確認だけ)。 */

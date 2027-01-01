@@ -48,7 +48,7 @@ export function ChipExchangeDialog({
   const [from, setFrom] = useState<ChipDenomination>(() =>
     available(100) > 0 ? 100 : (CHIP_DENOMINATIONS.find((value) => available(value) > 0) ?? 100),
   );
-  const [to, setTo] = useState<ChipDenomination>(from === 1 ? 10 : 1);
+  const [to, setTo] = useState<ChipDenomination>(from === 5 ? 10 : 5);
   const [input, setInput] = useState("1");
   const [failed, setFailed] = useState(false);
   const submitted = useRef(false);
@@ -157,7 +157,7 @@ export function ChipExchangeDialog({
                 aria-label={`${format.format(value)}を両替元に選択`}
                 onClick={() => {
                   submitted.current = false;
-                  changePair(value, value === to ? (value === 1 ? 10 : 1) : to);
+                  changePair(value, value === to ? (value === 5 ? 10 : 5) : to);
                 }}
               >
                 {badge(value)}

@@ -17,6 +17,7 @@ import {
   type ChipDenomination,
   type ChipOwner,
   type ChipRecord,
+  CHIP_DENOMINATIONS,
 } from "../../../../shared/games/common/state/chip-model.ts";
 import type { ChipLayoutFactory } from "./chip-scene.ts";
 import type { StackSpec } from "../../../../shared/games/common/board/stack-spec.ts";
@@ -72,7 +73,8 @@ const UPRIGHT = Math.PI / 2;
 const record = (coin: SettlementCoin): ChipRecord => ({
   id: coin.id,
   owner: coin.owner,
-  denomination: coin.amount,
+  // 宝石のチップの単位は額面ではないが、宝石の見た目は額面を使わないので、そのまま渡す。
+  denomination: coin.amount as ChipDenomination,
   location: coin.betId,
 });
 
@@ -354,7 +356,9 @@ export class ChipSettlementScene {
     if (delay) await this.motion.wait(delay);
     if (this.interrupted) return;
     const stacks = this.currentStacks(group.bet);
-    const denominations = new Map(group.coins.map((coin) => [coin.id, coin.amount]));
+    const denominations = new Map(
+      group.coins.map((coin) => [coin.id, coin.amount as ChipDenomination]),
+    );
     this.setBoard(this.live.filter((coin) => coin.betId !== group.bet.id));
     const clearance = this.stepClearance();
     await Promise.all(
@@ -408,7 +412,7 @@ export class ChipSettlementScene {
               });
               return;
             }
-            const value = denomination ?? 1;
+            const value = denomination ?? CHIP_DENOMINATIONS[0];
             const key = `${owner}:${value}`;
             const reserved = this.incoming.get(key) ?? 0;
             this.incoming.set(key, reserved + coins.length);
