@@ -11,6 +11,7 @@ from mathutils import Matrix, Vector
 
 from geometry import (axial_detail, bead, bevel, deflector, fret, group, mesh,
                       pocket, point, sphere, turned)
+from pockets import DATA, pocket_order, red_numbers
 from textures import hdr_environment, wood_maps
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,15 +19,8 @@ SOURCE = ROOT / "shared/games/common/wheel"
 DEFAULT_OUTPUT = ROOT / "public" / "roulette"
 DEFAULT_REVIEW = ROOT / "assets" / "roulette-review"
 SIZE = json.loads((SOURCE / "wheel-geometry.json").read_text())
-DATA = (ROOT / "shared/games/common/roulette.ts").read_text()
-
-
-def pocket_order(variant):
-    return [int(n) for n in re.search(rf"{variant.upper()}_ORDER = \[([\d,\s]+)\]", DATA)[1].split(",")]
-
-
 DOUBLE_ZERO = int(re.search(r"DOUBLE_ZERO = (\d+)", DATA)[1])
-RED = {int(n) for n in re.search(r"EUROPEAN_RED_NUMBERS = new Set\(\[([\d,\s]+)\]", DATA)[1].split(",")}
+RED = red_numbers()
 JEWELS = {38: ("Ruby", "a71930"), 39: ("Sapphire", "2474b8"), 40: ("Emerald", "23845c"),
           41: ("Amethyst", "8753a5"), 42: ("Topaz", "d68d28"), 43: ("Onyx", "262522")}
 assert len(RED) == 18
