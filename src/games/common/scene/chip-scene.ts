@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
+  CHIP_DENOMINATION_TEXT_COLORS,
   CHIP_DENOMINATIONS,
   CHIP_OWNERS,
   CHIP_THICKNESS_M,
@@ -18,8 +19,43 @@ const OWNER_KEYS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const CHIP_ASSET_URL = "/chips/casino-chip.glb";
 const loadChipAsset = createRetryingAsset(async () => {
   const gltf = await new GLTFLoader().loadAsync(CHIP_ASSET_URL);
+  gltf.scene.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (mesh.isMesh) for (const material of [mesh.material].flat()) keepChipColor(material);
+  });
   return gltf.scene;
 });
+
+/** 描かれる色のうち、照明に左右されない地の色の割合。 */
+const CHIP_FLAT_RATIO = 0.75;
+const CHIP_GOLD_FLAT_RATIO = 0.97;
+/** 側面の地の色の明るさ(面を1とする)。 */
+const CHIP_SIDE_SHADE = 0.65;
+/**
+ * 卓の暖色の照明とトーンマッピングで色が濁ると、額面を見分けにくい。
+ * 地の色を主にして、照明の陰影を少しだけ残す。
+ */
+function keepChipColor(material: THREE.Material) {
+  material.toneMapped = false;
+  // 金色は反射が強く、照明の分が白く飛びやすいので、地の色の割合を上げる。
+  const ratio = material.name.includes("Champagne_Gold") ? CHIP_GOLD_FLAT_RATIO : CHIP_FLAT_RATIO;
+  material.onBeforeCompile = (shader) => {
+    // モデルの y 軸がチップの厚みの向き。側面は少し暗くして、積んだ時に1枚ずつ見えるようにする。
+    shader.vertexShader = `varying float vChipFace;\n${shader.vertexShader}`.replace(
+      "#include <beginnormal_vertex>",
+      `#include <beginnormal_vertex>
+vChipFace = abs(objectNormal.y);`,
+    );
+    shader.fragmentShader = `varying float vChipFace;\n${shader.fragmentShader}`.replace(
+      "#include <opaque_fragment>",
+      `vec3 chipColor = diffuseColor.rgb * mix(${CHIP_SIDE_SHADE.toFixed(2)}, 1.0, smoothstep(0.2, 1.0, vChipFace));
+outgoingLight = mix(min(outgoingLight, vec3(1.0)), chipColor, ${ratio.toFixed(2)});
+#include <opaque_fragment>`,
+    );
+  };
+  // 割合が違う材質が、同じシェーダーを使い回さないようにする。
+  material.customProgramCacheKey = () => `chip-${ratio}`;
+}
 
 export class ChipDemoScene {
   private renderer: THREE.WebGLRenderer;
@@ -210,7 +246,7 @@ export function createChipVisualFactory() {
   let primitives: Primitive[] | null = null;
   const goldClones = new Map<THREE.Material, THREE.Material>();
   const denominationMaterials = new Map<ChipDenomination, THREE.MeshBasicMaterial>();
-  // 中央の象牙色の円(直径21.2mm)に収まる大きさの、金額の板。
+  // 中央の象牙色の円(直径20.2mm)に収まる大きさの、金額の板。
   const denominationGeometry = new THREE.PlaneGeometry(0.019, 0.019).rotateX(-Math.PI / 2);
   let disposed = false;
   const clear = (group: THREE.Group) => {
@@ -405,8 +441,9 @@ function makeDenominationMaterial(value: ChipDenomination) {
   canvas.width = 192;
   canvas.height = 192;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#1a120b";
-  ctx.font = "bold 104px Georgia, serif";
+  ctx.fillStyle = CHIP_DENOMINATION_TEXT_COLORS[value];
+  // 桁の多い1,000は、円に収まるように小さくする。
+  ctx.font = `bold ${value < 1000 ? 80 : 60}px Georgia, serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(value.toLocaleString("en-US"), 96, 100, 176);

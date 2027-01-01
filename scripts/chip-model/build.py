@@ -1,7 +1,8 @@
 """カジノチップの3Dモデル(public/chips/casino-chip.glb)を作る。
 
 直径39mm・厚さ3.3mmの回転体。本体と面は白にして、色は画面側がチップごと(金額ごと)に付ける。
-縁の8か所の象牙色、中央の象牙色の円、金色の輪は、どの金額でも同じ。金額の文字は画面側が描く。
+縁の6組の象牙色の区切り(1組は2本)、中央の象牙色の円、白い点と細い線の輪、金色の2本の輪は、
+どの金額でも同じ。金額の文字は画面側が描く。
 """
 import argparse, math, random, re, sys
 from math import cos, pi, sin
@@ -37,10 +38,16 @@ def mat(name, color, metallic=0.0, rough=0.3):
     return m
 
 
+def linear(hex_color):
+    """画面で指定する色(sRGB)を、Blenderが使う線形の値にする。"""
+    values = (int(hex_color[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    return tuple(c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in values)
+
+
 body = mat('Chip_Clay', (1, 1, 1), .08, .29)
 face = mat('Chip_Face', (1, 1, 1), .04, .34)
-ivory = mat('Ivory_Inlay', (.88, .81, .64), .02, .28)
-gold = mat('Champagne_Gold', (.72, .43, .13), .72, .25)
+ivory = mat('Ivory_Inlay', linear('faf3e3'), .02, .28)
+gold = mat('Champagne_Gold', linear('f2d693'), .72, .25)
 
 # glTF書き出し時に埋め込む、決定論的なタンジェント空間法線/粗さPNG。
 random.seed(4217)
@@ -84,41 +91,55 @@ for material in (body, face):
     nt.links.new(uv.outputs['UV'], ri.inputs['Vector'])
     nt.links.new(ri.outputs['Color'], bs.inputs['Roughness'])
 
-# 直径39mm・厚さ3.30mmの閉じた回転体。面の中心は±1.51mmで、浅い傾斜面を介してくぼませる。
-N = 96
-profile = [(.00001, -.00151), (.0106, -.00151), (.0110, -.00148), (.01135, -.00138), (.01165, -.00165),
-           (.01225, -.00165), (.01252, -.00165), (.01505, -.00165), (.01515, -.00161), (.01530, -.00165),
-           (.01855, -.00165), (.01908, -.00127), (.0195, -.00096), (.0195, .00096), (.01908, .00127),
-           (.01855, .00165), (.01530, .00165), (.01515, .00161), (.01505, .00165), (.01252, .00165),
-           (.01225, .00165), (.01165, .00165), (.01135, .00138), (.0110, .00148), (.0106, .00151),
-           (.00001, .00151)]
-verts = []
-for rad, z in profile:
-    for j in range(N):
-        a = 2 * pi * j / N
-        verts.append((rad * cos(a), rad * sin(a), z))
+# 直径39mm・厚さ3.30mmの閉じた回転体。中央の面は±1.51mmで、浅い傾斜面を介してくぼませる。
+# 中心から外へ向かう(半径m, 高さm)。上の面はこの順の逆、下の面は高さの符号を反転する。
+HALF = [(.00001, .00151), (.0101, .00151), (.0104, .00155), (.0109, .00163), (.0110, .00165),
+        (.01284, .00165), (.01296, .00165), (.01365, .00165), (.01415, .00165), (.01855, .00165),
+        (.01908, .00127), (.0195, .00096)]
+profile = [(r, -z) for r, z in HALF] + [(r, z) for r, z in reversed(HALF)]
+# 周方向の分割。60度ごとに、区切り(9度)・地の色(5度)・区切り(9度)の組が中心に来る。
+SECTOR = [(-11.5, 3, True), (-2.5, 1, False), (2.5, 3, True), (11.5, 9, False)]
+angles = []  # (始まりの角度, 象牙色の区切りかどうか)
+for sector in range(6):
+    for index, (start, count, bar) in enumerate(SECTOR):
+        end = SECTOR[index + 1][0] if index + 1 < len(SECTOR) else SECTOR[0][0] + 60
+        for i in range(count):
+            angles.append((math.radians(sector * 60 + start + (end - start) * i / count), bar))
+N = len(angles)
+verts = [(rad * cos(a), rad * sin(a), z) for rad, z in profile for a, _ in angles]
 BODY, FACE, IVORY, GOLD = range(4)
+# 中心から数えた、帯ごとの材質。None は縁(区切りか地の色)。
+BANDS = [IVORY, FACE, GOLD, FACE, FACE, IVORY, FACE, GOLD, None, None, None]
 faces = []
 mids = []
+last = len(profile) - 2
 for k in range(len(profile) - 1):
+    # 側面は None。上下の面は、中心から数えた帯の番号で決める。
+    band = None if k == len(HALF) - 1 else BANDS[min(k, last - k)]
     for j in range(N):
         j2 = (j + 1) % N
         faces.append((k * N + j, k * N + j2, (k + 1) * N + j2, (k + 1) * N + j))
-        a = 2 * pi * (j + .5) / N
-        sector = (a / (2 * pi / 8)) % 1.0
-        if (sector < .19 or sector > .81) and 10 <= k <= 15:
-            mi = IVORY  # 縁の8か所
-        elif k == 24:
-            mi = IVORY  # 上の面の中央の円(直径21.2mm)。金額の文字を載せる。
-        elif k in (7, 8, 16, 17, 22, 23):
-            mi = GOLD  # 面の外側の細い輪と、中央の円の枠
-        elif k in (1, 2, 3, 4, 5, 6, 9, 18, 19, 20, 21):
-            mi = FACE
+        if band is None:
+            mi = IVORY if angles[j][1] else BODY
+        elif k == 0:
+            mi = BODY  # 下の面の中央。卓に接して見えない。
         else:
-            mi = BODY
+            mi = band
         mids.append(mi)
 faces.extend([tuple(range(N - 1, -1, -1)), tuple((len(profile) - 1) * N + j for j in range(N))])
-mids.extend([FACE, IVORY])
+mids.extend([BODY, IVORY])
+# 中央の円の周りに並ぶ、半径方向に細長い36個の白い点(長さ0.94mm、幅0.5mm)。面からわずかに浮かせる。
+for side in (1, -1):
+    for i in range(36):
+        a = 2 * pi * i / 36
+        first = len(verts)
+        for step in range(6):
+            t = 2 * pi * step / 6 * side
+            radial = .0118 + .00047 * cos(t)
+            across = .00025 * sin(t)
+            verts.append((radial * cos(a) - across * sin(a), radial * sin(a) + across * cos(a), side * .001665))
+        faces.append(tuple(range(first, first + 6)))
+        mids.append(IVORY)
 mesh = bpy.data.meshes.new('Coin_Closed_Manifold')
 mesh.from_pydata(verts, [], faces)
 for m in (body, face, ivory, gold):
@@ -131,8 +152,7 @@ for poly, mi in zip(mesh.polygons, mids):
     for li in poly.loop_indices:
         vi = mesh.loops[li].vertex_index
         ring = vi // N
-        j = vi % N
-        uvlayer.data[li].uv = (j / N, ring / (len(profile) - 1))
+        uvlayer.data[li].uv = ((vi % N) / N, min(ring / (len(profile) - 1), 1))
 obj = bpy.data.objects.new('Chip_Clay', mesh)
 bpy.context.collection.objects.link(obj)
 
@@ -218,11 +238,7 @@ def denomination_colors():
     source = (ROOT / 'shared/games/common/state/chip-model.ts').read_text(encoding='utf-8')
     block = re.search(r'CHIP_DENOMINATION_COLORS[^{]*\{(.*?)\}', source, re.S).group(1)
 
-    def linear(v):
-        c = int(v, 16) / 255
-        return c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
-
-    return [tuple(linear(h[i:i + 2]) for i in (0, 2, 4)) for h in re.findall(r'"#([0-9a-fA-F]{6})"', block)]
+    return [linear(h) for h in re.findall(r'"#([0-9a-fA-F]{6})"', block)]
 
 
 def tinted(source, color):

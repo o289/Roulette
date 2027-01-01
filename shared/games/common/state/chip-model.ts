@@ -35,13 +35,23 @@ export function isChipDenomination(value: number): value is ChipDenomination {
 }
 /** チップの色は、置いた人ではなく金額で決まる。`scripts/chip-model/build.py` の確認画像も、ここを読む。 */
 export const CHIP_DENOMINATION_COLORS: Readonly<Record<ChipDenomination, string>> = {
-  2.5: "#9bdcf5",
-  5: "#c62828",
-  10: "#6a1b9a",
-  25: "#2e7d32",
-  100: "#1565c0",
-  500: "#f48fb1",
-  1000: "#111111",
+  2.5: "#77cff7",
+  5: "#ec6367",
+  10: "#a26cc5",
+  25: "#63c181",
+  100: "#6384e8",
+  500: "#f88bb6",
+  1000: "#616061",
+};
+/** 中央の金額の文字の色(額面の色を暗くした色)。 */
+export const CHIP_DENOMINATION_TEXT_COLORS: Readonly<Record<ChipDenomination, string>> = {
+  2.5: "#66747e",
+  5: "#996767",
+  10: "#756780",
+  25: "#66796b",
+  100: "#666b8e",
+  500: "#986675",
+  1000: "#656565",
 };
 /** 額面を持たないチップ(開発デモの選択表示など)の色。人の色は使わない。 */
 export const CHIP_BLANK_COLOR = "#b8ab90";
