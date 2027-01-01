@@ -10,13 +10,19 @@ const models = vi.hoisted(() => ({
 }));
 
 vi.mock("three/addons/loaders/GLTFLoader.js", async () => {
-  const { BoxGeometry, Group, Mesh, MeshBasicMaterial } = await import("three");
+  const { BoxGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial } = await import("three");
   return {
     GLTFLoader: class {
       loadAsync = async (url: string) => {
         models.requested.push(url);
         const scene = new Group();
-        scene.add(new Mesh(new BoxGeometry(), new MeshBasicMaterial()));
+        const geometry = new BoxGeometry();
+        scene.add(new Mesh(geometry, new MeshBasicMaterial()));
+        // 入れ子の形、材質を複数持つ形、同じ形を複数置くもの。
+        const inner = new Group();
+        inner.add(new Mesh(geometry, [new MeshBasicMaterial(), new MeshBasicMaterial()]));
+        inner.add(new InstancedMesh(geometry, new MeshBasicMaterial(), 2));
+        scene.add(inner);
         models.scenes.push(scene);
         return { scene };
       };
@@ -42,6 +48,20 @@ function lightsOf(root: THREE.Object3D) {
   assert.equal(table.length, 1, "卓の上の灯りが1つではない");
   return { ambient: ambient[0]!, table: table[0]! };
 }
+
+test("SPLENDERの部屋の読み込みは、すべての材質の色調の変換を止める", async () => {
+  const room = await loadSplenderRoom();
+  const materials: THREE.Material[] = [];
+  (models.scenes[0] as THREE.Group).traverse((object) => {
+    if (object instanceof THREE.Mesh) materials.push(...[object.material].flat());
+  });
+  assert.equal(materials.length, 4);
+  assert.deepEqual(
+    materials.map(({ toneMapped }) => toneMapped),
+    [false, false, false, false],
+  );
+  room.dispose();
+});
 
 test("昼・夕暮れ・夜の部屋は、それぞれのファイルを読み、色調の変換を止める", async () => {
   for (const area of AREAS) {

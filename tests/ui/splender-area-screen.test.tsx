@@ -77,8 +77,8 @@ const areas = (from = 0) => made.slice(from).map(({ args }) => args[6]);
 
 type Floor = { phase: "game" | "floor"; transitionId: number; started?: boolean };
 
-/** 本番の部屋と同じ形で枠を開き、SPLENDER の待機画面を出す。 */
-async function enterRoom() {
+/** 本番の部屋と同じ形で枠を開く。部屋の状態は、返す `show` で届ける。 */
+async function openRoom() {
   let receive!: (message: RoomMessage) => void;
   const entry = {
     roomId: "ROOM42",
@@ -122,9 +122,22 @@ async function enterRoom() {
         } as unknown as RoomSnapshot,
       }),
     );
-  await show({ phase: "game", transitionId: 1 });
-  assert.ok(screen.getByRole("button", { name: "ゲーム開始" }), "待機画面が出ていない");
   return { show };
+}
+
+type Show = Awaited<ReturnType<typeof openRoom>>["show"];
+
+/** SPLENDER を選んで、待機画面を出す。 */
+async function selectSplender(show: Show, transitionId = 1) {
+  await show({ phase: "game", transitionId });
+  assert.ok(screen.getByRole("button", { name: "ゲーム開始" }), "待機画面が出ていない");
+}
+
+/** 部屋の枠を開いて、SPLENDER の待機画面を出す。 */
+async function enterRoom() {
+  const room = await openRoom();
+  await selectSplender(room.show);
+  return room;
 }
 
 test("6:00・17:00・19:00に部屋へ入ると、待機画面の卓は、それぞれ昼・夕暮れ・夜の景色で作る", async () => {
@@ -142,35 +155,61 @@ test("6:00・17:00・19:00に部屋へ入ると、待機画面の卓は、それ
   }
 });
 
+/** 部屋に入る時刻と、その後の時刻と、部屋にいる間の景色。 */
+const STAYS = [
+  [6, 19, "day"],
+  [19, 6, "night"],
+] as const;
+
 test("部屋にいる間は、時刻が変わってからゲーム選択に戻って選び直しても、同じ景色で作る", async () => {
-  setClock(6);
-  const { show } = await enterRoom();
+  for (const [entered, later, area] of STAYS) {
+    cleanup();
+    made.length = 0;
+    setClock(entered);
+    const { show } = await enterRoom();
+    setClock(later);
+    await show({ phase: "floor", transitionId: 2 });
+    assert.equal(made[0]!.disposed, true, "ゲーム選択に戻っていない");
+    await show({ phase: "game", transitionId: 3 });
+    assert.deepEqual(areas(), [area, area], `${entered}:00 に入った部屋`);
+  }
+});
+
+test("部屋に入った後、時刻が変わってから初めてSPLENDERを選んでも、部屋に入った時の景色で作る", async () => {
   setClock(19);
-  await show({ phase: "floor", transitionId: 2 });
-  assert.equal(made[0]!.disposed, true, "ゲーム選択に戻っていない");
-  await show({ phase: "game", transitionId: 3 });
-  assert.deepEqual(areas(), ["day", "day"]);
+  const { show } = await openRoom();
+  await show({ phase: "floor", transitionId: 1 });
+  assert.equal(made.length, 0, "選ぶ前に SPLENDER の卓を作っている");
+  setClock(6);
+  await selectSplender(show, 2);
+  assert.deepEqual(areas(), ["night"]);
 });
 
 test("試合が始まった後と再戦の卓も、部屋に入った時の景色で作る", async () => {
-  setClock(6);
-  const { show } = await enterRoom();
   const local = createLocalSplenderRoom(browserScheduler);
   const state: SplenderPublicState = local.view("red");
   local.dispose();
   const reply = (value: SplenderPublicState) =>
     act(async () => match.receive!({ type: "state", state: value } satisfies SplenderReply));
 
-  setClock(19);
-  await show({ phase: "game", transitionId: 1, started: true });
-  assert.ok(match.receive, "専用の試合につないでいない");
-  const beforeStart = made.length;
-  await reply(state);
-  assert.equal(made.length, beforeStart + 1, "試合の卓を作っていない");
-  // 再戦すると、試合の番号が変わり、卓を作り直す。
-  await reply({ ...state, gameId: "rematch" });
-  assert.equal(made.length, beforeStart + 2, "再戦の卓を作っていない");
-  assert.deepEqual([...new Set(areas())], ["day"]);
+  for (const [entered, later, area] of STAYS) {
+    cleanup();
+    made.length = 0;
+    match.receive = null;
+    setClock(entered);
+    const { show } = await enterRoom();
+
+    setClock(later);
+    await show({ phase: "game", transitionId: 1, started: true });
+    assert.ok(match.receive, "専用の試合につないでいない");
+    const beforeStart = made.length;
+    await reply(state);
+    assert.equal(made.length, beforeStart + 1, "試合の卓を作っていない");
+    // 再戦すると、試合の番号が変わり、卓を作り直す。
+    await reply({ ...state, gameId: "rematch" });
+    assert.equal(made.length, beforeStart + 2, "再戦の卓を作っていない");
+    assert.deepEqual([...new Set(areas())], [area], `${entered}:00 に入った部屋`);
+  }
 });
 
 test("部屋に入り直すと、その時の時刻で景色を選び直す", async () => {

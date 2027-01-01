@@ -90,8 +90,15 @@ test("部屋のある卓全体の視点は、1280×720・1920×1080・1024×768�
     [1280, 720],
     [1920, 1080],
     [1024, 768],
+    [1280, 1024],
+    [1024, 1024],
   ] as const) {
     const camera = cameraAt("table", width / height);
+    // 正方形に近い画面は、画角を広げて収める。
+    if (width / height < 1.5) {
+      assert.ok(camera instanceof THREE.PerspectiveCamera);
+      assert.ok(camera.fov > FOV, `${width}×${height} の縦の画角が ${camera.fov}`);
+    }
     const box = new THREE.Box3().setFromPoints(points.map((p) => p.clone().project(camera)));
     assert.ok(
       box.min.x >= -1 && box.max.x <= 1 && box.min.y >= -1 && box.max.y <= 1 && box.max.z < 1,
