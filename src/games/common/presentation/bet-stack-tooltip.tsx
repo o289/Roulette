@@ -14,6 +14,8 @@ export type BetStackHover = { bet: RouletteBet; x: number; y: number };
 const format = new Intl.NumberFormat("ja-JP");
 const GUTTER = 8;
 const CURSOR_GAP = 14;
+/** 内訳が重ならないようにする、BETの欄(欄の上に出る賭け場所の名前も含む)。 */
+const BET_PANEL = ".integrated-controls, .integrated-bet";
 const sumAmounts = (items: readonly PlacedBetChip[]) => [
   format.format(items.reduce((amount, chip) => amount + chip.amount, 0)),
 ];
@@ -65,14 +67,26 @@ export function BetStackTooltip<T extends PlacedBetChip>({
     GUTTER,
     Math.min(hover.x + CURSOR_GAP, size.viewportWidth - size.width - GUTTER),
   );
+
+  // BETの欄と横に重なる位置では、欄の上端を画面の下端として扱う。欄の大きさは、描くたびに測る。
+  const [floor, setFloor] = useState(Infinity);
+  useLayoutEffect(() => {
+    const tops = [...document.querySelectorAll(BET_PANEL)]
+      .map((panel) => panel.getBoundingClientRect())
+      // 内訳の幅(offsetWidth)は整数に丸まるので、余白の分だけ広く見る。
+      .filter(
+        (box) => box.height && box.left < left + size.width + GUTTER && box.right > left - GUTTER,
+      )
+      .map((box) => box.top);
+    setFloor(Math.min(Infinity, ...tops));
+  });
+  const bottom = Math.min(size.viewportHeight, floor) - GUTTER;
   const below = hover.y + CURSOR_GAP;
   const top = Math.max(
     GUTTER,
     Math.min(
-      below + size.height + GUTTER <= size.viewportHeight
-        ? below
-        : hover.y - size.height - CURSOR_GAP,
-      size.viewportHeight - size.height - GUTTER,
+      below + size.height <= bottom ? below : hover.y - size.height - CURSOR_GAP,
+      bottom - size.height,
     ),
   );
   const label = hover.bet.type === "column" ? hover.bet.numbers.join(" · ") : hover.bet.label;
