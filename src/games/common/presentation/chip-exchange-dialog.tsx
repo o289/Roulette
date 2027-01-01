@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  CHIP_AMOUNT_UNIT,
   CHIP_DENOMINATIONS,
   type ChipDenomination,
   type ChipOwner,
@@ -213,21 +214,23 @@ export function ChipExchangeDialog({
           <legend>受け取るコイン</legend>
           <div className="chip-exchange-options">
             {/* 2.5は、端数やあまりが出た時だけ配るので、両替では受け取れない。 */}
-            {CHIP_DENOMINATIONS.filter((value) => value !== from && value !== 2.5).map((value) => (
-              <button
-                type="button"
-                key={value}
-                aria-pressed={value === to}
-                aria-label={`${format.format(value)}を両替先に選択`}
-                onClick={() => {
-                  submitted.current = false;
-                  changePair(from, value);
-                }}
-              >
-                <ChipSwatch value={value} />
-                <span>{amount(value)}</span>
-              </button>
-            ))}
+            {CHIP_DENOMINATIONS.filter((value) => value !== from && value !== CHIP_AMOUNT_UNIT).map(
+              (value) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={value === to}
+                  aria-label={`${format.format(value)}を両替先に選択`}
+                  onClick={() => {
+                    submitted.current = false;
+                    changePair(from, value);
+                  }}
+                >
+                  <ChipSwatch value={value} />
+                  <span>{amount(value)}</span>
+                </button>
+              ),
+            )}
           </div>
         </fieldset>
         <div className="chip-exchange-total">

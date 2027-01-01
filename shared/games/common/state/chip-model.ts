@@ -30,9 +30,11 @@ export const DEFAULT_CHIP_UNIT_VALUES: Readonly<ChipUnitValues> = {
 };
 export const CHIP_DENOMINATIONS = [2.5, 5, 10, 25, 100, 500, 1000] as const;
 export type ChipDenomination = (typeof CHIP_DENOMINATIONS)[number];
+/** すべての金額の最小の単位。2.5の倍数は、浮動小数点でも誤差なく足し引きできる。 */
+export const CHIP_AMOUNT_UNIT = 2.5;
 /** 2.5の額面ボタンがないゲーム(SPLENDER ROULETTE と GRAND SEVEN)の額面ボタン。 */
 export const DENOMINATIONS_FROM_FIVE: readonly ChipDenomination[] = CHIP_DENOMINATIONS.filter(
-  (value) => value !== 2.5,
+  (value) => value !== CHIP_AMOUNT_UNIT,
 );
 export function isChipDenomination(value: number): value is ChipDenomination {
   return (CHIP_DENOMINATIONS as readonly number[]).includes(value);
@@ -62,8 +64,6 @@ export const CHIP_BLANK_COLOR = "#b8ab90";
 export function chipColor(denomination: ChipDenomination | undefined) {
   return denomination === undefined ? CHIP_BLANK_COLOR : CHIP_DENOMINATION_COLORS[denomination];
 }
-/** すべての金額の最小の単位。2.5の倍数は、浮動小数点でも誤差なく足し引きできる。 */
-export const CHIP_AMOUNT_UNIT = 2.5;
 /** NPC と自動BETが、割合で決める額の単位。2.5は、端数やあまりが出た時だけ使う。 */
 export const AUTO_AMOUNT_UNIT = 5;
 export function isChipAmount(value: number) {

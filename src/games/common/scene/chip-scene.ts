@@ -380,10 +380,14 @@ export function createChipVisualFactory() {
       const mesh = node as THREE.Mesh;
       if (!mesh.isMesh) return;
       const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-      const material = mat.name.includes("Champagne_Gold")
-        ? (goldClones.get(mat) ?? mat.clone())
-        : mat;
-      if (mat.name.includes("Champagne_Gold")) goldClones.set(mat, material);
+      let material = mat;
+      if (mat.name.includes("Champagne_Gold")) {
+        const existing = goldClones.get(mat);
+        material = existing ?? mat.clone();
+        // clone はシェーダーの設定を引き継がないので、掛け直す。
+        if (!existing) keepChipColor(material);
+        goldClones.set(mat, material);
+      }
       primitives!.push({
         geometry: mesh.geometry,
         material,

@@ -7,14 +7,14 @@ import { CHIP_COLOR_RANGES } from "../helpers/chip-colors.ts";
 import { createChipVisualFactory } from "../../src/games/common/scene/chip-scene.ts";
 import type { ChipOwner, ChipRecord } from "../../shared/games/common/state/chip-model.ts";
 
-// jsdom では GLB を読めないので、本体と面の2部品だけを持つ代わりのモデルにする。
+// jsdom では GLB を読めないので、本体と面と金の輪の3部品だけを持つ代わりのモデルにする。
 vi.mock("three/examples/jsm/loaders/GLTFLoader.js", async () => {
   const three = await import("three");
   return {
     GLTFLoader: class {
       async loadAsync() {
         const scene = new three.Group();
-        for (const name of ["Chip_Clay", "Chip_Face"]) {
+        for (const name of ["Chip_Clay", "Chip_Face", "Champagne_Gold"]) {
           const material = new three.MeshStandardMaterial();
           material.name = name;
           scene.add(new three.Mesh(new three.BoxGeometry(), material));
@@ -81,6 +81,24 @@ test("同じ額面のチップは、置いた人が違っても同じ色にな�
     for (const owner of OWNERS.slice(1))
       assert.deepEqual(hex(painted(owner, value)), hex(first), `${value} の ${owner}`);
   }
+  chips.dispose();
+});
+
+test("金の輪を描く材質にも、地の色を保つシェーダーが掛かる", async () => {
+  const chips = await factory();
+  const materials = chips
+    .createStack([chip("gold-ring", "red", 5)], 0, 0)
+    .children.map((child) => (child as THREE.InstancedMesh).material as THREE.Material);
+  const gold = materials.find((material) => material.name === "Champagne_Gold");
+  const clay = materials.find((material) => material.name === "Chip_Clay");
+  assert.ok(gold && clay, "金の輪と本体を描いている");
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.standard!;
+  const shader = { vertexShader, fragmentShader, uniforms: {} };
+  gold.onBeforeCompile(shader as never, undefined as never);
+  assert.match(shader.fragmentShader, /chipColor = diffuseColor\.rgb/);
+  assert.match(shader.fragmentShader, /outgoingLight = mix\(.*chipColor/);
+  // 本体と割合が違うので、同じシェーダーを使い回さない。
+  assert.notEqual(gold.customProgramCacheKey(), clay.customProgramCacheKey());
   chips.dispose();
 });
 
