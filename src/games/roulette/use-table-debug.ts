@@ -73,10 +73,6 @@ export function useTableDebug({
       selectFocus: (next) => current()?.selectFocus(next),
       environment: {
         setBackgroundVisible: (enabled) => scene.current?.setBackgroundVisible(enabled),
-        setVipVisible: (enabled) => scene.current?.setVipVisible(enabled),
-        setCasinoFloorVisible: (enabled) => scene.current?.setCasinoFloorVisible(enabled),
-        setBackgroundLighting: (enabled, brightness) =>
-          scene.current?.setBackgroundLighting(enabled, brightness),
         setTableLighting: (brightness) => scene.current?.setTableLighting(brightness),
         setBackgroundFog: (enabled, strength) => scene.current?.setBackgroundFog(enabled, strength),
         setBackgroundWireframe: (enabled) => scene.current?.setBackgroundWireframe(enabled),
