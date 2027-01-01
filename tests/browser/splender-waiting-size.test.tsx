@@ -38,8 +38,11 @@ afterEach(() => {
   document.getElementById("root")?.remove();
 });
 
-/** 本番の部屋の画面を開き、SPLENDER の待機画面を出す。部屋へ送った内容を返す。 */
-async function openWaiting() {
+/**
+ * 本番の部屋の画面を開き、SPLENDER の専用卓の画面を出す。部屋へ送った内容を返す。
+ * `started` は、共通ルームで試合が開始済みかどうか。
+ */
+async function openSplender(started: boolean) {
   const sent: { type: string }[] = [];
   let receive!: (message: RoomMessage) => void;
   const leave = vi.fn(() => true);
@@ -84,12 +87,19 @@ async function openWaiting() {
         status: "ready",
         required: [],
         ready: [],
+        started,
       },
     } as unknown as RoomSnapshot,
   });
-  await expect.element(page.getByRole("button", { name: "ゲーム開始" })).toBeVisible();
   await expect.poll(() => document.querySelector(".splender-table-stage canvas")).toBeTruthy();
   return { sent, leave };
+}
+
+/** 開始前の待機画面(左に待機パネルがある)を出す。 */
+async function openWaiting() {
+  const opened = await openSplender(false);
+  await expect.element(page.getByRole("button", { name: "ゲーム開始" })).toBeVisible();
+  return opened;
 }
 
 const box = (selector: string) => {
@@ -141,4 +151,17 @@ test("SPLENDERの待機画面では、左の待機パネルが3D表示の上に�
   expect(sent.map(({ type }) => type)).toContain("addNpc");
   await userEvent.click(page.getByRole("button", { name: "退出" }));
   expect(leave).toHaveBeenCalled();
+});
+
+test("SPLENDERの開始直後の画面では、準備中やエラーの文が3D表示に隠れない", async () => {
+  await page.viewport(1280, 720);
+  // 参加情報を持たずに開くので、通信をせず、エラーの文が出る。
+  await openSplender(true);
+  const message = page.getByText("共通ルームの参加情報を確認できません。再接続してください。");
+  await expect.element(message).toBeVisible();
+  const text = message.element();
+  const { left, top, width, height } = text.getBoundingClientRect();
+  const front = document.elementFromPoint(left + width / 2, top + height / 2);
+  expect(front, "文が3D表示などに隠れている").toBe(text);
+  expect(text.tagName).toBe("P");
 });
