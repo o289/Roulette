@@ -19,9 +19,6 @@ export type TableDebugSnapshot = {
 /** 背景・照明・霧などの見た目の操作。ゲームの結果には関わらない。 */
 export type TableEnvironmentApi = {
   setBackgroundVisible(enabled: boolean): void;
-  setVipVisible(enabled: boolean): void;
-  setCasinoFloorVisible(enabled: boolean): void;
-  setBackgroundLighting(enabled: boolean, brightness: number): void;
   setTableLighting(brightness: number): void;
   setBackgroundFog(enabled: boolean, strength: number): void;
   setBackgroundWireframe(enabled: boolean): void;
