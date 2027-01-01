@@ -28,8 +28,8 @@ export type GameViewProps = {
   session: RoomSession;
   lobby?: Lobby;
   reportScene(report: SceneReport): void;
-  /** 視点の選択など、フロアとの往復で画面が作り直されても残すもの。 */
-  memory: { focus?: string };
+  /** 視点の選択や部屋に入った時刻など、フロアとの往復で画面が作り直されても残すもの。 */
+  memory: { focus?: string; enteredAt?: number };
   onSceneReady?: () => void;
   onSceneFailure?: () => void;
 };

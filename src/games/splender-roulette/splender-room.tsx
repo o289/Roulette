@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { readRoomToken } from "../../network/room-client.ts";
 import type { CasinoGameRoomProps } from "../../game/casino-game-room.ts";
 import { SplenderRoomGame } from "./splender-live.tsx";
+import type { SplenderArea } from "./splender-area.ts";
 
 export function SplenderRoom({
   state,
@@ -16,7 +17,8 @@ export function SplenderRoom({
   inviteUrl,
   leaveError,
   reportScene,
-}: CasinoGameRoomProps) {
+  area,
+}: CasinoGameRoomProps & { area?: SplenderArea }) {
   const [sceneStatus, setSceneStatus] = useState<"loading" | "ready" | "error">("loading");
   const onSceneStatus = useCallback((status: "ready" | "error") => setSceneStatus(status), []);
   const transitionId = state.floor?.transitionId ?? 0;
@@ -44,6 +46,7 @@ export function SplenderRoom({
       >
         <SplenderRoomGame
           key={roomId}
+          area={area}
           roomId={roomId}
           owner={state.owner}
           host={host}

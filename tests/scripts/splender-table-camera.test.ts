@@ -84,26 +84,36 @@ async function tablePoints() {
   });
 }
 
+/** 卓の全部の点が、画面に入る。 */
+function assertTableFits(points: THREE.Vector3[], camera: THREE.Camera, label: string) {
+  const box = new THREE.Box3().setFromPoints(points.map((p) => p.clone().project(camera)));
+  assert.ok(
+    box.min.x >= -1 && box.max.x <= 1 && box.min.y >= -1 && box.max.y <= 1 && box.max.z < 1,
+    `${label} で卓が画面の外に出る`,
+  );
+}
+
 test("部屋のある卓全体の視点は、1280×720・1920×1080・1024×768で、卓の全体が画面に入る", async () => {
   const points = await tablePoints();
   for (const [width, height] of [
     [1280, 720],
     [1920, 1080],
     [1024, 768],
+  ] as const)
+    assertTableFits(points, cameraAt("table", width / height), `${width}×${height}`);
+});
+
+test("部屋のある卓全体の視点は、正方形に近い画面では画角を広げて、卓の全体を収める", async () => {
+  const points = await tablePoints();
+  for (const [width, height] of [
+    [1024, 768],
     [1280, 1024],
     [1024, 1024],
   ] as const) {
     const camera = cameraAt("table", width / height);
-    // 正方形に近い画面は、画角を広げて収める。
-    if (width / height < 1.5) {
-      assert.ok(camera instanceof THREE.PerspectiveCamera);
-      assert.ok(camera.fov > FOV, `${width}×${height} の縦の画角が ${camera.fov}`);
-    }
-    const box = new THREE.Box3().setFromPoints(points.map((p) => p.clone().project(camera)));
-    assert.ok(
-      box.min.x >= -1 && box.max.x <= 1 && box.min.y >= -1 && box.max.y <= 1 && box.max.z < 1,
-      `${width}×${height} で卓が画面の外に出る`,
-    );
+    assert.ok(camera instanceof THREE.PerspectiveCamera);
+    assert.ok(camera.fov > FOV, `${width}×${height} の縦の画角が ${camera.fov}`);
+    assertTableFits(points, camera, `${width}×${height}`);
   }
 });
 

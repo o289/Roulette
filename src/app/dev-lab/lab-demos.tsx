@@ -80,6 +80,7 @@ const VIEWS: Views = {
     精算表: lazy(() => import("./demos/splender-roulette/splender-payout-summary.tsx")),
     行動の効果音: lazy(() => import("./demos/splender-roulette/action-sounds.tsx")),
     ルール設定: lazy(() => import("./demos/splender-roulette/settings-dialog.tsx")),
+    シルクロードの商店街: lazy(() => import("./demos/splender-roulette/silk-road-market.tsx")),
     // scaffold:asset-view:splender-roulette
   },
   "grand-seven": {

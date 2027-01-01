@@ -101,7 +101,22 @@ async function loadFloor(file: string) {
   const bottom = await tableBottom();
   for (const point of meshes.flatMap(trianglesOf).flat())
     assert.ok(point.y <= bottom + 0.001, `床が卓の脚の下端より高い(y=${point.y})`);
-  return meshes;
+  return meshes.flatMap(splitByArea);
+}
+
+/** 光線の当たりを速く調べるために、同じ三角形を1m四方ごとの形に分ける(材質はそのまま)。 */
+function splitByArea(mesh: THREE.Mesh) {
+  const areas = new Map<string, THREE.Vector3[]>();
+  for (const corners of trianglesOf(mesh)) {
+    const key = `${Math.floor(corners[0]!.x)},${Math.floor(corners[0]!.z)}`;
+    const points = areas.get(key);
+    if (points) points.push(...corners);
+    else areas.set(key, [...corners]);
+  }
+  // 点は置いた後の座標なので、分けた形は動かさない。
+  return [...areas.values()].map(
+    (points) => new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(points), mesh.material),
+  );
 }
 
 /** 当たりが出る時の、ボールの位置(ポケットの内側から外側まで、10度ごと)。 */

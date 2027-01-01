@@ -30,7 +30,8 @@ export function IntegratedTableDemo({
   const session = useRoomSession({ entry, onLeave });
   const { room } = session;
   const [scene, setScene] = useState(NOT_READY);
-  const [memory] = useState<GameViewProps["memory"]>(() => ({}));
+  // 部屋に入った時刻は、この枠を開いた時に1回だけ残す。
+  const [memory] = useState<GameViewProps["memory"]>(() => ({ enteredAt: Date.now() }));
   const attempt = useRef<number | undefined>(undefined);
   const gameId = selectGameId(room, Boolean(lobby));
   const View = gameId && gameClient(gameId)?.View;
