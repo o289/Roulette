@@ -18,7 +18,15 @@ import { chooseJewelRacePlan } from "../../server/core/games/roulette/modes/jewe
 
 const settings = selectGameMode(undefined, JEWEL_RACE);
 const [ruby, sapphire] = JEWEL_POCKETS;
-const zeroBalance = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 0, 1000: 0 }));
+const zeroBalance = createPlayerRound(() => ({
+  2.5: 0,
+  5: 0,
+  10: 0,
+  25: 0,
+  100: 0,
+  500: 0,
+  1000: 0,
+}));
 
 test("JEWEL RACEはホイールを固定し、指定プリセットだけを受け付け、各ラウンドの宝石を一度だけ数える", () => {
   assert.equal(settings.variant, "jewelry");

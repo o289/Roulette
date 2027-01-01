@@ -10,7 +10,8 @@ useScreenTest();
 const controls = (showHeld?: boolean) => (
   <BetAmountControls
     owner="red"
-    held={{ 1: 3, 10: 3, 100: 3, 1000: 3 }}
+    held={{ 2.5: 3, 5: 3, 10: 3, 25: 3, 100: 3, 500: 3, 1000: 3 }}
+    denominations={[5, 10, 25, 100, 500, 1000]}
     selection={[]}
     locked={false}
     dragging={false}
@@ -25,7 +26,7 @@ const controls = (showHeld?: boolean) => (
 test("保有数を出さない指定では「保有」が出ず、指定がなければ今までどおり出る", () => {
   const view = render(controls(false));
   assert.doesNotMatch(document.body.textContent!, /保有/);
-  assert.equal(screen.getAllByText(/選択：0枚/).length, 4);
+  assert.equal(screen.getAllByText(/選択：0枚/).length, 6);
   view.rerender(controls());
-  assert.equal(screen.getAllByText("保有：3枚").length, 4);
+  assert.equal(screen.getAllByText("保有：3枚").length, 6);
 });

@@ -17,7 +17,7 @@ import {
 import type { SplenderBalance } from "../../shared/games/splender-roulette/splender-roulette.ts";
 
 const held: SplenderBalance = {
-  coin: { 1: 2, 10: 1, 100: 3, 1000: 1 },
+  coin: { 2.5: 0, 5: 2, 10: 1, 25: 0, 100: 3, 500: 0, 1000: 1 },
   ruby: 2,
   sapphire: 0,
   emerald: 5,
@@ -25,7 +25,7 @@ const held: SplenderBalance = {
   onyx: 0,
   wild: 1,
 };
-const coin = (value: 1 | 10 | 100 | 1000): SelectedChip => ({ kind: "coin", value });
+const coin = (value: 5 | 10 | 100 | 1000): SelectedChip => ({ kind: "coin", value });
 const pick = (
   selection: ChipSelection,
   chip: SelectedChip,

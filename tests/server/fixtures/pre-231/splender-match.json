@@ -1,0 +1,246 @@
+{
+  "host": "red",
+  "members": [
+    { "id": "red", "token": "00000000-0000-4000-8000-000000000000", "name": "ホスト" },
+    { "id": "blue", "token": "blue-token", "name": "参加者" }
+  ],
+  "settings": {
+    "initialCoins": 10000,
+    "target": 15,
+    "actionSeconds": 90,
+    "betSeconds": 60,
+    "npcPreferences": []
+  },
+  "match": {
+    "gameId": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb",
+    "settings": {
+      "initialCoins": 10000,
+      "target": 15,
+      "actionSeconds": 90,
+      "betSeconds": 60,
+      "npcPreferences": []
+    },
+    "revision": 0,
+    "round": 1,
+    "phase": "betting",
+    "deadline": 158175140,
+    "pocket": null,
+    "active": null,
+    "ranks": null,
+    "market": [
+      [
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-1",
+          "level": 1,
+          "points": 0,
+          "coinCost": 500,
+          "gemCost": { "ruby": 8, "diamond": 11, "onyx": 2, "emerald": 17, "sapphire": 12 },
+          "discount": "onyx"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-2",
+          "level": 1,
+          "points": 0,
+          "coinCost": 500,
+          "gemCost": { "emerald": 10, "sapphire": 7, "ruby": 9, "onyx": 24 },
+          "discount": "emerald"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-3",
+          "level": 1,
+          "points": 1,
+          "coinCost": 500,
+          "gemCost": { "diamond": 100 },
+          "discount": "diamond"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-4",
+          "level": 1,
+          "points": 1,
+          "coinCost": 500,
+          "gemCost": { "onyx": 10, "diamond": 49, "sapphire": 12, "emerald": 3, "ruby": 26 },
+          "discount": "ruby"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-5",
+          "level": 1,
+          "points": 0,
+          "coinCost": 500,
+          "gemCost": { "sapphire": 5, "emerald": 36, "ruby": 9 },
+          "discount": "onyx"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-6",
+          "level": 1,
+          "points": 0,
+          "coinCost": 500,
+          "gemCost": { "sapphire": 1, "emerald": 6, "diamond": 3, "onyx": 3, "ruby": 37 },
+          "discount": "ruby"
+        }
+      ],
+      [
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-7",
+          "level": 2,
+          "points": 4,
+          "coinCost": 1500,
+          "gemCost": { "sapphire": 22, "diamond": 114, "onyx": 167, "emerald": 72 },
+          "discount": "diamond"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-8",
+          "level": 2,
+          "points": 3,
+          "coinCost": 1500,
+          "gemCost": { "diamond": 22, "sapphire": 253 },
+          "discount": "diamond"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-9",
+          "level": 2,
+          "points": 3,
+          "coinCost": 1500,
+          "gemCost": { "diamond": 144, "emerald": 87, "sapphire": 39, "onyx": 5 },
+          "discount": "diamond"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-10",
+          "level": 2,
+          "points": 5,
+          "coinCost": 1500,
+          "gemCost": { "onyx": 95, "emerald": 13, "sapphire": 392 },
+          "discount": "ruby"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-11",
+          "level": 2,
+          "points": 5,
+          "coinCost": 1500,
+          "gemCost": { "onyx": 49, "sapphire": 133, "emerald": 129, "diamond": 152, "ruby": 37 },
+          "discount": "emerald"
+        }
+      ],
+      [
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-12",
+          "level": 3,
+          "points": 8,
+          "coinCost": 4500,
+          "gemCost": { "onyx": 328, "emerald": 14, "ruby": 208 },
+          "discount": "onyx"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-13",
+          "level": 3,
+          "points": 6,
+          "coinCost": 4500,
+          "gemCost": { "emerald": 85, "ruby": 215 },
+          "discount": "sapphire"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-14",
+          "level": 3,
+          "points": 7,
+          "coinCost": 4500,
+          "gemCost": { "onyx": 4, "sapphire": 51, "emerald": 231, "ruby": 85, "diamond": 29 },
+          "discount": "onyx"
+        },
+        {
+          "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-card-15",
+          "level": 3,
+          "points": 9,
+          "coinCost": 4500,
+          "gemCost": { "emerald": 459, "diamond": 441 },
+          "discount": "ruby"
+        }
+      ]
+    ],
+    "nobles": [
+      {
+        "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-noble-1",
+        "portrait": "king",
+        "points": 3,
+        "requirements": [
+          { "kind": "sapphire", "cards": 4 },
+          { "kind": "emerald", "cards": 4 },
+          { "kind": "onyx", "cards": 4 }
+        ]
+      },
+      {
+        "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-noble-2",
+        "portrait": "duchess",
+        "points": 3,
+        "requirements": [
+          { "kind": "ruby", "cards": 4 },
+          { "kind": "emerald", "cards": 4 },
+          { "kind": "diamond", "cards": 4 }
+        ]
+      },
+      {
+        "id": "ce3f2a3b-ae6b-48dc-b21d-a05769fd99eb-noble-3",
+        "portrait": "princess",
+        "points": 3,
+        "requirements": [
+          { "kind": "sapphire", "cards": 5 },
+          { "kind": "onyx", "cards": 5 }
+        ]
+      }
+    ],
+    "order": [],
+    "cardSequence": 15,
+    "betSequence": 0,
+    "players": [
+      {
+        "id": "red",
+        "name": "ホスト",
+        "connected": true,
+        "balance": {
+          "coin": { "1": 0, "10": 0, "100": 0, "1000": 10 },
+          "ruby": 0,
+          "sapphire": 0,
+          "emerald": 0,
+          "diamond": 0,
+          "onyx": 0,
+          "wild": 0
+        },
+        "owned": [],
+        "reserved": [],
+        "bets": [],
+        "ready": false,
+        "acted": false,
+        "points": 0,
+        "totalBet": 0,
+        "discountStage": 0,
+        "rescueStreak": 0,
+        "rescues": [],
+        "goal": null
+      },
+      {
+        "id": "blue",
+        "name": "参加者",
+        "connected": false,
+        "balance": {
+          "coin": { "1": 0, "10": 0, "100": 0, "1000": 10 },
+          "ruby": 0,
+          "sapphire": 0,
+          "emerald": 0,
+          "diamond": 0,
+          "onyx": 0,
+          "wild": 0
+        },
+        "owned": [],
+        "reserved": [],
+        "bets": [],
+        "ready": false,
+        "acted": false,
+        "points": 0,
+        "totalBet": 0,
+        "discountStage": 0,
+        "rescueStreak": 0,
+        "rescues": [],
+        "goal": null
+      }
+    ]
+  },
+  "revision": 0
+}

@@ -114,15 +114,15 @@ test("条件を満たす人はFLIP THREEの前に15秒の追加BETができ、DR
   // 受付中は確定できない。
   assert.equal(mine().canCashOut, false);
   assert.equal(table.command(me, { type: "cashOut" }), false);
-  // 249 では始められない。
-  table.bet(me, 249);
+  // 245 では始められない。
+  table.bet(me, 245);
   assert.equal(mine().canDraw, false);
   assert.equal(table.command(me, { type: "draw" }), false);
   assert.equal(forcedDraws(table).length, 0);
   // 積む、戻す、消すのどれでも、締切は延びない。
   table.clock.advanceTo(state.readyAt + 5_000);
   for (const command of [
-    { type: "betChip", value: 1 },
+    { type: "betChip", value: 5 },
     { type: "undoBet" },
     { type: "clearBet" },
   ] as const) {

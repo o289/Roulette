@@ -79,7 +79,7 @@ async function startedRoom(settings: GameSettings, guests = 1) {
   return { room, host, players };
 }
 
-function bet(player: Player, betId: string, values: (1 | 10 | 100 | 1000)[]) {
+function bet(player: Player, betId: string, values: (2.5 | 5 | 10 | 25 | 100 | 500 | 1000)[]) {
   const roundId = latest(player.sent).round.id;
   player.send({ type: "place", roundId, betId, values });
   player.send({ type: "confirmBet", roundId });

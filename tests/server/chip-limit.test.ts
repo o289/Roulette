@@ -39,7 +39,15 @@ function match() {
   };
   const players = [connect(token), ...Array.from({ length: 5 }, () => connect())];
   players[0]!.send({ type: "startGame" });
-  state.ledger = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 0, 1000: 301 }));
+  state.ledger = createPlayerRound(() => ({
+    2.5: 0,
+    5: 0,
+    10: 0,
+    25: 0,
+    100: 0,
+    500: 0,
+    1000: 301,
+  }));
   state.deathmatch = {
     ...state.deathmatch!,
     players: Object.fromEntries(

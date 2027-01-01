@@ -17,9 +17,18 @@ import { defaultSplenderSettings } from "../../shared/games/splender-roulette/mo
 // 実装前はモジュールが存在しないため、型の解決を避けて動的に読み込む。
 const PURSE_MODULE: string = "../../shared/games/common/chip-purse.ts";
 const purseModule = () => import(PURSE_MODULE);
-const DENOMINATIONS = [1000, 100, 10, 1] as const;
-type Purse = Record<1 | 10 | 100 | 1000, number>;
-const purse = (counts: Partial<Purse>): Purse => ({ 1: 0, 10: 0, 100: 0, 1000: 0, ...counts });
+const DENOMINATIONS = [1000, 500, 100, 25, 10, 5, 2.5] as const;
+type Purse = Record<(typeof DENOMINATIONS)[number], number>;
+const purse = (counts: Partial<Purse>): Purse => ({
+  2.5: 0,
+  5: 0,
+  10: 0,
+  25: 0,
+  100: 0,
+  500: 0,
+  1000: 0,
+  ...counts,
+});
 const total = (value: Purse) => DENOMINATIONS.reduce((sum, d) => sum + d * value[d], 0);
 
 const random = () => 0.42;
@@ -42,7 +51,7 @@ test("初期コインは大きい額面から順に割り振られる", async ()
   assert.deepEqual(purseFromTotal(10000), purse({ 1000: 10 }));
   assert.deepEqual(purseFromTotal(5000), purse({ 1000: 5 }));
   assert.deepEqual(purseFromTotal(100000), purse({ 1000: 100 }));
-  assert.deepEqual(purseFromTotal(1234), purse({ 1000: 1, 100: 2, 10: 3, 1: 4 }));
+  assert.deepEqual(purseFromTotal(1237.5), purse({ 1000: 1, 100: 2, 25: 1, 10: 1, 2.5: 1 }));
   assert.deepEqual(purseFromTotal(0), purse({}));
 });
 
@@ -56,16 +65,16 @@ test("支払いは、ちょうど払えるなら額面の枚数どおりに払�
 
 test("支払いで、ちょうど払えないときは超過が最小になるよう払い、おつりを大きい額面から返す", async () => {
   const { payFromPurse } = await purseModule();
-  // 450 を払うが 100 が5枚しかない場合は、500 を払い、10×5 が戻る。
+  // 450 を払うが 100 が5枚しかない場合は、500 を払い、25×2 が戻る。
   const result = payFromPurse(purse({ 100: 5 }), 450)!;
   assert.deepEqual(result.paid, purse({ 100: 5 }));
-  assert.deepEqual(result.change, purse({ 10: 5 }));
-  assert.deepEqual(result.purse, purse({ 10: 5 }));
+  assert.deepEqual(result.change, purse({ 25: 2 }));
+  assert.deepEqual(result.purse, purse({ 25: 2 }));
   // 1000 しかない場合は 1000 を払い、おつりは大きい額面から順に返る。
   const big = payFromPurse(purse({ 1000: 2 }), 250)!;
   assert.deepEqual(big.paid, purse({ 1000: 1 }));
-  assert.deepEqual(big.change, purse({ 100: 7, 10: 5 }));
-  assert.deepEqual(big.purse, purse({ 1000: 1, 100: 7, 10: 5 }));
+  assert.deepEqual(big.change, purse({ 500: 1, 100: 2, 25: 2 }));
+  assert.deepEqual(big.purse, purse({ 1000: 1, 500: 1, 100: 2, 25: 2 }));
 });
 
 test("支払いは、同じ超過額なら、大きい額面から順に使い、枚数が最も少ない組み合わせを選ぶ", async () => {
@@ -90,7 +99,7 @@ test("支払いは、同じ超過額なら、大きい額面から順に使い�
 test("支払いは、合計が足りないとき、価格が0のときの扱いが決まっている", async () => {
   const { payFromPurse } = await purseModule();
   assert.equal(payFromPurse(purse({ 100: 4 }), 450), null);
-  assert.equal(payFromPurse(purse({}), 1), null);
+  assert.equal(payFromPurse(purse({}), 2.5), null);
   const free = payFromPurse(purse({ 100: 2 }), 0)!;
   assert.deepEqual(free.paid, purse({}));
   assert.deepEqual(free.purse, purse({ 100: 2 }));
@@ -98,31 +107,32 @@ test("支払いは、合計が足りないとき、価格が0のときの扱い�
 
 test("支払いは、あらゆる組み合わせで合計が保たれ、超過が最小になる", async () => {
   const { payFromPurse } = await purseModule();
-  for (let c1000 = 0; c1000 <= 2; c1000++)
-    for (let c100 = 0; c100 <= 4; c100++)
-      for (let c10 = 0; c10 <= 4; c10++)
-        for (let c1 = 0; c1 <= 3; c1++) {
-          const held = purse({ 1000: c1000, 100: c100, 10: c10, 1: c1 });
-          const sums = new Set<number>();
-          for (let a = 0; a <= c1000; a++)
-            for (let b = 0; b <= c100; b++)
-              for (let c = 0; c <= c10; c++)
-                for (let d = 0; d <= c1; d++) sums.add(a * 1000 + b * 100 + c * 10 + d);
-          for (const price of [0, 1, 7, 50, 99, 250, 450, 1000, 1234, 2500]) {
-            const result = payFromPurse(held, price);
-            const best = [...sums].filter((sum) => sum >= price).sort((a, b) => a - b)[0];
-            if (best === undefined) {
-              assert.equal(result, null, JSON.stringify({ held, price }));
-              continue;
-            }
-            assert(result, JSON.stringify({ held, price }));
-            assert.equal(total(result.paid), best, "超過が最小");
-            assert.equal(total(result.change), best - price);
-            assert.equal(total(result.purse), total(held) - price, "合計が保たれる");
-            for (const d of DENOMINATIONS)
-              assert(result.purse[d] >= 0 && result.paid[d] <= held[d]);
-          }
-        }
+  const limits: Purse = { 1000: 2, 500: 1, 100: 4, 25: 2, 10: 4, 5: 2, 2.5: 2 };
+  let holdings: Purse[] = [purse({})];
+  for (const d of DENOMINATIONS)
+    holdings = holdings.flatMap((held) =>
+      Array.from({ length: limits[d] + 1 }, (_, count) => ({ ...held, [d]: count })),
+    );
+  for (const held of holdings) {
+    let sums = new Set([0]);
+    for (const d of DENOMINATIONS)
+      sums = new Set(
+        [...sums].flatMap((sum) => Array.from({ length: held[d] + 1 }, (_, n) => sum + n * d)),
+      );
+    for (const price of [0, 2.5, 5, 7.5, 50, 97.5, 250, 450, 1000, 1237.5, 2500]) {
+      const result = payFromPurse(held, price);
+      const best = [...sums].filter((sum) => sum >= price).sort((a, b) => a - b)[0];
+      if (best === undefined) {
+        assert.equal(result, null, JSON.stringify({ held, price }));
+        continue;
+      }
+      assert(result, JSON.stringify({ held, price }));
+      assert.equal(total(result.paid), best, "超過が最小");
+      assert.equal(total(result.change), best - price);
+      assert.equal(total(result.purse), total(held) - price, "合計が保たれる");
+      for (const d of DENOMINATIONS) assert(result.purse[d] >= 0 && result.paid[d] <= held[d]);
+    }
+  }
 });
 
 test("SPLENDERの初期コインは額面の枚数で持ち、救済は初期コインの半額が同じ割り振りで加わる", () => {
@@ -175,6 +185,9 @@ test("コインのBETは、保有していない額面と、空の列を拒否�
   );
   assert(
     !commandMatch(game, "red", place("straight:1", { asset: "coin", values: [5] }), 1000, random),
+  );
+  assert(
+    !commandMatch(game, "red", place("straight:1", { asset: "coin", values: [3] }), 1000, random),
   );
   assert.deepEqual(mine(game).balance.coin, purse({ 1000: 10 }));
 });
@@ -257,7 +270,7 @@ test("当たったBETは、賭けた額面と配当が額面の枚数で保有�
 test("カード購入などの支払いは、額面の枚数から払い、おつりが戻る", async () => {
   const actions = await import("../../server/core/games/splender-roulette/actions.ts");
   const applyAction = actions.applyAction as (...args: unknown[]) => unknown;
-  // 宝石3色を獲得する(250 コイン)。100×3 しかない場合は 300 を払い、10×5 が戻る。
+  // 宝石3色を獲得する(250 コイン)。100×3 しかない場合は 300 を払い、25×2 が戻る。
   const account = {
     balance: {
       coin: purse({ 100: 3 }),
@@ -279,7 +292,7 @@ test("カード購入などの支払いは、額面の枚数から払い、お�
     () => ({}),
   );
   assert(result);
-  assert.deepEqual(account.balance.coin, purse({ 10: 5 }));
+  assert.deepEqual(account.balance.coin, purse({ 25: 2 }));
   assert.equal(account.balance.ruby, 20);
 });
 

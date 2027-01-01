@@ -367,7 +367,7 @@ assert.equal(
 );
 assert.equal(undoBetChip(chips).length, 2);
 assert.equal(undoBetChip(empty), empty);
-const denominations = [1, 10, 100, 1000, 10] as const;
+const denominations = [5, 10, 100, 1000, 10] as const;
 for (const bet of BOARD_BETS) {
   const request = {
     playerId: "red" as const,
