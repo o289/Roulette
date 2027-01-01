@@ -2,12 +2,12 @@ export const CHIP_DIAMETER_M = 0.039;
 export const CHIP_THICKNESS_M = 0.0033;
 
 export const CHIP_OWNERS = {
-  red: { name: "Rouge", color: "#8f1e20", edge: "#9e2727", face: "#611518" },
-  blue: { name: "Saphir", color: "#244b79", edge: "#2f5b8e", face: "#172c4b" },
-  green: { name: "Émeraude", color: "#17623e", edge: "#21754b", face: "#10442d" },
-  black: { name: "Onyx", color: "#24211f", edge: "#302c29", face: "#11100f" },
-  gold: { name: "Or", color: "#bb8021", edge: "#cb9636", face: "#80500e" },
-  purple: { name: "Améthyste", color: "#65336e", edge: "#794284", face: "#3f2048" },
+  red: { name: "Rouge", color: "#8f1e20" },
+  blue: { name: "Saphir", color: "#244b79" },
+  green: { name: "Émeraude", color: "#17623e" },
+  black: { name: "Onyx", color: "#24211f" },
+  gold: { name: "Or", color: "#bb8021" },
+  purple: { name: "Améthyste", color: "#65336e" },
 } as const;
 
 export type ChipOwner = keyof typeof CHIP_OWNERS;
@@ -32,6 +32,21 @@ export const CHIP_DENOMINATIONS = [2.5, 5, 10, 25, 100, 500, 1000] as const;
 export type ChipDenomination = (typeof CHIP_DENOMINATIONS)[number];
 export function isChipDenomination(value: number): value is ChipDenomination {
   return (CHIP_DENOMINATIONS as readonly number[]).includes(value);
+}
+/** チップの色は、置いた人ではなく金額で決まる。`scripts/chip-model/build.py` の確認画像も、ここを読む。 */
+export const CHIP_DENOMINATION_COLORS: Readonly<Record<ChipDenomination, string>> = {
+  2.5: "#9bdcf5",
+  5: "#c62828",
+  10: "#6a1b9a",
+  25: "#2e7d32",
+  100: "#1565c0",
+  500: "#f48fb1",
+  1000: "#111111",
+};
+/** 額面を持たないチップ(開発デモの選択表示など)の色。人の色は使わない。 */
+export const CHIP_BLANK_COLOR = "#b8ab90";
+export function chipColor(denomination: ChipDenomination | undefined) {
+  return denomination === undefined ? CHIP_BLANK_COLOR : CHIP_DENOMINATION_COLORS[denomination];
 }
 /** すべての金額の最小の単位。2.5の倍数は、浮動小数点でも誤差なく足し引きできる。 */
 export const CHIP_AMOUNT_UNIT = 2.5;

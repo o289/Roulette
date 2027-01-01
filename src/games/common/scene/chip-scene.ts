@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
+  CHIP_DENOMINATIONS,
   CHIP_OWNERS,
   CHIP_THICKNESS_M,
+  chipColor,
   chipPose,
   type ChipDenomination,
   type ChipOwner,
@@ -122,17 +124,19 @@ export class ChipDemoScene {
   }
 
   private addSampleStacks() {
-    const sampleCounts = [3, 4, 3, 5, 4, 3];
-    OWNER_KEYS.forEach((owner, ownerIndex) => {
-      const count = sampleCounts[ownerIndex];
-      const chips = Array.from({ length: count }, (_, i) => ({
-        id: `sample-${owner}-${i}`,
-        owner,
-        location: `sample-${owner}`,
+    const sampleCounts = [3, 4, 3, 5, 4, 3, 5];
+    CHIP_DENOMINATIONS.forEach((denomination, valueIndex) => {
+      // 持ち主を混ぜて積み、色が金額だけで決まることを確認できるようにする。
+      const chips = Array.from({ length: sampleCounts[valueIndex] }, (_, i) => ({
+        id: `sample-${denomination}-${i}`,
+        owner: OWNER_KEYS[(valueIndex + i) % OWNER_KEYS.length],
+        denomination,
+        location: `sample-${denomination}`,
       }));
-      const column = ownerIndex % 3,
-        row = Math.floor(ownerIndex / 3);
-      this.addStack(chips, (column - 1) * 0.071, -0.045 - row * 0.057);
+      // 奥に4山、手前に3山を並べる。
+      const row = valueIndex < 4 ? 1 : 0,
+        column = row ? valueIndex : valueIndex - 4;
+      this.addStack(chips, (column - (row ? 1.5 : 1)) * 0.054, -0.045 - row * 0.057);
     });
   }
 
@@ -193,7 +197,6 @@ type Primitive = {
   material: THREE.Material;
   matrix: THREE.Matrix4;
   name: string;
-  centerOrnament: boolean;
 };
 export type ChipLayoutFactory = Pick<
   ReturnType<typeof createChipVisualFactory>,
@@ -207,7 +210,8 @@ export function createChipVisualFactory() {
   let primitives: Primitive[] | null = null;
   const goldClones = new Map<THREE.Material, THREE.Material>();
   const denominationMaterials = new Map<ChipDenomination, THREE.MeshBasicMaterial>();
-  const denominationGeometry = new THREE.PlaneGeometry(0.017, 0.0074).rotateX(-Math.PI / 2);
+  // 中央の象牙色の円(直径21.2mm)に収まる大きさの、金額の板。
+  const denominationGeometry = new THREE.PlaneGeometry(0.019, 0.019).rotateX(-Math.PI / 2);
   let disposed = false;
   const clear = (group: THREE.Group) => {
     group.children.forEach((child) => {
@@ -246,28 +250,14 @@ export function createChipVisualFactory() {
       const slices = stacks.map(({ chips, poses, upright, baseY }) => {
         const last = chips.length - 1;
         // トレイには縦向きコインの側面と、両端にあるコインの表面を表示する。
-        // 額面表示で隠れる初期在庫では、小さな浮き彫りを省略する。
-        if (upright && primitive.centerOrnament)
-          return { chips, poses, baseY, last, start: chips.length, hideInteriorFaces: false };
         const hideInteriorFaces =
           upright &&
           (primitive.name.startsWith("Chip_Face") || primitive.name.startsWith("Champagne_Gold"));
-        const topOnly = primitive.centerOrnament && chips.at(-1)?.denomination !== undefined;
-        return {
-          chips,
-          poses,
-          baseY,
-          last,
-          start: topOnly ? Math.max(0, last) : 0,
-          hideInteriorFaces,
-        };
+        return { chips, poses, baseY, last, hideInteriorFaces };
       });
       const total = slices.reduce(
         (sum, stack) =>
-          sum +
-          (stack.hideInteriorFaces
-            ? Math.min(2, stack.chips.length)
-            : stack.chips.length - stack.start),
+          sum + (stack.hideInteriorFaces ? Math.min(2, stack.chips.length) : stack.chips.length),
         0,
       );
       if (!total) continue;
@@ -277,8 +267,8 @@ export function createChipVisualFactory() {
       mesh.receiveShadow = true;
       const matrix = new THREE.Matrix4();
       let index = 0;
-      for (const { chips, poses, baseY, start, last, hideInteriorFaces } of slices) {
-        for (let i = start; i < chips.length; i++) {
+      for (const { chips, poses, baseY, last, hideInteriorFaces } of slices) {
+        for (let i = 0; i < chips.length; i++) {
           if (hideInteriorFaces && i > 0 && i < last) continue;
           const pose = poses[i];
           transform.position.set(pose.x, pose.y + baseY, pose.z);
@@ -286,10 +276,9 @@ export function createChipVisualFactory() {
           transform.updateMatrix();
           matrix.multiplyMatrices(transform.matrix, primitive.matrix);
           mesh.setMatrixAt(index, matrix);
-          if (primitive.name.startsWith("Chip_Clay"))
-            mesh.setColorAt(index, new THREE.Color(CHIP_OWNERS[chips[i].owner].color));
-          else if (primitive.name.startsWith("Chip_Face"))
-            mesh.setColorAt(index, new THREE.Color(CHIP_OWNERS[chips[i].owner].face));
+          // 本体と面は同じ色。GLB側は白なので、この色がそのまま地の色になる。
+          if (primitive.name.startsWith("Chip_Clay") || primitive.name.startsWith("Chip_Face"))
+            mesh.setColorAt(index, new THREE.Color(chipColor(chips[i].denomination)));
           index++;
         }
       }
@@ -364,7 +353,6 @@ export function createChipVisualFactory() {
         material,
         matrix: mesh.matrixWorld.clone(),
         name: mat.name,
-        centerOrnament: mesh.name === "Chip_Ornaments_Gold",
       });
       applyEnvironment(primitives![primitives!.length - 1]);
     });
@@ -411,30 +399,25 @@ export function createChipVisualFactory() {
   };
 }
 
+// 象牙色の円はモデル側にあるので、ここでは金額の文字だけを描く。
 function makeDenominationMaterial(value: ChipDenomination) {
   const canvas = document.createElement("canvas");
   canvas.width = 192;
-  canvas.height = 84;
+  canvas.height = 192;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#261b12";
-  ctx.beginPath();
-  ctx.roundRect(8, 9, 176, 66, 24);
-  ctx.fill();
-  ctx.strokeStyle = "#be914d";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = "#f8dfa5";
-  ctx.font = "bold 56px Georgia, serif";
+  ctx.fillStyle = "#1a120b";
+  ctx.font = "bold 104px Georgia, serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(value.toLocaleString("en-US"), 96, 45, 160);
+  ctx.fillText(value.toLocaleString("en-US"), 96, 100, 176);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
   return new THREE.MeshBasicMaterial({
     map,
     transparent: true,
-    alphaTest: 0.25,
+    // 遠くで文字の線が薄くなっても消えないよう、切り捨ては低くする。
+    alphaTest: 0.05,
     toneMapped: false,
   });
 }
