@@ -11,6 +11,7 @@ import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
 import { SPLENDER_SCENARIOS } from "../../app/dev-lab/splender-scenarios.ts";
 import { SPLENDER_LAB_VIEWS } from "../../app/dev-lab/lab-catalog.ts";
 import { canSwitchTableView } from "./table-camera.ts";
+import type { SplenderArea } from "./splender-area.ts";
 import { LIVE_CAMERA_PHASES } from "./live-camera-phases.ts";
 import {
   createLocalSplenderRoom,
@@ -74,17 +75,31 @@ const WAITING_ROOM: RoomSnapshot = {
  * 本番と同じ `SplenderPlayTable` を、ブラウザ内で動かす本番の部屋の処理に接続する。
  * 一時停止と状態のシナリオは、ここだけにある開発用のもの。
  */
-export default function SplenderTableDemo({ room = false }: { room?: boolean }) {
+export default function SplenderTableDemo({
+  room = false,
+  area,
+}: {
+  room?: boolean;
+  area?: SplenderArea;
+}) {
   const [local, setLocal] = useState<LocalSplenderRoom | null>(null);
   useEffect(() => {
     const created = createLocalSplenderRoom(browserScheduler);
     setLocal(created);
     return () => created.dispose();
   }, []);
-  return local && <SplenderLabTable local={local} room={room} />;
+  return local && <SplenderLabTable local={local} room={room} area={area} />;
 }
 
-function SplenderLabTable({ local, room }: { local: LocalSplenderRoom; room: boolean }) {
+function SplenderLabTable({
+  local,
+  room,
+  area,
+}: {
+  local: LocalSplenderRoom;
+  room: boolean;
+  area?: SplenderArea;
+}) {
   const [viewer, setViewer] = useState<SplenderLabViewer>("red");
   const [version, setVersion] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -144,8 +159,10 @@ function SplenderLabTable({ local, room }: { local: LocalSplenderRoom; room: boo
   return (
     <div className="splender-lab">
       <SplenderPlayTable
-        key={state.gameId}
+        // 景色を選び直した時は、3D画面を最初から作り直す。
+        key={`${state.gameId}:${area}`}
         room={room}
+        area={area}
         state={
           waiting
             ? { ...state, phase: "waiting", settings: waitingSettings ?? state.settings }

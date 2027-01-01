@@ -13,6 +13,7 @@ import { connectSplenderSession } from "../../network/splender-client.ts";
 import { SplenderPlayTable, type Frame } from "./splender-play-table.tsx";
 import { SplenderWaitingPanel } from "./splender-waiting-panel.tsx";
 import { SplenderTableDisplay, EMPTY_SPLENDER_TABLE_MARKET } from "./splender-table-display.tsx";
+import type { SplenderArea } from "./splender-area.ts";
 import "../../styles/splender-game.css";
 
 export function SplenderRoomGame({
@@ -31,6 +32,7 @@ export function SplenderRoomGame({
   inviteStatus,
   inviteUrl,
   leaveError,
+  area,
 }: {
   roomId: string;
   owner: ChipOwner;
@@ -47,6 +49,7 @@ export function SplenderRoomGame({
   inviteStatus?: "copied" | "manual";
   inviteUrl: string;
   leaveError: boolean;
+  area?: SplenderArea;
 }) {
   const [state, setState] = useState<SplenderPublicState | null>(null);
   const [feedback, setFeedback] = useState("");
@@ -209,7 +212,11 @@ export function SplenderRoomGame({
   if (!state)
     return (
       <main className="splender-live splender-connecting" role="status">
-        <SplenderTableDisplay initial={EMPTY_SPLENDER_TABLE_MARKET} onStatus={reportSceneStatus} />
+        <SplenderTableDisplay
+          initial={EMPTY_SPLENDER_TABLE_MARKET}
+          onStatus={reportSceneStatus}
+          area={area}
+        />
         {selected?.phase === "game" && !matchStarted ? (
           <SplenderWaitingPanel
             room={commonRoom}
@@ -265,6 +272,7 @@ export function SplenderRoomGame({
   return (
     <SplenderPlayTable
       key={state.gameId}
+      area={area}
       state={state}
       frame={frame}
       incoming={incoming}

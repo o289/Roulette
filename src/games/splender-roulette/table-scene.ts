@@ -49,6 +49,7 @@ import {
   type TableMarketData,
 } from "./table-market.ts";
 import { loadSplenderRoom } from "./splender-room.ts";
+import type { SplenderArea } from "./splender-area.ts";
 import type { CardFace, CardLevel } from "../../../shared/games/splender-roulette/card-face.ts";
 import type { NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
 import dealerTray from "../common/scene/dealer-tray-layout.json" with { type: "json" };
@@ -125,6 +126,7 @@ export class SplenderTableScene {
     onBetHover: (value: RouletteBet | null) => void,
     private room = false,
     private online = false,
+    private area?: SplenderArea,
   ) {
     this.controls = new SplenderTableCamera(room);
     this.scene.background = new THREE.Color("#1e1210");
@@ -189,7 +191,7 @@ export class SplenderTableScene {
       loadCardVisuals(),
       loadNobleVisuals(),
       this.wheel.initialize(),
-      this.room ? loadSplenderRoom() : Promise.resolve(null),
+      this.room ? loadSplenderRoom(this.area) : Promise.resolve(null),
     ]);
     const own = <T>(result: PromiseSettledResult<T>, dispose: (value: T) => void) => {
       if (result.status === "fulfilled") {

@@ -68,6 +68,7 @@ import {
 } from "./splender-settlement.ts";
 import { BetOutcomePanel } from "../common/presentation/bet-outcome/bet-outcome-panel.tsx";
 import { DEMO_PHASES, type SplenderView } from "./table-camera.ts";
+import type { SplenderArea } from "./splender-area.ts";
 import { LIVE_CAMERA_PHASES, ownTurnView } from "./live-camera-phases.ts";
 import { SplenderTableScene, type TableHit } from "./table-scene.ts";
 import { bootScene } from "../common/scene/scene-boot.ts";
@@ -107,6 +108,7 @@ const splenderPlan = (own: readonly SplenderPlacedChip[], pocket: number) =>
 export function SplenderPlayTable({
   state,
   room = true,
+  area,
   frame,
   incoming,
   send,
@@ -133,6 +135,8 @@ export function SplenderPlayTable({
   state: SplenderPublicState;
   /** false なら、部屋の背景を付けない専用卓だけを描く(開発用)。 */
   room?: boolean;
+  /** 部屋の景色。省略すると昼。変える時は、この部品ごと作り直す。 */
+  area?: SplenderArea;
   frame: RefObject<Frame | null>;
   incoming: RefObject<(frame: Frame) => void>;
   send: (command: SplenderCommand) => boolean;
@@ -241,7 +245,7 @@ export function SplenderPlayTable({
     let alive = true;
     const element = host.current;
     const instance = bootScene(
-      () => new SplenderTableScene(element, initial.current, () => {}, setBet, room, true),
+      () => new SplenderTableScene(element, initial.current, () => {}, setBet, room, true, area),
       {
         onReady: () => {
           if (!alive) return;
@@ -265,7 +269,7 @@ export function SplenderPlayTable({
       scene.current = null;
       instance.dispose();
     };
-  }, [onSceneStatus, room]);
+  }, [onSceneStatus, room, area]);
 
   useEffect(() => {
     if (ready === "ready")
