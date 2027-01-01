@@ -100,3 +100,15 @@ test("自分の番の視点は、自分の席が入り、全体より大きく�
     }
   }
 });
+
+test("GRAND SEVEN の全体の視点は、1024×768でも横に入る範囲が16:9と同じ", async () => {
+  const { cameraPose } = await camera();
+  /** 視点からの距離が1の所で、画面の中央から横の端までに入る幅。 */
+  const halfWidth = (width: number, height: number) => {
+    const aspect = width / height;
+    return Math.tan((cameraPose("table", aspect).fov * Math.PI) / 360) * aspect;
+  };
+  const wide = halfWidth(1280, 720);
+  const tall = halfWidth(1024, 768);
+  assert.ok(Math.abs(tall - wide) < 1e-9, `横に入る範囲が違う(16:9 は ${wide}、4:3 は ${tall})`);
+});

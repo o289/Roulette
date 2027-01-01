@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { JEWELRY_WHEEL_SCALE } from "../../shared/games/common/roulette.ts";
 import wheelGeometry from "../../shared/games/common/wheel/wheel-geometry.json" with { type: "json" };
-import { TABLE_ANCHORS } from "../../src/games/common/scene/table-model.ts";
+import { TABLE_ANCHORS, TABLE_SIZE } from "../../src/games/common/scene/table-model.ts";
 import { convexHull, overlaps } from "../helpers/footprint.ts";
 import { loadShapes, meshesOf, readGlb, trianglesOf } from "../helpers/glb.ts";
 
@@ -191,4 +191,60 @@ test("ROULETTEの部屋で、卓の脚の下端より5cm以上高い物は、卓
     ),
   );
   assert.deepEqual([...new Set(inside.map(({ name }) => name))], [], "卓に重なる物がある");
+});
+
+test("ROULETTEの部屋は、卓全体と結果の視点から、卓の上とボールへの見通しをさえぎらない", async () => {
+  const table = meshesOf(await loadShapes(TABLE))
+    .flatMap(trianglesOf)
+    .flat();
+  const footprint = convexHull(table.map((p) => [p.x, p.z]));
+  // 卓の上の点(上から見た卓の範囲の角と、その内側の5cm四方の点)。
+  const xs = footprint.map(([x]) => x!);
+  const zs = footprint.map(([, z]) => z!);
+  const steps = (values: number[]) => {
+    const min = Math.min(...values);
+    return Array.from(
+      { length: Math.floor((Math.max(...values) - min) / 0.05) + 1 },
+      (_, i) => min + i * 0.05,
+    );
+  };
+  const inside = (x: number, z: number) =>
+    overlaps(
+      [
+        [x - 0.001, z - 0.001],
+        [x + 0.001, z - 0.001],
+        [x, z + 0.001],
+      ],
+      footprint,
+    );
+  const tablePoints = [
+    ...footprint.map(([x, z]) => [x!, z!] as const),
+    ...steps(xs).flatMap((x) =>
+      steps(zs)
+        .filter((z) => inside(x, z))
+        .map((z) => [x, z] as const),
+    ),
+  ].map(([x, z]) => new THREE.Vector3(x, TABLE_SIZE.feltY, z));
+
+  const room = meshesOf(await loadShapes(ROOM));
+  // 面の裏表に関係なく、さえぎる物を見つける。
+  for (const mesh of room)
+    for (const material of [mesh.material].flat()) material.side = THREE.DoubleSide;
+  const ray = new THREE.Raycaster();
+  const assertSeen = (from: Pose["position"], to: THREE.Vector3, label: string) => {
+    const origin = new THREE.Vector3(from.x, from.y, from.z);
+    const direction = to.clone().sub(origin);
+    ray.far = direction.length();
+    ray.set(origin, direction.normalize());
+    const [hit] = ray.intersectObjects(room, false);
+    assert.ok(!hit, `${label} を ${hit?.object.name} がさえぎる`);
+  };
+  const { tableViewPose, resultViewPose } = await camera();
+  for (const aspect of ASPECTS) {
+    const { position } = tableViewPose(aspect);
+    for (const point of [...tablePoints, ...ballPositions()])
+      assertSeen(position, point, "卓全体の視点から見た卓");
+  }
+  for (const ball of ballPositions())
+    assertSeen(resultViewPose(ball).position, ball, "結果の視点から見たボール");
 });
