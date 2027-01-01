@@ -320,7 +320,9 @@ test("BLUFF・脱落・順位のタイマーが早く動いた場合は、段階
   };
   const wallets = game.state.ledger.wallets;
   game.state.ledger = createPlayerRound((owner) =>
-    owner === "blue" ? { 1: 0, 10: 0, 100: 1, 1000: 0 } : wallets[owner].held,
+    owner === "blue"
+      ? { 2.5: 0, 5: 0, 10: 0, 25: 0, 100: 1, 500: 0, 1000: 0 }
+      : wallets[owner].held,
   );
   game.tick(BLUFF_TIMING.role);
   host.send({ type: "place", betId: "straight:1", values: [100] });

@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { GEM_CHIP_AMOUNT } from "../../../shared/games/common/state/roulette-settlement.ts";
+import type { ChipDenomination } from "../../../shared/games/common/state/chip-model.ts";
 import type { WheelPhysicsState } from "../../../shared/games/common/wheel/wheel-physics.ts";
 import { RouletteWheel, type SceneSnapshot } from "../common/wheel/wheel-component.ts";
 import { createWheelFlow, snapFirstAndStopped } from "../common/wheel/wheel-flow.ts";
@@ -512,7 +514,7 @@ export class SplenderTableScene {
   beginBet(kind: TableChipKind) {
     if (!this.board || !this.canBet()) return false;
     this.dragKind = kind;
-    this.board.beginDrag("red", [1]);
+    this.board.beginDrag("red", [GEM_CHIP_AMOUNT as ChipDenomination]);
     return true;
   }
 
@@ -567,6 +569,11 @@ export class SplenderTableScene {
     this.board.beginDrag("red", undefined, false);
     this.draw();
     return true;
+  }
+
+  /** 指している位置に積まれたチップがある賭け場所(ROULETTE の卓と同じ)。 */
+  pickBetStack(x: number, y: number) {
+    return this.board?.pickCommittedStack(x, y) ?? null;
   }
 
   previewSelectedChipDrag(x: number, y: number) {

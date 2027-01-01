@@ -1,6 +1,7 @@
 import type { DurableObjectState, Request } from "@cloudflare/workers-types";
 import {
   createGrandSevenRoom,
+  GRAND_SEVEN_CHIP_VERSION,
   newGrandSevenRoom,
   type GrandSevenRoomCheckpoint,
   type GrandSevenSeed,
@@ -47,6 +48,7 @@ export class GrandSevenRoom {
       create: (checkpoint, save) => createGrandSevenRoom(checkpoint, workerScheduler, save),
       readSeed,
       fromSeed: newGrandSevenRoom,
+      outdated: ({ chipVersion }) => chipVersion !== GRAND_SEVEN_CHIP_VERSION,
       notFound: { type: "error", code: "not_found" },
     });
   }

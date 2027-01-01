@@ -468,7 +468,10 @@ export class GrandSevenTableScene {
       if (!arriving)
         stacks.push(...betStacks(amount, BET_CHIP_COLORS[kind], betSpot(seatIndex, kind)));
     }
-    const key = JSON.stringify(stacks.map((s) => [s.x, s.z, s.chips.length]));
+    // 枚数が同じでも、額面が変われば描き直す。
+    const key = JSON.stringify(
+      stacks.map((s) => [s.x, s.z, s.chips.map((chip) => chip.denomination)]),
+    );
     if (key !== this.chipKey) {
       this.chipKey = key;
       this.chipFactory.replaceLayout(

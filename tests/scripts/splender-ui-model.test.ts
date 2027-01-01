@@ -15,7 +15,7 @@ const player: SplenderPublicPlayer = {
   id: "red",
   name: "アーサー",
   balance: {
-    coin: { 1: 0, 10: 0, 100: 0, 1000: 0 },
+    coin: { 2.5: 0, 5: 0, 10: 0, 25: 0, 100: 0, 500: 0, 1000: 0 },
     ruby: 0,
     sapphire: 0,
     emerald: 0,

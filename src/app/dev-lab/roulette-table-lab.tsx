@@ -189,7 +189,15 @@ function TablePanel({ api, room }: { api: TableDebugApi; room: LocalRoom }) {
 
 /** 本番の両替の画面を、サンプルの保有コインで開く(卓の保有コインは変わらない)。 */
 function ExchangePreview({ onClose }: { onClose: () => void }) {
-  const [held, setHeld] = useState<ChipCounts>({ 1: 10, 10: 10, 100: 10, 1000: 5 });
+  const [held, setHeld] = useState<ChipCounts>({
+    2.5: 0,
+    5: 10,
+    10: 10,
+    25: 10,
+    100: 10,
+    500: 5,
+    1000: 5,
+  });
   return (
     <ChipExchangeDialog
       owner="red"

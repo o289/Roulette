@@ -1,7 +1,13 @@
 import type { RouletteVariant } from "../roulette.ts";
 import { addBetBatch, undoBetChip, type PlacedBetChip } from "./board-bets.ts";
 import {
-  CHIP_DENOMINATIONS,
+  EMPTY_PURSE,
+  payFromPurse,
+  purseFromValues,
+  subtractFromPurse,
+  type ChipPurse,
+} from "../chip-purse.ts";
+import {
   CHIP_OWNERS,
   isChipDenomination,
   type ChipDenomination,
@@ -10,7 +16,7 @@ import {
 import { quoteExchange } from "./chip-exchange.ts";
 import type { DirectPayout, WinningBet } from "./roulette-settlement.ts";
 
-export type ChipCounts = Readonly<Record<ChipDenomination, number>>;
+export type ChipCounts = ChipPurse;
 type PlayerWallet = { held: ChipCounts; selected: readonly ChipDenomination[] };
 type Wallets = Readonly<Record<ChipOwner, PlayerWallet>>;
 type Round = { bets: readonly PlacedBetChip[]; wallets: Wallets };
@@ -47,37 +53,26 @@ type WalletAction =
       directCharges?: readonly DirectPayout[];
     };
 
-export const EMPTY_CHIP_COUNTS: ChipCounts = { 1: 0, 10: 0, 100: 0, 1000: 0 };
-// ローカルデモの初期所持コイン。BETパネルの例と同じ構成。
-const OPENING_CHIP_COUNTS: ChipCounts = { 1: 50, 10: 35, 100: 120, 1000: 15 };
+export const EMPTY_CHIP_COUNTS: ChipCounts = EMPTY_PURSE;
+// ローカルデモの初期所持コイン(合計27,400)。2.5は、端数が出るまで持たない。
+const OPENING_CHIP_COUNTS: ChipCounts = {
+  2.5: 0,
+  5: 25,
+  10: 25,
+  25: 21,
+  100: 40,
+  500: 15,
+  1000: 15,
+};
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];
 
-export function countChips(values: readonly ChipDenomination[]): ChipCounts {
-  const counts = { ...EMPTY_CHIP_COUNTS };
-  for (const value of values) counts[value]++;
-  return counts;
-}
+export const countChips: (values: readonly ChipDenomination[]) => ChipCounts = purseFromValues;
 
-/** 手持ちから額を引く。ちょうど出せない時は、大きいチップを1枚崩しておつりを戻す。 */
+/** 手持ちから額を払う。ちょうど出せない時は、超えた分をおつりで戻す。 */
 function takeValue(counts: ChipCounts, amount: number): ChipCounts {
-  const held = { ...counts };
-  const ascending = [...CHIP_DENOMINATIONS].sort((a, b) => a - b);
-  let rest = amount;
-  while (rest > 0) {
-    const fit = ascending.filter((value) => value <= rest && held[value] > 0).at(-1);
-    const value = fit ?? ascending.find((coin) => coin > rest && held[coin] > 0);
-    if (value === undefined) throw new RangeError("Not enough chips to pay");
-    held[value]--;
-    rest -= value;
-  }
-  // 払いすぎた分(rest が負)を、おつりとして戻す。
-  for (const value of [...ascending].reverse()) {
-    while (-rest >= value) {
-      held[value]++;
-      rest += value;
-    }
-  }
-  return held;
+  const result = payFromPurse(counts, amount);
+  if (!result) throw new RangeError("Not enough chips to pay");
+  return result.purse;
 }
 
 export function createPlayerRound(
@@ -105,7 +100,9 @@ export function updatePlayerRound(round: Round, action: WalletAction): Round {
     for (const { players } of action.winning) {
       for (const player of players) {
         const held = { ...wallets[player.owner].held };
-        for (const coin of [...player.stake, ...player.payout]) held[coin.amount]++;
+        // ROULETTE の精算に、宝石の単位は現れない。
+        for (const { amount } of [...player.stake, ...player.payout])
+          if (isChipDenomination(amount)) held[amount]++;
         wallets[player.owner] = { held, selected: [] };
       }
     }
@@ -176,15 +173,8 @@ export function placePlayerBet(
   const { owner, values, betId, batchId } = action;
   const wallet = round.wallets[owner];
   const counts = countChips(values);
-  const held = unlimited
-    ? wallet.held
-    : {
-        1: wallet.held[1] - counts[1],
-        10: wallet.held[10] - counts[10],
-        100: wallet.held[100] - counts[100],
-        1000: wallet.held[1000] - counts[1000],
-      };
-  if (Object.values(held).some((count) => count < 0)) return round;
+  const held = unlimited ? wallet.held : subtractFromPurse(wallet.held, counts);
+  if (!held) return round;
   const bets = addBetBatch(
     round.bets,
     { playerId: owner, betId, batchId, denominations: values },

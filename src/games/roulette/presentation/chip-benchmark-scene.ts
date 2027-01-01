@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createChipVisualFactory } from "../../common/scene/chip-scene.ts";
 import {
+  CHIP_DENOMINATIONS,
   CHIP_OWNERS,
   type ChipOwner,
   type ChipRecord,
@@ -74,6 +75,7 @@ export class ChipBenchmarkScene {
         (_, i) => ({
           id: `bench-${start + i}`,
           owner: OWNERS[(start + i) % OWNERS.length],
+          denomination: CHIP_DENOMINATIONS[(start + i) % CHIP_DENOMINATIONS.length],
           location: "benchmark",
         }),
       );

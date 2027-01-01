@@ -24,7 +24,7 @@ const roomState = (transitionId: number) =>
     settlement: null,
     bets: [],
     owner: "red",
-    held: { 1: 10, 10: 10, 100: 10, 1000: 10 },
+    held: { 2.5: 10, 5: 10, 10: 10, 25: 10, 100: 10, 500: 10, 1000: 10 },
     role: "host",
     players: ["red", "blue"],
     room: { phase: "playing", settings: DEFAULT_GAME_SETTINGS },

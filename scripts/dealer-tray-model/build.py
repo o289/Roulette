@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the color/denomination insert with bpy 5.3.0 on Python 3.13."""
+"""Build the denomination insert with bpy 5.3.0 on Python 3.13."""
 import json
 import sys
 from pathlib import Path
@@ -20,7 +20,7 @@ left = cx - width / 2 + d["groupInset"]
 front = cz + depth / 2 - border
 back = cz - depth / 2 + border + label_depth
 channel_len = front - back
-VALUES = ("1,000", "100", "10", "1")
+VALUES = ("1,000", "500", "100", "25", "10", "5", "2.5")
 assert per_group == len(VALUES)
 
 def channel_x(group, channel):

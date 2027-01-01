@@ -5,7 +5,7 @@ import type { LocalRoom } from "../../network/local-room.ts";
 /** 配当の演出のために置く、複数の枠。盤面の枠を種類ごとに無作為に選ぶ(出目は指定しない)。 */
 const SAMPLE_BET_PLAN: readonly { kind: BetKind; count: number; values: ChipDenomination[] }[] = [
   { kind: "straight", count: 3, values: [10] },
-  { kind: "split", count: 1, values: [10, 1] },
+  { kind: "split", count: 1, values: [10, 5] },
   { kind: "dozen", count: 1, values: [100] },
   { kind: "outside", count: 2, values: [100] },
 ];

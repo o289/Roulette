@@ -287,9 +287,10 @@ export function startTable(options: Options = {}) {
     }
   }
 
-  /** 1・10・100・1000の札で、指定の額の未確定BETを積む。 */
+  /** 5・10・25・100・500・1000の札で、指定の額の未確定BETを積む。 */
   function bet(owner: ChipOwner, amount: number) {
-    for (const value of [1000, 100, 10, 1] as const)
+    assert.equal(amount % 5, 0, "5の倍数でない額は積めない");
+    for (const value of [1000, 500, 100, 25, 10, 5] as const)
       while (amount >= value) {
         ok(owner, { type: "betChip", value });
         amount -= value;

@@ -4,7 +4,7 @@ import type { PlacedBetChip } from "./board-bets.ts";
 import { chipsByPlayer } from "../board/board-chip-layout.ts";
 import {
   CHIP_DENOMINATIONS,
-  CHIP_OWNERS,
+  isChipAmount,
   isChipDenomination,
   type ChipDenomination,
   type ChipOwner,
@@ -17,9 +17,15 @@ export const DEALER_STOCK_LIMITS = {
   refillBelow: 3,
   refillTo: 6,
 } as const;
-export const DEALER_OWNERS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 export const DEALER_VALUES: readonly ChipDenomination[] = HIGH_FIRST;
-export type SettlementCoin = PlacedBetChip & { amount: ChipDenomination };
+/**
+ * SPLENDER の宝石のチップ1枚の単位。額面ではないので、ROULETTE のBETでは受け付けない。
+ * 精算の台帳は、コインと同じ形で扱う。
+ */
+export const GEM_CHIP_AMOUNT = 1;
+export type SettlementCoin = PlacedBetChip & {
+  amount: ChipDenomination | typeof GEM_CHIP_AMOUNT;
+};
 export type PayoutPlayer = {
   owner: ChipOwner;
   stake: readonly SettlementCoin[];
@@ -33,13 +39,14 @@ export type WinningBet = {
 };
 export type LosingBet = { bet: RouletteBet; coins: readonly SettlementCoin[] };
 
-export function makeDenominations(amount: number): ChipDenomination[] {
-  if (!Number.isSafeInteger(amount) || amount < 0)
-    throw new RangeError("A payout must be a nonnegative integer");
+/** 大きい額面から分ける。`limit` を超える分(小さい額面)は作らない。 */
+export function makeDenominations(amount: number, limit = Infinity): ChipDenomination[] {
+  if (!isChipAmount(amount))
+    throw new RangeError("A payout must be a nonnegative multiple of the chip unit");
   const coins: ChipDenomination[] = [];
   for (const value of HIGH_FIRST) {
     const count = Math.floor(amount / value);
-    for (let i = 0; i < count; i++) coins.push(value);
+    for (let i = 0; i < count && coins.length < limit; i++) coins.push(value);
     amount -= count * value;
   }
   return coins;
@@ -69,7 +76,7 @@ export function planSettlement(
   const stakes = new Map<string, SettlementCoin[]>();
   const ids = new Set(items.map((item) => item.id));
   for (const item of items) {
-    if (!isChipDenomination(item.amount))
+    if (!isChipDenomination(item.amount) && item.amount !== GEM_CHIP_AMOUNT)
       throw new RangeError("Invalid denomination in the round ledger");
     const entry: SettlementCoin = { ...item, amount: item.amount };
     const group = stakes.get(item.betId);
@@ -88,7 +95,13 @@ export function planSettlement(
     }
     const players = chipsByPlayer(stake).map(([owner, group]) => {
       const amount = group.reduce((sum, coin) => sum + coin.amount, 0) * bet.multiplier;
-      const payout = makeDenominations(amount).map((value) => {
+      // 宝石は額面に分けず、1単位ずつ配る。
+      const values: SettlementCoin["amount"][] = group.every(
+        (coin) => coin.amount === GEM_CHIP_AMOUNT,
+      )
+        ? Array.from({ length: amount }, () => GEM_CHIP_AMOUNT)
+        : makeDenominations(amount);
+      const payout = values.map((value): SettlementCoin => {
         let coinId: string;
         do {
           coinId = `payout:${nextId++}`;
@@ -113,49 +126,43 @@ export function planSettlement(
   return { losing, winning };
 }
 
+/** ディーラー置き場の在庫。チップの色は金額で決まるので、人には分けず、額面ごとに持つ。 */
 export class DealerStock {
-  private readonly counts = new Map<string, number>();
+  private readonly counts = new Map<ChipDenomination, number>();
   constructor() {
-    for (const owner of DEALER_OWNERS) {
-      for (const amount of DEALER_VALUES) this.write(owner, amount, DEALER_STOCK_LIMITS.initial);
-    }
+    for (const amount of DEALER_VALUES) this.counts.set(amount, DEALER_STOCK_LIMITS.initial);
   }
 
-  count(owner: ChipOwner, amount: ChipDenomination) {
-    return this.counts.get(`${owner}:${amount}`) ?? 0;
+  count(amount: ChipDenomination) {
+    return this.counts.get(amount) ?? 0;
   }
 
-  visibleCount(owner: ChipOwner, amount: ChipDenomination) {
-    return Math.min(DEALER_STOCK_LIMITS.visibleMax, this.count(owner, amount));
+  visibleCount(amount: ChipDenomination) {
+    return Math.min(DEALER_STOCK_LIMITS.visibleMax, this.count(amount));
   }
 
-  add(owner: ChipOwner, amount: ChipDenomination, count: number) {
-    this.write(owner, amount, this.count(owner, amount) + count);
+  add(amount: ChipDenomination, count: number) {
+    this.counts.set(amount, this.count(amount) + count);
   }
 
-  take(owner: ChipOwner, amount: ChipDenomination, count: number) {
-    const current = this.count(owner, amount);
+  take(amount: ChipDenomination, count: number) {
+    const current = this.count(amount);
     const refill = current < count ? DEALER_STOCK_LIMITS.refillTo : 0;
-    this.write(owner, amount, Math.max(current, count) + refill - count);
+    this.counts.set(amount, Math.max(current, count) + refill - count);
   }
 
   tidy() {
-    for (const owner of DEALER_OWNERS)
-      for (const amount of DEALER_VALUES) {
-        const count = this.count(owner, amount);
-        if (count < DEALER_STOCK_LIMITS.refillBelow || count > DEALER_STOCK_LIMITS.visibleMax) {
-          this.write(owner, amount, DEALER_STOCK_LIMITS.refillTo);
-        }
+    for (const amount of DEALER_VALUES) {
+      const count = this.count(amount);
+      if (count < DEALER_STOCK_LIMITS.refillBelow || count > DEALER_STOCK_LIMITS.visibleMax) {
+        this.counts.set(amount, DEALER_STOCK_LIMITS.refillTo);
       }
+    }
   }
 
   copy() {
     const next = new DealerStock();
-    for (const [key, count] of this.counts) next.counts.set(key, count);
+    for (const [amount, count] of this.counts) next.counts.set(amount, count);
     return next;
-  }
-
-  private write(owner: ChipOwner, amount: ChipDenomination, count: number) {
-    this.counts.set(`${owner}:${amount}`, count);
   }
 }

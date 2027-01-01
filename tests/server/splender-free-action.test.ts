@@ -45,7 +45,7 @@ function open() {
   const match = createMatch("free", defaultSplenderSettings(), seats, 1000, random, splenderNpc);
   // どの金額のBETも置けるように、各額面を多めに持たせる。
   for (const player of match.players) {
-    player.balance.coin = { 1: 100, 10: 100, 100: 200, 1000: 20 };
+    player.balance.coin = { 2.5: 0, 5: 100, 10: 100, 25: 100, 100: 100, 500: 20, 1000: 20 };
     for (const gem of SPLENDER_GEMS) player.balance[gem] = 400;
     player.balance.wild = 400;
   }
@@ -161,7 +161,7 @@ test("コインの賭けが外れたら、行動代がそのまま引かれる",
 
 test("当たったマスの額が行動代より少なければ、行動代がそのまま引かれる", () => {
   const match = open();
-  playToRedTurn(match, [[BLACK, "coin", 249]], BLACK_POCKET);
+  playToRedTurn(match, [[BLACK, "coin", 245]], BLACK_POCKET);
   assert.equal(paid(match, take), 250);
 });
 

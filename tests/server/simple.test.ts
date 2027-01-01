@@ -139,16 +139,18 @@ test("資産が少ない場合は不足分だけ賭け、残高が正なら生�
   connect();
   host.send({ type: "startGame" });
   state.ledger = createPlayerRound((owner) =>
-    owner === "red" ? { 1: 3, 10: 3, 100: 0, 1000: 0 } : state.ledger.wallets[owner].held,
+    owner === "red"
+      ? { 2.5: 0, 5: 1, 10: 3, 25: 0, 100: 0, 500: 0, 1000: 0 }
+      : state.ledger.wallets[owner].held,
   );
   const prior = state.deathmatch!;
   const match = {
     ...prior,
-    players: { ...prior.players, red: { ...prior.players.red!, assets: 33 } },
+    players: { ...prior.players, red: { ...prior.players.red!, assets: 35 } },
   };
   const closed = closeBetting(match, state.ledger, () => 0);
-  assert.equal(closed?.match.players.red?.stake, 33);
-  assert.equal(closed?.match.players.red?.autoBet, 33);
+  assert.equal(closed?.match.players.red?.stake, 35);
+  assert.equal(closed?.match.players.red?.autoBet, 35);
   const npc = chooseSimplePlan(
     { match, owner: "red", bets: [], variant: "jewelry", personality: "strategic", now: 20 },
     () => 0.3,
@@ -157,7 +159,7 @@ test("資産が少ない場合は不足分だけ賭け、残高が正なら生�
   );
   assert.equal(
     npc?.best.wagers.reduce((sum, { amount }) => sum + amount, 0),
-    33,
+    35,
   );
 });
 
@@ -176,7 +178,7 @@ test("再戦ではNPC設定を保ち、古い退出要求を拒否し、参加�
       green: { ...state.deathmatch!.players.green!, assets: 100 },
     },
   };
-  state.ledger = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 1, 1000: 0 }));
+  state.ledger = createPlayerRound(() => ({ 2.5: 0, 5: 0, 10: 0, 25: 0, 100: 1, 500: 0, 1000: 0 }));
   host.send({ type: "place", betId: "straight:1", values: [100] });
   guest.send({ type: "place", betId: "straight:2", values: [100] });
   host.send({ type: "confirmBet" });

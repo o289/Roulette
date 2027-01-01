@@ -115,7 +115,8 @@
   background: #393223;
 }
 .chip-exchange .bet-value-chip {
-  width: clamp(26px, 5vh, 46px);
+  --chip-size: clamp(30px, 5vh, 46px);
+  width: var(--chip-size);
 }
 .chip-exchange-quantity {
   display: grid;

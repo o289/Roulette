@@ -1,3 +1,4 @@
+import { CHIP_DENOMINATIONS } from "../../../../shared/games/common/state/chip-model.ts";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { TRAY_SURFACE_Y, traySlotAnchors } from "./table-model.ts";
@@ -36,6 +37,7 @@ function dealerChipStacks(): StackSpec[] {
     chips: Array.from({ length: 3 }, (_, i) => ({
       id: `dealer-${slot.owner}-${i}`,
       owner: slot.owner,
+      denomination: CHIP_DENOMINATIONS[slot.index],
       location: `dealer-slot-${slot.index}`,
     })),
   }));

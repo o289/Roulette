@@ -46,8 +46,8 @@ test("全員に同じ公開情報が届き、未確定の追加BETは本人に�
     return { players, dealer, deck, discard, step };
   };
   const before = visible();
-  two.bet(me, 317);
-  assert.equal(two.seats.get(me)!.state().mine.pendingBet, 317);
+  two.bet(me, 315);
+  assert.equal(two.seats.get(me)!.state().mine.pendingBet, 315);
   assert.equal(two.seats.get(other)!.state().mine.pendingBet, 0);
   assert.deepEqual(visible(), before);
   assert.deepEqual(shared(two, me), shared(two, other));

@@ -10,6 +10,8 @@ import {
 import { compatibleAutoBetTargets } from "../../../../../../shared/games/common/roulette-rules.ts";
 import { boardBets } from "../../../../../../shared/games/common/board/board-model.ts";
 import {
+  AUTO_AMOUNT_UNIT,
+  CHIP_AMOUNT_UNIT,
   CHIP_DENOMINATIONS,
   type ChipDenomination,
   type ChipOwner,
@@ -32,8 +34,19 @@ export function initialChips(funds: number): ChipCounts {
   const thousands = Math.floor((funds * 40) / 100_000);
   const hundreds = Math.floor((funds * 50) / 10_000);
   const remainder = funds - thousands * 1000 - hundreds * 100;
-  const tens = Math.floor((remainder * 90) / 1000);
-  return { 1: remainder - tens * 10, 10: tens, 100: hundreds, 1000: thousands };
+  // 残りの約7割を25、その残りの4分の3を10、あまりを5にする。
+  const quarters = Math.floor((remainder * 7) / 250);
+  const rest = remainder - quarters * 25;
+  const tens = Math.floor((rest * 3) / 40);
+  return {
+    2.5: 0,
+    5: (rest - tens * 10) / 5,
+    10: tens,
+    25: quarters,
+    100: hundreds,
+    500: 0,
+    1000: thousands,
+  };
 }
 
 export function minimumBet(settings: DeathmatchSettings, round: number): number {
@@ -111,6 +124,22 @@ export function exchangeChips(
   return updatePlayerRound(ledger, { type: "exchange", owner, from, to, count });
 }
 
+/**
+ * 手持ちの1枚を、割り切れる1段下の額面に崩す(1000→500、500→100、100→25、25→5、10→5、5→2.5)。
+ * 2.5は両替で受け取れないので、5を崩すのは、自動BETの中だけでする。
+ */
+function breakCoin(ledger: BetLedger, owner: ChipOwner, value: ChipDenomination) {
+  const into = descending.find((coin) => coin < value && value % coin === 0)!;
+  if (into !== CHIP_AMOUNT_UNIT) return exchangeChips(ledger, owner, value, into, 1);
+  const wallet = ledger.wallets[owner];
+  const held = {
+    ...wallet.held,
+    [value]: wallet.held[value] - 1,
+    [into]: wallet.held[into] + value / into,
+  };
+  return { ...ledger, wallets: { ...ledger.wallets, [owner]: { ...wallet, held } } };
+}
+
 export function fundStake(ledger: BetLedger, owner: ChipOwner, amount: number) {
   let available = ledger;
   let remaining = amount;
@@ -119,24 +148,22 @@ export function fundStake(ledger: BetLedger, owner: ChipOwner, amount: number) {
   while (remaining > 0) {
     const held = available.wallets[owner].held;
     for (const value of descending) {
-      const used = Math.min(Math.floor(remaining / value), held[value] - reserved[value]);
+      let used = Math.min(Math.floor(remaining / value), held[value] - reserved[value]);
+      // 2.5は、端数を置く分だけ使う(5の倍数の残りに、端数を作らない)。
+      if (value === CHIP_AMOUNT_UNIT && used && (remaining - used * value) % AUTO_AMOUNT_UNIT)
+        used--;
       for (let index = 0; index < used; index++) values.push(value);
       reserved[value] += used;
       remaining -= used * value;
     }
     if (remaining === 0) break;
-    const largerIndex = CHIP_DENOMINATIONS.findIndex(
+    const larger = CHIP_DENOMINATIONS.find(
       (coin) => coin > remaining && held[coin] > reserved[coin],
     );
-    if (largerIndex <= 0) return;
-    const exchanged = exchangeChips(
-      available,
-      owner,
-      CHIP_DENOMINATIONS[largerIndex],
-      CHIP_DENOMINATIONS[largerIndex - 1],
-    );
-    if (exchanged === available) return;
-    available = exchanged;
+    if (!larger) return;
+    const broken = breakCoin(available, owner, larger);
+    if (broken === available) return;
+    available = broken;
   }
   return { ledger: available, values };
 }

@@ -92,7 +92,7 @@ test("6つの宝石ストレートBETを対応する数字列に個別配置す�
 test("各プレイヤーは全BETを取り消すまでジュエリーの1区分だけを使える", () => {
   const ordinary = addBetBatch(
     [],
-    { playerId: "red", betId: "straight:12", batchId: "regular", denominations: [1] },
+    { playerId: "red", betId: "straight:12", batchId: "regular", denominations: [5] },
     true,
     variant,
   );
@@ -100,7 +100,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   assert.equal(
     addBetBatch(
       ordinary,
-      { playerId: "red", betId: "straight:38", batchId: "mixed", denominations: [1] },
+      { playerId: "red", betId: "straight:38", batchId: "mixed", denominations: [5] },
       true,
       variant,
     ),
@@ -109,7 +109,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   assert.equal(
     addBetBatch(
       ordinary,
-      { playerId: "red", betId: ALL_JEWELS_BET_ID, batchId: "pool-blocked", denominations: [1] },
+      { playerId: "red", betId: ALL_JEWELS_BET_ID, batchId: "pool-blocked", denominations: [5] },
       true,
       variant,
     ),
@@ -117,7 +117,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   );
   const otherPlayer = addBetBatch(
     ordinary,
-    { playerId: "black", betId: "straight:38", batchId: "other", denominations: [1] },
+    { playerId: "black", betId: "straight:38", batchId: "other", denominations: [5] },
     true,
     variant,
   );
@@ -127,7 +127,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   assert.equal(
     addBetBatch(
       undone,
-      { playerId: "red", betId: "straight:38", batchId: "jewel", denominations: [1] },
+      { playerId: "red", betId: "straight:38", batchId: "jewel", denominations: [5] },
       true,
       variant,
     ).length,
@@ -135,7 +135,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   );
   const rubyOnly = addBetBatch(
     [],
-    { playerId: "red", betId: "straight:38", batchId: "ruby-first", denominations: [1] },
+    { playerId: "red", betId: "straight:38", batchId: "ruby-first", denominations: [5] },
     true,
     variant,
   );
@@ -149,7 +149,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   assert.equal(
     addBetBatch(
       rubyStack,
-      { playerId: "red", betId: "straight:39", batchId: "sapphire-blocked", denominations: [1] },
+      { playerId: "red", betId: "straight:39", batchId: "sapphire-blocked", denominations: [5] },
       true,
       variant,
     ),
@@ -158,7 +158,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   assert.equal(
     addBetBatch(
       rubyStack,
-      { playerId: "red", betId: "straight:12", batchId: "regular-blocked", denominations: [1] },
+      { playerId: "red", betId: "straight:12", batchId: "regular-blocked", denominations: [5] },
       true,
       variant,
     ),
@@ -167,7 +167,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   assert.equal(
     addBetBatch(
       rubyStack,
-      { playerId: "red", betId: ALL_JEWELS_BET_ID, batchId: "pool-blocked", denominations: [1] },
+      { playerId: "red", betId: ALL_JEWELS_BET_ID, batchId: "pool-blocked", denominations: [5] },
       true,
       variant,
     ),
@@ -186,7 +186,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   assert.equal(
     addBetBatch(
       oneUndo,
-      { playerId: "red", betId: "straight:12", batchId: "still-locked", denominations: [1] },
+      { playerId: "red", betId: "straight:12", batchId: "still-locked", denominations: [5] },
       true,
       variant,
     ),
@@ -197,7 +197,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   assert.equal(
     addBetBatch(
       empty,
-      { playerId: "red", betId: "straight:12", batchId: "unlocked", denominations: [1] },
+      { playerId: "red", betId: "straight:12", batchId: "unlocked", denominations: [5] },
       true,
       variant,
     ).length,
@@ -205,7 +205,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   );
   const allPool = addBetBatch(
     [],
-    { playerId: "red", betId: ALL_JEWELS_BET_ID, batchId: "pool-one", denominations: [1] },
+    { playerId: "red", betId: ALL_JEWELS_BET_ID, batchId: "pool-one", denominations: [5] },
     true,
     variant,
   );
@@ -219,7 +219,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   assert.equal(
     addBetBatch(
       poolStack,
-      { playerId: "red", betId: "straight:38", batchId: "single-blocked", denominations: [1] },
+      { playerId: "red", betId: "straight:38", batchId: "single-blocked", denominations: [5] },
       true,
       variant,
     ),
@@ -228,7 +228,7 @@ test("各プレイヤーは全BETを取り消すまでジュエリーの1区分�
   assert.equal(
     addBetBatch(
       poolStack,
-      { playerId: "red", betId: "straight:12", batchId: "regular-blocked", denominations: [1] },
+      { playerId: "red", betId: "straight:12", batchId: "regular-blocked", denominations: [5] },
       true,
       variant,
     ),
@@ -264,14 +264,14 @@ test("一致する宝石だけが配当53倍を払い、元金は別に返還す
         id: `chip-${jewel.id}`,
         owner: "red" as const,
         betId: `straight:${jewel.id}`,
-        amount: 1 as const,
+        amount: 5 as const,
       },
     ];
     const hit = planSettlement(stake, jewel.id, variant);
-    assert.equal(hit.winning[0]?.total, 53);
+    assert.equal(hit.winning[0]?.total, 265);
     assert.equal(
       hit.winning[0]?.players[0]?.payout.reduce((sum, coin) => sum + coin.amount, 0),
-      53,
+      265,
     );
     for (const other of JEWEL_POCKETS.filter((candidate) => candidate.id !== jewel.id)) {
       const miss = planSettlement(stake, other.id, variant);
