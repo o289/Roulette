@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { addBetBatch } from "../shared/games/common/state/board-bets.ts";
+import { CHIP_OWNERS } from "../shared/games/common/state/chip-model.ts";
 import { BOARD_BETS, getBoardBet } from "../shared/games/common/board/board-model.ts";
 import {
-  DEALER_OWNERS,
   DEALER_STOCK_LIMITS,
   DEALER_VALUES,
   DealerStock,
@@ -19,7 +19,8 @@ for (let amount = 0; amount < 5000; amount += 2.5)
 
 const fixtures = [];
 for (const bet of BOARD_BETS) {
-  const owner = DEALER_OWNERS[fixtures.length % DEALER_OWNERS.length];
+  const owners = Object.keys(CHIP_OWNERS);
+  const owner = owners[fixtures.length % owners.length];
   fixtures.push(
     ...addBetBatch(
       [],
@@ -88,20 +89,20 @@ assert.deepEqual(planSettlement([], 0), { winning: [], losing: [] });
 assert.throws(() => planSettlement(stakes, 37), RangeError);
 
 const stock = new DealerStock();
-assert.equal(DEALER_OWNERS.length * DEALER_VALUES.length, 42);
-assert.equal(stock.count("red", 1000), DEALER_STOCK_LIMITS.initial);
-stock.add("red", 1000, 50);
-assert.equal(stock.count("red", 1000), 56);
-assert.equal(stock.visibleCount("red", 1000), DEALER_STOCK_LIMITS.visibleMax);
-stock.take("red", 1000, 58);
-assert.equal(stock.count("red", 1000), DEALER_STOCK_LIMITS.refillTo);
-stock.take("blue", 10, 5);
-assert.equal(stock.count("blue", 10), 1);
+assert.equal(DEALER_VALUES.length, 7);
+assert.equal(stock.count(1000), DEALER_STOCK_LIMITS.initial);
+stock.add(1000, 50);
+assert.equal(stock.count(1000), 56);
+assert.equal(stock.visibleCount(1000), DEALER_STOCK_LIMITS.visibleMax);
+stock.take(1000, 58);
+assert.equal(stock.count(1000), DEALER_STOCK_LIMITS.refillTo);
+stock.take(10, 5);
+assert.equal(stock.count(10), 1);
 stock.tidy();
-assert.equal(stock.count("blue", 10), DEALER_STOCK_LIMITS.refillTo);
+assert.equal(stock.count(10), DEALER_STOCK_LIMITS.refillTo);
 const copy = stock.copy();
-copy.take("blue", 10, 1);
-assert.equal(stock.count("blue", 10), DEALER_STOCK_LIMITS.refillTo);
+copy.take(10, 1);
+assert.equal(stock.count(10), DEALER_STOCK_LIMITS.refillTo);
 console.log(
   "PASS all 157 bets and 37 pockets, zero, no stakes, mixed players, payout order, chip conservation and dealer stock",
 );

@@ -14,23 +14,30 @@ export type BetStackHover = { bet: RouletteBet; x: number; y: number };
 const format = new Intl.NumberFormat("ja-JP");
 const GUTTER = 8;
 const CURSOR_GAP = 14;
+const sumAmounts = (items: readonly PlacedBetChip[]) => [
+  format.format(items.reduce((amount, chip) => amount + chip.amount, 0)),
+];
 
-export function BetStackTooltip({
+/** 賭け場所に重ねた時の、プレイヤーごとの賭け金の内訳。 */
+export function BetStackTooltip<T extends PlacedBetChip>({
   hover,
   chips,
+  summarize = sumAmounts,
 }: {
   hover: BetStackHover;
-  chips: readonly PlacedBetChip[];
+  chips: readonly T[];
+  /** 1人分と合計の欄に出す行。省略すると金額の合計。 */
+  summarize?: (items: readonly T[]) => readonly string[];
 }) {
   const element = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0, viewportWidth: 0, viewportHeight: 0 });
   const details = useMemo(() => {
     const players = chipsByPlayer(chips).map(([owner, items]) => ({
       owner,
-      sum: items.reduce((amount, chip) => amount + chip.amount, 0),
+      lines: summarize(items),
     }));
-    return { players, total: players.reduce((amount, player) => amount + player.sum, 0) };
-  }, [chips]);
+    return { players, total: summarize(chips) };
+  }, [chips, summarize]);
 
   useLayoutEffect(() => {
     const panel = element.current;
@@ -75,18 +82,26 @@ export function BetStackTooltip({
       <strong>{betKindName(hover.bet)}</strong>
       <div className="bet-stack-target">{label}</div>
       <dl>
-        {details.players.map(({ owner, sum }) => (
+        {details.players.map(({ owner, lines }) => (
           <div className="bet-stack-tooltip-row" key={owner}>
             <dt>
               <i aria-hidden="true" style={{ backgroundColor: CHIP_OWNERS[owner].color }} />
               Player {CHIP_PLAYER_NUMBERS[owner]}
             </dt>
-            <dd>{format.format(sum)}</dd>
+            <dd>
+              {lines.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </dd>
           </div>
         ))}
         <div className="bet-stack-tooltip-row bet-stack-total">
           <dt>合計</dt>
-          <dd>{format.format(details.total)}</dd>
+          <dd>
+            {details.total.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </dd>
         </div>
       </dl>
     </div>

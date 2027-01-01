@@ -1,7 +1,6 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CHIP_DENOMINATIONS,
-  CHIP_OWNERS,
   type ChipDenomination,
   type ChipOwner,
 } from "../../../../shared/games/common/state/chip-model.ts";
@@ -13,11 +12,13 @@ import {
   countChips,
   type ChipCounts,
 } from "../../../../shared/games/common/state/player-chip-wallet.ts";
+import { ChipSwatch } from "./chip-swatch.tsx";
 import { MatchCountdown } from "./match-countdown.tsx";
 import "../../../styles/chip-exchange.css";
 
 export type ExchangeOrder = { from: ChipDenomination; to: ChipDenomination; count: number };
 type Props = {
+  /** 操作しているプレイヤー。チップの色は金額で決まるので、見た目には使わない。 */
   owner: ChipOwner;
   held: ChipCounts;
   selection: readonly ChipDenomination[];
@@ -33,7 +34,6 @@ const format = new Intl.NumberFormat("ja-JP");
 const coins = (count: number) => format.format(count) + "枚";
 
 export function ChipExchangeDialog({
-  owner,
   held,
   selection,
   assets,
@@ -102,16 +102,11 @@ export function ChipExchangeDialog({
       ? coins(total / value)
       : "両替不可";
   };
-  const badge = (value: ChipDenomination) => (
-    <span className="bet-value-chip">{format.format(value)}</span>
-  );
-
   return (
     <dialog
       ref={dialog}
       className="chip-exchange"
       aria-labelledby={title}
-      style={{ "--chip-color": CHIP_OWNERS[owner].color } as CSSProperties}
       onCancel={(event) => {
         event.preventDefault();
         onDismiss();
@@ -160,7 +155,7 @@ export function ChipExchangeDialog({
                   changePair(value, value === to ? (value === 5 ? 10 : 5) : to);
                 }}
               >
-                {badge(value)}
+                <ChipSwatch value={value} />
                 <span>両替可 {coins(available(value))}</span>
               </button>
             ))}
@@ -217,7 +212,8 @@ export function ChipExchangeDialog({
         <fieldset disabled={pending}>
           <legend>受け取るコイン</legend>
           <div className="chip-exchange-options">
-            {CHIP_DENOMINATIONS.filter((value) => value !== from).map((value) => (
+            {/* 2.5は、端数やあまりが出た時だけ配るので、両替では受け取れない。 */}
+            {CHIP_DENOMINATIONS.filter((value) => value !== from && value !== 2.5).map((value) => (
               <button
                 type="button"
                 key={value}
@@ -228,7 +224,7 @@ export function ChipExchangeDialog({
                   changePair(from, value);
                 }}
               >
-                {badge(value)}
+                <ChipSwatch value={value} />
                 <span>{amount(value)}</span>
               </button>
             ))}

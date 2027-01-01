@@ -20,12 +20,17 @@ import { purseTotal } from "../../../shared/games/common/chip-purse.ts";
 import { freeActionLimit } from "../../../shared/games/splender-roulette/free-action.ts";
 import { withSplenderMultiplier } from "../../../shared/games/splender-roulette/payout.ts";
 import type { RoomCommand, RoomSnapshot } from "../../../shared/protocol.ts";
-import type { ChipDenomination } from "../../../shared/games/common/state/chip-model.ts";
+import {
+  DENOMINATIONS_FROM_FIVE,
+  type ChipDenomination,
+} from "../../../shared/games/common/state/chip-model.ts";
 import {
   BetAmountControls,
   type BetChipOption,
 } from "../common/presentation/bet-amount-controls.tsx";
 import { BetGuide } from "../common/presentation/bet-guide.tsx";
+import { BetStackTooltip, type BetStackHover } from "../common/presentation/bet-stack-tooltip.tsx";
+import { summarizeSplenderBets } from "./splender-stack-summary.ts";
 import { ChipExchangeDialog } from "../common/presentation/chip-exchange-dialog.tsx";
 import { NoMoreBets, unlockBetCloseAudio } from "../common/presentation/no-more-bets.tsx";
 import { ResultReveal, unlockResultAudio } from "../common/presentation/result-reveal.tsx";
@@ -210,6 +215,9 @@ export function SplenderPlayTable({
   const [currentView, setView] = useState<SplenderView | "result">("table");
   const statusLayout = currentView === "nobles" ? "row" : "column";
   const [bet, setBet] = useState<RouletteBet | null>(null);
+  const [stackHover, setStackHover] = useState<BetStackHover | null>(null);
+  // 段階が変わると、視点や盤の上のチップが変わるので、重ねていた内訳は消す。
+  useEffect(() => setStackHover(null), [state.phase]);
   const [gemSelection, setGemSelection] = useState(initialGemTakeSelection);
   const [payment, setPayment] = useState<Partial<Record<CardGemKind, number>>>({});
   const preview = LIVE_CAMERA_PHASES[state.phase];
@@ -469,6 +477,23 @@ export function SplenderPlayTable({
     scene.current?.selectNoble(tile.id);
   };
 
+  function hoverChipStack(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse" || chipPointer.current) return;
+    const { clientX, clientY } = event;
+    const stack = scene.current?.pickBetStack(clientX, clientY);
+    setStackHover(stack ? { bet: stack, x: clientX, y: clientY } : null);
+  }
+  // 回転中と精算中は、内訳を出さない。
+  const showsStackHover =
+    (state.phase === "betting" || state.phase === "locked" || state.phase === "result") &&
+    !chipDragging &&
+    !guideOpen &&
+    !exchangeOpen;
+  const hoveredBets =
+    stackHover && showsStackHover
+      ? state.bets.filter((value) => value.betId === stackHover.bet.id)
+      : [];
+
   function pick(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
     const selected = scene.current?.pick(event.clientX, event.clientY) ?? null;
@@ -640,6 +665,8 @@ export function SplenderPlayTable({
             if (event.button === 0 && startChipDrag(event)) return;
             pick(event);
           }}
+          onPointerMove={hoverChipStack}
+          onPointerLeave={() => setStackHover(null)}
         />
         {state.phase !== "waiting" && state.phase !== "finished" && (
           <>
@@ -741,6 +768,7 @@ export function SplenderPlayTable({
             <BetAmountControls
               owner={state.me}
               held={me.balance.coin}
+              denominations={DENOMINATIONS_FROM_FIVE}
               selection={coinSelection}
               locked={false}
               dragging={chipDragging}
@@ -871,6 +899,9 @@ export function SplenderPlayTable({
           onDismiss={() => setExchangeOpen(false)}
           onExchange={(order) => send({ type: "exchange", ...order })}
         />
+      )}
+      {stackHover && hoveredBets.length > 0 && (
+        <BetStackTooltip hover={stackHover} chips={hoveredBets} summarize={summarizeSplenderBets} />
       )}
       <SplenderPhaseAnnounce item={announcement} audio={betAudio} />
       {ready === "error" ? (

@@ -30,6 +30,10 @@ export const DEFAULT_CHIP_UNIT_VALUES: Readonly<ChipUnitValues> = {
 };
 export const CHIP_DENOMINATIONS = [2.5, 5, 10, 25, 100, 500, 1000] as const;
 export type ChipDenomination = (typeof CHIP_DENOMINATIONS)[number];
+/** 2.5の額面ボタンがないゲーム(SPLENDER ROULETTE と GRAND SEVEN)の額面ボタン。 */
+export const DENOMINATIONS_FROM_FIVE: readonly ChipDenomination[] = CHIP_DENOMINATIONS.filter(
+  (value) => value !== 2.5,
+);
 export function isChipDenomination(value: number): value is ChipDenomination {
   return (CHIP_DENOMINATIONS as readonly number[]).includes(value);
 }

@@ -2125,6 +2125,7 @@ button {
   color: #d8c39e;
 }
 .bet-value-chip {
+  position: relative;
   display: grid;
   place-items: center;
   width: clamp(30px, 3vw, 40px);
@@ -2140,6 +2141,43 @@ button {
     bold clamp(11px, 1.35vw, 17px) Georgia,
     serif;
   font-variant-numeric: tabular-nums;
+}
+/* 金額のチップ。色の地に象牙色の区切り(6組)、金の輪、象牙色の中央に金額。 */
+.bet-value-chip.bet-money-chip {
+  --chip-size: clamp(36px, 3.9vw, 50px);
+  width: var(--chip-size);
+  border: 0;
+  background:
+    radial-gradient(
+      circle closest-side,
+      #faf3e3 0 57%,
+      #e8c98a 58% 62%,
+      var(--chip-color) 63% 75%,
+      #e8c98a 76% 79%,
+      transparent 80%
+    ),
+    repeating-conic-gradient(
+      from -11deg,
+      #f6eed8 0 8deg,
+      var(--chip-color) 8deg 14deg,
+      #f6eed8 14deg 22deg,
+      var(--chip-color) 22deg 60deg
+    );
+  box-shadow: 0 2px 5px #000a;
+  color: var(--chip-text);
+  font-size: calc(var(--chip-size) * 0.29);
+  line-height: 1;
+}
+.bet-value-chip.bet-money-chip[data-long] {
+  font-size: calc(var(--chip-size) * 0.2);
+}
+/* 輪の上の白い点。 */
+.bet-money-chip::before {
+  content: "";
+  position: absolute;
+  inset: 15%;
+  border: 1px dotted #fff9;
+  border-radius: 50%;
 }
 .bet-amount-total {
   display: grid;
@@ -2435,6 +2473,9 @@ button {
   height: 9px;
   border: 1px solid #f0d5a18c;
   border-radius: 50%;
+}
+.bet-stack-tooltip-row dd span {
+  display: block;
 }
 .bet-stack-tooltip-row dd {
   font-variant-numeric: tabular-nums;

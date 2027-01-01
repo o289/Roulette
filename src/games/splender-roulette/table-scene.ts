@@ -571,6 +571,11 @@ export class SplenderTableScene {
     return true;
   }
 
+  /** 指している位置に積まれたチップがある賭け場所(ROULETTE の卓と同じ)。 */
+  pickBetStack(x: number, y: number) {
+    return this.board?.pickCommittedStack(x, y) ?? null;
+  }
+
   previewSelectedChipDrag(x: number, y: number) {
     const ray = this.pointRay(x, y);
     if (ray) this.selected?.move(ray);
