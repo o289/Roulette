@@ -9,7 +9,7 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector
 
-from geometry import (axial_detail, bead, bevel, deflector, fret, group, mesh,
+from geometry import (axial_detail, bead, deflector, fret, group, inlay, mesh,
                       pocket, point, sphere, turned)
 from pockets import DATA, pocket_order, red_numbers
 from textures import hdr_environment, wood_maps
@@ -51,32 +51,27 @@ def load_image(path, srgb=True):
     return image
 
 
-def finish_materials(textures):
-    wood = paint("Walnut burl • satin lacquer", "815035", coat=.66, coat_roughness=.15)
-    nodes, links = wood.node_tree.nodes, wood.node_tree.links
-    shader = nodes.get("Principled BSDF")
-    maps = {}
-    for key in ("color", "normal", "roughness"):
-        node = nodes.new("ShaderNodeTexImage")
-        node.label = key
-        node.image = load_image(textures / f"walnut-{key}.png", srgb=key == "color")
-        maps[key] = node
+def textured_wood(name, image, roughness, coat, coat_roughness):
+    material = paint(name, "ffffff", roughness=roughness, coat=coat, coat_roughness=coat_roughness)
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    texture = nodes.new("ShaderNodeTexImage")
+    texture.image = load_image(image)
     uv = nodes.new("ShaderNodeUVMap")
     uv.uv_map = "UVMap"
-    for node in maps.values():
-        links.new(uv.outputs["UV"], node.inputs["Vector"])
-    normal = nodes.new("ShaderNodeNormalMap")
-    normal.inputs["Strength"].default_value = .50
-    links.new(maps["normal"].outputs["Color"], normal.inputs["Color"])
-    links.new(normal.outputs["Normal"], shader.inputs["Normal"])
-    links.new(maps["color"].outputs["Color"], shader.inputs["Base Color"])
-    links.new(maps["roughness"].outputs["Color"], shader.inputs["Roughness"])
+    links.new(uv.outputs["UV"], texture.inputs["Vector"])
+    links.new(texture.outputs["Color"], nodes.get("Principled BSDF").inputs["Base Color"])
+    return material
+
+
+def finish_materials(textures):
     return {
-        "wood": wood,
+        "maple": textured_wood("Pale maple • gloss lacquer", textures / "maple-color.png", .30, .55, .08),
+        "mahogany": textured_wood("Red mahogany • gloss lacquer", textures / "mahogany-color.png", .28, .70, .07),
+        "inlay": paint("Inlaid walnut stringing", "6e3418", roughness=.28, coat=.45),
         "base": paint("Piano black • sealed body", "211410", roughness=.31, coat=.48),
-        "track": paint("Garnite-inspired • polished racetrack", "251b18", roughness=.23, coat=.36),
-        "gold": paint("Polished gold plate", "d7aa6d", metal=1, roughness=.20),
-        "satin": paint("Satin warm metal", "b89768", metal=.94, roughness=.32),
+        "track": paint("Ebonised ball track", "17100e", roughness=.24, coat=.40),
+        "silver": paint("Polished chrome", "d9dcdf", metal=1, roughness=.16),
+        "satin": paint("Satin nickel", "bfc2c6", metal=.95, roughness=.30),
         "black": paint("Ebony numberplate", "171518", roughness=.30, coat=.23),
         "red": paint("Oxblood enamel", "992721", roughness=.33, coat=.27),
         "green": paint("Green single-zero enamel", "1a6243", roughness=.34, coat=.24),
@@ -146,59 +141,83 @@ def gem_decal_material(textures):
 
 
 def turn_housing(fixed, materials):
-    r = SIZE["outerRadius"]
-    h = SIZE["trackWallTop"]
-    profile = [(0.374, h-.001), (.376, h+.003), (.381, h+.005), (.389, h+.005),
-               (.404, h+.001), (.413, h-.004), (.418, h-.010), (r, h-.017),
-               (r, .123), (.419, .114), (.415, .107), (.411, .102),
-               (.406, .094), (.405, .080), (.402, .076), (.393, .077),
-               (.387, .104), (.381, h-.012)]
-    turned("Walnut crown and rounded shoulder", profile, materials["wood"], fixed, closed=True, grain="housing")
-    skirt = [(.349, .089), (.403, .087), (.411, .080), (.412, .070), (.411, .054),
-             (.407, .046), (.405, .024), (.406, .012), (.404, .004), (.398, -.002),
-             (.389, -.007), (.387, -.014), (.381, -.019), (.347, -.019)]
-    turned("Deep lacquered lower body", skirt, materials["base"], fixed, closed=True)
-    plinth = [(.345, .006), (.378, .005), (.386, .000), (.387, -.014),
-              (.384, -.020), (.372, -.024), (.367, -.029), (.364, -.066),
-              (.358, -.072), (.349, -.074), (.345, -.074)]
-    turned("Recessed plinth", plinth, materials["base"], fixed, closed=True)
-    bead("Outer metal tramline", .418, h-.010, .00155, .0012, materials["gold"], fixed)
-    bead("Shoulder inlay", .411, .102, .002, .00155, materials["gold"], fixed)
-    bead("Lower metal binding", .407, .046, .00165, .0031, materials["satin"], fixed)
+    """Thick red-brown rim and a straight outer wall ribbed with horizontal flutes."""
+    r, top = SIZE["outerRadius"], SIZE["trackWallTop"]
+    # 受け壁(track の最後の半径)より内側には、何も張り出さない(衝突形状と一致させる)。
+    wall = SIZE["track"][-1][0]
+    crown = [(wall, top), (wall+.0012, top+.0028), (wall+.0045, top+.0045), (r-.009, top+.005),
+             (r-.0042, top+.0035), (r-.0012, top), (r, top-.006)]
+    ribs, upper, lower = 6, top-.016, -.064
+    pitch = (upper-lower) / ribs
+    flutes = []
+    for i in range(ribs):
+        high = upper - i*pitch
+        flutes += [(r-.0062, high), (r-.0018, high-pitch*.12), (r, high-pitch*.34),
+                   (r, high-pitch*.66), (r-.0018, high-pitch*.86)]
+    foot = [(r-.0062, lower), (r-.005, lower-.006), (r-.012, lower-.010),
+            (wall-.004, lower-.010), (wall-.004, .055), (wall+.0004, .085), (wall+.0004, top-.001)]
+    turned("Mahogany crown and fluted body", crown + flutes + foot, materials["mahogany"], fixed,
+           segments=192, closed=True, grain="turned")
+    turned("Recessed floor under the bowl", [(.30, -.062), (wall-.003, -.062),
+                                             (wall-.003, -.072), (.30, -.072)],
+           materials["base"], fixed, closed=True)
+    bead("Rim inner brightwork", wall+.0022, top+.0035, .0008, .0006, materials["satin"], fixed)
+
+
+def track_surface():
+    """The profile Rapier collides with: the shared track plus the retaining wall."""
+    return [tuple(p) for p in SIZE["track"]] + [(SIZE["track"][-1][0], SIZE["trackWallTop"])]
+
+
+# track のこの番目の点から黒いボール溝にする(その内側は明るい木の面)。
+GROOVE_START = 5
+# この番目の点から外は、ふちの赤茶の木。黒い溝は細く見せる。
+RIM_START = 14
 
 
 def turn_track(fixed, materials):
-    profile = SIZE["track"]
-    # ボール走行面にはRapierで使うものと同じ計測・生成断面を使う。
-    # 最終点から外側の受け壁へつなぐ。以前の逆向きの線分
-    # (.374, .139)は見た目と物理のずれを生むため追加しない。
-    track = [*profile[2:], (profile[-1][0], SIZE["trackWallTop"]), (.378, SIZE["trackWallTop"]+.001),
-             (.380, SIZE["trackWallTop"]-.003), (.380, .109), (.358, .104), (.335, .092)]
-    turned("Concave running track and retaining wall", track, materials["track"], fixed,
-           closed=True, grain="turned")
-    bead("Track lip • thin plated trim", .376, SIZE["trackWallTop"], .0015, .0010, materials["satin"], fixed)
-    turned("Fixed descending bowl", [*profile[:3], (.338, .104), (.334, .086),
-                                     (.322, .047), (.3208, .047)],
-           materials["wood"], fixed, closed=True)
-    bead("Fixed inner edge", .322, .053, .00085, .00095, materials["satin"], fixed)
+    surface = track_surface()
+    apron, groove = surface[:GROOVE_START+1], surface[GROOVE_START:RIM_START+1]
+    wall = surface[RIM_START:]
+    turned("Maple apron of the fixed bowl", [*apron, (apron[-1][0], apron[-1][1]-.012),
+                                             (apron[0][0], .030)],
+           materials["maple"], fixed, segments=192, closed=True, grain="maple")
+    turned("Steep ball track", [*groove, (groove[-1][0], groove[-1][1]-.012),
+                                (groove[0][0], groove[0][1]-.012)],
+           materials["track"], fixed, segments=192, closed=True, grain="turned")
+    turned("Mahogany track crown and retaining wall",
+           [*wall, (surface[-1][0]+.0004, surface[-1][1]),
+            (surface[-1][0]+.0004, .078), (wall[0][0], wall[0][1]-.012)],
+           materials["mahogany"], fixed, segments=192, closed=True, grain="turned")
+    for i in range(8):
+        inlay(f"Apron stringing {i+1}", i*tau/8, apron, .0015, materials["inlay"], fixed)
+    bead("Track foot trim", apron[-1][0], apron[-1][1], .0011, .0005, materials["satin"], fixed)
+    bead("Fixed inner edge", SIZE["track"][0][0]+.0004, SIZE["track"][0][1]-.0002,
+         .0011, .0009, materials["silver"], fixed)
+
+
+def cone_surface():
+    """Same stations as the rotor collider in wheel-physics.ts."""
+    config = SIZE["cone"]
+    r0, h0, r1, h1 = (config[k] for k in ("innerRadius", "innerHeight", "outerRadius", "outerHeight"))
+    return [(r0+(r1-r0)*i/22, h0+(h1-h0)*i/22 + .006*((i/22)**2-i/22)) for i in range(23)]
 
 
 def turn_cone(rotor, materials):
     config = SIZE["cone"]
     r0, h0, r1, h1 = (config[k] for k in ("innerRadius", "innerHeight", "outerRadius", "outerHeight"))
-    profile = [(r0+(r1-r0)*i/22, h0+(h1-h0)*i/22 + .006*((i/22)**2-i/22))
-               for i in range(23)]
-    turned("Rotating walnut cone", [*profile, (r1, .038), (.242, .035), (r0, .125)],
-           materials["wood"], rotor, closed=True, grain="veneer")
+    profile = cone_surface()
+    turned("Rotating maple cone", [(.0005, h0), *profile, (r1-.002, .030), (.20, .030), (.0005, h0-.028)],
+           materials["maple"], rotor, segments=128, closed=True, grain="maple")
+    for i in range(8):
+        inlay(f"Cone stringing {i+1}", i*tau/8, profile, .0015, materials["inlay"], rotor)
     turned("Inner pocket wall", list(reversed([(r1-.0017, .019), (r1, .020),
                                   (r1, .0492), (r1-.00055, h1),
-                                  (r1-.0031, h1+.0012), (r1-.005, .053)])),
-           materials["gold"], rotor, closed=True)
-    thickness = .0015
+                                  (r1-.0031, h1+.0012), (r1-.005, .049)])),
+           materials["silver"], rotor, closed=True)
     turned("Cast rotor shell", [(.0006, .007), (.291, .007), (.297, .011),
                                 (.296, .021), (.288, .021), (.0006, .021)],
            materials["base"], rotor, closed=True)
-    bead("Cone bearing trim", .053, .150, thickness, .0018, materials["satin"], rotor)
 
 
 def engrave(number, angle, radial, base, slope, materials, rotor):
@@ -242,6 +261,9 @@ def turn_number_ring(rotor, materials, order):
             faceted_jewel(number, a, (inside+outside)/2, (h0+h1)/2, slope, materials["gem_decal"], rotor)
         else:
             engrave(number, a, (inside+outside)/2, (h0+h1)/2, slope, materials, rotor)
+        inlay(f"Number divider {index:02d}", a+stride/2,
+              [(inside+.0012, h0+slope*.0012), (outside-.0012, h1-slope*.0012)],
+              .00065, materials["silver"], rotor)
     turned("Outer lip and number ring backing",
            [(inside+.002, h0-.003), (outside-.001, h1-.003), (outside, h1-.001),
             (outside, h1-.011), (inside+.002, .016), (inside, .019), (inside, h0-.002)],
@@ -249,8 +271,9 @@ def turn_number_ring(rotor, materials, order):
     turned("Outer radial wall of pockets", [(inside, .021), (inside, h0-.0015),
                                              (inside+.0012, h0), (inside+.0022, h0-.0001),
                                              (inside+.0022, .020)],
-           materials["satin"], rotor, closed=True)
-    bead("Number ring outer brightwork", outside-.001, h1, .00135, .0013, materials["gold"], rotor)
+           materials["silver"], rotor, closed=True)
+    bead("Number ring inner brightwork", inside+.0012, h0, .0013, .0011, materials["silver"], rotor)
+    bead("Number ring outer brightwork", outside-.0014, h1-slope*.0012, .0016, .0013, materials["silver"], rotor)
 
 
 def pocket_material(number, materials):
@@ -279,52 +302,49 @@ def faceted_jewel(number, angle, radial, base, slope, material, rotor):
 
 
 def turn_turret(rotor, materials):
-    # 玉縁のフランジ、溝付きの先細りグリップ、首部、先端飾り。
-    profile = [(.0005,.145), (.044,.145), (.050,.148), (.052,.152), (.052,.156),
-               (.049,.160), (.046,.161), (.047,.165), (.044,.170), (.039,.172),
-               (.040,.178), (.035,.180), (.028,.185), (.022,.194), (.018,.206),
-               (.017,.218), (.0175,.225), (.021,.231), (.028,.234), (.031,.237),
-               (.031,.242), (.026,.245), (.018,.249), (.012,.254), (.013,.257),
-               (.017,.260), (.019,.265), (.019,.271), (.016,.278), (.010,.283),
-               (.004,.285), (.0004,.286)]
-    turned("Plated turned turret and finial", list(reversed(profile)), materials["gold"], rotor)
-    for i in range(24):
-        a = i*tau/24
-        axial_detail(f"Turret flute {i+1:02d}", point(.032, a, .186), point(.019, a, .221),
-                     [(0,.0001), (.15,.00115), (.72,.001), (1,.0001)], materials["satin"], rotor, segments=8)
-    for i in range(4):
-        a = i*tau/4+tau/8
-        axial_detail(f"French-style arm {i+1}", point(.024, a, .239), point(.135, a, .241),
-                     [(0,.007), (.06,.008), (.11,.006), (.25,.0042), (.66,.0031),
-                      (.84,.0043), (.90,.0055), (1,.0055)], materials["gold"], rotor)
-        sphere(f"Arm end {i+1}", .025, materials["gold"], rotor, point(.139, a, .241), 28, 14)
-    bead("Turret foot trim", .047, .164, .0017, .0015, materials["satin"], rotor)
+    # 腕のない一本の軸: 広い座金、くびれた胴、ローレット付きの笠、先端のつまみ。
+    base = SIZE["cone"]["innerHeight"]
+    stretch = 1.3  # 写真の軸の縦横比に合わせる
+    profile = [(.0005, -.004), (.062, -.004), (.064, .001), (.062, .006), (.055, .008),
+               (.050, .009), (.049, .014), (.041, .017), (.030, .019), (.028, .025),
+               (.030, .028), (.026, .031), (.022, .040), (.021, .048), (.024, .058),
+               (.030, .068), (.031, .074), (.027, .080), (.022, .083), (.024, .086),
+               (.040, .088), (.043, .091), (.043, .113), (.040, .116), (.031, .118),
+               (.028, .123), (.018, .126), (.011, .129), (.010, .135), (.015, .138),
+               (.016, .147), (.013, .151), (.0004, .153)]
+    turned("Chrome turret spindle", list(reversed([(r, base+h*(stretch if h > .009 else 1)) for r, h in profile])),
+           materials["silver"], rotor, segments=96)
+    for i in range(48):
+        a = i*tau/48
+        axial_detail(f"Turret knurl {i+1:02d}", point(.043, a, base+.092*stretch), point(.043, a, base+.112*stretch),
+                     [(0, .0001), (.08, .0019), (.92, .0019), (1, .0001)], materials["satin"],
+                     rotor, segments=6)
 
 
 def build(fixed, rotor, ball_root, materials, order):
     turn_housing(fixed, materials)
-    yield "01-housing", (0, -.92, .74), (0, 0, .075), 1.02
+    yield "01-housing", (0, -.92, .74), (0, 0, .075), 1.14
     turn_track(fixed, materials)
-    yield "02-track", (.01,.01,.57), (.14,-.335,.13), .44
-    yield "03-bowl", (.04,-.02,.56), (.18,-.27,.10), .39
+    yield "02-track", (.01,.01,.57), (.14,-.40,.09), .44
+    yield "03-bowl", (.04,-.02,.56), (.18,-.33,.07), .39
     stops = SIZE["deflectors"]
     for i in range(stops["count"]):
         deflector(f"Ball stop {i+1:02d}", (i+.5)*tau/stops["count"], stops, SIZE["track"],
-                  materials["gold"], fixed)
-    yield "04-deflectors", (.06,.02,.60), (.129,-.305,.104), .30
+                  materials["silver"], fixed)
+    yield "04-deflectors", (.06,.02,.60), (.141,-.342,.07), .30
     turn_cone(rotor, materials)
-    yield "05-cone", (0, -.60, .48), (0, 0, .08), .62
+    yield "05-cone", (0, -.60, .48), (0, 0, .07), .62
     turn_number_ring(rotor, materials, order)
-    yield "06-number-ring", (0, 0, 1.25), (0, 0, 0), .93
+    yield "06-number-ring", (0, 0, 1.25), (0, 0, 0), 1.04
     stride = tau/len(order)
     for i, n in enumerate(order):
         pocket(f"Pocket {n:02d}", i*stride, stride/2, SIZE["pockets"], pocket_material(n, materials), rotor)
     yield "07-pockets", (.21, -.56, .47), (.13, -.23, .031), .30
     for i, n in enumerate(order):
-        fret(f"Separator after {n:02d}", (i+.5)*stride, SIZE["pockets"], materials["gold"], rotor)
+        fret(f"Separator after {n:02d}", (i+.5)*stride, SIZE["pockets"], materials["silver"], rotor)
     yield "08-frets", (.21, -.56, .47), (.13, -.23, .031), .30
     turn_turret(rotor, materials)
-    yield "09-turret", (.40, -.57, .49), (0, 0, .189), .39
+    yield "09-turret", (.40, -.57, .49), (0, 0, .19), .39
     sphere("Ivorine • 18 mm", 2*SIZE["ballRadius"], materials["ball"], ball_root)
     ball_root.location = point(.272, 15*stride, SIZE["pockets"]["floorHeight"]+SIZE["ballRadius"])
     yield "10-ball", (-.03,-.05,.55), tuple(ball_root.location), .16
@@ -404,7 +424,7 @@ def section(scene, camera, folder, fixed, rotor, ball, width, samples):
     for obj in ball.children:
         obj.hide_render = True
     try:
-        inspect(scene, camera, folder, ("section", (.01,-1.13,.34),(0,0,.09),.96), width, samples)
+        inspect(scene, camera, folder, ("section", (.01,-1.13,.34),(0,0,.06),1.06), width, samples)
     finally:
         for copy, original in copies:
             original.hide_render = False
@@ -456,7 +476,7 @@ def main():
             steps.mkdir(exist_ok=True)
             inspect(scene, camera, steps, view, min(options.width, 680), min(options.samples, 14))
 
-    view = ("three-quarter", (.27,-.76,.99), (0,0,.085), 1.05)
+    view = ("three-quarter", (.27,-.76,.99), (0,0,.06), 1.14)
     camera.location = view[1]
     camera.rotation_euler = (Vector(view[2])-camera.location).to_track_quat("-Z", "Y").to_euler()
     camera.data.ortho_scale = view[3]
@@ -477,12 +497,12 @@ def main():
 
     if options.renders != "none":
         for shot in (
-            ("top", (0,0,1.5), (0,0,0), 1.15),
+            ("top", (0,0,1.5), (0,0,0), 1.26),
             view,
-            ("side", (.08,-1.38,.175), (0,0,.10), .95),
-            ("rotor", (.34,-.48,.48), (0,0,.157), .50),
+            ("side", (.08,-1.38,.15), (0,0,.08), 1.04),
+            ("rotor", (.34,-.48,.48), (0,0,.13), .50),
             ("pockets", (.03,-.22,.60), (.148,-.232,.028), .25),
-            ("track", (.01,.05,.54), (.16,-.307,.132), .32),
+            ("track", (.01,.05,.54), (.19,-.37,.09), .32),
         ):
             inspect(scene, camera, review, shot, options.width, options.samples)
         section(scene, camera, review, fixed, rotor, ball, options.width, options.samples)
