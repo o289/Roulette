@@ -7,6 +7,7 @@ import type { RoomSnapshot } from "../../shared/protocol.ts";
 import { RouletteGame } from "../../src/games/roulette/roulette-game.tsx";
 import type { RoomSession } from "../../src/game/use-room-session.ts";
 import { tableScene } from "./helpers/fake-integrated-scene.ts";
+import { rouletteLink } from "./helpers/roulette-link.ts";
 import { useScreenTest } from "./helpers/screen.ts";
 
 vi.mock(
@@ -34,19 +35,25 @@ const roomState = (transitionId: number) =>
 /** ROULETTE の画面を開く。`enterAgain` で、フロアからもう一度入り直す。 */
 async function openTable() {
   const reportScene = vi.fn();
+  const link = rouletteLink(
+    () => true,
+    () => {},
+  );
   const fixed = {
+    entry: { roomId: "ABC123", connectDedicated: link.connect },
     roomStatus: "",
     setRoomStatus: vi.fn(),
     roomPending: false,
     chipLimited: false,
     connection: { current: null },
-    lastWheelFrame: { current: null },
     listen: () => () => {},
     send: vi.fn(() => true),
   };
   const element = (transitionId: number) => (
     <RouletteGame
-      session={{ ...fixed, room: roomState(transitionId) } as unknown as RoomSession}
+      session={
+        { ...fixed, room: link.split(roomState(transitionId)).common } as unknown as RoomSession
+      }
       reportScene={reportScene}
       memory={{}}
     />
@@ -55,6 +62,7 @@ async function openTable() {
   await act(async () => {
     view = render(element(1));
   });
+  await link.deliver(link.split(roomState(1)).table);
   return {
     report: () => reportScene.mock.calls.at(-1)![0],
     enterAgain: (transitionId: number) => act(async () => view.rerender(element(transitionId))),

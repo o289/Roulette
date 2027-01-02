@@ -14,6 +14,7 @@ import { serverNow } from "../../src/network/server-clock.ts";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
 import type { DeathmatchState } from "../../shared/games/roulette/public-room-state.ts";
 import { tableScene } from "./helpers/fake-integrated-scene.ts";
+import { rouletteLink } from "./helpers/roulette-link.ts";
 import { useScreenTest } from "./helpers/screen.ts";
 
 vi.mock(
@@ -75,35 +76,37 @@ test("両替の受け取る側に2.5は出ない(両替の画面)", () => {
 });
 
 test("練習モードでは、2.5を賭けられる(額面ボタンから置く)", async () => {
-  const send = vi.fn(() => true);
+  const send = vi.fn((_command: unknown) => true);
+  const link = rouletteLink(send, () => {});
+  const state = {
+    round: { id: 1, phase: "open" },
+    wheel: null,
+    settlement: null,
+    bets: [],
+    owner: "red",
+    held: held(0),
+    role: "host",
+    players: ["red", "blue"],
+    room: { phase: "playing", settings: { mode: "practice", values: {} } },
+    practice: { confirmed: [], roundNumber: 1, playerCount: 2 },
+  } as unknown as RoomSnapshot;
   const session = {
-    entry: undefined,
+    entry: { roomId: "ABC123", connectDedicated: link.connect },
     roomStatus: "",
     setRoomStatus: vi.fn(),
     roomPending: false,
     chipLimited: false,
     replaced: false,
     returnGate: { request: vi.fn(), reset: vi.fn(), settle: vi.fn() },
-    connection: { current: { completeSettlement: vi.fn(), endPractice: vi.fn() } },
-    lastWheelFrame: { current: null },
+    connection: { current: { abortMatch: vi.fn() } },
     listen: () => () => {},
     send,
-    room: {
-      round: { id: 1, phase: "open" },
-      wheel: null,
-      settlement: null,
-      bets: [],
-      owner: "red",
-      held: held(0),
-      role: "host",
-      players: ["red", "blue"],
-      room: { phase: "playing", settings: { mode: "practice", values: {} } },
-      practice: { confirmed: [], roundNumber: 1, playerCount: 2 },
-    } as unknown as RoomSnapshot,
+    room: link.split(state).common,
   } as unknown as RoomSession;
   await act(async () => {
     render(<RouletteGame session={session} reportScene={vi.fn()} memory={{}} />);
   });
+  await link.deliver(link.split(state).table);
   const add = screen.getByRole<HTMLButtonElement>("button", { name: "2.5のコインを追加" });
   assert.equal(add.disabled, false);
   fireEvent.click(add);

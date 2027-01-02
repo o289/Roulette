@@ -53,10 +53,9 @@ async function openShell() {
       receive({
         type: "state",
         state: {
-          round: { id: 1, phase: "open" },
+          round: { id: 1 },
           owner: "red",
           role: "host",
-          room: { phase: "waiting" },
           floor: { phase, transitionId, targetGameId: phase === "floor" ? null : "roulette" },
         } as unknown as RoomSnapshot,
       }),

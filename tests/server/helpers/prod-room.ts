@@ -1,8 +1,10 @@
 import { DEDICATED_ROOM_BINDINGS } from "../../../server/prod/dedicated-room-names.ts";
 import { RouletteRoom } from "../../../server/prod/room-object.ts";
+import { RouletteTableRoom } from "../../../server/prod/roulette-room-object.ts";
 import { SplenderRouletteRoom } from "../../../server/prod/splender-room-object.ts";
 import type { SplenderReply } from "../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { RoomMessage, RoomRequest } from "../../../shared/protocol.ts";
+import { isTableCommand, mergeState, toTarget, type Common, type Table } from "./roulette-view.ts";
 
 type Listener = (event: { data: string }) => void;
 type Socket = { sent: RoomMessage[]; listeners: Record<string, Listener> };
@@ -38,12 +40,106 @@ function installSockets(sockets: Socket[]) {
   });
 }
 
-/** 本番の部屋を、保存・予約・通信を記録する代わりの物の上で動かす。時刻は Date.now。 */
-export async function prodRoom({ name, saved }: { name: string; saved?: unknown }) {
+/**
+ * 本番の ROULETTE の卓を、保存・予約・通信を記録する代わりの物の上で動かす。時刻は Date.now。
+ * `saved` を渡すと、その内容を保存していた卓が起き直した状態になる。
+ */
+export async function prodRouletteTable(saved?: unknown, sockets: Socket[] = []) {
+  installSockets(sockets);
+  const data = new Map<string, unknown>(saved ? [["roulette-room", saved]] : []);
+  let alarmAt: number | null = null;
+  let ready: Promise<unknown> = Promise.resolve();
+  /** true にすると、保存が失敗する。 */
+  const storage = { failing: false };
+  const context = {
+    storage: {
+      get: async (key: string) => structuredClone(data.get(key)),
+      put: async (key: string, value: unknown) => {
+        if (storage.failing) throw new Error("value too large");
+        data.set(key, structuredClone(value));
+      },
+      setAlarm: async (time: number) => {
+        alarmAt = time;
+      },
+      deleteAlarm: async () => {
+        alarmAt = null;
+      },
+      delete: async (key: string) => void data.delete(key),
+    },
+    blockConcurrencyWhile: (run: () => Promise<unknown>) => (ready = run()),
+  };
+  const room = new RouletteTableRoom(context as never);
+  await ready;
+
+  async function connect(token?: string) {
+    await room.fetch({ url: "https://x/ws", method: "GET" } as never);
+    const socket = sockets.at(-1)!;
+    const send = (request: object) => socket.listeners.message?.({ data: JSON.stringify(request) });
+    send({ type: "join", token });
+    return {
+      sent: socket.sent as unknown as Record<string, unknown>[],
+      send,
+      close: () => socket.listeners.close?.({ data: "" }),
+    };
+  }
+
+  const call = (path: string, body?: unknown, method = "POST") =>
+    room.fetch({ url: `https://x${path}`, method, json: async () => body } as never);
+
+  return {
+    connect,
+    call,
+    storage,
+    saved: () => data.get("roulette-room"),
+    alarmAt: () => alarmAt,
+    start: (seed: unknown) => call("/start", seed),
+    reset: () => call("/reset"),
+    status: async () => {
+      const response = await call("/status", undefined, "GET");
+      return JSON.parse((response as unknown as { body: string }).body) as { phase: string | null };
+    },
+    /** 予約の時刻が来ていれば、Cloudflare と同じように卓を起こす。 */
+    async wake() {
+      if (alarmAt === null || alarmAt > Date.now()) return;
+      alarmAt = null;
+      room.alarm();
+      await ready;
+    },
+  };
+}
+
+type ProdTable = Awaited<ReturnType<typeof prodRouletteTable>>;
+type Connection = Awaited<ReturnType<ProdTable["connect"]>>;
+type Loose = Record<string, unknown>;
+
+type Player = {
+  /** 共通の部屋と卓の知らせを、画面と同じように1つにまとめたもの。 */
+  sent: RoomMessage[];
+  token?: string;
+  commonState?: Common;
+  tableState?: Table;
+  table?: Connection;
+};
+
+/**
+ * 本番の部屋を、保存・予約・通信を記録する代わりの物の上で動かす。時刻は Date.now。
+ * ROULETTE の卓も、同じ代わりの物の上で動かす。`savedTable` は、卓が保存していた内容。
+ */
+export async function prodRoom({
+  name,
+  saved,
+  savedTable,
+}: {
+  name: string;
+  saved?: unknown;
+  savedTable?: unknown;
+}) {
   const sockets: Socket[] = [];
   installSockets(sockets);
   const data = new Map<string, unknown>(saved ? [["room", saved]] : []);
   const splenderRequests: string[] = [];
+  const players = new Set<Player>();
+  const table = await prodRouletteTable(savedTable, sockets);
   let alarmAt: number | null = null;
   let ready: Promise<unknown> = Promise.resolve();
   const context = {
@@ -61,15 +157,67 @@ export async function prodRoom({ name, saved }: { name: string; saved?: unknown 
     },
     blockConcurrencyWhile: (run: () => Promise<unknown>) => (ready = run()),
   };
-  // 部屋が消える時は、登録した全部の専用の部屋へ片付けが届く。記録するのは SPLENDER だけ。
+
+  const merged = (player: Player) => mergeState(player.commonState!, player.tableState);
+
+  /** 画面が卓につなぐのと同じように、同じ合言葉で卓につなぐ。 */
+  async function openTable(player: Player) {
+    if (player.table || !player.token) return;
+    const connection = await table.connect(player.token);
+    player.table = connection;
+    let read = 0;
+    const pull = () => {
+      for (const reply of connection.sent.slice(read)) {
+        read++;
+        if (reply.state) player.tableState = reply.state as Table;
+        if (reply.type === "joined") continue;
+        if (reply.type === "state")
+          player.sent.push({ ...reply, state: merged(player) } as unknown as RoomMessage);
+        else player.sent.push(reply as unknown as RoomMessage);
+      }
+    };
+    pulls.set(player, pull);
+    pull();
+  }
+
+  function closeTable(player: Player) {
+    pulls.delete(player);
+    player.table = undefined;
+    player.tableState = undefined;
+  }
+
+  const pulls = new Map<Player, () => void>();
+  /** 卓から届いた分を、まとめた知らせの一覧へ移す。 */
+  const pull = () => {
+    for (const run of pulls.values()) run();
+  };
+
+  // ROULETTE の卓は本物、ほかの専用の部屋は、頼みを記録するだけの代わりの物にする。
   const env = Object.fromEntries(
     Object.values(DEDICATED_ROOM_BINDINGS).map((binding) => [
       binding,
       {
         getByName: () => ({
-          fetch: async (url: string) => {
-            if (binding === "SPLENDER_ROOMS") splenderRequests.push(new URL(url).pathname);
-            return { ok: true, json: async () => ({ phase: "finished" }) };
+          fetch: async (url: string, init?: { method?: string; body?: string }) => {
+            const path = new URL(url).pathname;
+            if (binding !== "ROULETTE_ROOMS") {
+              if (binding === "SPLENDER_ROOMS") splenderRequests.push(path);
+              return { ok: true, status: 200, json: async () => ({ phase: "finished" }) };
+            }
+            if (path === "/reset") for (const player of players) closeTable(player);
+            const response = (await table.call(
+              path,
+              init?.body && JSON.parse(init.body),
+              init?.method ?? "GET",
+            )) as unknown as { status: number; body?: string };
+            const ok = response.status < 300;
+            if (ok && path === "/start")
+              for (const player of players) {
+                closeTable(player);
+                await openTable(player);
+              }
+            pull();
+            return { ok, status: response.status, json: async () => JSON.parse(response.body!) };
           },
         }),
       },
@@ -81,21 +229,76 @@ export async function prodRoom({ name, saved }: { name: string; saved?: unknown 
   async function connect(token?: string) {
     await room.fetch({ url: `https://x/api/rooms/${name}/ws`, method: "GET" } as never);
     const socket = sockets.at(-1)!;
-    const send = (request: RoomRequest) =>
-      socket.listeners.message?.({ data: JSON.stringify(request) });
-    send({ type: "join", token });
-    return { sent: socket.sent, send, close: () => socket.listeners.close?.({ data: "" }) };
+    const player: Player = { sent: [], token };
+    let read = 0;
+    const receive = () => {
+      for (const message of socket.sent.slice(read)) {
+        read++;
+        const loose = message as unknown as Loose;
+        if (loose.state) player.commonState = loose.state as Common;
+        if (loose.type === "joined") player.token = loose.token as string;
+        player.sent.push(
+          (loose.state ? { ...loose, state: merged(player) } : loose) as unknown as RoomMessage,
+        );
+      }
+    };
+    // 画面と同じように、届いた順にまとめる。
+    const view = {
+      get sent() {
+        pull();
+        receive();
+        return player.sent;
+      },
+      send(request: RoomRequest | Loose) {
+        receive();
+        const sent = request as { type: string; roundId?: number };
+        const visible = (player.tableState ?? player.commonState)?.round.id;
+        if (isTableCommand(sent)) {
+          if (!player.table) return void player.sent.push({ type: "error", code: "rejected" });
+          player.table.send(toTarget(sent, visible, player.tableState?.round.id));
+          pull();
+          return;
+        }
+        socket.listeners.message?.({
+          data: JSON.stringify(toTarget(sent, visible, player.commonState?.round.id)),
+        });
+        receive();
+      },
+      close() {
+        socket.listeners.close?.({ data: "" });
+        player.table?.close();
+        closeTable(player);
+        players.delete(player);
+      },
+    };
+    socket.listeners.message?.({ data: JSON.stringify({ type: "join", token }) });
+    receive();
+    if (player.commonState) {
+      players.add(player);
+      const floor = player.commonState.floor as { started?: boolean } | undefined;
+      if (floor?.started) {
+        await openTable(player);
+        // 入室の返事にも、卓の状態を含める。
+        const joined = player.sent.find((message) => message.type === "joined");
+        if (joined?.type === "joined") joined.state = merged(player) as never;
+      }
+    }
+    return view;
   }
 
   return {
     connect,
+    /** ROULETTE の卓の保存と予約。 */
+    table,
     splenderRequests,
     saved: () => data.get("room"),
     alarmAt: () => alarmAt,
     create: (token: string) =>
       room.fetch({ url: "https://x/create", method: "POST", text: async () => token } as never),
-    /** 予約の時刻が来ていれば、Cloudflare と同じように部屋を起こす。 */
+    /** 予約の時刻が来ていれば、Cloudflare と同じように部屋と卓を起こす。 */
     async wake() {
+      await table.wake();
+      pull();
       if (alarmAt === null || alarmAt > Date.now()) return;
       alarmAt = null;
       await room.alarm();
@@ -114,11 +317,16 @@ export async function prodSplenderRoom(saved?: unknown) {
   const data = new Map<string, unknown>(saved ? [["splender-room", saved]] : []);
   let alarmAt: number | null = null;
   let ready: Promise<unknown> = Promise.resolve();
+  /** true にすると、保存が失敗する。 */
+  const storage = { failing: false };
   const context = {
     storage: {
       get: async (key: string) => structuredClone(data.get(key)),
       // 本物の保存と同じように、頼んだ時と読む時に内容を写す。
-      put: async (key: string, value: unknown) => void data.set(key, structuredClone(value)),
+      put: async (key: string, value: unknown) => {
+        if (storage.failing) throw new Error("value too large");
+        data.set(key, structuredClone(value));
+      },
       setAlarm: async (time: number) => {
         alarmAt = time;
       },
@@ -151,6 +359,7 @@ export async function prodSplenderRoom(saved?: unknown) {
 
   return {
     connect,
+    storage,
     saved: () => data.get("splender-room"),
     alarmAt: () => alarmAt,
     start: (seed: unknown) =>

@@ -47,22 +47,6 @@ function gameOf(file: string): string | undefined {
   return GAME_IDS.find((id) => new RegExp(`(^|-)(${id}|${id.split("-")[0]})(-|\\.)`).test(name));
 }
 
-// ここからは、認めた例外(#201)。ROULETTE は共通の部屋と通信で動くため、次のファイルは
-// 書いてあるゲームのコードだけを読んでよい。増やさない。
-const STATE_EXCEPTIONS = ["server/core/room/room-service.ts", "server/core/room/room-state.ts"];
-const EXCEPTIONS: Record<string, readonly string[]> = {
-  "server/core/room/room-service.ts": ["roulette"],
-  "server/core/room/room-state.ts": ["roulette"],
-  "server/core/websocket/handle-message.ts": ["roulette"],
-  "server/dev/room-registry.ts": ["roulette"],
-  "server/prod/room-object.ts": ["roulette"],
-  "shared/protocol.ts": ["roulette"],
-  "src/game/room-feedback.tsx": ["roulette"],
-  "src/game/room-message.ts": ["roulette"],
-  "src/game/use-room-session.ts": ["roulette"],
-  "src/network/room-client.ts": ["roulette"],
-};
-
 const reads = (file: string) =>
   [...readFileSync(join(ROOT, file), "utf8").matchAll(SPECIFIER)]
     .map(([, spec]) => spec)
@@ -70,26 +54,13 @@ const reads = (file: string) =>
     .map((spec) => relative(ROOT, join(ROOT, spec.startsWith("/") ? "." : dirname(file), spec)));
 
 test("共通のコードは、ゲームのコードを読まない", () => {
-  assert.ok(Object.keys(EXCEPTIONS).length <= 10, "例外は増やさない");
   assert.ok(REGISTRIES.length <= 2 && ENTRIES.length <= 1, "登録表と起動の入口は増やさない");
-  // 読まなくなったゲームは、例外から外す。
-  assert.deepEqual(
-    Object.entries(EXCEPTIONS).flatMap(([file, games]) =>
-      games
-        .filter((game) => !reads(file).some((target) => gameOf(target) === game))
-        .map((game) => `${file}: ${game}`),
-    ),
-    [],
-  );
   const skipped = [...REGISTRIES, ...ENTRIES];
   const found = files
     .filter((file) => !gameOf(file) && !isDevOnly(file) && !skipped.includes(file))
     .flatMap((file) =>
       reads(file)
-        .filter((target) => {
-          const game = gameOf(target);
-          return game && !EXCEPTIONS[file]?.includes(game);
-        })
+        .filter((target) => gameOf(target))
         .map((target) => `${file} -> ${target}`),
     );
   assert.deepEqual(found, []);
@@ -141,7 +112,6 @@ test("共通のフォルダのコードに、ゲーム名・モード名が出�
     "shared/casino-games.ts",
     "src/features/lobby/casino-table-art.tsx",
     "src/features/lobby/casino-map-backdrop.tsx",
-    ...STATE_EXCEPTIONS,
   ];
   const found = files
     .filter(
@@ -165,7 +135,7 @@ test("共通のフォルダのコードに、ゲーム名・モード名が出�
 const BINDING_TABLE = "server/prod/dedicated-room-names.ts";
 
 test("開発・本番・通信の共通のコードに、専用の部屋のゲーム名が出てこない", () => {
-  // ROULETTE は共通の部屋で動くので、調べない。
+  // `roulette` は、共通の部屋のクラス名と、画面の保存の名前に使うため、調べない。
   const words = new RegExp(
     [...new Set([...CASINO_GAMES.map(({ id }) => id), ...GAME_IDS])]
       .filter((id) => id !== "roulette")

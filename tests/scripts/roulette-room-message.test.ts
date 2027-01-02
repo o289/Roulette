@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {
   rouletteMessageUpdate,
+  rouletteStateAfterDisconnect,
   rouletteStateChanges,
 } from "../../src/games/roulette/roulette-room-message.ts";
-import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
+import type { RoomMessage } from "../../shared/protocol.ts";
+import type { ViewState as RoomSnapshot } from "../server/helpers/roulette-view.ts";
 
 type StateMessage = Extract<RoomMessage, { type: "joined" } | { type: "state" }>;
 
@@ -59,9 +61,17 @@ test("枚数の上限は、通常のエラー文と分けて扱う", () => {
 });
 
 test("入室した・試合を始めた・再戦した・待機中の時は、選択中のチップを消す", () => {
-  const joined = { type: "joined", state: snapshot() } as StateMessage;
-  assert.equal(rouletteStateChanges(joined, joined.state, undefined).clearSelection, true);
+  const first = snapshot();
+  const joined = { type: "joined", state: first } as unknown as StateMessage;
+  assert.equal(rouletteStateChanges(joined, first, undefined).clearSelection, true);
   assert.equal(state({}, "startGame").clearSelection, true);
   assert.equal(state({}, "rematch").clearSelection, true);
   assert.equal(state({ room: { phase: "waiting" } }).clearSelection, true);
+});
+
+test("切断した時、終了した試合の状態は残し、それ以外は消す", () => {
+  const finished = snapshot({ round: { id: 3, phase: "finished" } });
+  assert.equal(rouletteStateAfterDisconnect(finished), finished);
+  assert.equal(rouletteStateAfterDisconnect(snapshot()), undefined);
+  assert.equal(rouletteStateAfterDisconnect(undefined), undefined);
 });

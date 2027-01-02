@@ -81,25 +81,17 @@ test("終了した部屋で、部屋と参加者を保ったまま全員を待�
   state.settlement = { losing: [], winning: [] };
 
   guest.send({ type: "returnToWaiting" });
-  assert.equal(state.room?.phase, "waiting");
+  assert.ok(!state.floor.started);
+  assert.equal(state.floor.phase, "floor");
   assert.deepEqual(state.floor.settings, settings);
   assert.deepEqual(state.sessions, sessionsBefore);
-  assert.strictEqual(state.npcs, npcsDuringMatch);
-  assert.equal(state.round.id, oldRoundId + 1);
-  assert.deepEqual(state.round, { id: oldRoundId + 1, phase: "open" });
-  assert.equal(state.deathmatch, undefined);
-  assert.equal(state.practice, undefined);
-  assert.equal(state.statistics, undefined);
-  assert.equal(state.settlement, null);
-  assert.equal(state.wheel, null);
-  assert.equal(state.ledger.bets.length, 0);
+  assert.deepEqual(state.npcs, npcsDuringMatch);
   assert.equal(cancelledRound, 1);
   assert.equal(scheduled.size, 0);
 
   for (const client of [host, guest]) {
     const snapshot = client.snapshot()!;
-    assert.equal(snapshot.room?.phase, "waiting");
-    assert.equal(snapshot.deathmatch, undefined);
+    assert.ok(!snapshot.floor?.started);
     assert.equal(snapshot.players?.length, 3);
     assert.deepEqual(snapshot.floor?.settings, settings);
   }
@@ -108,6 +100,6 @@ test("終了した部屋で、部屋と参加者を保ったまま全員を待�
 
   guest.request({ type: "returnToWaiting", roundId: oldRoundId });
   assert.deepEqual(guest.messages.at(-1), { type: "error", code: "rejected" });
-  assert.equal(state.room?.phase, "waiting");
+  assert.ok(!state.floor.started);
   now++;
 });

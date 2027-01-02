@@ -60,7 +60,7 @@ test("試合終了後にホストが戻ると、参加者・NPC・ルール設�
   const sessions = { ...state.sessions };
   const floor = state.floor;
   host.send({ type: "returnToSettings" });
-  assert.equal(state.room?.phase, "waiting");
+  assert.ok(!state.floor.started);
   assert.deepEqual(state.floor.settings, settings);
   assert.equal(state.floor.phase, "game");
   assert.equal(state.floor.targetGameId, "roulette");
@@ -68,17 +68,18 @@ test("試合終了後にホストが戻ると、参加者・NPC・ルール設�
   assert.deepEqual(state.npcs, npcs);
   assert.deepEqual(state.sessions, sessions);
   const seen = guest.messages.at(-1);
-  assert.equal(seen?.type === "state" && seen.state.room?.phase, "waiting");
+  assert.equal(seen?.type === "state" && !seen.state.floor?.started, true);
 });
 
 test("待機画面に戻ると、前の試合のチップ・順位・統計・BETが消える", () => {
   const { state, host, finish } = startedRoom();
   finish();
-  const roundId = state.round.id;
   host.send({ type: "returnToSettings" });
-  assert.deepEqual(state.round, { id: roundId + 1, phase: "open" });
-  assert.equal(state.deathmatch, undefined);
-  assert.equal(state.statistics, undefined);
+  assert.ok(!state.floor.started);
+  host.send({ type: "startGame" });
+  assert.equal(state.deathmatch?.roundNumber, 1);
+  assert.equal(state.deathmatch?.result, null);
+  assert.equal(state.statistics?.maxPayout, 0);
   assert.equal(state.ledger.bets.length, 0);
 });
 
@@ -89,7 +90,7 @@ test("参加者はゲーム設定へ戻せず、ホストだけが戻せる", ()
   assert.deepEqual(guest.messages.at(-1), { type: "error", code: "rejected" });
   assert.equal(state.room?.phase, "finished");
   host.send({ type: "returnToSettings" });
-  assert.equal(state.room?.phase, "waiting");
+  assert.ok(!state.floor.started);
 });
 
 test("試合中はゲーム設定へ戻れず、試合終了後は戻れる", () => {
@@ -99,7 +100,7 @@ test("試合中はゲーム設定へ戻れず、試合終了後は戻れる", ()
   assert.equal(state.room?.phase, "playing");
   finish();
   host.send({ type: "returnToSettings" });
-  assert.equal(state.room?.phase, "waiting");
+  assert.ok(!state.floor.started);
 });
 
 test("待機画面に戻った後、ルールを変えて新しい試合を始められる", () => {

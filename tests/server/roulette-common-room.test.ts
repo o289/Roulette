@@ -7,9 +7,10 @@ import {
   rouletteRoom,
   waitingRouletteState,
   type RouletteTestRoom,
+  type RouletteTestState as RoomState,
 } from "./helpers/roulette-room.ts";
 import type { RoundDriver } from "../../server/core/games/roulette/progress.ts";
-import { createRoomState, type RoomState } from "../../server/core/room/room-state.ts";
+import { createRouletteState } from "../../server/core/games/roulette/room-state.ts";
 import { BLUFF } from "../../shared/games/roulette/modes/bluff.ts";
 import { DEATHMATCH } from "../../shared/games/roulette/modes/deathmatch.ts";
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
@@ -21,7 +22,8 @@ import {
 } from "../../shared/games/roulette/settings.ts";
 import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
-import type { RoomCommand, RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
+import type { RoomCommand, RoomMessage } from "../../shared/protocol.ts";
+import type { ViewState as RoomSnapshot } from "./helpers/roulette-view.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 
 const HOST = "11111111-1111-4111-8111-111111111111";
@@ -190,8 +192,8 @@ test("練習を終了すると、回転を取り消し、選んだホイール�
   });
   host.send({ type: "startGame" });
   const before = game.cancelled();
-  host.send({ type: "endPractice" } as unknown as RoomCommand);
-  assert.equal(game.state.room?.phase, "waiting");
+  host.send({ type: "abortMatch" } as unknown as RoomCommand);
+  assert.ok(!game.state.floor.started);
   assert.equal((game.state.floor.settings as GameSettings | undefined)?.variant, "american");
   assert.ok(game.cancelled() > before);
 });
@@ -202,7 +204,7 @@ test("練習でない試合は、練習の終了で終わらせられない", ()
   connect();
   host.send(mode(SIMPLE));
   host.send({ type: "startGame" });
-  host.send({ type: "endPractice" } as unknown as RoomCommand);
+  host.send({ type: "abortMatch" } as unknown as RoomCommand);
   assert.deepEqual(host.last(), rejected);
   assert.equal(state.room?.phase, "playing");
 });
@@ -308,7 +310,9 @@ test("精算中に、演出が終わっていない最後の人が入り直す�
 });
 
 test("招待制でない卓では、退出の操作を断る", () => {
-  const { connect, state } = setup({ state: createRoomState() });
+  const { connect, state } = setup({
+    state: createRouletteState() as unknown as RoomState,
+  });
   const guest = connect();
   guest.leave();
   assert.deepEqual(guest.last(), rejected);
@@ -318,7 +322,7 @@ test("招待制でない卓では、退出の操作を断る", () => {
 test("招待制でない卓では、入った席を保存し、何もしていない人が切れると席を空けて保存する", () => {
   let saved: RoomState["sessions"] = {};
   const { connect } = setup({
-    state: createRoomState(),
+    state: createRouletteState() as unknown as RoomState,
     save: (state) => (saved = structuredClone(state.sessions)),
   });
   const guest = connect();
@@ -328,7 +332,9 @@ test("招待制でない卓では、入った席を保存し、何もしてい�
 });
 
 test("招待制でない卓では、BETを置いた人が切れても席を残す", () => {
-  const { connect, state } = setup({ state: createRoomState() });
+  const { connect, state } = setup({
+    state: createRouletteState() as unknown as RoomState,
+  });
   const guest = connect();
   guest.send({ type: "place", betId: BET, values: [100] });
   guest.disconnect();
@@ -553,8 +559,8 @@ test("待機に戻る操作と練習の終了は、受け付けた印が命令�
   };
   host.send(mode(PRACTICE));
   host.send({ type: "startGame" });
-  host.send({ type: "endPractice" } as unknown as RoomCommand);
-  assert.equal(accepted(), "endPractice");
+  host.send({ type: "abortMatch" } as unknown as RoomCommand);
+  assert.equal(accepted(), "abortMatch");
   host.send(mode(SIMPLE));
   host.send({ type: "startGame" });
   finish(state);

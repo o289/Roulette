@@ -169,16 +169,15 @@ test("ホストだけが回転中の練習を終了し、同じ部屋で新し�
     settings: { mode: "practice", values: {} },
   });
   host.send({ type: "startGame" });
-  guest.receive({ type: "endPractice" });
+  guest.receive({ type: "abortMatch" });
   assert.equal(guest.last()?.type, "error");
   host.send({ type: "confirmBet" });
   guest.send({ type: "confirmBet" });
   assert.equal(room.advance("spin")?.phase, "spinning");
   const oldRoundId = state.round.id;
-  host.receive({ type: "endPractice" });
-  assert.equal(state.practice, undefined);
-  assert.equal(state.room?.phase, "waiting");
-  assert.equal(state.settlement, null);
+  host.receive({ type: "abortMatch" });
+  assert.equal(state.floor.phase, "floor");
+  assert.ok(!state.floor.started);
   room.publishWheel(oldRoundId, completedSpin);
   assert.equal(state.wheel, null);
   assert.deepEqual(guest.snapshot().players, ["red", "blue"]);
@@ -203,14 +202,11 @@ test("配当中に練習を終了すると計画を破棄し、遅れて届く�
   guest.send({ type: "confirmBet" });
   const roundId = showResult();
   assert.ok(state.settlement?.winning.length);
-  host.receive({ type: "endPractice" });
+  host.receive({ type: "abortMatch" });
   guest.receive({ type: "settlementDone", roundId });
   room.expireSettlement(roundId);
-  assert.equal(state.room?.phase, "waiting");
-  assert.equal(state.round.id, roundId + 1);
-  assert.equal(state.practice, undefined);
-  assert.equal(state.settlement, null);
-  assert.deepEqual(state.ledger.bets, []);
+  assert.equal(state.floor.phase, "floor");
+  assert.ok(!state.floor.started);
   assert.equal(chipValue(host.snapshot().held), 0);
 });
 
@@ -318,7 +314,7 @@ test("練習を終了して入り直した待機画面には、盤の区分を�
   host.send(update({ ...selectGameMode(undefined, PRACTICE), variant: "american" }));
   host.send({ type: "startGame" });
   assert.equal(state.practice?.roundNumber, 1);
-  host.receive({ type: "endPractice" });
+  host.receive({ type: "abortMatch" });
   assert.equal(state.floor.phase, "floor");
   enter();
   for (const client of [host, guest]) {

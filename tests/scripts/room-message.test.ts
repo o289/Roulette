@@ -1,26 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import {
-  interpretRoomMessage,
-  nextRoomState,
-  roomAfterDisconnect,
-} from "../../src/game/room-message.ts";
+import { interpretRoomMessage, nextRoomState } from "../../src/game/room-message.ts";
 import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
 
 function snapshot(patch: Record<string, unknown> = {}) {
   return {
     owner: "red",
-    round: { id: 3, phase: "open" },
-    wheel: null,
-    room: { phase: "playing" },
+    round: { id: 3 },
     ...patch,
   } as unknown as RoomSnapshot;
 }
 
 test("今より古いラウンドの状態は反映しない", () => {
   const current = snapshot();
-  const older = snapshot({ round: { id: 2, phase: "open" } });
-  const newer = snapshot({ round: { id: 4, phase: "open" } });
+  const older = snapshot({ round: { id: 2 } });
+  const newer = snapshot({ round: { id: 4 } });
   assert.equal(nextRoomState(current, older), current);
   assert.equal(nextRoomState(current, newer), newer);
   assert.equal(nextRoomState(undefined, older), older);
@@ -41,11 +35,4 @@ test("部屋が閉じた・退出した・部屋がない時は、入口へ戻�
   assert.equal(read({ type: "left" }, false), "leave");
   assert.equal(read({ type: "error", code: "not_found" }, true), "leave");
   assert.equal(read({ type: "error", code: "not_found" }, false), "error");
-});
-
-test("切断した時、終了した試合の状態は残し、それ以外は消す", () => {
-  const finished = snapshot({ round: { id: 3, phase: "finished" } });
-  assert.equal(roomAfterDisconnect(finished), finished);
-  assert.equal(roomAfterDisconnect(snapshot()), undefined);
-  assert.equal(roomAfterDisconnect(undefined), undefined);
 });

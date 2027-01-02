@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import type { RoomRequest } from "../../shared/protocol.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
-import type { RoomState } from "../../server/core/room/room-state.ts";
 import {
   rouletteRoom,
   waitingRouletteState,
   type RouletteTestRoom,
+  type RouletteTestState,
 } from "./helpers/roulette-room.ts";
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import { selectGameMode, type GameSettings } from "../../shared/games/roulette/settings.ts";
@@ -171,7 +171,7 @@ test("再生完了通知がなくても精算タイムアウト後に進行す�
 });
 
 test("保存した部屋から残高・BET・席トークンを復元する", () => {
-  let saved: RoomState | undefined;
+  let saved: RouletteTestState | undefined;
   const original = rouletteRoom({
     save: (state) => {
       saved = structuredClone(state);

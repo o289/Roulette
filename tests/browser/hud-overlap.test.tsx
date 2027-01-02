@@ -9,6 +9,7 @@ import type { RoomSnapshot } from "../../shared/protocol.ts";
 import type { RoomSession } from "../../src/game/use-room-session.ts";
 import { RouletteGame } from "../../src/games/roulette/roulette-game.tsx";
 import "../../src/styles/style.css";
+import { rouletteLink } from "../ui/helpers/roulette-link.ts";
 
 vi.mock(
   "../../src/games/roulette/scene/integrated-scene.ts",
@@ -84,18 +85,21 @@ function room(competition: Record<string, unknown>, changes: Record<string, unkn
   } as unknown as RoomSnapshot;
 }
 
-function renderTable(snapshot: RoomSnapshot) {
+async function renderTable(snapshot: RoomSnapshot) {
+  const link = rouletteLink(
+    () => true,
+    () => {},
+  );
   const session = {
-    entry: { roomId: "ABC123" },
-    room: snapshot,
+    entry: { roomId: "ABC123", connectDedicated: link.connect },
+    room: link.split(snapshot).common,
     roomStatus: "",
     setRoomStatus: vi.fn(),
     roomPending: false,
     chipLimited: false,
     replaced: false,
     returnGate: { request: vi.fn(), reset: vi.fn(), settle: vi.fn() },
-    connection: { current: { completeSettlement: vi.fn(), endPractice: vi.fn() } },
-    lastWheelFrame: { current: null },
+    connection: { current: { abortMatch: vi.fn() } },
     listen: () => () => {},
     send: vi.fn(() => true),
   } as unknown as RoomSession;
@@ -109,6 +113,7 @@ function renderTable(snapshot: RoomSnapshot) {
     </main>,
     { container: root },
   );
+  await link.deliver(link.split(snapshot).table);
 }
 
 /** 画面に出て、大きさを持った要素を返す。 */
@@ -138,23 +143,23 @@ async function expectClearOfBetBoard(selectors: string[]) {
 const JEWELS = { count: 3, target: 6 };
 
 test("SIMPLE: BET受付中の表示が、BET盤にかからない", async () => {
-  renderTable(room({}));
+  await renderTable(room({}));
   await expectClearOfBetBoard([".ranked-leaderboard"]);
   expect(document.querySelectorAll(".ranked-leaderboard li")).toHaveLength(6);
 });
 
 test("JEWEL RACE: BET受付中の表示が、BET盤にかからない", async () => {
-  renderTable(room({ jewels: JEWELS }));
+  await renderTable(room({ jewels: JEWELS }));
   await expectClearOfBetBoard([".ranked-leaderboard", ".jewel-counter"]);
 });
 
 test("TARGET RACE: BET受付中の表示が、BET盤にかからない", async () => {
-  renderTable(room({ targetAssets: 2_000_000 }));
+  await renderTable(room({ targetAssets: 2_000_000 }));
   await expectClearOfBetBoard([".ranked-leaderboard", ".target-race-goal"]);
 });
 
 test("BLUFF: BET受付中の順位表と、うそつきへの表示が、BET盤にもヘッダーにもかからない", async () => {
-  renderTable(room({}, { bluff: { stage: "betting", pocket: 17 } }));
+  await renderTable(room({}, { bluff: { stage: "betting", pocket: 17 } }));
   await expectClearOfBetBoard([".ranked-leaderboard", ".bluff-secret"]);
   for (const size of SIZES) {
     await page.viewport(size.width, size.height);

@@ -1,0 +1,300 @@
+// 共通の部屋から ROULETTE の卓への連絡(開始、再戦、退出、戻る、中止)と、失敗した時の動き(#247)。
+import assert from "node:assert/strict";
+import { test, vi } from "vite-plus/test";
+import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
+import { selectGameMode } from "../../shared/games/roulette/settings.ts";
+import { ROOM, commonWithTable, deferred, enter, settle } from "./helpers/roulette-table.ts";
+
+const rejected = { type: "error", code: "rejected" };
+const practice = selectGameMode(undefined, PRACTICE);
+
+const leave = (player: { request(value: object): void }) => player.request({ type: "leave" });
+
+test("卓が断る退出は、共通の部屋でも断り、席が残る", async () => {
+  const game = commonWithTable();
+  game.start();
+  leave(game.guest);
+  await settle();
+  assert.deepEqual(game.guest.last(), rejected);
+  assert.equal(game.state.sessions.blue, game.guest.token);
+  assert.equal(game.table(game.guest).latest().owner, "blue");
+});
+
+test("卓が部屋を残すと答えた退出では、ホストは次の人に移る", async () => {
+  const asked = vi.fn((_owner: string, _nextHost?: string) => ({ allowed: true, keepRoom: true }));
+  const game = commonWithTable(() => ({ leave: asked }));
+  game.start();
+  leave(game.host);
+  await settle();
+  assert.deepEqual(asked.mock.calls, [["red", "blue"]]);
+  assert.deepEqual(game.host.last(), { type: "left" });
+  assert.equal(game.deleted(), 0);
+  assert.equal(game.state.hostToken, game.guest.token);
+  assert.equal(game.guest.latest().role, "host");
+  assert.equal(game.state.sessions.red, undefined);
+});
+
+for (const [name, answer] of [
+  ["失敗が返る", () => Promise.reject(new Error("unavailable"))],
+  ["返事がない", () => new Promise<never>(() => {})],
+] as const) {
+  test(`卓に連絡できない時、ホスト以外の退出は断り、席も試合も変えない(${name})`, async () => {
+    const reset = vi.fn();
+    const game = commonWithTable(() => ({ leave: answer, reset }));
+    game.start(practice);
+    const floor = structuredClone(game.state.floor);
+    leave(game.guest);
+    await game.expire();
+    assert.deepEqual(game.guest.last(), rejected);
+    assert.equal(game.state.sessions.blue, game.guest.token);
+    assert.deepEqual(game.state.floor, floor);
+    assert.equal(reset.mock.calls.length, 0);
+    assert.equal(game.table(game.guest).latest().practice?.playerCount, 2);
+  });
+
+  test(`卓に連絡できない時も、ホストは退出でき、部屋が閉じて全員に届く(${name})`, async () => {
+    const game = commonWithTable(() => ({ leave: answer }));
+    game.start(practice);
+    leave(game.host);
+    await game.expire();
+    assert.deepEqual(game.host.last(), { type: "left" });
+    assert.deepEqual(game.guest.last(), { type: "roomClosed" });
+    assert.equal(game.deleted(), 1);
+  });
+}
+
+for (const [name, settings, stays] of [
+  ["認められた時は、どちらからも外れる", practice, false],
+  ["断られた時は、どちらにも残る", undefined, true],
+] as const)
+  test(`退出の問い合わせ中に同じ人が切断しても、共通の席と卓の参加者が食い違わない(${name})`, async () => {
+    const gate = deferred<void>();
+    const game = commonWithTable((real) => ({
+      async leave(owner, nextHost) {
+        await gate.promise;
+        return real.leave!(owner, nextHost);
+      },
+    }));
+    game.start(settings);
+    leave(game.guest);
+    game.guest.disconnect();
+    gate.resolve();
+    await settle();
+    assert.equal(game.state.sessions.blue, stays ? game.guest.token : undefined);
+    assert.equal(game.table(game.guest).last()?.type === "error", !stays);
+  });
+
+test("返事が届かなかったホスト以外の退出は、もう一度送ると完了する", async () => {
+  let calls = 0;
+  const game = commonWithTable((real) => ({
+    async leave(owner, nextHost) {
+      const reply = await real.leave!(owner, nextHost);
+      if (calls++ === 0) throw new Error("reply lost");
+      return reply;
+    },
+  }));
+  game.start(practice);
+  leave(game.guest);
+  await settle();
+  assert.deepEqual(game.guest.last(), rejected);
+  assert.equal(game.state.sessions.blue, game.guest.token);
+  leave(game.guest);
+  await settle();
+  assert.deepEqual(game.guest.last(), { type: "left" });
+  assert.equal(game.state.sessions.blue, undefined);
+  assert.equal(game.table(game.host).latest().practice?.playerCount, 1);
+});
+
+test("卓の開始に失敗すると、待機のままで、もう一度始められる", async () => {
+  let calls = 0;
+  const game = commonWithTable((real) => ({
+    start(seed) {
+      if (calls++ === 0) throw new Error("unavailable");
+      return real.start(seed);
+    },
+  }));
+  game.host.send({ type: "startGame" });
+  await settle();
+  assert.deepEqual(game.host.last(), rejected);
+  assert.ok(!game.state.floor.started);
+  game.host.send({ type: "startGame" });
+  await settle();
+  assert.equal(game.state.floor.started, true);
+  assert.equal(game.table(game.host).latest().room?.phase, "playing");
+});
+
+test("開始の返事の前にホストが切断しても、同じ合言葉で戻ると試合に入れる", async () => {
+  const gate = deferred<void>();
+  const game = commonWithTable((real) => ({
+    async start(seed) {
+      await real.start(seed);
+      await gate.promise;
+    },
+  }));
+  game.host.send({ type: "startGame" });
+  game.host.disconnect();
+  gate.resolve();
+  await settle();
+  const again = enter(game.room, game.host.token);
+  assert.equal(again.latest().floor?.started, true);
+  assert.equal(again.latest().role, "host");
+  assert.equal(game.table(again).latest().room?.phase, "playing");
+});
+
+const broken = () => Promise.reject(new Error("unavailable"));
+
+test("卓に連絡できない時は、戻る操作と練習の終了を断り、状態を変えない", async () => {
+  const reset = vi.fn();
+  const game = commonWithTable(() => ({ canReturn: broken, abort: broken, reset }));
+  game.start(practice);
+  game.state.floor = { ...game.state.floor, phase: "game", targetGameId: "roulette" };
+  const floor = structuredClone(game.state.floor);
+  const sessions = { ...game.state.sessions };
+  for (const command of [
+    { type: "returnToWaiting" },
+    { type: "returnToSettings" },
+    { type: "returnToFloor", transitionId: floor.transitionId },
+    { type: "abortMatch" },
+  ]) {
+    const count = game.host.sent.length;
+    game.host.send(command);
+    await settle();
+    assert.deepEqual(game.host.sent.slice(count), [rejected], command.type);
+    assert.deepEqual(game.state.floor, floor, command.type);
+    assert.deepEqual(game.state.sessions, sessions, command.type);
+  }
+  assert.equal(reset.mock.calls.length, 0);
+});
+
+test("卓に連絡できない時は、戻る操作と練習の終了を断り、状態を変えない(練習の終了に返事がない)", async () => {
+  const game = commonWithTable(() => ({ abort: () => new Promise<never>(() => {}) }));
+  game.start(practice);
+  const floor = structuredClone(game.state.floor);
+  game.host.request({ type: "abortMatch" });
+  await game.expire();
+  assert.deepEqual(game.host.last(), rejected);
+  assert.deepEqual(game.state.floor, floor);
+});
+
+test("卓に試合がない時も、退出と練習の終了ができる(練習の終了とホスト以外の退出)", async () => {
+  const game = commonWithTable();
+  game.start(practice);
+  game.dedicated.discard(ROOM);
+  leave(game.guest);
+  await settle();
+  assert.deepEqual(game.guest.last(), { type: "left" });
+  game.host.request({ type: "abortMatch" });
+  await settle();
+  assert.equal(game.state.floor.phase, "floor");
+  assert.ok(!game.state.floor.started);
+});
+
+test("卓に試合がない時も、退出と練習の終了ができる(ホストの退出は部屋を閉じる)", async () => {
+  const game = commonWithTable();
+  game.start(practice);
+  game.dedicated.discard(ROOM);
+  leave(game.host);
+  await settle();
+  assert.deepEqual(game.guest.last(), { type: "roomClosed" });
+  assert.equal(game.deleted(), 1);
+});
+
+/**
+ * 結果の画面の代わり。開始は成功したことにして、次の試合の返事を差し替える。
+ * 3人目は、結果の画面で切断している。
+ */
+function results(next: (request: number) => boolean | Promise<boolean>, status?: () => unknown) {
+  const requests: number[] = [];
+  const reset = vi.fn();
+  const game = commonWithTable(() => ({
+    start() {},
+    reset,
+    next: (seed) => {
+      requests.push(seed.request);
+      return next(seed.request);
+    },
+    status: (status ?? (() => ({ phase: "finished" }))) as never,
+  }));
+  const absent = enter(game.room);
+  game.start();
+  absent.disconnect();
+  return { ...game, absent, requests, reset };
+}
+
+test("再戦に失敗すると、結果の画面のまま席も変わらず、もう一度再戦できる", async () => {
+  let calls = 0;
+  const game = results(() => {
+    if (calls++ === 0) return Promise.reject(new Error("unavailable"));
+    return true;
+  });
+  const floor = structuredClone(game.state.floor);
+  const sessions = { ...game.state.sessions };
+  game.host.send({ type: "rematch" });
+  await settle();
+  assert.deepEqual(game.host.last(), rejected);
+  assert.deepEqual(game.state.floor, floor);
+  assert.deepEqual(game.state.sessions, sessions);
+  assert.equal(game.reset.mock.calls.length, 0);
+  game.host.send({ type: "rematch" });
+  await settle();
+  assert.equal(game.host.last()?.accepted, "rematch");
+  assert.equal(game.state.sessions[game.absent.latest().owner], undefined);
+  assert.ok(game.requests[1]! > game.requests[0]!, "頼むたびに番号が進む");
+});
+
+test("再戦が始まったのに返事が届かない時は、卓に聞き直して、いない人の席を空ける", async () => {
+  let sent = 0;
+  const game = results(
+    (request) => {
+      sent = request;
+      return Promise.reject(new Error("reply lost"));
+    },
+    () => ({ phase: "playing", request: sent }),
+  );
+  game.host.send({ type: "rematch" });
+  await settle();
+  assert.equal(game.host.last()?.accepted, "rematch");
+  assert.equal(game.state.sessions[game.absent.latest().owner], undefined);
+});
+
+test("再戦が始まったのに返事が届かない時は、卓に聞き直して、いない人の席を空ける(返事がない時も聞き直す)", async () => {
+  let sent = 0;
+  const game = results(
+    (request) => {
+      sent = request;
+      return new Promise<never>(() => {});
+    },
+    () => ({ phase: "playing", request: sent }),
+  );
+  game.host.send({ type: "rematch" });
+  await game.expire();
+  assert.equal(game.host.last()?.accepted, "rematch");
+  assert.equal(game.state.sessions[game.absent.latest().owner], undefined);
+});
+
+test("再戦が始まったのに返事が届かない時は、卓に聞き直して、いない人の席を空ける(聞き直せない時は、次の再戦でもう一度聞く)", async () => {
+  let reachable = false;
+  let started = 0;
+  const game = results(
+    (request) => {
+      if (reachable) return true;
+      started = request;
+      return Promise.reject(new Error("reply lost"));
+    },
+    () => {
+      if (!reachable) throw new Error("unavailable");
+      return { phase: "finished", request: started };
+    },
+  );
+  const sessions = { ...game.state.sessions };
+  game.host.send({ type: "rematch" });
+  await settle();
+  assert.deepEqual(game.host.last(), rejected);
+  assert.deepEqual(game.state.sessions, sessions);
+  reachable = true;
+  game.host.send({ type: "rematch" });
+  await settle();
+  assert.equal(game.host.last()?.accepted, "rematch");
+  assert.equal(game.state.sessions[game.absent.latest().owner], undefined);
+  assert.ok(game.requests[1]! > game.requests[0]!, "前の試合と取り違えないように、番号を進める");
+});

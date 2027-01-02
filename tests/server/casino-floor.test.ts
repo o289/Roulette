@@ -27,13 +27,13 @@ test("ホストが入室を開始し、各参加者の準備完了後にゲー�
   assert.equal(state.floor.status, "idle");
   host.send({ type: "enterGame", gameId: "roulette", transitionId: 1 });
   assert.deepEqual(state.floor.required.length, 2);
-  assert.equal(state.room?.phase, "waiting");
+  assert.ok(!state.floor.started);
   host.send({ type: "gameReady", transitionId: 1 });
   assert.equal(state.floor.phase, "transitioning");
   guest.send({ type: "gameReady", transitionId: 1 });
   assert.equal(state.floor.phase, "game");
   assert.equal(state.floor.status, "ready");
-  assert.equal(state.room?.phase, "waiting");
+  assert.ok(!state.floor.started);
   host.send({ type: "returnToFloor", transitionId: 1 });
   assert.equal(state.floor.phase, "floor");
   assert.equal(state.floor.status, "idle");
@@ -148,22 +148,20 @@ test("試合開始準備中に共通ルームが閉じた場合は開始を取�
 test("結果画面からのフロア帰還は既定設定とNPC初期状態へ戻す", () => {
   const hostToken = crypto.randomUUID();
   const state = waitingRouletteState(hostToken);
-  const common = rouletteRoom({ state });
-  function hostRequest(value: Record<string, unknown>) {
-    common.connect(hostToken).send(value as RoomCommand);
-  }
-  state.room = {
-    phase: "finished",
-    settings: { ...DEFAULT_GAME_SETTINGS, values: { ...DEFAULT_GAME_SETTINGS.values } },
-  };
+  const common = rouletteRoom({ state, driver: { after: () => () => {}, playRound() {} } });
+  const host = common.connect(hostToken);
+  common.connect();
+  const send = (value: Record<string, unknown>) => host.send(value as RoomCommand);
+  send({ type: "addNpc" });
+  send({ type: "startGame" });
+  state.room = { ...state.room!, phase: "finished" };
   state.round = { id: state.round.id, phase: "finished" };
   state.floor = { ...state.floor, phase: "game", targetGameId: "roulette", status: "ready" };
-  state.npcs = { blue: { number: 1, preference: "aggressive" } };
-  hostRequest({ type: "returnToFloor", transitionId: state.floor.transitionId });
-  assert.equal(state.room?.phase, "waiting");
+  send({ type: "returnToFloor", transitionId: state.floor.transitionId });
+  assert.equal(state.floor.phase, "floor");
+  assert.ok(!state.floor.started);
   assert.deepEqual(state.floor.settings, DEFAULT_GAME_SETTINGS);
   assert.equal(state.npcs, undefined);
-  assert.deepEqual(state.round, { id: 2, phase: "open" });
 });
 
 test("地図からGRAND SEVENに入室してホストが開始すると、専用の部屋で人とNPCの試合が始まる", async () => {
