@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { DeathmatchState } from "../../../shared/games/roulette/public-room-state.ts";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
-import type { RoomSession } from "../../game/use-room-session.ts";
+import type { RouletteSession } from "./roulette-session.ts";
 import {
   TargetAssets,
   showTargetAssets,
@@ -86,7 +86,7 @@ export function ModeOverlays({
   resultShown,
   canBet,
 }: {
-  session: Pick<RoomSession, "room" | "roomPending" | "roomStatus" | "send">;
+  session: Pick<RouletteSession, "room" | "roomPending" | "roomStatus" | "send">;
   owner: ChipOwner;
   bets: readonly PlacedBetChip[];
   audio: AudioContext | null;

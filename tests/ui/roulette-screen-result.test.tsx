@@ -7,6 +7,7 @@ import { BLUFF } from "../../shared/games/roulette/modes/bluff.ts";
 import { TARGET_RACE } from "../../shared/games/roulette/modes/target-race.ts";
 import { selectGameMode } from "../../shared/games/roulette/settings.ts";
 import { MATCH_RESULTS_MS } from "../../shared/round-timing.ts";
+import { createReturnGate } from "../../src/games/common/presentation/match-result-actions-model.ts";
 import {
   match,
   ranked,
@@ -121,4 +122,12 @@ test("再対戦は、人数が足りないと押せない(BLUFFは3人必要)", 
     ),
   );
   assert.equal(button("再対戦").disabled, true);
+});
+
+test("「ロビーへ戻る」は、返事が来るまで二重に送らない", async () => {
+  const returnGate = createReturnGate();
+  const table = await openTable(results(), { returnGate });
+  await click("ロビーへ戻る");
+  await click("ロビーへ戻る");
+  assert.equal(table.send.mock.calls.length, 1);
 });

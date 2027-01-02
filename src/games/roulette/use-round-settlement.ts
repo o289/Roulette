@@ -7,7 +7,7 @@ import { usePayoutSummary } from "../common/presentation/payout-summary/use-payo
 import { settlementStep } from "./presentation/settlement-report.ts";
 import type { SettlementStage } from "../common/scene/chip-settlement-scene.ts";
 import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
-import type { RoomSession } from "../../game/use-room-session.ts";
+import type { RouletteSession } from "./roulette-session.ts";
 import type { useTableCamera } from "./use-table-camera.ts";
 import type { useTableSceneState } from "./use-table-stage.ts";
 
@@ -68,7 +68,7 @@ export function useRoundSettlement({
   >;
   table: Pick<ReturnType<typeof useTableSceneState>, "scene" | "sceneFailure">;
   camera: Pick<ReturnType<typeof useTableCamera>, "chooseFocus">;
-  session: Pick<RoomSession, "room" | "connection">;
+  session: Pick<RouletteSession, "room" | "settlementReporter">;
   bets: readonly PlacedBetChip[];
   variant: RouletteVariant;
   betCloseAudio: RefObject<AudioContext | null>;
@@ -76,7 +76,7 @@ export function useRoundSettlement({
   const { setSettling, setSettlementStatus, setSettlementError, presentedSettlement } = settlement;
   const { scene, sceneFailure } = table;
   const { chooseFocus } = camera;
-  const { room, connection: roomConnection } = session;
+  const { room, settlementReporter } = session;
   const roomRoundId = room?.round.id;
   const roomPhase = room?.round.phase;
   const settlementPlan = room?.settlement;
@@ -115,7 +115,7 @@ export function useRoundSettlement({
       !settlementPlan
     )
       return;
-    const connection = roomConnection.current;
+    const completeSettlement = settlementReporter();
     const step = settlementStep({
       hasScene: Boolean(current),
       sceneFailed: sceneFailure,
@@ -124,7 +124,7 @@ export function useRoundSettlement({
     });
     if (step === "report") {
       // 裏のタブと3Dを表示できない画面では表を出さず、ほかの人を待たせない。
-      connection?.completeSettlement(roomRoundId);
+      completeSettlement(roomRoundId);
       return;
     }
     if (step === "wait" || !current) return;
@@ -162,7 +162,7 @@ export function useRoundSettlement({
           if (signal.aborted) return;
           setSettling(false);
           setSettlementStatus("");
-          connection?.completeSettlement(roomRoundId);
+          completeSettlement(roomRoundId);
         });
     });
     const stopWhenHidden = () => {
@@ -170,7 +170,7 @@ export function useRoundSettlement({
       controller.abort();
       setSettling(false);
       setSettlementStatus("");
-      connection?.completeSettlement(roomRoundId);
+      completeSettlement(roomRoundId);
     };
     document.addEventListener("visibilitychange", stopWhenHidden);
     return () => {

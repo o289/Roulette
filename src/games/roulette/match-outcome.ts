@@ -1,6 +1,6 @@
 import { getGameMode } from "../../../shared/games/roulette/settings.ts";
 import type { RouletteViewProps } from "./view-props.ts";
-import type { RoomSession } from "../../game/use-room-session.ts";
+import type { RouletteSession } from "./roulette-session.ts";
 
 /**
  * 試合結果の画面に渡す値を作る。試合が終わっていなければ undefined。
@@ -11,7 +11,7 @@ import type { RoomSession } from "../../game/use-room-session.ts";
 export function matchOutcome(
   preview: RouletteViewProps["outcomePreview"],
   session: Pick<
-    RoomSession,
+    RouletteSession,
     "room" | "roomStatus" | "setRoomStatus" | "roomPending" | "returnGate" | "send"
   >,
   audio: AudioContext | null,
