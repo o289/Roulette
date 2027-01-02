@@ -93,8 +93,8 @@ const meshBounds = (gltf, matrices, nodeFilter) => {
 };
 
 // テーブル描画が使うものと同じ基準点データでレイアウトを検査する。
-assert.deepEqual(TABLE_SIZE, { width: 2.82, depth: 1.48, height: 0.8, feltY: 0 });
-assert.deepEqual(TABLE_ANCHORS.wheel, { x: -0.85, z: 0, radius: 0.415 });
+assert.deepEqual(TABLE_SIZE, { width: 3.0, depth: 1.48, height: 0.8, feltY: 0 });
+assert.deepEqual(TABLE_ANCHORS.wheel, { x: -0.89, z: 0, radius: 0.47 });
 assert.deepEqual(TABLE_ANCHORS.board, { x: 0.4, z: 0, width: 1.55, depth: 0.678 });
 assert.deepEqual(TABLE_ANCHORS.dealerTray, { x: 0.4, z: -0.465, width: 1.36, depth: 0.135 });
 assert.deepEqual(TABLE_ANCHORS.playerTray, { x: 0.4, z: 0.465, width: 1.36, depth: 0.135 });

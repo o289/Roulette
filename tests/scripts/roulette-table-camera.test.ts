@@ -35,7 +35,7 @@ async function tablePoints() {
     { file: "../../public/table/casino-table.glb", hidden: /^(Player_Tray_|Dealer_Tray)/ },
     { file: "../../public/table/dealer-tray.glb" },
     // ホイールの置き場所は、画面(integrated-scene.ts)と同じ値。
-    { file: "../../public/roulette/roulette-wheel.glb", at: [-0.85, 0.074, 0] as const },
+    { file: "../../public/roulette/roulette-wheel.glb", at: [-0.89, 0.074, 0] as const },
   ];
   const points = await Promise.all(
     parts.map(async ({ file, hidden, at }) => {
