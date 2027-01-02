@@ -70,21 +70,23 @@ def ring(name,outer,inner,y,thick,material):
     faces += [(i,j,N+j,N+i),(2*N+i,3*N+i,3*N+j,2*N+j),(i,2*N+i,2*N+j,j),(N+i,N+j,3*N+j,3*N+i)]
   me=bpy.data.meshes.new(name); me.from_pydata(verts,[],faces); me.materials.append(material); me.update(); bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(me); bm.free(); uv_project_xz(me); ob=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(ob)
   bevel=ob.modifiers.new('Rounded upholstery','BEVEL'); bevel.width=.012; bevel.segments=4; ob.modifiers.new('Weighted normals','WEIGHTED_NORMAL'); return ob
-# 基本寸法は2.82×1.48m、フェルト基準面はY=0。
+# 基本寸法は table-layout.json の値(3.0×1.48m)、フェルト基準面はY=0。
+# 左右の部品は、台の外端(HX)からの距離で置く。幅を変えても縁の見え方は変わらない。
+HX=SIZE['width']/2
 slab('Table_Shell_Walnut',SIZE['width']/2,SIZE['depth']/2,FELT_Y-.012,.145,.38,wood,.018)
 slab('Felt_Playing_Surface',SIZE['width']/2-.05,SIZE['depth']/2-.11,FELT_Y,.008,.30,felt,.004)
 # 丸みのあるカプセル形の肘掛けを外周に沿わせ、内側を開けてホイールとボードを確保する。
-ring('Armrest_Leather_Rounded_Capsule',(1.385,.715),(1.315,.585),.045,.055,leather)
-ring('Armrest_Outer_Brass_Piping',(1.365,.697),(1.353,.685),.0465,.008,brass)
-ring('Armrest_Inner_Brass_Piping',(1.315,.612),(1.305,.602),.0465,.008,brass)
+ring('Armrest_Leather_Rounded_Capsule',(HX-.025,.715),(HX-.095,.585),.045,.055,leather)
+ring('Armrest_Outer_Brass_Piping',(HX-.045,.697),(HX-.057,.685),.0465,.008,brass)
+ring('Armrest_Inner_Brass_Piping',(HX-.095,.612),(HX-.105,.602),.0465,.008,brass)
 # シェル下に控えめな細い金色の見切りを付ける。
-slab('Lower_Brass_Reveal',1.397,.727,-.161,.009,.37,brass,.004)
+slab('Lower_Brass_Reveal',HX-.013,.727,-.161,.009,.37,brass,.004)
 # 控えめなウォールナットの先細り脚と幕板を4組付ける。
 for z in (-.59,.59):
-  slab('Side_Apron_'+str(z),1.16,.045,-.245,.19,.035,dark,.015).location.z=z
-for x in (-1.18,1.18):
+  slab('Side_Apron_'+str(z),HX-.25,.045,-.245,.19,.035,dark,.015).location.z=z
+for x in (-(HX-.23),HX-.23):
   slab('End_Apron_'+str(x),.045,.56,-.245,.19,.035,dark,.015).location.x=x
-for x in (-1.13,1.13):
+for x in (-(HX-.28),HX-.28):
  for z in (-.55,.55):
   bpy.ops.mesh.primitive_cone_add(vertices=16,radius1=.045,radius2=.073,depth=.50,location=(x,-.55,z),rotation=(math.pi/2,0,0)); o=bpy.context.object;o.name='Tapered_Walnut_Leg';o.data.materials.append(wood);o.modifiers.new('Leg edge normals','WEIGHTED_NORMAL')
 # 埋め込み式トレイ。暗色の一体シェル、緑の底面、独立した6枠、サテン真鍮の縁と仕切りで構成する。

@@ -47,6 +47,16 @@ python scripts/roulette-model/build.py
 
 For the expanded Jewelry wheel, add `--variant jewelry`; it writes the 44-pocket GLB and matching editable `roulette-jewelry.blend`.
 
+To rebuild all three wheels, run them in this order (the American build also writes `roulette.blend`, so the European build goes last):
+
+```sh
+python scripts/roulette-model/build.py --variant american --renders none
+python scripts/roulette-model/build.py --variant jewelry --renders none
+python scripts/roulette-model/build.py
+```
+
+The table GLB is rebuilt with `python scripts/table-model/build.py`.
+
 The generator writes the wheel and ball GLBs and the studio HDR environment to `public/roulette`. It saves the editable scene, finish textures, and review images to `assets/roulette-review`. Use `--renders none` for a model-only export, or `--renders final` for the seven assembled views.
 
 Use the ホイール button in the INTEGRATED LAB panel to open the wheel-only preview and log rendering metrics to the browser console. The same panel opens the betting board, chip, and table previews.
@@ -65,7 +75,7 @@ Drag chips onto the layout to place wagers. Pointer raycasting identifies the bo
 
 Open `/` to view the integrated roulette wheel, betting layout, and chip trays on the modeled table. The テーブル button in the INTEGRATED LAB panel opens the standalone table model. Both use the same meter-based X/Z layout anchors and Y-up felt datum in `src/games/common/scene/table-model.ts`.
 
-The integrated scene loads `public/table/casino-table.glb`, `public/roulette/roulette-wheel.glb`, `public/roulette/roulette-ball.glb`, and `public/chips/casino-chip.glb`, with `public/roulette/salon.hdr` as the shared environment image. The table model includes a walnut top and legs, green felt, a padded armrest, brass trim, and divided chip trays. The betting layout is drawn as a canvas texture from shared data; it is not a GLB. The table GLB is 2.82 × 1.48 m, with the felt at Y=0 and tray contact surfaces at Y=0.016 m.
+The integrated scene loads `public/table/casino-table.glb`, `public/roulette/roulette-wheel.glb`, `public/roulette/roulette-ball.glb`, and `public/chips/casino-chip.glb`, with `public/roulette/salon.hdr` as the shared environment image. The table model includes a walnut top and legs, green felt, a padded armrest, brass trim, and divided chip trays. The betting layout is drawn as a canvas texture from shared data; it is not a GLB. The table GLB is 3.0 × 1.48 m, with the felt at Y=0 and tray contact surfaces at Y=0.016 m.
 
 The four camera buttons switch between table, wheel, betting layout, and result views. Select denominations in the bottom panel, then drag the selected chips from the player tray to the board. Undo and fullscreen are available in both modes. In development, `/` shows the player selector, round controls, FPS, and rendering counters. Open `/?room=roulette` for the shared table.
 
