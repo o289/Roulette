@@ -554,7 +554,7 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "number-cards",
     "3d",
     "数字の札と特殊の札",
-    ["src/games/grand-seven/scene/card-visual.ts"],
+    ["src/games/grand-seven/scene/card-visual.ts", "src/games/common/scene/card-visual.ts"],
     "札",
   ),
   entry("grand-seven")(

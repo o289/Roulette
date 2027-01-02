@@ -11,6 +11,12 @@ import type { GrandSevenFace } from "../../../../shared/games/grand-seven/cards.
 import { serverNow } from "../../../network/server-clock.ts";
 import { createChipVisualFactory } from "../../common/scene/chip-scene.ts";
 import { disposeObjectTree } from "../../common/scene/table-assets.ts";
+import {
+  centerCardPose,
+  moveCard,
+  placeCard,
+  type CardPose,
+} from "../../common/scene/card-motion.ts";
 import { createStudioEnvironment } from "../../common/scene/studio-environment.ts";
 import { tableCameraEase } from "../../common/scene/table-camera-ease.ts";
 import { loadVictoryCoins, type VictoryCoins } from "../../common/scene/victory-coins.ts";
@@ -44,19 +50,14 @@ import { createTableEffects } from "./table-effects.ts";
 export type SeatAnchors = Partial<Record<GrandSevenSeat, { x: number; y: number }>>;
 
 const CAMERA_MOVE_MS = 600;
-/** 中央で大きく見せる時の、画面の高さに対する札の長さ。 */
-const CENTER_CARD_HEIGHT = 0.3;
 const PILES: readonly PileName[] = ["dealerDeck", "playerDeck", "discard"];
 const UP = new THREE.Vector3(0, 1, 0);
-const FORWARD = new THREE.Vector3(0, 0, 1);
-const TO_CAMERA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const seatNumber = (seat: GrandSevenSeat) =>
   seat === "dealer" ? null : CHIP_PLAYER_NUMBERS[seat] - 1;
 
-type Pose = { position: THREE.Vector3; turn: THREE.Quaternion; scale: number };
 type MovingChips = { move: ChipMove; group: THREE.Group };
 type Playback = { step: GrandSevenStep; plan: CuePlan; chips: MovingChips[] };
 
@@ -372,20 +373,11 @@ export class GrandSevenTableScene {
       shown.add(id);
       return entry.visual;
     };
-    const place = (visual: GrandSevenCardVisual, pose: Pose, faceAmount: number) => {
-      visual.object.position.copy(pose.position);
-      const roll = new THREE.Quaternion().setFromAxisAngle(FORWARD, Math.PI * (1 - faceAmount));
-      visual.object.quaternion.copy(pose.turn).multiply(roll);
-      visual.object.scale.setScalar(pose.scale);
-      visual.object.visible = true;
-      visual.showSides(faceAmount > 0, faceAmount < 1);
-    };
-
     for (const card of layout.cards) {
       if (cardMoves.get(card.id)?.some((move) => elapsed < move.endMs)) continue;
       const visual = visualOf(card.id, card.face);
       const seat = seatNumber(card.seat);
-      place(
+      placeCard(
         visual,
         this.poseOf({
           at: "seat",
@@ -404,25 +396,19 @@ export class GrandSevenTableScene {
       if (elapsed >= moves.at(-1)!.endMs) continue;
       const visual = visualOf(id, moves[0]!.face);
       const move = moves.filter((m) => m.startMs <= elapsed).at(-1) ?? moves[0]!;
-      const progress = tableCameraEase(
-        clamp((elapsed - move.startMs) / (move.endMs - move.startMs || 1)),
-      );
-      const from = this.poseOf(move.from);
-      const to = this.poseOf(move.to);
       // 大きさは、直前の動きの終わりの値から変える。
       const previous = moves[moves.indexOf(move) - 1];
-      const scaleOf = (scale: number) => 1 + (scale - 1) * (this.centerScale() - 1);
-      const position = from.position.clone().lerp(to.position, progress);
-      if (move.from.at !== move.to.at) position.y += Math.sin(Math.PI * progress) * 0.1;
-      const faceFrom = move.fromFaceUp ? 1 : 0;
-      place(
+      const scaleOf = (scale: number) => 1 + (scale - 1) * (this.center().scale - 1);
+      moveCard(
         visual,
         {
-          position,
-          turn: from.turn.clone().slerp(to.turn, progress),
-          scale: THREE.MathUtils.lerp(scaleOf(previous?.scale ?? 1), scaleOf(move.scale), progress),
+          ...this.poseOf(move.from),
+          scale: scaleOf(previous?.scale ?? 1),
+          faceUp: move.fromFaceUp,
         },
-        THREE.MathUtils.lerp(faceFrom, move.faceUp ? 1 : 0, progress),
+        { ...this.poseOf(move.to), scale: scaleOf(move.scale), faceUp: move.faceUp },
+        clamp((elapsed - move.startMs) / (move.endMs - move.startMs || 1)),
+        move.from.at !== move.to.at,
       );
       visual.setGray(false);
     }
@@ -497,19 +483,13 @@ export class GrandSevenTableScene {
     }
   }
 
-  /** 中央で大きく見せる時の倍率(今の視点で、画面の高さの一定の割合になる)。 */
-  private centerScale() {
-    const distance = this.camera.position.distanceTo(this.centerPosition());
-    const visible = 2 * distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    return (visible * CENTER_CARD_HEIGHT) / LAYOUT.card.length;
+  /** 今の視点の中央の姿勢。`scale` は、大きく見せる時の倍率。 */
+  private center() {
+    return centerCardPose(this.camera, this.pose.target, LAYOUT.card.length);
   }
 
-  private centerPosition() {
-    return new THREE.Vector3().copy(this.pose.target).lerp(this.camera.position, 0.25);
-  }
-
-  private poseOf(place: Place): Pose {
-    const flat = (spot: { x: number; y: number; z: number }, yaw = 0): Pose => ({
+  private poseOf(place: Place): CardPose {
+    const flat = (spot: { x: number; y: number; z: number }, yaw = 0): CardPose => ({
       position: new THREE.Vector3(spot.x, spot.y, spot.z),
       turn: new THREE.Quaternion().setFromAxisAngle(UP, yaw),
       scale: 1,
@@ -530,12 +510,7 @@ export class GrandSevenTableScene {
             );
       return flat(slot, slot.yaw);
     }
-    if (at === "center")
-      return {
-        position: this.centerPosition(),
-        turn: this.camera.quaternion.clone().multiply(TO_CAMERA),
-        scale: 1,
-      };
+    if (at === "center") return { ...this.center(), scale: 1 };
     if (at === "bet") return flat(betSpot(seatIndex!, kind));
     if (at === "player") return flat(seatSpot(seatIndex!, 0, 0.45));
     if (at === "tray") return flat(onFelt(0, LAYOUT.tray.y + LAYOUT.tray.length / 2, 0.03));

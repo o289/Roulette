@@ -10,6 +10,7 @@ import type {
   GrandSevenStep,
 } from "../../../../shared/games/grand-seven/events.ts";
 import type { GrandSevenPublicState } from "../../../../shared/games/grand-seven/protocol.ts";
+import { CARD_ALLOCATION, type CardPoint } from "../../common/scene/card-motion.ts";
 import type { BetKind, CardZone } from "../scene/layout.ts";
 
 // 出来事を、時刻つきの動きにする(画面と3Dに依存しない)。
@@ -274,7 +275,8 @@ export function planCue(
         faceUp: true,
         scale: 1,
       });
-    move(slot, slot, 0, 0.6, false);
+    for (const turn of CARD_ALLOCATION.reveal())
+      move(slot, slot, turn.start, turn.end, turn.fromFaceUp);
     // 加算と×2は、めくってから BONUS の枠へ移る。
     const kept = final.cards.find((c) => c.id === card.id);
     if (!discarded && kept && kept.zone !== "number")
@@ -341,12 +343,18 @@ export function planCue(
     const direct = face === null || (source === "deal" && !special && result === "kept");
     /** 札が置き場に着く割合。 */
     const landed = result === "bust" || result === "secondChance" ? 0.45 : 0.9;
-    if (direct) move(deck, slot, 0, durationMs, false, faceUp, 1);
-    else {
-      move(deck, center, 0, at(landed * 0.3), false, false, 1);
-      move(center, center, at(landed * 0.3), at(landed * 0.5), false, true, 2);
-      move(center, slot, at(landed * 0.7), at(landed), true, kept, 1);
-    }
+    const points: Record<CardPoint, Place> = { source: deck, center, destination: slot };
+    const steps = direct ? CARD_ALLOCATION.deal(faceUp) : CARD_ALLOCATION.draw(landed, kept);
+    for (const part of steps)
+      move(
+        points[part.from],
+        points[part.to],
+        at(part.start),
+        at(part.end),
+        part.fromFaceUp,
+        part.faceUp,
+        part.enlarged ? 2 : 1,
+      );
 
     // 自分の追加BETは、ドローの前から置いてある。ほかの席の分は、この出来事で置き場へ移る。
     const arriving = addBet && to !== "dealer" && to !== state.me ? addBet : 0;

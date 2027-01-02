@@ -1,10 +1,11 @@
+import { CARD_MOTION_MS } from "../common/card-timing.ts";
 import { MATCH_OUTCOME_MS } from "../../round-timing.ts";
 import { bonusValue } from "./cards.ts";
 import type { GrandSevenEvent, GrandSevenStep } from "./events.ts";
 
 export const GRAND_SEVEN_EFFECT_MS = {
   // #190 要件76の値
-  draw: 1_700,
+  draw: CARD_MOTION_MS.draw,
   bust: 3_800,
   bonus: 2_700,
   double: 3_200,
@@ -14,13 +15,13 @@ export const GRAND_SEVEN_EFFECT_MS = {
   flipThreeDraw: 1_500,
   // 仮の値(#203 が調整してよい)
   roundStart: 1_000,
-  deal: 600,
+  deal: CARD_MOTION_MS.deal,
   dealSpecial: 1_500, // 配布の SECOND CHANCE と FLIP THREE(中央で見せてから置く。#190 の要件33)
   flipThreeEnd: 800,
   discard: 800,
   grandSeven: 3_000,
   cashOut: 1_200,
-  dealerReveal: 1_200,
+  dealerReveal: CARD_MOTION_MS.reveal,
   settlementPerSeat: 1_200,
 } as const;
 
