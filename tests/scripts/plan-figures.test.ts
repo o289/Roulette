@@ -148,6 +148,8 @@ test("「今 → 変更後」は、左に今、右に変更後として、入れ
     "言葉を入れる",
     "色がそろう",
   ]);
+  for (const text of ["手で図を描く", "言葉を入れる"])
+    assert.equal(getComputedStyle(elementOf(page, text)).fontSize, "32px", text);
 });
 
 test("「削除」「追加」の印を付けた項目は、指定の色と「削除」「追加」の言葉が付く", () => {
@@ -196,7 +198,14 @@ test("「決めること」は、問いごとに案が並び、おすすめの�
       assert.ok(section.includes(description), `「${question}」に「${description}」がない`);
     }
   });
+  // 案は、入れた順に並ぶ。
+  assertInOrder(
+    text,
+    input.decide.flatMap((entry) => entry.options.map(({ name }) => name)),
+  );
   const options = input.decide.flatMap((entry) => entry.options);
+  for (const { name } of options)
+    assert.equal(getComputedStyle(elementOf(page, name)).fontSize, "32px", name);
   for (const { name, description, recommended } of options) {
     const card = boxOf(
       page,
@@ -399,6 +408,17 @@ test("項目が足りない入力、知らない図の種類や印は、失敗�
   assertRejected(
     changed((i) => (i.beforeAfter.after[0]!.mark = "保留")),
     ["今 → 変更後", "保留"],
+  );
+});
+
+test("図が1つもない入力は失敗する", () => {
+  assertRejected({}, ["図"]);
+  // 今と変更後は、片方だけなら空でもよい。両方が空の図は作らない。
+  for (const side of ["before", "after"] as const)
+    assert.doesNotThrow(() => buildFigures(changed((i) => (i.beforeAfter[side] = []))));
+  assertRejected(
+    changed((i) => (i.beforeAfter = { before: [], after: [] })),
+    ["今 → 変更後"],
   );
 });
 
