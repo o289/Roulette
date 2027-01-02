@@ -256,6 +256,7 @@ test("順位戦の結果の画面でホストが退出すると、部屋は残�
 test("待機に戻る時に切断していた人は、同じ席に戻れる", () => {
   const { host, blue, connect } = rankedResults();
   blue.disconnect();
+  assert.deepEqual(seen(host).players, ["red", "green"]);
   host.send({ type: "returnToWaiting" });
   assert.equal(seen(host).room?.phase, "waiting");
   // ほかの人が先に入っても、切断していた人の席は使われない。

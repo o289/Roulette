@@ -147,6 +147,7 @@ test("回転中に接続が切れた人が入り直すと、同じ席で回転�
   guest.disconnect();
   // 切れている間も、回転は進む。
   room.publishWheel(roundId, frame(2));
+  assert.deepEqual(guest.last(), { type: "wheel", roundId, frame: frame(1) });
 
   const again = connect(guest.token);
   assert.equal(again.token, guest.token);
