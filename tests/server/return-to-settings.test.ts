@@ -1,28 +1,26 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { selectGameMode } from "../../shared/games/roulette/settings.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import { TARGET_RACE } from "../../shared/games/roulette/modes/target-race.ts";
-import type { RoomMessage } from "../../shared/protocol.ts";
+import type { RoomCommand } from "../../shared/protocol.ts";
 
 /** 参加者2人とNPC1人でSIMPLEを始めた部屋。`finish` で試合終了の状態にする。 */
 function startedRoom() {
   const hostToken = crypto.randomUUID();
-  const state = createWaitingRoomState(hostToken);
-  const room = createRoom(state);
-  room.bindRoundDriver({
-    after: () => () => {},
-    playRound() {},
-    cancelRound() {},
+  const state = waitingRouletteState(hostToken);
+  const match = rouletteRoom({
+    state,
+    driver: {
+      after: () => () => {},
+      playRound() {},
+      cancelRound() {},
+    },
   });
   function connect(token?: string) {
-    const messages: RoomMessage[] = [];
-    const connection = room.connect((message) => messages.push(message));
-    const send = (value: Record<string, unknown>) =>
-      connection.receive(JSON.stringify({ roundId: state.round.id, ...value }));
-    send({ type: "join", token });
+    const { messages, send: command } = match.connect(token);
+    const send = (value: Record<string, unknown>) => command(value as RoomCommand);
     return { messages, send };
   }
   const host = connect(hostToken);

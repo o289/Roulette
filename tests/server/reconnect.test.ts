@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
+import type { RoomCommand } from "../../shared/protocol.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 
 const HOST = "11111111-1111-4111-8111-111111111111";
@@ -22,13 +21,16 @@ const landed: WheelPhysicsState = {
 
 /** 切断の知らせが届かないまま、同じ人が入り直す状況を作る。 */
 function game() {
-  const state = createWaitingRoomState(HOST);
-  const room = createRoom(state, undefined, { now: () => 100, random: () => 0 });
-  room.bindRoundDriver({ after: () => () => {}, playRound() {} });
+  const state = waitingRouletteState(HOST);
+  const match = rouletteRoom({
+    state,
+    now: () => 100,
+    random: () => 0,
+    driver: { after: () => () => {}, playRound() {} },
+  });
+  const { room } = match;
   function connect(token?: string) {
-    const messages: RoomMessage[] = [];
-    const connection = room.connect((message) => messages.push(message));
-    const receive = (request: RoomRequest) => connection.receive(JSON.stringify(request));
+    const { messages, request: receive, disconnect } = match.connect(token);
     const snapshot = () => {
       const delivered = [...messages]
         .reverse()
@@ -37,7 +39,6 @@ function game() {
       return delivered.state;
     };
     const send = (command: RoomCommand) => receive({ ...command, roundId: snapshot().round.id });
-    receive({ type: "join", token });
     const joined = messages.at(-1);
     return {
       joined,
@@ -46,7 +47,7 @@ function game() {
       send,
       token: joined?.type === "joined" ? joined.token : "",
       last: () => messages.at(-1),
-      disconnect: () => connection.disconnect(),
+      disconnect,
     };
   }
   return { state, room, connect, host: connect(HOST) };
@@ -123,4 +124,44 @@ test("配当の演出中に入り直しても、古い接続の完了を待た�
   connect(guest.token);
   host.send({ type: "settlementDone" } as unknown as RoomCommand);
   assert.notEqual(state.round.id, roundId);
+});
+
+test("回転中に接続が切れた人が入り直すと、同じ席で回転の続きと結果を受け取る", () => {
+  const { connect, host, room } = game();
+  const guest = connect();
+  host.send({ type: "startGame" });
+  host.send({ type: "place", betId: "straight:1", values: [1000] });
+  guest.send({ type: "place", betId: "straight:0", values: [1000] });
+  host.send({ type: "confirmBet" });
+  guest.send({ type: "confirmBet" });
+  room.advance("spin");
+  const roundId = host.snapshot().round.id;
+  const frame = (elapsed: number): WheelPhysicsState => ({
+    ...landed,
+    elapsed,
+    spinning: true,
+    finished: false,
+    result: null,
+  });
+  room.publishWheel(roundId, frame(1));
+  guest.disconnect();
+  // 切れている間も、回転は進む。
+  room.publishWheel(roundId, frame(2));
+  assert.deepEqual(guest.last(), { type: "wheel", roundId, frame: frame(1) });
+
+  const again = connect(guest.token);
+  assert.equal(again.token, guest.token);
+  assert.equal(again.snapshot().owner, guest.snapshot().owner);
+  assert.equal(again.snapshot().round.phase, "spinning");
+  assert.deepEqual(again.snapshot().wheel, frame(2));
+  assert.deepEqual(again.snapshot().bets, host.snapshot().bets);
+  assert.equal(again.snapshot().bets.filter((bet) => bet.owner === "blue").length, 1);
+
+  room.publishWheel(roundId, frame(3));
+  assert.deepEqual(again.last(), { type: "wheel", roundId, frame: frame(3) });
+  room.publishWheel(roundId, landed);
+  room.advance("result");
+  const { round, wheel } = again.snapshot();
+  assert.deepEqual(round, { id: roundId, phase: "result", number: 0 });
+  assert.deepEqual(wheel, landed);
 });

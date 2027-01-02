@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
+import type { RoomRequest } from "../../shared/protocol.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
+import type { RoomState } from "../../server/core/room/room-state.ts";
 import {
-  createRoomState,
-  createWaitingRoomState,
-  type RoomState,
-} from "../../server/core/room/room-state.ts";
-import { createRoom } from "../../server/core/room/room-service.ts";
+  rouletteRoom,
+  waitingRouletteState,
+  type RouletteTestRoom,
+} from "./helpers/roulette-room.ts";
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import { selectGameMode } from "../../shared/games/roulette/settings.ts";
 import { DOUBLE_ZERO, JEWEL_POCKETS } from "../../shared/games/common/roulette.ts";
@@ -28,14 +28,8 @@ const MOVING_WHEEL: WheelPhysicsState = {
   relativeSpeed: 0.4,
 };
 
-function join(
-  room: ReturnType<typeof createRoom>,
-  token?: string,
-  startRound?: (id: number) => void,
-) {
-  const messages: RoomMessage[] = [];
-  const connection = room.connect((message) => messages.push(message), startRound);
-  const send = (request: RoomRequest) => connection.receive(JSON.stringify(request));
+function join(game: RouletteTestRoom, token?: string, startRound?: (id: number) => void) {
+  const { messages, request: send, disconnect } = game.connect(token, startRound);
   const latest = () => {
     const message = messages.at(-1);
     assert.ok(message);
@@ -51,12 +45,11 @@ function join(
     assert.equal(message.type, "error");
     assert.equal(message.code, "rejected");
   };
-  send({ type: "join", token });
   const joined = latest();
   assert.equal(joined.type, "joined");
   return {
     send,
-    disconnect: connection.disconnect,
+    disconnect,
     token: joined.token,
     latest,
     snapshot,
@@ -65,11 +58,12 @@ function join(
 }
 
 test("サーバーが共通精算計画を送り、再生完了を待って残高を一度だけ更新する", () => {
-  const room = createRoom();
+  const game = rouletteRoom();
+  const { room } = game;
   const starts: number[] = [];
   const startRound = (id: number) => starts.push(id);
-  const a = join(room, undefined, startRound);
-  const b = join(room, undefined, startRound);
+  const a = join(game, undefined, startRound);
+  const b = join(game, undefined, startRound);
   const openingA = a.snapshot().held;
   const openingB = b.snapshot().held;
   const place = {
@@ -104,7 +98,7 @@ test("サーバーが共通精算計画を送り、再生完了を待って残�
   room.publishWheel(1, moving);
   assert.deepEqual(a.latest(), b.latest());
   assert.equal(a.latest().type, "wheel");
-  const midSpin = join(room);
+  const midSpin = join(game);
   assert.deepEqual(midSpin.snapshot().wheel, moving);
   midSpin.disconnect();
   a.disconnect();
@@ -112,7 +106,7 @@ test("サーバーが共通精算計画を送り、再生完了を待って残�
   room.publishWheel(1, settled);
   assert.deepEqual(room.advance("result"), { id: 1, phase: "result", number: 0 });
   assert.equal(room.advance("result"), null);
-  const resumed = join(room, a.token);
+  const resumed = join(game, a.token);
   assert.deepEqual(resumed.snapshot().round, b.snapshot().round);
   assert.deepEqual(resumed.snapshot().wheel, settled);
   assert.equal(resumed.snapshot().bets.length, 2);
@@ -147,8 +141,9 @@ test("サーバーが共通精算計画を送り、再生完了を待って残�
 });
 
 test("タイムアウトした回転をBET受付へ戻さず再試行できる", () => {
-  const room = createRoom();
-  const player = join(room, undefined, () => {});
+  const game = rouletteRoom();
+  const { room } = game;
+  const player = join(game, undefined, () => {});
   player.send({ type: "start", roundId: 1 });
   room.advance("spin");
   room.failSpin(1);
@@ -159,8 +154,9 @@ test("タイムアウトした回転をBET受付へ戻さず再試行できる",
 });
 
 test("再生完了通知がなくても精算タイムアウト後に進行する", () => {
-  const room = createRoom();
-  const player = join(room, undefined, () => {});
+  const game = rouletteRoom();
+  const { room } = game;
+  const player = join(game, undefined, () => {});
   player.send({ type: "place", roundId: 1, betId: "straight:0", values: [10] });
   player.send({ type: "start", roundId: 1 });
   room.advance("spin");
@@ -176,22 +172,25 @@ test("再生完了通知がなくても精算タイムアウト後に進行す�
 
 test("保存した部屋から残高・BET・席トークンを復元する", () => {
   let saved: RoomState | undefined;
-  const original = createRoom(createRoomState(), (state) => {
-    saved = structuredClone(state);
+  const original = rouletteRoom({
+    save: (state) => {
+      saved = structuredClone(state);
+    },
   });
   const player = join(original);
   player.send({ type: "place", roundId: 1, betId: "straight:11", values: [10] });
   assert.ok(saved);
 
-  const restored = createRoom(saved);
+  const restored = rouletteRoom({ state: saved });
   const resumed = join(restored, player.token);
   assert.equal(resumed.token, player.token);
   assert.deepEqual(resumed.snapshot(), player.snapshot());
 });
 
 test("BETのないラウンドはテーブルの結果通知を待ち、所持コインを維持する", () => {
-  const room = createRoom();
-  const player = join(room, undefined, () => {});
+  const game = rouletteRoom();
+  const { room } = game;
+  const player = join(game, undefined, () => {});
   const opening = player.snapshot().held;
   player.send({ type: "start", roundId: 1 });
   room.advance("spin");
@@ -207,10 +206,13 @@ test("BETのないラウンドはテーブルの結果通知を待ち、所持�
 
 test("アメリカン方式で00を同期し、ヨーロピアン専用BETを拒否して共通結果を精算する", () => {
   const hostToken = crypto.randomUUID();
-  const room = createRoom(createWaitingRoomState(hostToken));
-  room.bindRoundDriver({ after: () => () => {}, playRound: () => {} });
-  const host = join(room, hostToken);
-  const guest = join(room);
+  const game = rouletteRoom({
+    state: waitingRouletteState(hostToken),
+    driver: { after: () => () => {}, playRound: () => {} },
+  });
+  const { room } = game;
+  const host = join(game, hostToken);
+  const guest = join(game);
   const practice = selectGameMode(undefined, PRACTICE);
   guest.send({
     type: "updateSettings",
@@ -263,17 +265,19 @@ test("コーテシーは両方のゼロに分割倍率を払い、1・2・3で�
     assert.equal(winning.length, 0);
     assert.equal(losing[0]?.bet.id, betId);
   }
-  const player = join(createRoom());
+  const player = join(rouletteRoom());
   player.send({ type: "place", roundId: 1, betId, values: [100] });
   player.rejected();
 });
 
 test("サーバーは同じ宝石区分への追加を受け付け、すべて取り消した後にのみ切替を許可する", () => {
   const hostToken = crypto.randomUUID();
-  const room = createRoom(createWaitingRoomState(hostToken));
-  room.bindRoundDriver({ after: () => () => {}, playRound: () => {} });
-  const host = join(room, hostToken);
-  join(room);
+  const game = rouletteRoom({
+    state: waitingRouletteState(hostToken),
+    driver: { after: () => () => {}, playRound: () => {} },
+  });
+  const host = join(game, hostToken);
+  join(game);
   const settings = { ...selectGameMode(undefined, PRACTICE), variant: "jewelry" as const };
   host.send({ type: "updateSettings", roundId: 1, settings });
   host.send({ type: "startGame", roundId: 1 });

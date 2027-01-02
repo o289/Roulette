@@ -4,9 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import { MATCH_RESULTS_MS } from "../../shared/round-timing.ts";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import type { RoomMessage } from "../../shared/protocol.ts";
+import type { RoomCommand } from "../../shared/protocol.ts";
+import { rouletteRoom, waitingRouletteState } from "../server/helpers/roulette-room.ts";
 
 const server = await createServer({
   configFile: false,
@@ -77,14 +76,10 @@ test("「ロビーへ戻る」が受け付けられた後、次の試合でも�
   const { createReturnGate } = await load("match-result-actions-model.ts");
   // サーバーが実際に返す「受け付けた命令の名前」を使う。
   const hostToken = crypto.randomUUID();
-  const state = createWaitingRoomState(hostToken);
-  const room = createRoom(state);
-  room.bindRoundDriver({ after: () => () => {}, playRound() {} });
-  const messages: RoomMessage[] = [];
-  const connection = room.connect((message) => messages.push(message));
-  const send = (value: Record<string, unknown>) =>
-    connection.receive(JSON.stringify({ ...value, roundId: state.round.id }));
-  send({ type: "join", token: hostToken });
+  const state = waitingRouletteState(hostToken);
+  const match = rouletteRoom({ state, driver: { after: () => () => {}, playRound() {} } });
+  const { messages, send: command } = match.connect(hostToken);
+  const send = (value: Record<string, unknown>) => command(value as RoomCommand);
   send({ type: "enterGame", gameId: "roulette", transitionId: 1 });
   send({ type: "gameReady", transitionId: 1 });
 

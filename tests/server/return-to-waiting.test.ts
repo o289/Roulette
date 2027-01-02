@@ -1,42 +1,38 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import { selectGameMode } from "../../shared/games/roulette/settings.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 
 test("終了した部屋で、部屋と参加者を保ったまま全員を待機状態へ戻す", () => {
   const hostToken = crypto.randomUUID();
-  const state = createWaitingRoomState(hostToken);
+  const state = waitingRouletteState(hostToken);
   let now = 100;
   const scheduled = new Set<() => void>();
   let cancelledRound = 0;
-  const room = createRoom(state, undefined, {
+  const match = rouletteRoom({
+    state,
     now: () => now,
     random: () => 0.2,
     npcRandom: () => 0.4,
-  });
-  room.bindRoundDriver({
-    after(_delay, run) {
-      scheduled.add(run);
-      return () => scheduled.delete(run);
-    },
-    playRound() {},
-    cancelRound() {
-      cancelledRound++;
+    driver: {
+      after(_delay, run) {
+        scheduled.add(run);
+        return () => scheduled.delete(run);
+      },
+      playRound() {},
+      cancelRound() {
+        cancelledRound++;
+      },
     },
   });
 
   function connect(token?: string) {
-    const messages: RoomMessage[] = [];
-    const connection = room.connect((message) => messages.push(message));
-    const request = (value: RoomRequest) => connection.receive(JSON.stringify(value));
-    request({ type: "join", token });
+    const { messages, request, send } = match.connect(token);
     return {
       messages,
       request,
-      send: (command: RoomCommand) => request({ ...command, roundId: state.round.id }),
+      send,
       snapshot: () =>
         messages.filter((message) => message.type === "state" || message.type === "joined").at(-1)
           ?.state,

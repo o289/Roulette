@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import type { RoomCommand } from "../../shared/protocol.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { NPC_TRAITS } from "../../server/core/games/grand-seven/npc.ts";
 import { traits } from "../../server/core/games/roulette/modes/deathmatch/npc-strategy.ts";
 import { profile } from "../../server/core/games/roulette/modes/bluff/npc-strategy.ts";
@@ -59,9 +59,11 @@ const SOLO_CASES = {
 /** ホスト1人の部屋で、フロアからゲームに入り、NPCを足して開始を頼む。 */
 async function startSolo(gameId: EnterableGameId, { mode, npcs }: SoloCase) {
   const token = crypto.randomUUID();
-  const state = createWaitingRoomState(token);
+  const state = waitingRouletteState(token);
   let externalNpcs = 0;
-  const room = createRoom(state, undefined, {
+  const match = rouletteRoom({
+    state,
+    driver: { after: () => () => {}, playRound() {}, prepareBluff() {} },
     casinoGames: {
       "splender-roulette": {
         start(seed) {
@@ -79,14 +81,8 @@ async function startSolo(gameId: EnterableGameId, { mode, npcs }: SoloCase) {
       },
     },
   });
-  room.bindRoundDriver({ after: () => () => {}, playRound() {}, prepareBluff() {} });
-  const errors: unknown[] = [];
-  const connection = room.connect((message) => {
-    if (message.type === "error") errors.push(message);
-  });
-  const send = (value: Record<string, unknown>) =>
-    connection.receive(JSON.stringify({ ...value, roundId: state.round.id }));
-  send({ type: "join", token });
+  const { messages, send: command } = match.connect(token);
+  const send = (value: Record<string, unknown>) => command(value as RoomCommand);
   send({ type: "enterGame", gameId, transitionId: 1 });
   send({ type: "gameReady", transitionId: 1 });
   if (mode) send({ type: "updateSettings", settings: selectGameMode(undefined, mode) });
@@ -94,7 +90,7 @@ async function startSolo(gameId: EnterableGameId, { mode, npcs }: SoloCase) {
   send({ type: "startSelectedGame", gameId });
   await new Promise((resolve) => setImmediate(resolve));
   return {
-    errors,
+    errors: messages.filter((message) => message.type === "error"),
     // 試合に入った NPC の数。ROULETTE は参加者から人1人を引き、専用卓は渡された性格の数。
     joinedNpcs: state.deathmatch ? Object.keys(state.deathmatch.players).length - 1 : externalNpcs,
     mode: state.room?.settings.mode,

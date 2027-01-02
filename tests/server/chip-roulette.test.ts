@@ -1,8 +1,7 @@
 // Issue #231: ROULETTE の2.5を含むBET、自動BET、練習モード、BLUFF の切り捨てと徴収。
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { closeBetting } from "../../server/core/games/roulette/modes/deathmatch/rules.ts";
 import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
 import { SERVER_GAME_MODES } from "../../server/core/games/roulette/modes/registry.ts";
@@ -23,7 +22,6 @@ import { selectGameMode } from "../../shared/games/roulette/settings.ts";
 import { requiredStake } from "../../shared/games/roulette/public-room-state.ts";
 import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import type { BluffVote } from "../../shared/games/roulette/modes/bluff.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 
 const VALUES = [2.5, 5, 10, 25, 100, 500, 1000] as const;
 type Counts = Partial<Record<(typeof VALUES)[number], number>>;
@@ -37,24 +35,26 @@ const stakeOf = (bets: readonly { owner: string; amount: number }[], owner: Chip
 /** 共通の部屋を、手動の時計で動かす。 */
 function setup() {
   const token = crypto.randomUUID();
-  const state = createWaitingRoomState(token);
+  const state = waitingRouletteState(token);
   let now = 1000;
   const pending = new Map<() => void, number>();
-  const room = createRoom(state, undefined, {
+  const game = rouletteRoom({
+    state,
     now: () => now,
     random: () => 0,
     npcRandom: () => 0.2,
-  });
-  room.bindRoundDriver({
-    after(delay, callback) {
-      pending.set(callback, now + delay);
-      return () => void pending.delete(callback);
+    driver: {
+      after(delay, callback) {
+        pending.set(callback, now + delay);
+        return () => void pending.delete(callback);
+      },
+      playRound() {},
+      prepareBluff(id) {
+        pending.set(() => room.acceptBluffSpin(id, { seed: 456789, pocket: 1 }), now);
+      },
     },
-    playRound() {},
-    prepareBluff(id) {
-      pending.set(() => room.acceptBluffSpin(id, { seed: 456789, pocket: 1 }), now);
-    },
   });
+  const { room } = game;
   function tick(duration: number) {
     const end = now + duration;
     for (;;) {
@@ -67,12 +67,9 @@ function setup() {
     now = end;
   }
   function connect(joinToken?: string) {
-    const log: RoomMessage[] = [];
-    const connection = room.connect((message) => log.push(message));
-    const request = (message: RoomRequest) => connection.receive(JSON.stringify(message));
-    request({ type: "join", token: joinToken });
+    const { messages: log, send } = game.connect(joinToken);
     return {
-      send: (command: RoomCommand) => request({ ...command, roundId: state.round.id }),
+      send,
       last: () => log.at(-1),
     };
   }
