@@ -8,7 +8,7 @@ import { createMatchFlow } from "./match-flow.ts";
 
 export type { Accepted, RoomHost, RoundDriver, Seat } from "./context.ts";
 
-/** ROULETTEの進行の入口。共通の部屋は、ここだけを呼ぶ。 */
+/** ROULETTEの進行の入口。 */
 export function createRouletteProgress(room: RoomHost) {
   const { state, now, publishState, driver } = room;
   const livePlayers = () =>
