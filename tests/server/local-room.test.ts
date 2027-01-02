@@ -83,3 +83,12 @@ test("廃棄した卓は、購読者へメッセージを届けない", async ()
   await nextTurn();
   assert.equal(received.length, count);
 });
+
+test("開発パネルの招待の卓で、NPCを追加して開始すると、試合中になる", async () => {
+  const local = createLocalRoom(createVirtualScheduler().scheduler, { hosted: true });
+  await nextTurn();
+  local.send({ type: "addNpc" });
+  local.send({ type: "startGame" });
+  assert.equal(local.state()?.room?.phase, "playing");
+  local.dispose();
+});

@@ -56,7 +56,7 @@ const NO_ROOM: RoomSnapshot = {
 const WAITING_ROOM: RoomSnapshot = {
   ...NO_ROOM,
   role: "host",
-  // SPLENDER の画面が部屋の設定(ROULETTE のもの)で見るのは、練習かどうかだけなので、空にする。
+  // SPLENDER の画面は部屋の設定(ROULETTE のもの)を見ないので、空にする。
   room: { phase: "waiting", settings: {} } as RoomSnapshot["room"],
   floor: {
     phase: "game",

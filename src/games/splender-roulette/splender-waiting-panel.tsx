@@ -53,7 +53,6 @@ export function SplenderWaitingPanel({
 }) {
   const players = room.players ?? [];
   const host = room.role === "host" && game.host === game.me;
-  const canManageNpc = host;
   const canStart =
     host &&
     room.floor?.phase === "game" &&
@@ -99,7 +98,7 @@ export function SplenderWaitingPanel({
                     {isHost && "（ホスト）"}
                   </span>
                   {npc &&
-                    (canManageNpc ? (
+                    (host ? (
                       <>
                         <select
                           aria-label={npcLabel(npc) + " の性格"}
@@ -134,7 +133,7 @@ export function SplenderWaitingPanel({
               );
             })}
           </ul>
-          {canManageNpc && (
+          {host && (
             <button
               type="button"
               className="room-add-npc"
