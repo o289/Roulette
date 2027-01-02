@@ -73,7 +73,7 @@ function setup() {
   }
   const host = connect(token);
   const guest = connect();
-  host.send({ type: "updateSettings", settings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings });
   function reveal(number: number) {
     const id = state.round.id;
     assert.ok(room.advance("spin"));
@@ -191,10 +191,11 @@ test("ラウンド上限を設けず、最後に同時脱落した組だけを�
 
 test("ホストだけが有効な設定で開始でき、コイン精算を終えた時点で勝者を確定して再戦する", () => {
   const { room, state, host, guest, tick, reveal } = setup();
-  guest.send({ type: "updateSettings", settings: defaults });
+  guest.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings: defaults });
   assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
   host.send({
-    type: "updateSettings",
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
     settings: { ...settings, values: { ...settings.values, initialFunds: 10_000 } },
   });
   assert.deepEqual(host.last(), { type: "error", code: "invalid" });
@@ -204,7 +205,7 @@ test("ホストだけが有効な設定で開始でき、コイン精算を終�
   guest.send({ type: "startSelectedGame", gameId: "roulette" });
   assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
   host.send({ type: "startSelectedGame", gameId: "roulette" });
-  guest.send({ type: "updateSettings", settings: defaults });
+  guest.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings: defaults });
   assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
   assert.equal(state.deathmatch?.players.red?.assets, 5000);
   host.send({ type: "place", betId: "straight:3", values: [100] });

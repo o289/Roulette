@@ -13,7 +13,9 @@ import {
   DEFAULT_GAME_SETTINGS,
   GAME_MODES,
   selectGameMode,
+  type GameSettings,
 } from "../../shared/games/roulette/settings.ts";
+import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import type { RoomCommand } from "../../shared/protocol.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
@@ -124,7 +126,7 @@ test("練習モードのルールで確定・続行・終了を管理し、選�
 test("練習モードは時間と保有コインの制限がなく、共通精算後に繰り返す", () => {
   const { host, connect, state, spins, elapse, showResult } = game();
   const settings = { mode: "practice", values: {} } as const;
-  host.send({ type: "updateSettings", settings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings });
   host.send({ type: "startGame" });
   assert.equal(host.last()?.type, "error");
   const guest = connect();
@@ -161,7 +163,11 @@ test("練習モードは時間と保有コインの制限がなく、共通精�
 test("ホストだけが回転中の練習を終了し、同じ部屋で新しいDEATH MATCHを始められる", () => {
   const { host, connect, state, room } = game();
   const guest = connect();
-  host.send({ type: "updateSettings", settings: { mode: "practice", values: {} } });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: { mode: "practice", values: {} },
+  });
   host.send({ type: "startGame" });
   guest.receive({ type: "endPractice" });
   assert.equal(guest.last()?.type, "error");
@@ -186,7 +192,11 @@ test("ホストだけが回転中の練習を終了し、同じ部屋で新し�
 test("配当中に練習を終了すると計画を破棄し、遅れて届く完了通知を無視する", () => {
   const { host, connect, state, room, showResult } = game();
   const guest = connect();
-  host.send({ type: "updateSettings", settings: { mode: "practice", values: {} } });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: { mode: "practice", values: {} },
+  });
   host.send({ type: "startGame" });
   host.send({ type: "place", betId: "straight:0", values: [1000] });
   host.send({ type: "confirmBet" });
@@ -207,7 +217,11 @@ test("配当中に練習を終了すると計画を破棄し、遅れて届く�
 function startedPractice(guests: number) {
   const played = game();
   const joined = Array.from({ length: guests }, () => played.connect());
-  played.host.send({ type: "updateSettings", settings: { mode: "practice", values: {} } });
+  played.host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: { mode: "practice", values: {} },
+  });
   played.host.send({ type: "startGame" });
   const tokens = joined.map((guest) => {
     assert.ok(guest.joined?.type === "joined");
@@ -263,6 +277,57 @@ test("練習で切断した人が置いたBETは、そのラウンドに残る",
     state.ledger.bets.map((bet) => bet.owner),
     ["blue"],
   );
+});
+
+/** ホストとゲストがROULETTEに入り、待機画面を開いた状態にする。 */
+function enteredWaiting() {
+  const played = game();
+  const guest = played.connect();
+  const enter = () => {
+    const transitionId = played.state.floor.transitionId + 1;
+    played.host.send({ type: "enterGame", gameId: "roulette", transitionId });
+    played.host.send({ type: "gameReady", transitionId });
+    guest.send({ type: "gameReady", transitionId });
+    assert.equal(played.state.floor.phase, "game");
+  };
+  enter();
+  return { ...played, guest, enter };
+}
+
+const update = (settings: GameSettings): RoomCommand => ({
+  type: "updateSelectedGameSettings",
+  gameId: "roulette",
+  settings,
+});
+
+test("練習を選ぶと、NPCが外れて、追加できない", () => {
+  const { host, guest, state } = enteredWaiting();
+  host.send({ type: "addNpc" });
+  assert.equal(host.snapshot().players?.length, 3);
+  host.send(update(selectGameMode(undefined, PRACTICE)));
+  assert.equal(state.npcs, undefined);
+  assert.equal(guest.snapshot().npcs, undefined);
+  assert.equal(guest.snapshot().players?.length, 2);
+  host.send({ type: "addNpc" });
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
+  assert.equal(state.npcs, undefined);
+});
+
+test("練習を終了して入り直した待機画面には、盤の区分を残した設定が出る", () => {
+  const { host, guest, state, enter } = enteredWaiting();
+  host.send(update({ ...selectGameMode(undefined, PRACTICE), variant: "american" }));
+  host.send({ type: "startGame" });
+  assert.equal(state.practice?.roundNumber, 1);
+  host.receive({ type: "endPractice" });
+  assert.equal(state.floor.phase, "floor");
+  enter();
+  for (const client of [host, guest]) {
+    assert.equal(client.snapshot().room?.phase, "waiting");
+    assert.deepEqual(client.snapshot().floor?.settings, {
+      ...DEFAULT_GAME_SETTINGS,
+      variant: "american",
+    });
+  }
 });
 
 const chips = (count: number) => Array<5>(count).fill(5);

@@ -42,7 +42,7 @@ test("終了した部屋で、部屋と参加者を保ったまま全員を待�
   const host = connect(hostToken);
   const guest = connect();
   const settings = selectGameMode(undefined, SIMPLE);
-  host.send({ type: "updateSettings", settings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings });
   host.send({ type: "addNpc" });
   const sessionsBefore = { ...state.sessions };
   host.send({ type: "startGame" });
@@ -82,7 +82,7 @@ test("終了した部屋で、部屋と参加者を保ったまま全員を待�
 
   guest.send({ type: "returnToWaiting" });
   assert.equal(state.room?.phase, "waiting");
-  assert.deepEqual(state.room?.settings, settings);
+  assert.deepEqual(state.floor.settings, settings);
   assert.deepEqual(state.sessions, sessionsBefore);
   assert.strictEqual(state.npcs, npcsDuringMatch);
   assert.equal(state.round.id, oldRoundId + 1);
@@ -101,7 +101,7 @@ test("終了した部屋で、部屋と参加者を保ったまま全員を待�
     assert.equal(snapshot.room?.phase, "waiting");
     assert.equal(snapshot.deathmatch, undefined);
     assert.equal(snapshot.players?.length, 3);
-    assert.deepEqual(snapshot.room?.settings, settings);
+    assert.deepEqual(snapshot.floor?.settings, settings);
   }
   assert.equal(guest.snapshot()?.role, "participant");
   assert.equal(host.snapshot()?.role, "host");

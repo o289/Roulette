@@ -12,6 +12,7 @@ import {
   GAME_MODES,
   selectGameMode,
   type GameModeDefinition,
+  type GameSettings,
 } from "../../shared/games/roulette/settings.ts";
 
 /** 入れるゲームの、リスクを表す数値。ゲームを足して書き忘れると、型の検査が失敗する。 */
@@ -85,7 +86,12 @@ async function startSolo(gameId: EnterableGameId, { mode, npcs }: SoloCase) {
   const send = (value: Record<string, unknown>) => command(value as RoomCommand);
   send({ type: "enterGame", gameId, transitionId: 1 });
   send({ type: "gameReady", transitionId: 1 });
-  if (mode) send({ type: "updateSettings", settings: selectGameMode(undefined, mode) });
+  if (mode)
+    send({
+      type: "updateSelectedGameSettings",
+      gameId: "roulette",
+      settings: selectGameMode(undefined, mode),
+    });
   for (let count = 0; count < npcs; count++) send({ type: "addNpc" });
   send({ type: "startSelectedGame", gameId });
   await new Promise((resolve) => setImmediate(resolve));
@@ -93,7 +99,7 @@ async function startSolo(gameId: EnterableGameId, { mode, npcs }: SoloCase) {
     errors: messages.filter((message) => message.type === "error"),
     // 試合に入った NPC の数。ROULETTE は参加者から人1人を引き、専用卓は渡された性格の数。
     joinedNpcs: state.deathmatch ? Object.keys(state.deathmatch.players).length - 1 : externalNpcs,
-    mode: state.room?.settings.mode,
+    mode: (state.floor.settings as GameSettings | undefined)?.mode,
     started:
       state.floor.phase === "game" && (state.floor.started || state.room?.phase === "playing"),
   };

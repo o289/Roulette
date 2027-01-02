@@ -98,7 +98,6 @@ function renderTable(snapshot: RoomSnapshot) {
     lastWheelFrame: { current: null },
     listen: () => () => {},
     send: vi.fn(() => true),
-    saveSettings: vi.fn(),
   } as unknown as RoomSession;
   // 本番と同じ `#root` の中に描く。ないと画面の高さが合わず、下寄せの表示の位置がずれる。
   const root = document.body.appendChild(

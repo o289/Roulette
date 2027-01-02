@@ -14,7 +14,11 @@ import { BLUFF } from "../../shared/games/roulette/modes/bluff.ts";
 import { DEATHMATCH } from "../../shared/games/roulette/modes/deathmatch.ts";
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
-import { DEFAULT_GAME_SETTINGS, selectGameMode } from "../../shared/games/roulette/settings.ts";
+import {
+  DEFAULT_GAME_SETTINGS,
+  selectGameMode,
+  type GameSettings,
+} from "../../shared/games/roulette/settings.ts";
 import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import type { RoomCommand, RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
@@ -106,7 +110,11 @@ function player(game: RouletteTestRoom, token?: string) {
 
 const mode = (
   selected: typeof SIMPLE | typeof PRACTICE | typeof BLUFF | typeof DEATHMATCH,
-): RoomCommand => ({ type: "updateSettings", settings: selectGameMode(undefined, selected) });
+): RoomCommand => ({
+  type: "updateSelectedGameSettings",
+  gameId: "roulette",
+  settings: selectGameMode(undefined, selected),
+});
 
 /** 回転の結果が出て、精算を始めた状態にする。 */
 function settle({ state, game }: ReturnType<typeof setup>) {
@@ -166,7 +174,7 @@ test("命令の受け付けの印は、命令した人にだけ届く", () => {
     assert.equal(message?.type, "state");
     return message.accepted;
   };
-  assert.equal(accepted(host), "updateSettings");
+  assert.equal(accepted(host), "updateSelectedGameSettings");
   assert.equal(accepted(guest), undefined);
 });
 
@@ -175,12 +183,16 @@ test("練習を終了すると、回転を取り消し、選んだホイール�
   const host = game.connect(HOST);
   game.connect();
   const practice = selectGameMode(undefined, PRACTICE);
-  host.send({ type: "updateSettings", settings: { ...practice, variant: "american" } });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: { ...practice, variant: "american" },
+  });
   host.send({ type: "startGame" });
   const before = game.cancelled();
   host.send({ type: "endPractice" } as unknown as RoomCommand);
   assert.equal(game.state.room?.phase, "waiting");
-  assert.equal(game.state.room?.settings.variant, "american");
+  assert.equal((game.state.floor.settings as GameSettings | undefined)?.variant, "american");
   assert.ok(game.cancelled() > before);
 });
 
@@ -403,7 +415,11 @@ test("試合を終えてからフロアへ戻ると、ルール設定は既定�
   const host = connect(HOST);
   connect();
   const simple = selectGameMode(undefined, SIMPLE);
-  host.send({ type: "updateSettings", settings: { ...simple, variant: "american" } });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: { ...simple, variant: "american" },
+  });
   host.send({ type: "startGame" });
   assert.equal(state.room?.phase, "playing");
   finish(state);
@@ -412,7 +428,7 @@ test("試合を終えてからフロアへ戻ると、ルール設定は既定�
   host.send({ type: "returnToFloor", transitionId });
   assert.equal(state.floor.phase, "floor");
   assert.equal(state.floor.transitionId, transitionId + 1);
-  assert.deepEqual(state.room?.settings, DEFAULT_GAME_SETTINGS);
+  assert.deepEqual(state.floor.settings, DEFAULT_GAME_SETTINGS);
 });
 
 test("試合中のゲストは、手持ちが開始前の共有卓と同じでも、切れた後に席が残る", () => {

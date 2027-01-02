@@ -41,7 +41,12 @@ const accepted: RoomRequest[] = [
   { type: "selectBluffVote", roundId, choice: "blue" },
   { type: "confirmBluffVote", roundId },
   { type: "closeBluffVote", roundId },
-  { type: "updateSettings", roundId, settings: DEFAULT_GAME_SETTINGS },
+  {
+    type: "updateSelectedGameSettings",
+    roundId,
+    gameId: "roulette",
+    settings: DEFAULT_GAME_SETTINGS,
+  },
   { type: "exchange", roundId, from: 100, to: 10, count: 2 },
 ];
 

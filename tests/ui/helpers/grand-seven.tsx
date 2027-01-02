@@ -100,7 +100,7 @@ export async function openGrandSeven({
     },
   } as unknown as RoomSnapshot;
   const props = {
-    session: { room, roomPending: false, roomStatus: feedback, send, saveSettings: vi.fn() },
+    session: { room, roomPending: false, roomStatus: feedback, send },
     lobby: {
       roomId: "ROOM42",
       inviteUrl: "https://example.invalid/?room=ROOM42",

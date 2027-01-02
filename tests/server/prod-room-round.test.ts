@@ -45,7 +45,7 @@ async function closedRound() {
   const host = await room.connect(TOKEN);
   const guest = await room.connect();
   const settings = selectGameMode(undefined, SIMPLE);
-  host.send({ type: "updateSettings", roundId: 1, settings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", roundId: 1, settings });
   host.send({ type: "startGame", roundId: 1 });
   // 開始で回の番号が進む。最低BET(250)を超える額を賭ける。
   const roundId = latest(host.sent).round.id;
@@ -100,7 +100,7 @@ test("BLUFFの回転中に本番の部屋が起き直すと、やり直さず続
   const host = await room.connect(TOKEN);
   const players = [host, await room.connect(), await room.connect()];
   const settings = selectGameMode(undefined, BLUFF);
-  host.send({ type: "updateSettings", roundId: 1, settings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", roundId: 1, settings });
   host.send({ type: "startGame", roundId: 1 });
   await run(room, () => latest(host.sent).round.phase === "bluffRole");
   const alarmAt = (room.saved() as { alarmAt: number | null }).alarmAt;
@@ -124,7 +124,12 @@ test("本番の部屋は、段階の期限を予約の時刻として保存す�
   const host = await room.connect(TOKEN);
   await room.connect();
   const saved = () => room.saved() as { alarmAt: number | null };
-  host.send({ type: "updateSettings", roundId: 1, settings: selectGameMode(undefined, SIMPLE) });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    roundId: 1,
+    settings: selectGameMode(undefined, SIMPLE),
+  });
   host.send({ type: "startGame", roundId: 1 });
   await vi.advanceTimersByTimeAsync(0);
   const endsAt = latest(host.sent).deathmatch!.endsAt;

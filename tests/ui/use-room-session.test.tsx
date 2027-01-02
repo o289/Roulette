@@ -51,7 +51,7 @@ test("設定の保存は、反映の返事が来たら成功になる", async ()
     saved = hook.result.current.saveSettings(DEFAULT_GAME_SETTINGS);
   });
   assert.deepEqual(send.mock.calls[0], [
-    { type: "updateSettings", settings: DEFAULT_GAME_SETTINGS },
+    { type: "updateSelectedGameSettings", gameId: "roulette", settings: DEFAULT_GAME_SETTINGS },
     2,
   ]);
   assert.equal(hook.result.current.roomPending, true);
@@ -61,7 +61,7 @@ test("設定の保存は、反映の返事が来たら成功になる", async ()
   receive(state("place"));
   await act(async () => {});
   assert.equal(settled, false);
-  receive(state("updateSettings"));
+  receive(state("updateSelectedGameSettings"));
   assert.equal(await saved, true);
   assert.equal(hook.result.current.roomPending, false);
 });

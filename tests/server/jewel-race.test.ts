@@ -141,7 +141,8 @@ test("両クライアントに同じ回数を表示し、最終宝石の配当�
   const host = connect(token),
     guest = connect();
   host.send({
-    type: "updateSettings",
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
     settings: { ...settings, values: { ...settings.values, minimumBet: 100, jewelTarget: 1 } },
   });
   host.send({ type: "startGame" });

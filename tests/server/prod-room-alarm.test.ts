@@ -73,7 +73,7 @@ async function startedRoom(settings: GameSettings, guests = 1) {
   const host = await room.connect(TOKEN);
   const players = [host];
   for (let index = 0; index < guests; index++) players.push(await room.connect());
-  host.send({ type: "updateSettings", roundId: 1, settings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", roundId: 1, settings });
   host.send({ type: "startGame", roundId: 1 });
   await vi.advanceTimersByTimeAsync(0);
   return { room, host, players };

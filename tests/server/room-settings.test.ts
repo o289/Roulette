@@ -7,7 +7,8 @@ import {
   selectGameMode,
 } from "../../shared/games/roulette/settings.ts";
 import { DEATHMATCH } from "../../shared/games/roulette/modes/deathmatch.ts";
-import { confirmRoomSettings } from "../../server/core/games/roulette/room-settings.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
+import type { RoomCommand, RoomSnapshot } from "../../shared/protocol.ts";
 
 test("DEATH MATCHは指定された5つの初期値で始まる", () => {
   assert.deepEqual(DEFAULT_GAME_SETTINGS, {
@@ -61,21 +62,52 @@ test("不明なモードや不足・余分・非対応のプリセット値を�
   assert.equal(readGameSettings({ mode, values: Object.create(values) }), null);
 });
 
-test("待機室のホストだけが確定済み設定全体を置き換えられる", () => {
-  const waiting = { phase: "waiting", settings: DEFAULT_GAME_SETTINGS } as const;
-  const playing = { ...waiting, phase: "playing" } as const;
+test("ROULETTEのルール設定は、ホストだけが開始の前にだけ変えられ、全員に届く", () => {
+  const token = crypto.randomUUID();
+  const state = waitingRouletteState(token);
+  const game = rouletteRoom({ state, driver: { after: () => () => {}, playRound() {} } });
+  function connect(joinToken?: string) {
+    const { messages, send } = game.connect(joinToken);
+    const settings = () => {
+      const delivered = [...messages]
+        .reverse()
+        .find((message) => message.type === "state" || message.type === "joined");
+      assert.ok(delivered);
+      return (delivered.state as RoomSnapshot).floor?.settings;
+    };
+    return { send, settings, last: () => messages.at(-1) };
+  }
+  const host = connect(token);
+  const guest = connect();
+  host.send({ type: "enterGame", gameId: "roulette", transitionId: 1 });
+  host.send({ type: "gameReady", transitionId: 1 });
+  guest.send({ type: "gameReady", transitionId: 1 });
+  assert.equal(state.floor.phase, "game");
+
   const draft = cyclePreset(
-    cyclePreset(waiting.settings, "initialFunds", 1),
+    cyclePreset(DEFAULT_GAME_SETTINGS, "initialFunds", 1),
     "increaseInterval",
     1,
   );
-
-  assert.equal(confirmRoomSettings(waiting, "participant", draft), null);
-  assert.equal(confirmRoomSettings(playing, "host", draft), null);
-  assert.equal(confirmRoomSettings(waiting, "host", { mode: draft.mode, values: {} }), null);
-  assert.equal(waiting.settings, DEFAULT_GAME_SETTINGS);
-  assert.deepEqual(confirmRoomSettings(waiting, "host", draft), {
-    phase: "waiting",
-    settings: draft,
+  const update = (settings: unknown): RoomCommand => ({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings,
   });
+  guest.send(update(draft));
+  assert.equal(guest.last()?.type, "error");
+  host.send(update({ mode: draft.mode, values: {} }));
+  assert.equal(host.last()?.type, "error");
+  assert.deepEqual(state.floor.settings, DEFAULT_GAME_SETTINGS);
+
+  host.send(update(draft));
+  assert.deepEqual(host.settings(), draft);
+  assert.deepEqual(guest.settings(), draft);
+  assert.deepEqual(connect().settings(), draft);
+
+  host.send({ type: "startSelectedGame", gameId: "roulette" });
+  assert.equal(state.room?.phase, "playing");
+  host.send(update(DEFAULT_GAME_SETTINGS));
+  assert.equal(host.last()?.type, "error");
+  assert.deepEqual(guest.settings(), draft);
 });

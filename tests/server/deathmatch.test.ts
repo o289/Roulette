@@ -138,11 +138,11 @@ test("ホストだけが2〜6人で開始でき、全員に同じ設定が届く
     mode: "deathmatch",
     values: { ...defaults, betDurationSeconds: 15, initialFunds: 2500 },
   } as const;
-  host.send({ type: "updateSettings", settings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings });
   host.send({ type: "startGame" });
   assert.equal(state.room?.phase, "playing");
-  assert.deepEqual(host.snapshot().room?.settings, settings);
-  assert.deepEqual(guest.snapshot().room?.settings, settings);
+  assert.deepEqual(host.snapshot().floor?.settings, settings);
+  assert.deepEqual(guest.snapshot().floor?.settings, settings);
   assert.equal(state.deathmatch?.endsAt, 15_100);
   assert.equal(Object.keys(state.deathmatch?.players ?? {}).length, 6);
   assert.equal(chipValue(host.snapshot().held), 2500);
@@ -420,14 +420,14 @@ test("待機室はホストの確定設定だけを同期し、開始前のコ�
     mode: "deathmatch",
     values: { ...defaults, initialFunds: 10000, initialMinimumBet: 500 },
   } as const;
-  guest.send({ type: "updateSettings", settings });
+  guest.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings });
   assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
-  assert.deepEqual(host.snapshot().room?.settings, DEFAULT_GAME_SETTINGS);
-  host.send({ type: "updateSettings", settings });
+  assert.deepEqual(host.snapshot().floor?.settings, DEFAULT_GAME_SETTINGS);
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings });
   assert.equal(host.snapshot().room?.phase, "waiting");
-  assert.deepEqual(guest.snapshot().room?.settings, settings);
+  assert.deepEqual(guest.snapshot().floor?.settings, settings);
   const nextGuest = connect();
-  assert.deepEqual(nextGuest.snapshot().room?.settings, settings);
+  assert.deepEqual(nextGuest.snapshot().floor?.settings, settings);
   assert.equal(chipValue(guest.snapshot().held), 0);
   host.send({ type: "exchange", from: 1000, to: 100 });
   assert.deepEqual(host.last(), { type: "error", code: "rejected" });
@@ -437,10 +437,14 @@ test("待機室はホストの確定設定だけを同期し、開始前のコ�
   assert.equal(chipValue(guest.snapshot().held), 10000);
   const playing = state.ledger;
   host.send({ type: "startGame" });
-  host.send({ type: "updateSettings", settings: DEFAULT_GAME_SETTINGS });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: DEFAULT_GAME_SETTINGS,
+  });
   assert.deepEqual(host.last(), { type: "error", code: "rejected" });
   assert.equal(state.ledger, playing);
-  assert.deepEqual(host.snapshot().room?.settings, settings);
+  assert.deepEqual(host.snapshot().floor?.settings, settings);
 });
 
 test("全員脱落時に最後の参加者だけを含むショーダウンを一度配信する", () => {

@@ -9,7 +9,7 @@ import {
   type RouletteTestRoom,
 } from "./helpers/roulette-room.ts";
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
-import { selectGameMode } from "../../shared/games/roulette/settings.ts";
+import { selectGameMode, type GameSettings } from "../../shared/games/roulette/settings.ts";
 import { DOUBLE_ZERO, JEWEL_POCKETS } from "../../shared/games/common/roulette.ts";
 import { ALL_JEWELS_BET_ID } from "../../shared/games/common/roulette-rules.ts";
 import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
@@ -215,15 +215,26 @@ test("アメリカン方式で00を同期し、ヨーロピアン専用BETを拒
   const guest = join(game);
   const practice = selectGameMode(undefined, PRACTICE);
   guest.send({
-    type: "updateSettings",
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
     roundId: 1,
     settings: { ...practice, variant: "american" },
   });
   guest.rejected();
-  host.send({ type: "updateSettings", roundId: 1, settings: { ...practice, variant: "american" } });
-  assert.equal(guest.snapshot().room?.settings.variant, "american");
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    roundId: 1,
+    settings: { ...practice, variant: "american" },
+  });
+  assert.equal((guest.snapshot().floor?.settings as GameSettings | undefined)?.variant, "american");
   host.send({ type: "startGame", roundId: 1 });
-  host.send({ type: "updateSettings", roundId: 2, settings: practice });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    roundId: 2,
+    settings: practice,
+  });
   host.rejected();
   assert.equal(room.rouletteVariant(), "american");
 
@@ -279,7 +290,7 @@ test("サーバーは同じ宝石区分への追加を受け付け、すべて�
   const host = join(game, hostToken);
   join(game);
   const settings = { ...selectGameMode(undefined, PRACTICE), variant: "jewelry" as const };
-  host.send({ type: "updateSettings", roundId: 1, settings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", roundId: 1, settings });
   host.send({ type: "startGame", roundId: 1 });
   const ruby = `straight:${JEWEL_POCKETS[0].id}`;
   const bet = { type: "place", roundId: 2, values: [10] } as const;
