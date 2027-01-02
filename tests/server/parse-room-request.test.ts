@@ -70,6 +70,8 @@ test("形が違う命令は、読み取らない", () => {
     { type: "place", roundId, betId: "straight:1", values: [] },
     { type: "selectBluffVote", roundId, choice: "nobody" },
     { type: "updateSettings", roundId, settings: {} },
+    // 消した命令は、正しい設定を付けても読み取らない。
+    { type: "updateSettings", roundId, settings: DEFAULT_GAME_SETTINGS },
     { type: "exchange", roundId, from: 100, to: 3 },
     { type: "undo" },
     { type: "addNpc" },

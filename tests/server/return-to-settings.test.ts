@@ -110,6 +110,7 @@ test("待機画面に戻った後、ルールを変えて新しい試合を始�
   host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings: next });
   host.send({ type: "startGame" });
   assert.equal(state.room?.phase, "playing");
+  assert.equal(state.room?.settings.mode, next.mode);
   assert.equal((state.floor.settings as GameSettings | undefined)?.mode, next.mode);
   assert.equal(state.deathmatch?.roundNumber, 1);
   assert.equal(state.deathmatch?.result, null);

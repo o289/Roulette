@@ -1,0 +1,79 @@
+// floor.settings を持たない公開前の保存を、本番の部屋で読み直すテスト(#246)。
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { unpackCheckpoint } from "../../server/prod/checkpoint-pack.ts";
+import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
+import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
+import { selectGameMode, type GameSettings } from "../../shared/games/roulette/settings.ts";
+import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
+import rouletteFinished from "./fixtures/pre-231/roulette-finished.json" with { type: "json" };
+import { prodRoom } from "./helpers/prod-room.ts";
+
+const TOKEN = "00000000-0000-4000-8000-000000000000";
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.parse("2027-01-01T00:00:10Z"));
+});
+afterEach(() => void vi.useRealTimers());
+
+const latest = (sent: RoomMessage[]) =>
+  ([...sent].reverse().find((message) => message.type === "state" || message.type === "joined") as
+    | { state: RoomSnapshot }
+    | undefined)!.state;
+
+async function reload(saved: unknown) {
+  const room = await prodRoom({ name: "ABC123", saved: structuredClone(saved) });
+  const host = await room.connect(TOKEN);
+  return { room, host, state: () => latest(host.sent) };
+}
+
+/** 待機中のルール設定を `room.settings` だけに持つ、公開前の形の保存。 */
+async function oldWaitingSave(settings: GameSettings) {
+  const room = await prodRoom({ name: "ABC123" });
+  await room.create(TOKEN);
+  await room.connect(TOKEN);
+  await vi.advanceTimersByTimeAsync(0);
+  const saved = unpackCheckpoint(structuredClone(room.saved())) as {
+    state: {
+      room: { phase: "waiting"; settings: GameSettings };
+      floor: { settings?: unknown };
+    };
+  };
+  saved.state.room = { phase: "waiting", settings };
+  delete saved.state.floor.settings;
+  return saved;
+}
+
+test("公開前の待機中の保存を読み直すと、フロアの設定に選んだ設定が出て、その設定で始まる", async () => {
+  const simple = selectGameMode(undefined, SIMPLE);
+  const settings = { ...simple, values: { ...simple.values, initialFunds: 2500 } } as GameSettings;
+  const { room, host, state } = await reload(await oldWaitingSave(settings));
+  assert.deepEqual(state().floor?.settings, settings);
+  await room.connect();
+  host.send({ type: "startGame", roundId: state().round.id });
+  await vi.advanceTimersByTimeAsync(0);
+  assert.equal(state().room?.phase, "playing");
+  assert.deepEqual(state().room?.settings, settings);
+  const held = Object.entries(state().held).reduce(
+    (sum, [value, count]) => sum + Number(value) * count,
+    0,
+  );
+  assert.equal(held, 2500);
+});
+
+test("公開前の練習の待機中の保存を読み直すと、NPCを足せない", async () => {
+  const practice = selectGameMode(undefined, PRACTICE);
+  const { host, state } = await reload(await oldWaitingSave(practice));
+  assert.deepEqual(state().floor?.settings, practice);
+  host.send({ type: "addNpc", roundId: state().round.id });
+  assert.deepEqual(host.sent.at(-1), { type: "error", code: "rejected" });
+  assert.equal(state().npcs, undefined);
+});
+
+test("公開前の形で保存した結果の画面の部屋を読み直すと、フロアの設定は保存していたSIMPLEになる", async () => {
+  const { state } = await reload(rouletteFinished);
+  assert.equal(state().room?.phase, "waiting");
+  assert.deepEqual(state().floor?.settings, rouletteFinished.state.room.settings);
+  assert.equal(rouletteFinished.state.room.settings.mode, "simple");
+});

@@ -95,9 +95,9 @@ test("ROULETTEのルール設定は、ホストだけが開始の前にだけ変
     settings,
   });
   guest.send(update(draft));
-  assert.equal(guest.last()?.type, "error");
+  assert.deepEqual(guest.last(), { type: "error", code: "rejected" });
   host.send(update({ mode: draft.mode, values: {} }));
-  assert.equal(host.last()?.type, "error");
+  assert.deepEqual(host.last(), { type: "error", code: "invalid" });
   assert.deepEqual(state.floor.settings, DEFAULT_GAME_SETTINGS);
 
   host.send(update(draft));
@@ -108,6 +108,6 @@ test("ROULETTEのルール設定は、ホストだけが開始の前にだけ変
   host.send({ type: "startSelectedGame", gameId: "roulette" });
   assert.equal(state.room?.phase, "playing");
   host.send(update(DEFAULT_GAME_SETTINGS));
-  assert.equal(host.last()?.type, "error");
+  assert.deepEqual(host.last(), { type: "error", code: "rejected" });
   assert.deepEqual(guest.settings(), draft);
 });
