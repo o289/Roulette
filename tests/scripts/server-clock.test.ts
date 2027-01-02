@@ -3,9 +3,7 @@ import { test, afterAll, afterEach, beforeAll } from "vite-plus/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer, type ViteDevServer } from "vite";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import type { RoomMessage } from "../../shared/protocol.ts";
+import { rouletteRoom, waitingRouletteState } from "../server/helpers/roulette-room.ts";
 
 let vite: ViteDevServer;
 // 画面の部品と同じ読み込み方で取り出し、時刻の補正を共有する。
@@ -56,14 +54,8 @@ test("端末の時計が40秒進んでいても、最終結果がすぐ閉じな
 
 test("ROULETTEのサーバーが送る状態に、サーバーの時刻が入る", () => {
   const token = "11111111-1111-4111-8111-111111111111";
-  const room = createRoom(createWaitingRoomState(token), undefined, { now: () => 12_345 });
-  const messages: RoomMessage[] = [];
-  room
-    .connect(
-      (message) => messages.push(message),
-      () => {},
-    )
-    .receive(JSON.stringify({ type: "join", token }));
+  const game = rouletteRoom({ state: waitingRouletteState(token), now: () => 12_345 });
+  const { messages } = game.connect(token, () => {});
   const joined = messages.at(-1);
   assert.equal(joined?.type, "joined");
   assert.equal(joined.state.serverTime, 12_345);

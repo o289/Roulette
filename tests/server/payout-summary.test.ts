@@ -1,10 +1,9 @@
 // 配当の後の精算表。だれがいくら賭けて、いくら戻り、手持ちがいくらになったかを出す。
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import type { SplenderPublicPlayer } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { purseFromTotal } from "../../shared/games/common/chip-purse.ts";
-import { createRoom } from "../../server/core/room/room-service.ts";
+import { rouletteRoom, type RouletteTestRoom } from "./helpers/roulette-room.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import { planSettlement } from "../../shared/games/common/state/roulette-settlement.ts";
 import { roulettePayoutRows, showsPayoutSummary } from "../../src/games/roulette/payout-rows.ts";
@@ -106,14 +105,8 @@ test("精算表: SPLENDER の宝石の賭けは、個数で表示する", () => 
   assert.deepEqual(amounts(rows), [[first, 4, 12, 8, 20]]);
 });
 
-function join(room: ReturnType<typeof createRoom>) {
-  const messages: RoomMessage[] = [];
-  const connection = room.connect(
-    (message) => messages.push(message),
-    () => {},
-  );
-  const send = (request: RoomRequest) => connection.receive(JSON.stringify(request));
-  send({ type: "join" } as RoomRequest);
+function join(game: RouletteTestRoom) {
+  const { messages, request: send } = game.connect(undefined, () => {});
   return {
     send,
     snapshot() {
@@ -125,9 +118,10 @@ function join(room: ReturnType<typeof createRoom>) {
 }
 
 test("精算表: 精算中の部屋の状態に、全員の配当後の手持ちが入る", () => {
-  const room = createRoom();
-  const a = join(room);
-  const b = join(room);
+  const game = rouletteRoom();
+  const { room } = game;
+  const a = join(game);
+  const b = join(game);
   const total = (held: Record<string, number>) =>
     Object.entries(held).reduce((sum, [value, count]) => sum + Number(value) * count, 0);
   const openingA = total(a.snapshot().held);

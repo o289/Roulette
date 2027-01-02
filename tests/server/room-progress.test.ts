@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import {
+  rouletteRoom,
+  waitingRouletteState,
+  type RouletteTestRoom,
+} from "./helpers/roulette-room.ts";
 import { BLUFF, BLUFF_TIMING } from "../../shared/games/roulette/modes/bluff.ts";
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import { selectGameMode, type GameSettings } from "../../shared/games/roulette/settings.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { ELIMINATION_MS, MAX_SETTLEMENT_WAIT_MS, STANDINGS_MS } from "../../shared/round-timing.ts";
 import type { SplenderRoomTransport } from "../../server/core/games/splender-roulette/common-room.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
@@ -31,36 +33,37 @@ function setup({
   spinFails = () => false,
 }: { splender?: SplenderRoomTransport; spinFails?: () => boolean } = {}) {
   const token = crypto.randomUUID();
-  const state = createWaitingRoomState(token);
+  const state = waitingRouletteState(token);
   let now = 1000;
   const pending = new Map<() => void, number>();
   const spins: number[] = [];
-  let room: ReturnType<typeof createRoom>;
+  let current: RouletteTestRoom;
   function bind() {
-    room = createRoom(state, undefined, {
+    current = rouletteRoom({
+      state,
       now: () => now,
       random: () => 0,
       npcRandom: () => 0.2,
       casinoGames: { "splender-roulette": splender },
-    });
-    room.bindRoundDriver({
-      after(delay, callback) {
-        const run = () => callback();
-        pending.set(run, now + delay);
-        return () => void pending.delete(run);
+      driver: {
+        after(delay, callback) {
+          const run = () => callback();
+          pending.set(run, now + delay);
+          return () => void pending.delete(run);
+        },
+        playRound: (id) => void spins.push(id),
+        prepareBluff(id) {
+          pending.set(
+            () =>
+              spinFails()
+                ? current.room.rejectBluffSpin(id)
+                : current.room.acceptBluffSpin(id, { seed: 456789, pocket: 1 }),
+            now,
+          );
+        },
       },
-      playRound: (id) => void spins.push(id),
-      prepareBluff(id) {
-        pending.set(
-          () =>
-            spinFails()
-              ? room.rejectBluffSpin(id)
-              : room.acceptBluffSpin(id, { seed: 456789, pocket: 1 }),
-          now,
-        );
-      },
     });
-    return room;
+    return current.room;
   }
   function tick(duration: number) {
     const end = now + duration;
@@ -74,20 +77,18 @@ function setup({
     now = end;
   }
   function connect(joinToken?: string) {
-    const log: RoomMessage[] = [];
-    const connection = room.connect((message) => log.push(message));
-    const request = (message: RoomRequest) => connection.receive(JSON.stringify(message));
-    request({ type: "join", token: joinToken });
+    const { messages: log, request, send, disconnect } = current.connect(joinToken);
     const joined = log[0];
     return {
       token: joined?.type === "joined" ? joined.token : undefined,
       last: () => log.at(-1),
-      disconnect: () => connection.disconnect(),
+      disconnect,
       leave: () => request({ type: "leave" }),
-      send: (command: RoomCommand) => request({ ...command, roundId: state.round.id }),
+      send,
     };
   }
   function finishSpin(result = 1) {
+    const { room } = current;
     assert.ok(room.advance("spin"));
     room.publishWheel(state.round.id, spun(result));
     assert.ok(room.advance("result"));
@@ -104,7 +105,7 @@ function setup({
     finishSpin,
     token,
     get room() {
-      return room;
+      return current.room;
     },
   };
 }

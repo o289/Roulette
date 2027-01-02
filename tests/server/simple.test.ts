@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { rankPlayers } from "../../server/core/games/roulette/modes/ranked/rules.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import { selectGameMode, readGameSettings } from "../../shared/games/roulette/settings.ts";
@@ -12,7 +11,7 @@ import {
   SHOWDOWN_MS,
   STANDINGS_MS,
 } from "../../shared/round-timing.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
+import type { RoomMessage } from "../../shared/protocol.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import { chooseSimplePlan } from "../../server/core/games/roulette/modes/simple/npc-strategy.ts";
 
@@ -23,19 +22,21 @@ function setup() {
   let time = 10;
   const token = crypto.randomUUID();
   const pending = new Map<() => void, number>();
-  const state = createWaitingRoomState(token);
-  const room = createRoom(state, undefined, {
+  const state = waitingRouletteState(token);
+  const match = rouletteRoom({
+    state,
     now: () => time,
     random: () => 0.1,
     npcRandom: () => 0.265,
-  });
-  room.bindRoundDriver({
-    after(delay, run) {
-      pending.set(run, time + delay);
-      return () => pending.delete(run);
+    driver: {
+      after(delay, run) {
+        pending.set(run, time + delay);
+        return () => pending.delete(run);
+      },
+      playRound() {},
     },
-    playRound() {},
   });
+  const { room } = match;
   function advance(ms: number) {
     const end = time + ms;
     for (;;) {
@@ -48,14 +49,15 @@ function setup() {
     time = end;
   }
   function connect(session?: string) {
-    const messages: RoomMessage[] = [];
-    const connection = room.connect((message) => messages.push(message));
-    const request = (input: RoomRequest) => connection.receive(JSON.stringify(input));
-    request({ type: "join", token: session });
+    const { messages, request, send, disconnect } = match.connect(session);
+    const [joined] = messages;
     return {
+      joined,
+      token: joined?.type === "joined" ? joined.token : undefined,
       request,
       last: () => messages.at(-1),
-      send: (command: RoomCommand) => request({ ...command, roundId: state.round.id }),
+      send,
+      disconnect,
     };
   }
   function settle(number: number) {
@@ -201,4 +203,80 @@ test("再戦ではNPC設定を保ち、古い退出要求を拒否し、参加�
   host.request({ type: "leave", roundId: old });
   assert.deepEqual(host.last(), { type: "error", code: "rejected" });
   assert.equal(rankPlayers(state.deathmatch!).length, 2);
+});
+
+/** 3人で3ラウンドを遊び、順位戦の結果の画面まで進める。 */
+function rankedResults() {
+  const table = setup();
+  const players = [table.host, table.connect(), table.connect()] as const;
+  table.host.send({ type: "startGame" });
+  for (let round = 1; round <= 3; round++) {
+    for (const player of players) {
+      player.send({ type: "place", betId: redBet, values: [100, 100, 100] });
+      player.send({ type: "confirmBet" });
+    }
+    table.settle(1);
+    table.advance(STANDINGS_MS);
+    if (round === 2) table.advance(FINAL_ROUND_MS);
+  }
+  const [host, blue, green] = players;
+  const results = seen(host);
+  assert.equal(results.room?.phase, "finished");
+  assert.equal(results.deathmatch?.competition?.settledRounds, 3);
+  return { ...table, host, blue, green };
+}
+
+/** 最後に届いた状態。 */
+function seen(player: { last(): RoomMessage | undefined }) {
+  const message = player.last();
+  assert.ok(message?.type === "state" || message?.type === "joined");
+  return message.state;
+}
+
+test("順位戦の結果の画面でホストが退出すると、部屋は残り、次の人がホストになって再戦できる", () => {
+  const { host, blue, green } = rankedResults();
+  host.request({ type: "leave" });
+  assert.deepEqual(host.last(), { type: "left" });
+  for (const player of [blue, green]) {
+    assert.equal(seen(player).host, "blue");
+    assert.equal(seen(player).room?.phase, "finished");
+  }
+  assert.equal(seen(blue).role, "host");
+  assert.equal(seen(green).role, "participant");
+
+  blue.send({ type: "rematch" });
+  for (const player of [blue, green]) {
+    const next = seen(player);
+    assert.equal(next.room?.phase, "playing");
+    assert.equal(next.deathmatch?.roundNumber, 1);
+    assert.deepEqual(Object.keys(next.deathmatch!.players).sort(), ["blue", "green"]);
+  }
+});
+
+test("待機に戻る時に切断していた人は、同じ席に戻れる", () => {
+  const { host, blue, connect } = rankedResults();
+  blue.disconnect();
+  host.send({ type: "returnToWaiting" });
+  assert.equal(seen(host).room?.phase, "waiting");
+  // ほかの人が先に入っても、切断していた人の席は使われない。
+  assert.equal(seen(connect()).owner, "black");
+
+  const again = connect(blue.token);
+  assert.equal(again.token, blue.token);
+  assert.equal(seen(again).owner, "blue");
+  assert.equal(seen(again).room?.phase, "waiting");
+});
+
+test("再戦の時に切断していた人の席は空き、次の試合には入らない", () => {
+  const { host, blue, green, connect } = rankedResults();
+  green.disconnect();
+  host.send({ type: "rematch" });
+  for (const player of [host, blue]) {
+    const next = seen(player);
+    assert.equal(next.room?.phase, "playing");
+    assert.deepEqual(Object.keys(next.deathmatch!.players).sort(), ["blue", "red"]);
+    assert.deepEqual(next.players, ["red", "blue"]);
+  }
+  // 席が空いているので、前の合言葉でも戻れない。試合中は新しく入ることもできない。
+  assert.deepEqual(connect(green.token).joined, { type: "error", code: "full" });
 });

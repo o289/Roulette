@@ -9,11 +9,9 @@ import {
   selectGameMode,
 } from "../../shared/games/roulette/settings.ts";
 import { STANDINGS_MS } from "../../shared/round-timing.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { TARGET_RACE_RULES } from "../../server/core/games/roulette/modes/target-race/rules.ts";
 import { chooseTargetRacePlan } from "../../server/core/games/roulette/modes/target-race/npc-strategy.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import { createRoom } from "../../server/core/room/room-service.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { closeBetting } from "../../server/core/games/roulette/modes/deathmatch/rules.ts";
 import {
   countChips,
@@ -36,22 +34,24 @@ const wallet = (amounts: Partial<Record<ChipOwner, number>>) =>
 function setup() {
   let now = 1000;
   const token = crypto.randomUUID();
-  const state = createWaitingRoomState(token);
-  const room = createRoom(state, undefined, {
+  const state = waitingRouletteState(token);
+  const pending = new Map<() => void, number>();
+  const match = rouletteRoom({
+    state,
     now: () => now,
     random: () => 0.2,
     npcRandom: () => 0.3,
-  });
-  const pending = new Map<() => void, number>();
-  room.bindRoundDriver({
-    after(delay, callback) {
-      pending.set(callback, now + delay);
-      return () => {
-        pending.delete(callback);
-      };
+    driver: {
+      after(delay, callback) {
+        pending.set(callback, now + delay);
+        return () => {
+          pending.delete(callback);
+        };
+      },
+      playRound() {},
     },
-    playRound() {},
   });
+  const { room } = match;
   function tick(ms: number) {
     const end = now + ms;
     for (;;) {
@@ -64,16 +64,11 @@ function setup() {
     now = end;
   }
   function connect(token?: string) {
-    let last: RoomMessage | undefined;
-    const connection = room.connect((message) => {
-      last = message;
-    });
-    const request = (input: RoomRequest) => connection.receive(JSON.stringify(input));
-    request({ type: "join", token });
+    const { messages, request, send } = match.connect(token);
     return {
-      last: () => last,
+      last: () => messages.at(-1),
       request,
-      send: (command: RoomCommand) => request({ ...command, roundId: state.round.id }),
+      send,
     };
   }
   const host = connect(token);

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
 import { fundStake, startMatch } from "../../server/core/games/roulette/modes/deathmatch/rules.ts";
 import {
@@ -9,7 +8,6 @@ import {
   projectedAssets,
 } from "../../server/core/games/roulette/modes/deathmatch/npc-strategy.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 import { JEWEL_POCKETS } from "../../shared/games/common/roulette.ts";
 import { ALL_JEWELS_BET_ID, jewelryBetCategory } from "../../shared/games/common/roulette-rules.ts";
@@ -23,33 +21,31 @@ function setup(npcRandom = () => 0.33) {
   const spinIds: number[] = [];
   const scheduled = new Map<() => void, number>();
   const token = crypto.randomUUID();
-  const state = createWaitingRoomState(token);
-  const room = createRoom(state, undefined, {
+  const state = waitingRouletteState(token);
+  const match = rouletteRoom({
+    state,
     now: () => time,
     npcRandom,
     random: () => 0.01,
     onDelete: () => {
       deletes++;
     },
+    driver: {
+      after(delay, run) {
+        scheduled.set(run, time + delay);
+        return () => scheduled.delete(run);
+      },
+      playRound: (id) => {
+        spinIds.push(id);
+      },
+      cancelRound: () => {
+        cancellations++;
+      },
+    },
   });
-  room.bindRoundDriver({
-    after(delay, run) {
-      scheduled.set(run, time + delay);
-      return () => scheduled.delete(run);
-    },
-    playRound: (id) => {
-      spinIds.push(id);
-    },
-    cancelRound: () => {
-      cancellations++;
-    },
-  });
+  const { room } = match;
   function connect(joinToken?: string) {
-    const events: RoomMessage[] = [];
-    const connection = room.connect((event) => events.push(event));
-    const request = (payload: RoomRequest) => connection.receive(JSON.stringify(payload));
-    const command = (payload: RoomCommand) => request({ ...payload, roundId: state.round.id });
-    request({ type: "join", token: joinToken });
+    const { messages: events, request, send: command } = match.connect(joinToken);
     return { events, request, command, last: () => events.at(-1) };
   }
   function elapse(ms: number) {

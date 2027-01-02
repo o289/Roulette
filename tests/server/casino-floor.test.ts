@@ -1,26 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { createDevDedicatedRooms } from "../../server/dev/dedicated-rooms.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
 import type { GrandSevenReply } from "../../shared/games/grand-seven/protocol.ts";
-import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
+import type { RoomCommand, RoomRequest } from "../../shared/protocol.ts";
 import { fakeClock } from "./helpers/grand-seven.ts";
 
 test("ホストが入室を開始し、各参加者の準備完了後にゲーム状態へ遷移する", () => {
   const hostToken = crypto.randomUUID();
-  const state = createWaitingRoomState(hostToken);
+  const state = waitingRouletteState(hostToken);
   state.npcs = { blue: { number: 1, preference: "random" } };
-  const room = createRoom(state);
-  room.bindRoundDriver({ after: () => () => {}, playRound() {} });
+  const common = rouletteRoom({ state, driver: { after: () => () => {}, playRound() {} } });
   function connect(token?: string) {
-    const messages: RoomMessage[] = [];
-    const connection = room.connect((message) => messages.push(message));
+    const { messages, send: command } = common.connect(token);
     const send = (
       value: Omit<Extract<RoomRequest, { type: "place" }>, "roundId"> | Record<string, unknown>,
-    ) => connection.receive(JSON.stringify({ ...value, roundId: state.round.id }));
-    send({ type: "join", token });
+    ) => command(value as RoomCommand);
     return { messages, send };
   }
   const host = connect(hostToken);
@@ -47,12 +43,14 @@ test("ホストが入室を開始し、各参加者の準備完了後にゲー�
 
 test("SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す", async () => {
   const hostToken = crypto.randomUUID();
-  const state = createWaitingRoomState(hostToken);
+  const state = waitingRouletteState(hostToken);
   let seed:
     | import("../../shared/games/splender-roulette/splender-roulette.ts").SplenderRoomSeed
     | null = null;
   let reset = false;
-  const room = createRoom(state, undefined, {
+  const common = rouletteRoom({
+    state,
+    driver: { after: () => () => {}, playRound() {} },
     casinoGames: {
       "splender-roulette": {
         start(value) {
@@ -65,13 +63,9 @@ test("SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す", a
       },
     },
   });
-  room.bindRoundDriver({ after: () => () => {}, playRound() {} });
   function connect(token?: string) {
-    const messages: RoomMessage[] = [];
-    const connection = room.connect((message) => messages.push(message));
-    const send = (value: Record<string, unknown>) =>
-      connection.receive(JSON.stringify({ ...value, roundId: state.round.id }));
-    send({ type: "join", token });
+    const { messages, send: command } = common.connect(token);
+    const send = (value: Record<string, unknown>) => command(value as RoomCommand);
     return { messages, send };
   }
   const host = connect(hostToken);
@@ -120,10 +114,11 @@ test("SPLENDER入室は共通席をseedし、完了時に共通roomへ戻す", a
 
 test("試合開始準備中に共通ルームが閉じた場合は開始を取り消す", async () => {
   const hostToken = crypto.randomUUID();
-  const state = createWaitingRoomState(hostToken);
+  const state = waitingRouletteState(hostToken);
   let finishInitialization!: () => void;
   let cleaned = false;
-  const room = createRoom(state, undefined, {
+  const common = rouletteRoom({
+    state,
     casinoGames: {
       "splender-roulette": {
         start: () =>
@@ -137,31 +132,14 @@ test("試合開始準備中に共通ルームが閉じた場合は開始を取�
       },
     },
   });
-  const connection = room.connect(() => {});
-  connection.receive(JSON.stringify({ type: "join", token: hostToken }));
-  const guest = room.connect(() => {});
-  guest.receive(JSON.stringify({ type: "join" }));
-  connection.receive(
-    JSON.stringify({
-      type: "enterGame",
-      gameId: "splender-roulette",
-      transitionId: 1,
-      roundId: state.round.id,
-    }),
-  );
-  connection.receive(
-    JSON.stringify({ type: "gameReady", transitionId: 1, roundId: state.round.id }),
-  );
-  guest.receive(JSON.stringify({ type: "gameReady", transitionId: 1, roundId: state.round.id }));
-  connection.receive(
-    JSON.stringify({
-      type: "startSelectedGame",
-      gameId: "splender-roulette",
-      roundId: state.round.id,
-    }),
-  );
+  const connection = common.connect(hostToken);
+  const guest = common.connect();
+  connection.send({ type: "enterGame", gameId: "splender-roulette", transitionId: 1 });
+  connection.send({ type: "gameReady", transitionId: 1 });
+  guest.send({ type: "gameReady", transitionId: 1 });
+  connection.send({ type: "startSelectedGame", gameId: "splender-roulette" });
   await Promise.resolve();
-  connection.receive(JSON.stringify({ type: "leave", roundId: state.round.id }));
+  connection.request({ type: "leave", roundId: state.round.id });
   finishInitialization();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(cleaned, true);
@@ -169,12 +147,10 @@ test("試合開始準備中に共通ルームが閉じた場合は開始を取�
 
 test("結果画面からのフロア帰還は既定設定とNPC初期状態へ戻す", () => {
   const hostToken = crypto.randomUUID();
-  const state = createWaitingRoomState(hostToken);
-  const room = createRoom(state);
+  const state = waitingRouletteState(hostToken);
+  const common = rouletteRoom({ state });
   function hostRequest(value: Record<string, unknown>) {
-    const connection = room.connect(() => {});
-    connection.receive(JSON.stringify({ type: "join", token: hostToken }));
-    connection.receive(JSON.stringify({ ...value, roundId: state.round.id }));
+    common.connect(hostToken).send(value as RoomCommand);
   }
   state.room = {
     phase: "finished",
@@ -192,16 +168,16 @@ test("結果画面からのフロア帰還は既定設定とNPC初期状態へ�
 
 test("地図からGRAND SEVENに入室してホストが開始すると、専用の部屋で人とNPCの試合が始まる", async () => {
   const hostToken = crypto.randomUUID();
-  const state = createWaitingRoomState(hostToken);
+  const state = waitingRouletteState(hostToken);
   const dedicated = createDevDedicatedRooms(fakeClock());
-  const room = createRoom(state, undefined, { casinoGames: dedicated.bindings("ABC123") });
-  room.bindRoundDriver({ after: () => () => {}, playRound() {} });
+  const common = rouletteRoom({
+    state,
+    driver: { after: () => () => {}, playRound() {} },
+    casinoGames: dedicated.bindings("ABC123"),
+  });
   function connect(token?: string) {
-    const messages: RoomMessage[] = [];
-    const connection = room.connect((message) => messages.push(message));
-    const send = (value: Record<string, unknown>) =>
-      connection.receive(JSON.stringify({ ...value, roundId: state.round.id }));
-    send({ type: "join", token });
+    const { messages, send: command } = common.connect(token);
+    const send = (value: Record<string, unknown>) => command(value as RoomCommand);
     const joined = messages.find((message) => message.type === "joined");
     assert.ok(joined?.type === "joined");
     return { send, token: joined.token, owner: joined.state.owner };

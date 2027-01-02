@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { packCheckpoint, unpackCheckpoint } from "../../server/prod/checkpoint-pack.ts";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import type { RoomCommand, RoomMessage } from "../../shared/protocol.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 
@@ -24,16 +22,18 @@ const completedSpin: WheelPhysicsState = {
 /** 6人の通常の試合。全員が1000のチップを300枚持っている。 */
 function match() {
   const token = crypto.randomUUID();
-  const state = createWaitingRoomState(token);
-  const room = createRoom(state, undefined, { now: () => 100, random: () => 0 });
-  room.bindRoundDriver({ after: () => () => {}, playRound() {} });
+  const state = waitingRouletteState(token);
+  const game = rouletteRoom({
+    state,
+    now: () => 100,
+    random: () => 0,
+    driver: { after: () => () => {}, playRound() {} },
+  });
+  const { room } = game;
   const connect = (joinToken?: string) => {
-    const messages: RoomMessage[] = [];
-    const connection = room.connect((message) => messages.push(message));
-    connection.receive(JSON.stringify({ type: "join", token: joinToken }));
+    const { messages, send } = game.connect(joinToken);
     return {
-      send: (command: RoomCommand) =>
-        connection.receive(JSON.stringify({ ...command, roundId: state.round.id })),
+      send,
       last: () => messages.at(-1),
     };
   };

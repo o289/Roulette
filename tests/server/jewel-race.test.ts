@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import {
   recordJewel,
   settleJewelRace,
@@ -12,7 +11,6 @@ import { JEWEL_RACE } from "../../shared/games/roulette/modes/jewel-race.ts";
 import { selectGameMode, readGameSettings } from "../../shared/games/roulette/settings.ts";
 import { DOUBLE_ZERO, JEWEL_POCKETS } from "../../shared/games/common/roulette.ts";
 import { ELIMINATION_MS, STANDINGS_MS } from "../../shared/round-timing.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import { chooseJewelRacePlan } from "../../server/core/games/roulette/modes/jewel-race/npc-strategy.ts";
 
@@ -105,24 +103,25 @@ test("JEWEL RACEは各性格を反映し、最低額未満でも残り資産を�
 
 test("両クライアントに同じ回数を表示し、最終宝石の配当を一度だけ処理してから再戦する", () => {
   const token = crypto.randomUUID();
-  const state = createWaitingRoomState(token);
+  const state = waitingRouletteState(token);
   let time = 100;
   const scheduled = new Map<() => void, number>();
-  const room = createRoom(state, undefined, { now: () => time });
-  room.bindRoundDriver({
-    after(delay, run) {
-      scheduled.set(run, time + delay);
-      return () => scheduled.delete(run);
+  const match = rouletteRoom({
+    state,
+    now: () => time,
+    driver: {
+      after(delay, run) {
+        scheduled.set(run, time + delay);
+        return () => scheduled.delete(run);
+      },
+      playRound() {},
     },
-    playRound() {},
   });
+  const { room } = match;
   function connect(joinToken?: string) {
-    const sent: RoomMessage[] = [];
-    const connection = room.connect((message) => sent.push(message));
-    const receive = (message: RoomRequest) => connection.receive(JSON.stringify(message));
-    receive({ type: "join", token: joinToken });
+    const { messages: sent, send } = match.connect(joinToken);
     return {
-      send: (message: RoomCommand) => receive({ ...message, roundId: state.round.id }),
+      send,
       snapshot: () =>
         sent.filter((message) => message.type === "state" || message.type === "joined").at(-1)
           ?.state,

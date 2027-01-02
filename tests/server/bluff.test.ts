@@ -6,7 +6,6 @@ import {
   selectGameMode,
   readGameSettings,
 } from "../../shared/games/roulette/settings.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
 import { ELIMINATION_MS, FINAL_ROUND_MS, STANDINGS_MS } from "../../shared/round-timing.ts";
 import { SERVER_GAME_MODES } from "../../server/core/games/roulette/modes/registry.ts";
 import {
@@ -16,8 +15,7 @@ import {
   type BluffRound,
 } from "../../server/core/games/roulette/modes/bluff/round.ts";
 import { simulateBluffSpin } from "../../server/core/games/roulette/modes/bluff/spin.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import { createRoom } from "../../server/core/room/room-service.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
 import {
   createPlayerRound,
@@ -37,26 +35,28 @@ const amounts = (rows: readonly { owner: ChipOwner; amount: number }[] = []) =>
 
 function setup(random = () => 0) {
   const token = crypto.randomUUID();
-  const state = createWaitingRoomState(token);
+  const state = waitingRouletteState(token);
   let now = 1000;
   const pending = new Map<() => void, number>();
-  const room = createRoom(state, undefined, {
+  const game = rouletteRoom({
+    state,
     now: () => now,
     random,
     npcRandom: () => 0.2,
-  });
-  room.bindRoundDriver({
-    after(delay, callback) {
-      pending.set(callback, now + delay);
-      return () => {
-        pending.delete(callback);
-      };
+    driver: {
+      after(delay, callback) {
+        pending.set(callback, now + delay);
+        return () => {
+          pending.delete(callback);
+        };
+      },
+      playRound() {},
+      prepareBluff(id) {
+        pending.set(() => room.acceptBluffSpin(id, { seed: 456789, pocket: 1 }), now);
+      },
     },
-    playRound() {},
-    prepareBluff(id) {
-      pending.set(() => room.acceptBluffSpin(id, { seed: 456789, pocket: 1 }), now);
-    },
   });
+  const { room } = game;
   function tick(duration: number) {
     const end = now + duration;
     for (;;) {
@@ -69,17 +69,14 @@ function setup(random = () => 0) {
     now = end;
   }
   function connect(token?: string) {
-    const log: RoomMessage[] = [];
-    const connection = room.connect((message) => log.push(message));
-    const request = (message: RoomRequest) => connection.receive(JSON.stringify(message));
-    request({ type: "join", token });
+    const { messages: log, request, send, disconnect } = game.connect(token);
     const joined = log[0];
     assert.equal(joined?.type, "joined");
     return {
       token: joined.token,
       request,
-      disconnect: connection.disconnect,
-      send: (command: RoomCommand) => request({ ...command, roundId: state.round.id }),
+      disconnect,
+      send,
       last: () => log.at(-1),
       view: () => {
         const message = log

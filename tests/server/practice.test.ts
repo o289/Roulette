@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createRoom } from "../../server/core/room/room-service.ts";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import {
   canClosePracticeBets,
   confirmPracticeBet,
@@ -15,7 +14,7 @@ import {
   GAME_MODES,
   selectGameMode,
 } from "../../shared/games/roulette/settings.ts";
-import type { RoomCommand, RoomMessage, RoomRequest } from "../../shared/protocol.ts";
+import type { RoomCommand } from "../../shared/protocol.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 
@@ -38,25 +37,28 @@ function game() {
   let now = 100;
   let due: { time: number; run: () => void } | undefined;
   const spins: number[] = [];
-  const state = createWaitingRoomState(token);
-  const room = createRoom(state, undefined, { now: () => now, random: () => 0 });
-  room.bindRoundDriver({
-    after(delay, run) {
-      const pending = { time: now + delay, run };
-      due = pending;
-      return () => {
-        if (due === pending) due = undefined;
-      };
-    },
-    playRound(id) {
-      spins.push(id);
+  const state = waitingRouletteState(token);
+  const match = rouletteRoom({
+    state,
+    now: () => now,
+    random: () => 0,
+    driver: {
+      after(delay, run) {
+        const pending = { time: now + delay, run };
+        due = pending;
+        return () => {
+          if (due === pending) due = undefined;
+        };
+      },
+      playRound(id) {
+        spins.push(id);
+      },
     },
   });
+  const { room } = match;
 
   function connect(joinToken?: string) {
-    const messages: RoomMessage[] = [];
-    const connection = room.connect((message) => messages.push(message));
-    const receive = (request: RoomRequest) => connection.receive(JSON.stringify(request));
+    const { messages, request: receive, disconnect } = match.connect(joinToken);
     const last = () => messages.at(-1);
     const snapshot = () => {
       const delivered = [...messages]
@@ -66,9 +68,7 @@ function game() {
       return delivered.state;
     };
     const send = (command: RoomCommand) => receive({ ...command, roundId: snapshot().round.id });
-    receive({ type: "join", token: joinToken });
     const joined = last();
-    const disconnect = () => connection.disconnect();
     return { joined, last, snapshot, send, receive, disconnect };
   }
 

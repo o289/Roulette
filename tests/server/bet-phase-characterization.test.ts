@@ -5,8 +5,7 @@
 // 既存のテストが固定している内容(宝石区分の排他、資産の固定、コインの額面、両替)は、ここでは繰り返さない。
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
-import { createRoom } from "../../server/core/room/room-service.ts";
+import { rouletteRoom, type RouletteTestRoom } from "./helpers/roulette-room.ts";
 import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import {
@@ -86,14 +85,8 @@ test("ROULETTE: 取り消しは、そのプレイヤーの最後に置いた組�
 
 // ---------- ROULETTE(部屋。段階と命令の受け付け) ----------
 
-function join(room: ReturnType<typeof createRoom>) {
-  const messages: RoomMessage[] = [];
-  const connection = room.connect(
-    (message) => messages.push(message),
-    () => {},
-  );
-  const send = (request: RoomRequest) => connection.receive(JSON.stringify(request));
-  send({ type: "join" });
+function join(game: RouletteTestRoom) {
+  const { messages, request: send } = game.connect(undefined, () => {});
   const latest = () => messages.at(-1)!;
   // 拒否の後でも、最後に届いた状態を返す(拒否は、状態を変えない)。
   const snapshot = () => {
@@ -112,9 +105,8 @@ function join(room: ReturnType<typeof createRoom>) {
 }
 
 test("ROULETTE: 部屋は、BET受付中だけ置く・取り消すを受け付け、通常のBETには確定(confirmBet)がない", () => {
-  const room = createRoom();
-  room.bindRoundDriver({ after: () => () => {}, playRound: () => {} });
-  const player = join(room);
+  const game = rouletteRoom({ driver: { after: () => () => {}, playRound: () => {} } });
+  const player = join(game);
   const opening = player.snapshot().held;
 
   player.send({ type: "place", roundId: 1, betId: "straight:17", values: [100] });
