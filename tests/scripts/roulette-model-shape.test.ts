@@ -90,3 +90,38 @@ test("ウィールの形の値は、外径約94cm、ふちからポケットの�
     near(top, trackWallTop + 0.005, 0.001, `${file} のふちの上端`);
   }
 });
+
+test("ポケットの面のすぐ下に、別の部品の面が重ならない(重なると黒い斑点が出る)", async () => {
+  const { pockets } = wheelGeometry;
+  const radii = [0.012, 0.025, 0.035].map((offset) => pockets.innerRadius + offset);
+  for (const file of FILES) {
+    const scene = await loadShapes(`../../public/roulette/${file}`);
+    const rotor = scene.getObjectByName("WheelRotor");
+    assert.ok(rotor, `${file}: WheelRotor がない`);
+    for (const mesh of meshesOf(rotor))
+      mesh.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const parts = meshesOf(rotor).filter((mesh) => /^Pocket_\d+$/.test(mesh.name));
+    assert.ok(parts.length >= 37, `${file}: ポケットが ${parts.length} 個しかない`);
+    for (const part of parts) {
+      const center = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
+      const angle = Math.atan2(center.x, -center.z);
+      for (const radius of radii) {
+        const ray = new THREE.Raycaster(
+          new THREE.Vector3(Math.sin(angle) * radius, 1, -Math.cos(angle) * radius),
+          new THREE.Vector3(0, -1, 0),
+        );
+        const hits = ray.intersectObjects(meshesOf(rotor), false);
+        const face = hits.find((hit) => hit.object === part);
+        assert.ok(face, `${file}: ${part.name} の半径${radius.toFixed(4)}に面がない`);
+        const below = hits.find(
+          (hit) => hit.object !== part && hit.distance > face.distance - 0.001,
+        );
+        const gap = below ? below.distance - face.distance : Infinity;
+        assert.ok(
+          gap >= 0.001,
+          `${file}: ${part.name} の半径${radius.toFixed(4)}で、${below?.object.name} との間が ${gap}m`,
+        );
+      }
+    }
+  }
+});

@@ -215,8 +215,10 @@ def turn_cone(rotor, materials):
                                   (r1, .0492), (r1-.00055, h1),
                                   (r1-.0031, h1+.0012), (r1-.005, .049)])),
            materials["silver"], rotor, closed=True)
+    # 上面はポケットの底(floorHeight)より下げる。同じ高さだと面がちらつき、黒い斑点が出る。
+    top = SIZE["pockets"]["floorHeight"] - .0025
     turned("Cast rotor shell", [(.0006, .007), (.291, .007), (.297, .011),
-                                (.296, .021), (.288, .021), (.0006, .021)],
+                                (.296, top), (.288, top), (.0006, top)],
            materials["base"], rotor, closed=True)
 
 
