@@ -105,23 +105,32 @@ test("返事が届かなかったホスト以外の退出は、もう一度送�
   assert.equal(game.table(game.host).latest().practice?.playerCount, 1);
 });
 
-test("卓の開始に失敗すると、待機のままで、もう一度始められる", async () => {
-  let calls = 0;
-  const game = commonWithTable((real) => ({
-    start(seed) {
-      if (calls++ === 0) throw new Error("unavailable");
-      return real.start(seed);
+for (const [name, fail] of [
+  [
+    "その場で例外になる",
+    () => {
+      throw new Error("unavailable");
     },
-  }));
-  game.host.send({ type: "startGame" });
-  await settle();
-  assert.deepEqual(game.host.last(), rejected);
-  assert.ok(!game.state.floor.started);
-  game.host.send({ type: "startGame" });
-  await settle();
-  assert.equal(game.state.floor.started, true);
-  assert.equal(game.table(game.host).latest().room?.phase, "playing");
-});
+  ],
+  ["失敗が返る", () => Promise.reject(new Error("unavailable"))],
+] as const)
+  test(`卓の開始に失敗すると、待機のままで、もう一度始められる(${name})`, async () => {
+    let calls = 0;
+    const game = commonWithTable((real) => ({
+      start(seed) {
+        if (calls++ === 0) return fail();
+        return real.start(seed);
+      },
+    }));
+    game.host.send({ type: "startGame" });
+    await settle();
+    assert.deepEqual(game.host.last(), rejected);
+    assert.ok(!game.state.floor.started);
+    game.host.send({ type: "startGame" });
+    await settle();
+    assert.equal(game.state.floor.started, true);
+    assert.equal(game.table(game.host).latest().room?.phase, "playing");
+  });
 
 test("開始の返事の前にホストが切断しても、同じ合言葉で戻ると試合に入れる", async () => {
   const gate = deferred<void>();
@@ -139,6 +148,25 @@ test("開始の返事の前にホストが切断しても、同じ合言葉で�
   assert.equal(again.latest().floor?.started, true);
   assert.equal(again.latest().role, "host");
   assert.equal(game.table(again).latest().room?.phase, "playing");
+});
+
+test("開始の返事の前にホストが切断しても、同じ合言葉で戻ると試合に入れる(ゲストが切断した時も、席が残る)", async () => {
+  const gate = deferred<void>();
+  const game = commonWithTable((real) => ({
+    async start(seed) {
+      await real.start(seed);
+      await gate.promise;
+    },
+  }));
+  game.host.send({ type: "startGame" });
+  game.guest.disconnect();
+  assert.equal(game.state.sessions.blue, game.guest.token, "返事を待つ間は、席を空けない");
+  gate.resolve();
+  await settle();
+  const again = enter(game.room, game.guest.token);
+  assert.equal(again.latest().owner, "blue");
+  assert.equal(again.latest().floor?.started, true);
+  assert.equal(game.table(again).latest().owner, "blue");
 });
 
 const broken = () => Promise.reject(new Error("unavailable"));
@@ -297,4 +325,35 @@ test("再戦が始まったのに返事が届かない時は、卓に聞き直�
   assert.equal(game.host.last()?.accepted, "rematch");
   assert.equal(game.state.sessions[game.absent.latest().owner], undefined);
   assert.ok(game.requests[1]! > game.requests[0]!, "前の試合と取り違えないように、番号を進める");
+});
+
+test("再戦が始まったのに返事が届かない時は、卓に聞き直して、いない人の席を空ける(卓の番号が古ければ、失敗として席を変えない)", async () => {
+  const game = results(
+    () => Promise.reject(new Error("unavailable")),
+    () => ({ phase: "playing", request: 0 }),
+  );
+  const sessions = { ...game.state.sessions };
+  game.host.send({ type: "rematch" });
+  await settle();
+  assert.deepEqual(game.host.last(), rejected);
+  assert.deepEqual(game.state.sessions, sessions);
+});
+
+test("再戦が始まったのに返事が届かない時は、卓に聞き直して、いない人の席を空ける(聞き直しに3秒返事がなければ、席を変えない)", async () => {
+  let reachable = false;
+  const game = results(
+    () => (reachable ? true : Promise.reject(new Error("reply lost"))),
+    () => (reachable ? { phase: "finished" } : new Promise<never>(() => {})),
+  );
+  const sessions = { ...game.state.sessions };
+  game.host.send({ type: "rematch" });
+  await settle();
+  assert.equal(game.host.last()?.type, "state", "聞き直しを待つ間は、まだ断らない");
+  await game.expire();
+  assert.deepEqual(game.host.last(), rejected);
+  assert.deepEqual(game.state.sessions, sessions);
+  reachable = true;
+  game.host.send({ type: "rematch" });
+  await settle();
+  assert.equal(game.host.last()?.accepted, "rematch");
 });

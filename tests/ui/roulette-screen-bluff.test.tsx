@@ -210,7 +210,7 @@ test("次の受付の知らせの後は、同じ番号の回の当選番号の�
   }
 });
 
-test("演出の途中で接続が替わっても、完了は始めた時の接続へ1回だけ送る", async () => {
+test("演出の途中で卓の接続がつなぎ直されても、完了は1回だけ送る", async () => {
   let finish!: () => void;
   tableScene.settlement = () => new Promise<void>((resolve) => (finish = resolve));
   const table = await openTable(roomState());

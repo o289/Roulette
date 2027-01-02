@@ -1,4 +1,5 @@
 import { DEDICATED_ROOM_BINDINGS } from "../../../server/prod/dedicated-room-names.ts";
+import { GrandSevenRoom } from "../../../server/prod/grand-seven-room-object.ts";
 import { RouletteRoom } from "../../../server/prod/room-object.ts";
 import { RouletteTableRoom } from "../../../server/prod/roulette-room-object.ts";
 import { SplenderRouletteRoom } from "../../../server/prod/splender-room-object.ts";
@@ -138,6 +139,11 @@ export async function prodRoom({
   installSockets(sockets);
   const data = new Map<string, unknown>(saved ? [["room", saved]] : []);
   const splenderRequests: string[] = [];
+  const grandSevenRequests: string[] = [];
+  /** ROULETTE の卓への依頼の道順。 */
+  const tableRequests: string[] = [];
+  /** ここに道順を入れると、卓は依頼を処理するが、返事が共通の部屋に届かない。 */
+  const lost = new Set<string>();
   const players = new Set<Player>();
   const table = await prodRouletteTable(savedTable, sockets);
   let alarmAt: number | null = null;
@@ -202,8 +208,10 @@ export async function prodRoom({
             const path = new URL(url).pathname;
             if (binding !== "ROULETTE_ROOMS") {
               if (binding === "SPLENDER_ROOMS") splenderRequests.push(path);
+              if (binding === "GRAND_SEVEN_ROOMS") grandSevenRequests.push(path);
               return { ok: true, status: 200, json: async () => ({ phase: "finished" }) };
             }
+            tableRequests.push(path);
             if (path === "/reset") for (const player of players) closeTable(player);
             const response = (await table.call(
               path,
@@ -217,6 +225,7 @@ export async function prodRoom({
                 await openTable(player);
               }
             pull();
+            if (lost.has(path)) throw new Error("返事が届かない");
             return { ok, status: response.status, json: async () => JSON.parse(response.body!) };
           },
         }),
@@ -291,6 +300,9 @@ export async function prodRoom({
     /** ROULETTE の卓の保存と予約。 */
     table,
     splenderRequests,
+    grandSevenRequests,
+    tableRequests,
+    lost,
     saved: () => data.get("room"),
     alarmAt: () => alarmAt,
     create: (token: string) =>
@@ -374,6 +386,49 @@ export async function prodSplenderRoom(saved?: unknown) {
       if (alarmAt === null || alarmAt > Date.now()) return;
       alarmAt = null;
       room.alarm();
+    },
+  };
+}
+
+/** 本番の GRAND SEVEN の専用の部屋を、保存の失敗を起こせる代わりの物の上で動かす。 */
+export async function prodGrandSevenRoom() {
+  const sockets: Socket[] = [];
+  installSockets(sockets);
+  const data = new Map<string, unknown>();
+  let ready: Promise<unknown> = Promise.resolve();
+  /** true にすると、保存が失敗する。 */
+  const storage = { failing: false };
+  const context = {
+    storage: {
+      get: async (key: string) => structuredClone(data.get(key)),
+      put: async (key: string, value: unknown) => {
+        if (storage.failing) throw new Error("value too large");
+        data.set(key, structuredClone(value));
+      },
+      setAlarm: async () => {},
+      deleteAlarm: async () => {},
+      delete: async (key: string) => void data.delete(key),
+    },
+    blockConcurrencyWhile: (run: () => Promise<unknown>) => (ready = run()),
+  };
+  const room = new GrandSevenRoom(context as never);
+  await ready;
+
+  async function connect(token: string) {
+    await room.fetch({ url: "https://x/ws", method: "GET" } as never);
+    const socket = sockets.at(-1)!;
+    socket.listeners.message?.({ data: JSON.stringify({ type: "join", name: "参加者", token }) });
+    return { sent: socket.sent as unknown as Record<string, unknown>[] };
+  }
+
+  return {
+    connect,
+    storage,
+    start: (seed: unknown) =>
+      room.fetch({ url: "https://x/start", method: "POST", json: async () => seed } as never),
+    status: async () => {
+      const response = await room.fetch({ url: "https://x/status", method: "GET" } as never);
+      return JSON.parse((response as unknown as { body: string }).body) as object;
     },
   };
 }

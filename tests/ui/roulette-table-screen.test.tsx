@@ -65,25 +65,89 @@ test("卓が断った命令は、操作を反映できなかったと出す", as
 });
 
 test("試合中は、ラウンド番号と段階の名前を出す", async () => {
-  const names = {
-    bluffPreparing: "回転を準備中",
-    bluffRole: "役職通知",
-    open: "BET受付中",
-    closed: "BET締切",
-    spinning: "回転中",
-    retry: "回転をやり直せます",
-  };
+  const over = { roundNumber: 1, minimumBet: 100, nextMinimumBet: 200, endsAt: null, players: {} };
+  // 段階ごとに、画面が必要とする状態。
+  const phases: [string, string, Record<string, unknown>?][] = [
+    ["bluffPreparing", "回転を準備中"],
+    ["bluffRole", "役職通知"],
+    ["bluffDiscussion", "推理フェーズ", { number: 17 }],
+    ["bluffVoting", "投票受付中", { number: 17 }],
+    ["bluffVotes", "投票結果", { number: 17 }],
+    ["bluffIdentity", "正体発表", { number: 17 }],
+    ["open", "BET受付中"],
+    ["closed", "BET締切"],
+    ["spinning", "回転中"],
+    ["result", "結果発表", { number: 17 }],
+    ["settling", "精算中", { number: 17 }],
+    ["elimination", "脱落発表", { number: 17 }],
+    ["presentation", "順位発表", { number: 17 }],
+    ["retry", "回転をやり直せます"],
+    ["finished", "ゲーム終了"],
+  ];
   const { table } = await openTable();
   const show = (changes: Record<string, unknown>) =>
     table.receive({ type: "state", state: tableState({ practice: undefined, ...changes }) });
   Element.prototype.animate = () =>
     ({ finished: new Promise(() => {}), cancel() {} }) as unknown as Animation;
-  for (const [phase, name] of Object.entries(names)) {
-    await show({ round: { id: 7, phase } });
-    assert.equal(feedback(), `卓 ABC123 · 接続済み · Player 1 · ラウンド 7 · ${name}`);
+  const prefix = "卓 ABC123 · 接続済み · Player 1";
+  for (const [phase, name, extra] of phases) {
+    await show({ round: { id: 7, phase, ...extra } });
+    assert.ok(feedback().startsWith(`${prefix} · ラウンド 7 · ${name}`), `${phase}: ${feedback()}`);
   }
+  await show({ round: { id: 7, phase: "spinning" }, wheel: { finished: true } });
+  assert.ok(feedback().endsWith("着地済み・結果待ち"));
+  await show({ deathmatch: { ...over, roundNumber: 3, result: null } });
+  assert.match(feedback(), /ラウンド 3 ·/);
   await show({ practice: { confirmed: [], roundNumber: 4, playerCount: 2 } });
   assert.match(feedback(), /ラウンド 4 · /);
+});
+
+const SPINNING = { practice: undefined, round: { id: 2, phase: "spinning" } };
+
+/**
+ * 3Dの卓の準備が終わらないまま試合の画面を開く。`recreate` で準備を失敗にすると、画面は3Dの卓を1回作り直す。
+ * 卓の接続と状態は、そのまま。
+ */
+async function openWithSlowScene() {
+  tableScene.holdReady = true;
+  const opened = await openTable(SPINNING);
+  const before = tableScene.instances.length;
+  return {
+    ...opened,
+    async recreate() {
+      await act(async () => tableScene.failHeld());
+      assert.equal(tableScene.instances.length, before + 1, "3Dの卓を作り直していない");
+    },
+  };
+}
+
+test("直前のホイールのコマがある時に3Dの卓を作ると、そのコマを出す(途中のコマを受けた後)", async () => {
+  const game = await openWithSlowScene();
+  const frame = { finished: false, elapsed: 1 };
+  await game.table.receive({ type: "wheel", roundId: 2, frame });
+  await game.recreate();
+  assert.deepEqual(scene().wheelFlow.show.mock.calls.at(-1), [frame]);
+});
+
+test("後から受け取り始めた画面にも、最新のホイールのコマが渡る", async () => {
+  const game = await openWithSlowScene();
+  await game.table.receive({ type: "wheel", roundId: 2, frame: { finished: false, elapsed: 1 } });
+  const latest = { finished: false, elapsed: 2 };
+  await game.table.receive({ type: "wheel", roundId: 2, frame: latest });
+  await game.recreate();
+  assert.deepEqual(scene().wheelFlow.show.mock.calls.at(-1), [latest]);
+  // 受け取り中の画面へは、コマがその場で渡る。
+  const live = { finished: false, elapsed: 3 };
+  await game.table.receive({ type: "wheel", roundId: 2, frame: live });
+  assert.deepEqual(scene().wheelFlow.receive.mock.calls.at(-1), [live]);
+});
+
+test("ホイールのコマがない卓の状態を受けた後に3Dの卓を作ると、前のコマは出さない", async () => {
+  const game = await openWithSlowScene();
+  await game.table.receive({ type: "wheel", roundId: 2, frame: { finished: false } });
+  await game.table.receive({ type: "state", state: tableState(SPINNING) });
+  await game.recreate();
+  assert.equal(scene().wheelFlow.show.mock.calls.length, 0);
 });
 
 class FakeSocket {

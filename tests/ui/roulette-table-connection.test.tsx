@@ -81,6 +81,27 @@ test("別の接続に引き継がれた画面は、卓の接続も閉じ、つ�
   assert.equal(table.links.length, 1);
 });
 
+test("卓の接続が切れている間は操作できず、再接続中と出る(卓の命令の返事を待つ間も操作できない)", async () => {
+  const table = fakeTableConnector();
+  const room = await openRoom({ connectDedicated: table.connect });
+  await room.state(commonState(true));
+  await table.open(tableState());
+  const confirm = () =>
+    act(async () => void fireEvent.click(screen.getByRole("button", { name: "BETを確定" })));
+  await confirm();
+  assert.deepEqual(table.link().send.mock.calls.at(-1), [{ type: "confirmBet", roundId: 2 }]);
+  assert.equal(addCoin()?.disabled, true);
+  // 返事の印がない状態では、戻らない。
+  await table.receive({ type: "state", state: tableState() });
+  assert.equal(addCoin()?.disabled, true);
+  await table.receive({ type: "state", state: tableState(), accepted: "confirmBet" });
+  assert.equal(addCoin()?.disabled, false);
+  await confirm();
+  assert.equal(addCoin()?.disabled, true);
+  await table.receive({ type: "error", code: "rejected" });
+  assert.equal(addCoin()?.disabled, false);
+});
+
 class FakeSocket {
   static readonly OPEN = 1;
   static made: FakeSocket[] = [];

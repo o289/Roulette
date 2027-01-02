@@ -1,11 +1,12 @@
 // floor.settings を持たない公開前の保存を、本番の部屋で読み直すテスト(#246)。
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
-import { unpackCheckpoint } from "../../server/prod/checkpoint-pack.ts";
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import { selectGameMode, type GameSettings } from "../../shared/games/roulette/settings.ts";
-import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
+import type { RoomMessage } from "../../shared/protocol.ts";
+import type { ViewState as RoomSnapshot } from "./helpers/roulette-view.ts";
+import rouletteWaiting from "./fixtures/pre-220/roulette-waiting.json" with { type: "json" };
 import rouletteFinished from "./fixtures/pre-231/roulette-finished.json" with { type: "json" };
 import { prodRoom } from "./helpers/prod-room.ts";
 
@@ -28,20 +29,21 @@ async function reload(saved: unknown) {
   return { room, host, state: () => latest(host.sent) };
 }
 
-/** 待機中のルール設定を `room.settings` だけに持つ、公開前の形の保存。 */
+/**
+ * 待機中のルール設定を `room.settings` だけに持つ、公開前の形の保存。
+ * 固定の古い保存(公開前の形の待機中の部屋)の、ルール設定と NPC だけを差し替える。
+ */
 async function oldWaitingSave(settings: GameSettings) {
-  const room = await prodRoom({ name: "ABC123" });
-  await room.create(TOKEN);
-  await room.connect(TOKEN);
-  await vi.advanceTimersByTimeAsync(0);
-  const saved = unpackCheckpoint(structuredClone(room.saved())) as {
+  const saved = structuredClone(rouletteWaiting) as unknown as {
     state: {
       room: { phase: "waiting"; settings: GameSettings };
       floor: { settings?: unknown };
+      npcs?: unknown;
     };
   };
   saved.state.room = { phase: "waiting", settings };
   delete saved.state.floor.settings;
+  delete saved.state.npcs;
   return saved;
 }
 
@@ -53,6 +55,8 @@ test("公開前の待機中の保存を読み直すと、フロアの設定に�
   await room.connect();
   host.send({ type: "startGame", roundId: state().round.id });
   await vi.advanceTimersByTimeAsync(0);
+  // 段階は、卓にも聞く。下の段階、設定、手持ちは、卓の知らせの値。
+  assert.equal((await room.table.status()).phase, "playing");
   assert.equal(state().room?.phase, "playing");
   assert.deepEqual(state().room?.settings, settings);
   const held = Object.entries(state().held).reduce(
