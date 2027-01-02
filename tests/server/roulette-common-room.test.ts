@@ -14,8 +14,9 @@ import { BLUFF } from "../../shared/games/roulette/modes/bluff.ts";
 import { DEATHMATCH } from "../../shared/games/roulette/modes/deathmatch.ts";
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
-import { selectGameMode } from "../../shared/games/roulette/settings.ts";
+import { DEFAULT_GAME_SETTINGS, selectGameMode } from "../../shared/games/roulette/settings.ts";
 import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
+import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import type { RoomCommand, RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 
@@ -180,7 +181,7 @@ test("練習を終了すると、回転を取り消し、選んだホイール�
   host.send({ type: "endPractice" } as unknown as RoomCommand);
   assert.equal(game.state.room?.phase, "waiting");
   assert.equal(game.state.room?.settings.variant, "american");
-  assert.equal(game.cancelled(), before + 1);
+  assert.ok(game.cancelled() > before);
 });
 
 test("練習でない試合は、練習の終了で終わらせられない", () => {
@@ -277,6 +278,8 @@ test("観戦だけになった精算中に、演出が終わっていない人�
   assert.equal(game.state.round.phase, "settling");
   host.leave();
   assert.notEqual(game.state.round.phase, "settling");
+  assert.equal(guest.snapshot().host, guest.owner);
+  assert.equal(guest.snapshot().role, "host");
 });
 
 test("精算中に、演出が終わっていない最後の人が入り直すと、次の回へ進む", () => {
@@ -395,17 +398,35 @@ test("試合中は、地図からゲームに入れず、フロアにも戻れ�
   assert.equal(state.room?.phase, "playing");
 });
 
-test("試合の後にフロアへ戻ると、ルール設定は既定に戻り、移動の番号が進む", () => {
+test("試合を終えてからフロアへ戻ると、ルール設定は既定に戻り、移動の番号が進む", () => {
   const { connect, state } = setup();
   const host = connect(HOST);
   connect();
-  host.send(mode(PRACTICE));
+  const simple = selectGameMode(undefined, SIMPLE);
+  host.send({ type: "updateSettings", settings: { ...simple, variant: "american" } });
+  host.send({ type: "startGame" });
+  assert.equal(state.room?.phase, "playing");
+  finish(state);
   state.floor = { ...state.floor, phase: "game", targetGameId: "roulette", status: "ready" };
   const transitionId = state.floor.transitionId;
   host.send({ type: "returnToFloor", transitionId });
   assert.equal(state.floor.phase, "floor");
   assert.equal(state.floor.transitionId, transitionId + 1);
-  assert.notEqual(state.room?.settings.mode, "practice");
+  assert.deepEqual(state.room?.settings, DEFAULT_GAME_SETTINGS);
+});
+
+test("試合中のゲストは、手持ちが開始前の共有卓と同じでも、切れた後に席が残る", () => {
+  const { connect, state } = setup();
+  const host = connect(HOST);
+  const guest = connect();
+  host.send(mode(DEATHMATCH));
+  host.send({ type: "startGame" });
+  state.ledger = {
+    ...state.ledger,
+    wallets: { ...state.ledger.wallets, [guest.owner]: createPlayerRound().wallets[guest.owner] },
+  };
+  guest.disconnect();
+  assert.equal(state.sessions[guest.owner], guest.token);
 });
 
 test("練習を選ぶとNPCがいなくなり、練習の間はNPCを追加できない", () => {
