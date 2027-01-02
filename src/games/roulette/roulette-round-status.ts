@@ -1,4 +1,4 @@
-import type { RoomSnapshot } from "../../../shared/protocol.ts";
+import type { RouletteViewSnapshot } from "../../../shared/games/roulette/roulette-protocol.ts";
 import type { RoomRound } from "../../../shared/games/roulette/roulette-protocol.ts";
 
 const ROUND_STATUS: Record<RoomRound["phase"], string> = {
@@ -20,7 +20,7 @@ const ROUND_STATUS: Record<RoomRound["phase"], string> = {
 };
 
 /** ラウンド番号と、ROULETTE の段階の名前。 */
-export function rouletteRoundStatus(room: RoomSnapshot) {
+export function rouletteRoundStatus(room: RouletteViewSnapshot) {
   return ` · ラウンド ${room.deathmatch?.roundNumber ?? room.practice?.roundNumber ?? room.round.id} · ${
     room.round.phase === "spinning" && room.wheel?.finished
       ? "着地済み・結果待ち"

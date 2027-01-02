@@ -76,7 +76,7 @@ test("新しい部屋に英大文字と数字6文字のIDを使い、使用済�
   assert.match(result.roomId, /[A-Z]/);
   assert.match(result.roomId, /[0-9]/);
   assert.ok(isRoomId(result.roomId));
-  assert.ok(isRoomId("roulette"));
+  assert.equal(isRoomId("roulette"), false);
   assert.ok(isRoomId("11111111-1111-4111-8111-111111111111"));
   assert.equal(isRoomId("123456"), false);
   assert.equal(isRoomId("ABCDEF"), false);

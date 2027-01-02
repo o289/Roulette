@@ -8,7 +8,8 @@ import { BLUFF, BLUFF_TIMING } from "../../shared/games/roulette/modes/bluff.ts"
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import { selectGameMode, type GameSettings } from "../../shared/games/roulette/settings.ts";
-import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
+import type { RoomMessage } from "../../shared/protocol.ts";
+import type { ViewState as RoomSnapshot } from "./helpers/roulette-view.ts";
 import { prodRoom, prodSplenderRoom } from "./helpers/prod-room.ts";
 
 // ホイールの計算(WASM)の最初の読み込みは時間がかかるので、時計を偽物にする前に済ませる。
@@ -51,7 +52,11 @@ async function run(room: Room, done: () => boolean) {
 
 /** 保存した内容から部屋を起き直し、ホストが入り直す。 */
 async function restore(room: Room) {
-  const restored = await prodRoom({ name: "ABC123", saved: structuredClone(room.saved()) });
+  const restored = await prodRoom({
+    name: "ABC123",
+    saved: structuredClone(room.saved()),
+    savedTable: structuredClone(room.table.saved()),
+  });
   return { room: restored, host: await restored.connect(TOKEN) };
 }
 
@@ -60,7 +65,7 @@ async function restore(room: Room) {
  * 時間を進めると起き直した部屋の中のタイマーでも次へ進むので、予約の働きだけを確かめる。
  */
 async function wakeAtAlarm(room: Room) {
-  const alarmAt = room.alarmAt();
+  const alarmAt = room.table.alarmAt();
   // 段階の予約がなければ、24時間後の部屋の期限が予約されている。
   assert.ok(alarmAt !== null && alarmAt < Date.now() + 60 * 60 * 1000, "段階の予約がない");
   vi.setSystemTime(alarmAt);

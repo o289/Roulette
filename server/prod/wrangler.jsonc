@@ -6,7 +6,10 @@
   "preview_urls": false,
   "durable_objects": {
     "bindings": [
+      // ROOMS はどのゲームでも使う共通の部屋(クラス名と保存の名前は、公開中のまま変えない)。
+      // ROULETTE_ROOMS は ROULETTE の卓。
       { "name": "ROOMS", "class_name": "RouletteRoom" },
+      { "name": "ROULETTE_ROOMS", "class_name": "RouletteTableRoom" },
       { "name": "SPLENDER_ROOMS", "class_name": "SplenderRouletteRoom" },
       { "name": "GRAND_SEVEN_ROOMS", "class_name": "GrandSevenRoom" },
       // scaffold:game-bindings
@@ -20,6 +23,7 @@
     { "tag": "v1", "new_sqlite_classes": ["RouletteRoom"] },
     { "tag": "v2", "new_sqlite_classes": ["SplenderRouletteRoom"] },
     { "tag": "v3", "new_sqlite_classes": ["GrandSevenRoom"] },
+    { "tag": "v4", "new_sqlite_classes": ["RouletteTableRoom"] },
     // scaffold:game-migrations
   ],
   "build": { "command": "node --experimental-strip-types prepare-rapier.ts", "cwd": "server/prod" },

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
-import type { RoomCommand } from "../../shared/protocol.ts";
+import type { ViewCommand as RoomCommand } from "./helpers/roulette-view.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 
 const HOST = "11111111-1111-4111-8111-111111111111";

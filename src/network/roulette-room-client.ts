@@ -1,25 +1,23 @@
-// ROULETTE だけの通信(練習の終了、精算の完了、ホイールのコマ)。
-import type { RoomMessage, RoomRequest, RoomSnapshot } from "../../shared/protocol.ts";
+// ROULETTE の卓(専用の部屋)への接続。
+import type { RouletteTableMessage } from "../../shared/games/roulette/roulette-protocol.ts";
+import { connectDedicatedRoom } from "./dedicated-room-client.ts";
+import { readRoomToken, type EnteredRoom } from "./room-client.ts";
 
-/**
- * 接続に足す、ROULETTE だけの送る操作。返事を待っている間も送れる。
- *
- * @param post 参加済みでつながっている時だけ送り、送ったかを返す
- */
-export function rouletteActions(post: (request: RoomRequest) => boolean) {
-  return {
-    endPractice() {
-      return post({ type: "endPractice" });
-    },
-    completeSettlement(roundId: number) {
-      post({ type: "settlementDone", roundId });
-    },
-  };
-}
+/** 卓の命令の返事を待つ時間。過ぎたら、つなぎ直す。 */
+const REPLY_TIMEOUT_MS = 8_000;
 
-/** ホイールのコマが今の回のものなら、部屋の状態へ足して返す。違えば、そのまま返す。 */
-export function withWheelFrame(state: RoomSnapshot, message: RoomMessage): RoomSnapshot {
-  return message.type === "wheel" && state.round.id === message.roundId
-    ? { ...state, wheel: message.frame }
-    : state;
+/** 部屋番号の卓へ、WebSocket でつなぐ関数を返す。合言葉は、共通の部屋と同じものを使う。 */
+export function rouletteTableConnector(
+  roomId: string,
+): NonNullable<EnteredRoom["connectDedicated"]> {
+  return ({ gameId, onMessage, onRetry }) =>
+    connectDedicatedRoom<RouletteTableMessage>({
+      gameId,
+      roomId,
+      name: "参加者",
+      token: readRoomToken(roomId) ?? "",
+      onMessage,
+      onRetry,
+      replyTimeoutMs: REPLY_TIMEOUT_MS,
+    });
 }

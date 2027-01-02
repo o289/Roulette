@@ -8,7 +8,6 @@ import { chooseJewelRacePlan } from "./jewel-race/npc-strategy.ts";
 import { settleJewelRace, startJewelRace } from "./jewel-race/rules.ts";
 import {
   canClosePracticeBets,
-  canEndPractice,
   confirmPracticeBet,
   continuePractice,
   endPracticeSettings,
@@ -149,10 +148,4 @@ export function settleGameMode(
   return getServerGameModeRules(settings.mode).settle(settings, match, ledger, roundId, now);
 }
 
-export {
-  canClosePracticeBets,
-  canEndPractice,
-  confirmPracticeBet,
-  continuePractice,
-  endPracticeSettings,
-};
+export { canClosePracticeBets, confirmPracticeBet, continuePractice, endPracticeSettings };

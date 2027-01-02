@@ -21,8 +21,7 @@ import {
   click,
   useRouletteScreenTest,
 } from "./helpers/roulette-screen.tsx";
-import type { RoomSnapshot } from "../../shared/protocol.ts";
-import type { RoomListener } from "../../src/game/use-room-session.ts";
+import type { ViewState as RoomSnapshot } from "../server/helpers/roulette-view.ts";
 
 vi.mock(
   "../../src/games/roulette/scene/integrated-scene.ts",
@@ -136,16 +135,11 @@ test("裏のタブで精算の段階になると、演出をせずに完了を�
 });
 
 const playbackError = "コイン演出を再生できませんでした";
-const notify = (listener: RoomListener, changes: Record<string, unknown> = {}) =>
-  act(async () =>
-    listener.state({
-      kind: "state",
-      betting: false,
-      clearSelection: false,
-      state: { owner: "red" },
-      ...changes,
-    } as unknown as Parameters<RoomListener["state"]>[0]),
-  );
+type Listener = Awaited<ReturnType<typeof openTable>>["listener"];
+const notify = (
+  listener: ReturnType<Listener>,
+  changes: { betting?: boolean; state?: { wheel?: unknown } } = {},
+) => act(async () => listener.state({ state: {}, ...changes }));
 const frame = { elapsed: 1, spinning: true } as unknown as NonNullable<RoomSnapshot["wheel"]>;
 
 test("ホイールのコマが届くと、3Dの卓へ渡す", async () => {
@@ -158,7 +152,7 @@ test("ホイールのコマが届くと、3Dの卓へ渡す", async () => {
 test("ホイールの値を持つ状態が届くと、3Dの卓に出す", async () => {
   const table = await openTable(roomState());
   const wheel = table.scene().wheelFlow;
-  await notify(table.listener(), { betting: true, state: { owner: "red", wheel: frame } });
+  await notify(table.listener(), { betting: true, state: { wheel: frame } });
   assert.deepEqual(wheel.show.mock.calls, [[frame]]);
 });
 
@@ -179,7 +173,7 @@ test("切断すると、ホイールを止めてドラッグを取り消し、�
 });
 
 test("直前のホイールのコマがある時に3Dの卓を作ると、そのコマを出す", async () => {
-  const table = await openTable(roomState(), { lastWheelFrame: { current: frame } });
+  const table = await openTable(roomState({ wheel: frame }));
   assert.deepEqual(table.scene().wheelFlow.show.mock.calls, [[frame]]);
 });
 
@@ -216,19 +210,16 @@ test("次の受付の知らせの後は、同じ番号の回の当選番号の�
   }
 });
 
-test("演出の途中で接続が替わっても、完了は始めた時の接続へ1回だけ送る", async () => {
+test("演出の途中で卓の接続がつなぎ直されても、完了は1回だけ送る", async () => {
   let finish!: () => void;
   tableScene.settlement = () => new Promise<void>((resolve) => (finish = resolve));
-  const first = { completeSettlement: vi.fn() };
-  const second = { completeSettlement: vi.fn() };
-  // 画面を開いた時はまだ接続がなく、後から入る。
-  const connection: { current: typeof first | null } = { current: null };
-  const table = await openTable(roomState(), { connection });
-  connection.current = first;
+  const table = await openTable(roomState());
   // 精算表を出すと完了が後になるので、手持ちを届けない。
   await table.update(settling({ holdings: undefined }));
-  connection.current = second;
+  // 卓の接続は、切れると同じ接続の入口がつなぎ直す。
+  await act(async () => table.listener().disconnect());
+  await table.update(settling({ holdings: undefined }));
   await act(async () => finish());
-  assert.deepEqual(first.completeSettlement.mock.calls, [[1]]);
-  assert.equal(second.completeSettlement.mock.calls.length, 0);
+  assert.deepEqual(table.completeSettlement.mock.calls, [[1]]);
+  assert.equal(table.tables.links.length, 1);
 });

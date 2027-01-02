@@ -7,6 +7,7 @@ import {
 } from "../../../shared/games/common/npc.ts";
 import { GAME_MODES } from "../../../shared/games/roulette/settings.ts";
 import type { CasinoGameRoomProps } from "../../game/casino-game-room.ts";
+import type { RouletteViewSnapshot } from "../../../shared/games/roulette/roulette-protocol.ts";
 import { settingsButtonLabel } from "./settings-button.ts";
 import { GameSettingsDialog } from "./presentation/game-settings.tsx";
 import { playerLabel } from "../common/player-label.ts";
@@ -25,7 +26,9 @@ export function RouletteRoom({
   inviteStatus,
   inviteUrl,
   leaveError,
-}: CasinoGameRoomProps & { saveSettings(settings: GameSettings): Promise<boolean> }) {
+}: CasinoGameRoomProps<RouletteViewSnapshot> & {
+  saveSettings(settings: GameSettings): Promise<boolean>;
+}) {
   const [settingsOpenedAt, setSettingsOpenedAt] = useState<number>();
   if (!state.room || !state.role) return null;
   const count = state.players?.length ?? 0;

@@ -1,0 +1,286 @@
+{
+  "state": {
+    "floor": {
+      "phase": "floor",
+      "transitionId": 0,
+      "targetGameId": null,
+      "status": "idle",
+      "required": [],
+      "ready": [],
+      "settings": {
+        "mode": "simple",
+        "values": {
+          "rounds": 3,
+          "initialFunds": 5000,
+          "minimumBet": 250,
+          "betDurationSeconds": 60
+        },
+        "variant": "american"
+      },
+      "started": true
+    },
+    "ledger": {
+      "bets": [],
+      "wallets": {
+        "red": {
+          "held": {
+            "5": 8,
+            "10": 11,
+            "25": 8,
+            "100": 19,
+            "500": 0,
+            "1000": 2,
+            "2.5": 0
+          },
+          "selected": []
+        },
+        "blue": {
+          "held": {
+            "5": 8,
+            "10": 11,
+            "25": 8,
+            "100": 19,
+            "500": 0,
+            "1000": 2,
+            "2.5": 0
+          },
+          "selected": []
+        },
+        "green": {
+          "held": {
+            "5": 6,
+            "10": 9,
+            "25": 14,
+            "100": 25,
+            "500": 0,
+            "1000": 2,
+            "2.5": 0
+          },
+          "selected": []
+        },
+        "black": {
+          "held": {
+            "5": 0,
+            "10": 0,
+            "25": 0,
+            "100": 0,
+            "500": 0,
+            "1000": 0,
+            "2.5": 0
+          },
+          "selected": []
+        },
+        "gold": {
+          "held": {
+            "5": 0,
+            "10": 0,
+            "25": 0,
+            "100": 0,
+            "500": 0,
+            "1000": 0,
+            "2.5": 0
+          },
+          "selected": []
+        },
+        "purple": {
+          "held": {
+            "5": 0,
+            "10": 0,
+            "25": 0,
+            "100": 0,
+            "500": 0,
+            "1000": 0,
+            "2.5": 0
+          },
+          "selected": []
+        }
+      }
+    },
+    "sessions": {
+      "red": "00000000-0000-4000-8000-000000000000",
+      "blue": "e657d4c9-500c-44fb-a8cf-8e6de5b04d97"
+    },
+    "round": {
+      "id": 4,
+      "phase": "finished",
+      "number": 23
+    },
+    "wheel": {
+      "ball": {
+        "x": -0.16948053240776062,
+        "y": 0.02972635254263878,
+        "z": -0.22090396285057068
+      },
+      "ballSpeed": 0.10353002809196378,
+      "rotorAngle": -6.295326261973133,
+      "rotorSpeed": -0.369830838641908,
+      "elapsed": 18.008333333334182,
+      "spinning": false,
+      "finished": true,
+      "result": 23,
+      "localRadius": 0.2784281086174747,
+      "relativeSpeed": 0.021931476468053532,
+      "ballRotation": {
+        "x": 0.3246299624443054,
+        "y": 0.4709281027317047,
+        "z": -0.1604437381029129,
+        "w": 0.8044252991676331
+      }
+    },
+    "settlement": null,
+    "room": {
+      "phase": "finished",
+      "settings": {
+        "mode": "simple",
+        "values": {
+          "rounds": 3,
+          "initialFunds": 5000,
+          "minimumBet": 250,
+          "betDurationSeconds": 60
+        },
+        "variant": "american"
+      }
+    },
+    "hostToken": "00000000-0000-4000-8000-000000000000",
+    "npcs": {
+      "green": {
+        "number": 1,
+        "preference": "random",
+        "personality": "cautious"
+      }
+    },
+    "deathmatch": {
+      "roundNumber": 3,
+      "minimumBet": 250,
+      "nextMinimumBet": 250,
+      "endsAt": null,
+      "players": {
+        "red": {
+          "confirmed": true,
+          "eliminated": false,
+          "assets": 4250,
+          "totalBet": 750,
+          "stake": 250,
+          "autoBet": 250
+        },
+        "blue": {
+          "confirmed": true,
+          "eliminated": false,
+          "assets": 4250,
+          "totalBet": 750,
+          "stake": 250,
+          "autoBet": 250
+        },
+        "green": {
+          "confirmed": true,
+          "eliminated": false,
+          "assets": 4970,
+          "totalBet": 750,
+          "stake": 250,
+          "autoBet": 0
+        }
+      },
+      "result": {
+        "kind": "win",
+        "winners": ["green"]
+      },
+      "competition": {
+        "roundLimit": 3,
+        "initialFunds": 5000,
+        "standings": [
+          {
+            "owner": "green",
+            "rank": 1,
+            "assets": 4970,
+            "totalBet": 750,
+            "eliminated": false
+          },
+          {
+            "owner": "red",
+            "rank": 2,
+            "assets": 4250,
+            "totalBet": 750,
+            "eliminated": false
+          },
+          {
+            "owner": "blue",
+            "rank": 2,
+            "assets": 4250,
+            "totalBet": 750,
+            "eliminated": false
+          }
+        ],
+        "settledRounds": 3
+      },
+      "npcs": {
+        "green": {
+          "number": 1,
+          "preference": "random",
+          "personality": "cautious"
+        }
+      },
+      "finishedAt": 1798762037954
+    },
+    "statistics": {
+      "maxPayout": 300,
+      "series": {
+        "red": [
+          {
+            "round": 0,
+            "assets": 5000
+          },
+          {
+            "round": 1,
+            "assets": 4750
+          },
+          {
+            "round": 2,
+            "assets": 4500
+          },
+          {
+            "round": 3,
+            "assets": 4250
+          }
+        ],
+        "blue": [
+          {
+            "round": 0,
+            "assets": 5000
+          },
+          {
+            "round": 1,
+            "assets": 4750
+          },
+          {
+            "round": 2,
+            "assets": 4500
+          },
+          {
+            "round": 3,
+            "assets": 4250
+          }
+        ],
+        "green": [
+          {
+            "round": 0,
+            "assets": 5000
+          },
+          {
+            "round": 1,
+            "assets": 5020
+          },
+          {
+            "round": 2,
+            "assets": 5220
+          },
+          {
+            "round": 3,
+            "assets": 4970
+          }
+        ]
+      }
+    }
+  },
+  "alarmAt": null,
+  "expiresAt": 1798848000000
+}

@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import type { RoomSnapshot } from "../../../shared/protocol.ts";
+import type { RouletteViewSnapshot } from "../../../shared/games/roulette/roulette-protocol.ts";
 import type { RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import type { IntegratedTableScene } from "./scene/integrated-scene.ts";
 import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
@@ -32,7 +32,7 @@ export function useTableSync({
   closeAudio,
 }: {
   scene: RefObject<IntegratedTableScene | null>;
-  room: RoomSnapshot | undefined;
+  room: RouletteViewSnapshot | undefined;
   variant: RouletteVariant;
   sceneReady: boolean;
   settling: boolean;

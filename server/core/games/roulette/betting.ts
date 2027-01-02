@@ -1,7 +1,7 @@
 import { PRACTICE_CHIP_LIMIT } from "../../../../shared/games/roulette/modes/practice.ts";
 import { MATCH_CHIP_LIMIT } from "../../../../shared/games/roulette/chip-limits.ts";
 import { requiredStake } from "../../../../shared/games/roulette/public-room-state.ts";
-import type { RoomCommand } from "../../../../shared/protocol.ts";
+import type { RouletteCommand } from "../../../../shared/games/roulette/roulette-protocol.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import { chooseLiarPlan } from "./modes/bluff/npc-strategy.ts";
 import { createNpcDirector } from "./modes/deathmatch/npc-director.ts";
@@ -181,7 +181,7 @@ export function createBetting(context: RoomContext) {
   }
 
   /** BETの操作を受け付ける。拒否する場合は false。 */
-  function handleBet(seat: Seat, command: RoomCommand) {
+  function handleBet(seat: Seat, command: RouletteCommand) {
     if (state.round.phase !== "open") return false;
     if (state.deathmatch) {
       if (state.deathmatch.endsAt !== null && now() >= state.deathmatch.endsAt) {

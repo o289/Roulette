@@ -3,7 +3,8 @@ import { afterEach, beforeAll, beforeEach, test, vi } from "vite-plus/test";
 import { selectGameMode } from "../../shared/games/roulette/settings.ts";
 import { BLUFF } from "../../shared/games/roulette/modes/bluff.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
-import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
+import type { RoomMessage } from "../../shared/protocol.ts";
+import type { ViewState as RoomSnapshot } from "./helpers/roulette-view.ts";
 import { WheelPhysics } from "../../shared/games/common/wheel/wheel-physics.ts";
 import { prodRoom } from "./helpers/prod-room.ts";
 
@@ -47,6 +48,7 @@ async function closedRound() {
   const settings = selectGameMode(undefined, SIMPLE);
   host.send({ type: "updateSelectedGameSettings", gameId: "roulette", roundId: 1, settings });
   host.send({ type: "startGame", roundId: 1 });
+  await vi.advanceTimersByTimeAsync(0);
   // 開始で回の番号が進む。最低BET(250)を超える額を賭ける。
   const roundId = latest(host.sent).round.id;
   for (const player of [host, guest]) {
@@ -73,7 +75,11 @@ test("本番の部屋は、受付の締め切りから回転、結果、精算�
 test("回転中に本番の部屋が起き直すと、やり直しになる", async () => {
   const { room, host } = await closedRound();
   await run(room, () => latest(host.sent).round.phase === "spinning");
-  const restored = await prodRoom({ name: "ABC123", saved: room.saved() });
+  const restored = await prodRoom({
+    name: "ABC123",
+    saved: room.saved(),
+    savedTable: room.table.saved(),
+  });
   const again = await restored.connect(TOKEN);
   assert.equal(latest(again.sent).round.phase, "retry");
 });
@@ -88,7 +94,11 @@ test("締め切り、結果、精算の途中で本番の部屋が起き直し�
   for (const { from, to } of cases) {
     await run(room, () => latest(host.sent).round.phase === from);
     // 起き直した部屋は、予約がなければ進まない。保存した内容は、元の部屋と分けて持つ。
-    const restored = await prodRoom({ name: "ABC123", saved: structuredClone(room.saved()) });
+    const restored = await prodRoom({
+      name: "ABC123",
+      saved: structuredClone(room.saved()),
+      savedTable: structuredClone(room.table.saved()),
+    });
     const again = await restored.connect(TOKEN);
     await run(restored, () => latest(again.sent).round.phase === to);
   }
@@ -103,7 +113,7 @@ test("BLUFFの回転中に本番の部屋が起き直すと、やり直さず続
   host.send({ type: "updateSelectedGameSettings", gameId: "roulette", roundId: 1, settings });
   host.send({ type: "startGame", roundId: 1 });
   await run(room, () => latest(host.sent).round.phase === "bluffRole");
-  const alarmAt = (room.saved() as { alarmAt: number | null }).alarmAt;
+  const alarmAt = room.table.alarmAt();
   assert.ok(alarmAt !== null && alarmAt > Date.now() && alarmAt <= Date.now() + 10_000);
   await run(room, () => latest(host.sent).round.phase === "open");
   const roundId = latest(host.sent).round.id;
@@ -112,7 +122,11 @@ test("BLUFFの回転中に本番の部屋が起き直すと、やり直さず続
     player.send({ type: "confirmBet", roundId });
   }
   await run(room, () => latest(host.sent).round.phase === "spinning");
-  const restored = await prodRoom({ name: "ABC123", saved: structuredClone(room.saved()) });
+  const restored = await prodRoom({
+    name: "ABC123",
+    saved: structuredClone(room.saved()),
+    savedTable: structuredClone(room.table.saved()),
+  });
   const again = await restored.connect(TOKEN);
   assert.equal(latest(again.sent).round.phase, "spinning");
   await run(restored, () => latest(again.sent).round.phase === "bluffDiscussion");
@@ -123,7 +137,6 @@ test("本番の部屋は、段階の期限を予約の時刻として保存す�
   await room.create(TOKEN);
   const host = await room.connect(TOKEN);
   await room.connect();
-  const saved = () => room.saved() as { alarmAt: number | null };
   host.send({
     type: "updateSelectedGameSettings",
     gameId: "roulette",
@@ -134,14 +147,14 @@ test("本番の部屋は、段階の期限を予約の時刻として保存す�
   await vi.advanceTimersByTimeAsync(0);
   const endsAt = latest(host.sent).deathmatch!.endsAt;
   assert.ok(endsAt);
-  assert.equal(saved().alarmAt, endsAt);
+  assert.equal(room.table.alarmAt(), endsAt);
 });
 
 test("本番の部屋は、順位の発表の期限を予約の時刻として保存する", async () => {
   const { room, host } = await closedRound();
   await run(room, () => latest(host.sent).round.phase === "presentation");
   const endsAt = latest(host.sent).deathmatch!.competition!.presentation!.endsAt;
-  assert.equal((room.saved() as { alarmAt: number | null }).alarmAt, endsAt);
+  assert.equal(room.table.alarmAt(), endsAt);
 });
 
 test("本番の部屋は、SPLENDERの開始と戻る確認を、SPLENDERの部屋へ頼む", async () => {

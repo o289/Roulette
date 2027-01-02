@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import { GrandSevenRoom } from "../../server/prod/grand-seven-room-object.ts";
-import type { RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
+import type { RoomMessage } from "../../shared/protocol.ts";
+import type { ViewState as RoomSnapshot } from "./helpers/roulette-view.ts";
 import { prodRoom, prodSplenderRoom } from "./helpers/prod-room.ts";
 import { grandSevenSeed } from "./helpers/grand-seven.ts";
 import { unpackCheckpoint } from "../../server/prod/checkpoint-pack.ts";
@@ -62,11 +63,9 @@ for (const [name, saved] of [
     const sessions = saved.state.sessions as Record<string, string>;
     // 保存の形は場面ごとに違うので、共通の形として読む。
     const { room, host, state } = await reload(saved as unknown);
-    assert.equal(state().room?.phase, "waiting");
-    assert.equal(state().round.phase, "open");
+    assert.equal(state().floor?.phase, "floor");
+    assert.ok(!state().floor?.started);
     assert.equal(state().role, "host");
-    assert.equal(state().deathmatch, undefined);
-    assert.deepEqual(state().bets, []);
     assert.deepEqual(Object.keys(state().npcs ?? {}), Object.keys(saved.state.npcs));
     const guest = await room.connect(sessions.blue);
     assert.equal(latest(guest.sent).owner, "blue", "同じ席に戻れる");
@@ -76,10 +75,10 @@ for (const [name, saved] of [
       await vi.advanceTimersByTimeAsync(10_000);
       await room.wake();
     }
-    assert.equal(state().room?.phase, "waiting");
-    assert.equal(state().round.phase, "open");
+    assert.ok(!state().floor?.started);
     const alarmAt = room.alarmAt();
     assert.ok(alarmAt !== null && alarmAt > Date.now() + 60 * 60_000, "部屋の期限の予約だけ");
+    assert.equal(room.table.alarmAt(), null);
 
     host.send({ type: "startGame", roundId: state().round.id });
     await vi.advanceTimersByTimeAsync(0);
@@ -98,14 +97,8 @@ for (const [name, saved] of [
 
 test("公開前の形で保存した ROULETTE の待機中の部屋は、そのまま使えて、始められる", async () => {
   const { host, state } = await reload(rouletteWaiting);
-  assert.equal(state().room?.phase, "waiting");
+  assert.ok(!state().floor?.started);
   assert.deepEqual(Object.keys(state().npcs ?? {}), Object.keys(rouletteWaiting.state.npcs));
-  const seven = [2.5, 5, 10, 25, 100, 500, 1000];
-  const values = (held: object) =>
-    Object.keys(held)
-      .map(Number)
-      .sort((a, b) => a - b);
-  assert.deepEqual(values(state().held), seven, "始める前の手持ち");
   host.send({ type: "startGame", roundId: state().round.id });
   await vi.advanceTimersByTimeAsync(0);
   assert.equal(state().room?.phase, "playing");
@@ -113,19 +106,15 @@ test("公開前の形で保存した ROULETTE の待機中の部屋は、その�
 });
 
 test("公開前の形で保存した ROULETTE の待機中の部屋は、保存している手持ちも新しい形になる", async () => {
-  const { room } = await reload(rouletteWaiting);
+  const { room, host, state } = await reload(rouletteWaiting);
   await vi.advanceTimersByTimeAsync(0);
-  const saved = unpackCheckpoint(room.saved()) as {
-    state: { ledger: { wallets: Record<string, { held: object }> } };
-  };
-  for (const [owner, { held }] of Object.entries(saved.state.ledger.wallets))
-    assert.deepEqual(
-      Object.keys(held)
-        .map(Number)
-        .sort((a, b) => a - b),
-      [2.5, 5, 10, 25, 100, 500, 1000],
-      owner,
-    );
+  const common = unpackCheckpoint(room.saved()) as { state: object };
+  assert.ok(!("ledger" in common.state), "共通の部屋は手持ちを持たない");
+  host.send({ type: "startGame", roundId: state().round.id });
+  await vi.advanceTimersByTimeAsync(0);
+  const saved = JSON.stringify(unpackCheckpoint(room.table.saved()));
+  assert.match(saved, /"2\.5":/);
+  assert.doesNotMatch(saved, /"1":/);
 });
 
 test("試合のない SPLENDER の保存は、そのまま使う", async () => {
@@ -142,7 +131,6 @@ for (const [name, gameId, saved] of [
   test(`公開前の形で保存した SPLENDER と GRAND SEVEN の試合中の部屋を読み直すと、ホストが共通の部屋の待機室に戻り、もう一度始められる(${name} の共通の部屋)`, async () => {
     const sessions = saved.state.sessions as Record<string, string>;
     const { room, host, state } = await reload(saved);
-    assert.equal(state().room?.phase, "waiting");
     assert.equal(state().floor?.phase, "floor");
     assert.ok(!state().floor?.started, "試合中の印が消える");
     assert.deepEqual(Object.keys(state().npcs ?? {}), Object.keys(saved.state.npcs));

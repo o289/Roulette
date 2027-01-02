@@ -6,10 +6,27 @@ import {
   RESULT_REVEAL_MS,
 } from "../../../../shared/round-timing.ts";
 import { createWheelSpinner } from "../../room/wheel-spinner.ts";
-import type { createRoom } from "../../room/room-service.ts";
+import type { RouletteVariant } from "../../../../shared/games/common/roulette.ts";
+import type { WheelPhysicsState } from "../../../../shared/games/common/wheel/wheel-physics.ts";
+import type { RoundDriver } from "./context.ts";
+import type { PreparedSpin } from "./modes/bluff/round.ts";
+
+/** ホイールの実行が、卓に求める操作。 */
+export type WheelRoom = {
+  rouletteVariant(): RouletteVariant;
+  bindRoundDriver(driver: RoundDriver): () => void;
+  advance(action: "spin" | "result"): unknown;
+  beginSettlement(): boolean;
+  expireSettlement(roundId: number): void;
+  publishWheel(roundId: number, frame: WheelPhysicsState): void;
+  failSpin(roundId: number): void;
+  bluffSpin(roundId: number): PreparedSpin | undefined;
+  acceptBluffSpin(roundId: number, spin: PreparedSpin): void;
+  rejectBluffSpin(roundId: number): void;
+};
 
 export function createWheelRuntime(
-  room: ReturnType<typeof createRoom>,
+  room: WheelRoom,
   logger: { error(message: string): void },
   scheduler: Scheduler,
 ) {
@@ -53,10 +70,7 @@ export function createWheelRuntime(
     });
   }
 
-  async function replayBluff(
-    roundId: number,
-    checkpoint: NonNullable<ReturnType<typeof room.bluffSpin>>,
-  ) {
+  async function replayBluff(roundId: number, checkpoint: PreparedSpin) {
     const active = generation;
     const replay =
       prepared?.roundId === roundId

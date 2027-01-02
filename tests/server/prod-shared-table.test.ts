@@ -1,21 +1,34 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
-import { ROOM_ID } from "../../shared/protocol.ts";
-import { prodRoom } from "./helpers/prod-room.ts";
+import worker from "../../server/prod/worker.ts";
 
-async function join(saved?: unknown) {
-  const room = await prodRoom({ name: ROOM_ID, saved });
-  const player = await room.connect();
-  player.close();
-  return player.sent;
+const ORIGIN = "https://pages.example";
+
+/**
+ * 本番の入口へ、`roulette` という部屋への接続を送る。
+ * 保存先には、以前の共有卓の保存が残っていることにする。入口が呼ぶと、記録される。
+ */
+async function openSharedTable(path: string) {
+  const calls: string[] = [];
+  const stub = (room: string) => ({
+    async fetch() {
+      calls.push(room);
+      return { ok: true, status: 101 };
+    },
+  });
+  const rooms = { idFromName: (name: string) => name, get: stub, getByName: stub };
+  const response = await worker.fetch(
+    {
+      url: `https://api.example${path}`,
+      method: "GET",
+      headers: new Headers({ Upgrade: "websocket", Origin: ORIGIN }),
+    } as never,
+    { PAGES_ORIGIN: ORIGIN, ROOMS: rooms, ROULETTE_ROOMS: rooms } as never,
+  );
+  return { status: response.status, calls };
 }
 
-test("本番では、固定の共有卓 roulette に接続すると not_found になる", async () => {
-  assert.deepEqual(await join(), [{ type: "error", code: "not_found" }]);
-});
-
-test("本番では、以前に保存された共有卓があっても not_found になる", async () => {
-  const saved = { state: createWaitingRoomState("old-token"), alarmAt: null };
-  assert.deepEqual(await join(saved), [{ type: "error", code: "not_found" }]);
-});
+for (const path of ["/api/rooms/roulette/ws", "/api/rooms/roulette/roulette/ws"])
+  test(`本番では、固定の共有卓 roulette につながらず、保存が残っていても呼ばない(${path})`, async () => {
+    assert.deepEqual(await openSharedTable(path), { status: 404, calls: [] });
+  });

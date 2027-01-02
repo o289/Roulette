@@ -12,7 +12,7 @@ import {
   updatePlayerRound,
 } from "../../shared/games/common/state/player-chip-wallet.ts";
 import { makeDenominations } from "../../shared/games/common/state/roulette-settlement.ts";
-import { parseRoomRequest } from "../../server/core/websocket/handle-message.ts";
+import { parseRouletteRequest } from "../../server/core/websocket/parse-roulette-request.ts";
 
 const SEVEN = [2.5, 5, 10, 25, 100, 500, 1000] as const;
 type Value = (typeof SEVEN)[number];
@@ -26,9 +26,7 @@ test("額面は2.5・5・10・25・100・500・1000の7種類で、1や3は拒�
   for (const value of SEVEN) assert.ok(isChipDenomination(value), `${value}`);
   for (const value of [0, 1, 3, 2, 7.5, 50]) assert.ok(!isChipDenomination(value), `${value}`);
   const place = (value: number) =>
-    parseRoomRequest(
-      JSON.stringify({ type: "place", roundId: 1, betId: "straight:1", values: [value] }),
-    );
+    parseRouletteRequest({ type: "place", betId: "straight:1", values: [value] } as never, 1);
   for (const value of SEVEN) assert.ok(place(value), `${value} のBET`);
   for (const value of [1, 3]) assert.equal(place(value), null, `${value} のBET`);
   assert.deepEqual(
@@ -80,9 +78,7 @@ test("2.5を2枚で5へ両替できる", () => {
     held: purse({ 2.5: 1, 5: 1 }),
   });
   assert.equal(call(quoteExchange, held, 2.5, 5, 1), null, "1枚では5にならない");
-  assert.ok(
-    parseRoomRequest(JSON.stringify({ type: "exchange", roundId: 1, from: 2.5, to: 5, count: 2 })),
-  );
+  assert.ok(parseRouletteRequest({ type: "exchange", from: 2.5, to: 5, count: 2 } as never, 1));
 });
 
 test("両替の受け取る側に2.5は出ない", () => {

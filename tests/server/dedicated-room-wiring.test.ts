@@ -40,6 +40,7 @@ async function openSocket(path: string) {
     PAGES_ORIGIN: ORIGIN,
     ROOMS: fakeNamespace("ROOMS", calls),
     SPLENDER_ROOMS: fakeNamespace("SPLENDER_ROOMS", calls),
+    ROULETTE_ROOMS: fakeNamespace("ROULETTE_ROOMS", calls),
   };
   const request = {
     url: `https://api.example${path}`,
@@ -54,13 +55,16 @@ test("本番の入口は、splender の区分の接続を専用の部屋へ、�
   assert.deepEqual((await openSocket("/api/rooms/ABC123/splender/ws")).calls, [
     { binding: "SPLENDER_ROOMS", room: "ABC123" },
   ]);
+  assert.deepEqual((await openSocket("/api/rooms/ABC123/roulette/ws")).calls, [
+    { binding: "ROULETTE_ROOMS", room: "ABC123" },
+  ]);
   assert.deepEqual((await openSocket("/api/rooms/ABC123/ws")).calls, [
     { binding: "ROOMS", room: "ABC123" },
   ]);
 });
 
 test("本番の入口は、登録のない区分の接続を404で断る", async () => {
-  for (const segment of ["unknown", "roulette", "splender-roulette"]) {
+  for (const segment of ["unknown", "splender-roulette"]) {
     const { status, calls } = await openSocket(`/api/rooms/ABC123/${segment}/ws`);
     assert.equal(status, 404, segment);
     assert.deepEqual(calls, [], segment);

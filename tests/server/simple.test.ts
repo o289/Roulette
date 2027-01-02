@@ -11,7 +11,7 @@ import {
   SHOWDOWN_MS,
   STANDINGS_MS,
 } from "../../shared/round-timing.ts";
-import type { RoomMessage } from "../../shared/protocol.ts";
+import type { ViewMessage as RoomMessage } from "./helpers/roulette-room.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
 import { chooseSimplePlan } from "../../server/core/games/roulette/modes/simple/npc-strategy.ts";
 

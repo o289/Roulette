@@ -73,13 +73,13 @@ for (const [name, settings, back] of [
   ["待機に戻った", simple, { type: "returnToWaiting" }],
   ["設定に戻った", simple, { type: "returnToSettings" }],
   ["フロアに戻った", simple, { type: "returnToFloor" }],
-  ["練習を終了した", selectGameMode(undefined, PRACTICE), { type: "endPractice" }],
+  ["練習を終了した", selectGameMode(undefined, PRACTICE), { type: "abortMatch" }],
 ] as const)
   test(`ROULETTEの開始の印は、${name}後には立っていない`, () => {
     const { state, host, finish, start } = setup();
     start(settings);
     assert.equal(state.floor.started, true);
-    if (back.type !== "endPractice") finish();
+    if (back.type !== "abortMatch") finish();
     host.send(
       (back.type === "returnToFloor"
         ? { ...back, transitionId: state.floor.transitionId }
@@ -137,7 +137,7 @@ test("SPLENDERとROULETTEのルール設定と練習の決まりは、ゲーム�
 test("SPLENDERへの移動に失敗しても、残していた盤の区分は消えない", () => {
   const { state, host, enter, start } = setup();
   start({ ...selectGameMode(undefined, PRACTICE), variant: "american" });
-  host.send({ type: "endPractice" } as unknown as RoomCommand);
+  host.send({ type: "abortMatch" } as unknown as RoomCommand);
   assert.equal(state.floor.phase, "floor");
   const transitionId = state.floor.transitionId + 1;
   host.send({ type: "enterGame", gameId: "splender-roulette", transitionId });

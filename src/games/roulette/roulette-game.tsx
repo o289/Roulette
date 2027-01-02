@@ -14,6 +14,7 @@ import { DEFAULT_ROULETTE_VARIANT, pocketLabel } from "../../../shared/games/com
 import { waitingRoomProps } from "../../game/casino-game-room.ts";
 import type { RouletteViewProps } from "./view-props.ts";
 import { RoomFeedback } from "../../game/room-feedback.tsx";
+import { rouletteRoundStatus } from "./roulette-round-status.ts";
 import { RouletteRoom } from "./roulette-room.tsx";
 import { ModeOverlays, PracticePanel } from "./mode-overlays.tsx";
 import { RoundEffects } from "./round-effects.tsx";
@@ -24,7 +25,7 @@ import { useCameraByPhase, useTableCamera } from "./use-table-camera.ts";
 import { useTableSync } from "./use-table-sync.ts";
 import { useBetState, useExchangeAutoClose } from "./use-bet-state.ts";
 import { useBetInput } from "./use-bet-input.ts";
-import { rouletteSession } from "./roulette-session.ts";
+import { useRouletteSession } from "./roulette-session.ts";
 import { useRoundSettlement, useSettlementState } from "./use-round-settlement.ts";
 import { matchOutcome } from "./match-outcome.ts";
 import { TableControls } from "./table-controls.tsx";
@@ -36,7 +37,7 @@ const EMPTY_BETS: readonly PlacedBetChip[] = [];
 export function RouletteGame(props: RouletteViewProps) {
   const { session, reportScene, memory, outcomePreview, onDebugApi } = props;
   const { onSceneReady, onSceneFailure } = props;
-  const roulette = rouletteSession(session);
+  const roulette = useRouletteSession(session);
   const {
     entry,
     room,
@@ -185,7 +186,7 @@ export function RouletteGame(props: RouletteViewProps) {
     clearSettlementError: () => setSettlementError(""),
   });
   const endPracticeButton = practice && room?.role === "host" && (
-    <button type="button" onClick={() => roulette.endPractice()}>
+    <button type="button" onClick={() => roulette.abortMatch()}>
       練習を終了
     </button>
   );
@@ -282,7 +283,8 @@ export function RouletteGame(props: RouletteViewProps) {
         <RouletteRoom
           key={room?.floor?.transitionId}
           {...waitingProps}
-          saveSettings={session.saveSettings}
+          pending={roomPending}
+          saveSettings={(settings) => session.saveSettings("roulette", settings)}
         />
       )}
       {outcomeShown && (
@@ -330,8 +332,8 @@ export function RouletteGame(props: RouletteViewProps) {
       )}
       {!outcome && (
         <RoomFeedback
-          session={session}
-          detail={`${
+          session={{ entry, room, roomStatus }}
+          detail={`${room && room.room?.phase !== "waiting" ? rouletteRoundStatus(room) : ""}${
             room && "number" in room.round && room.round.number !== undefined
               ? ` · 当選 ${pocketLabel(room.round.number)}`
               : ""

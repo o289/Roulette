@@ -2,8 +2,8 @@ import type { RoomCommand, RoomSnapshot } from "../../shared/protocol.ts";
 import type { GameViewProps, SceneReport } from "./game-client.ts";
 
 /** 待機画面が使うもの。 */
-export type CasinoGameRoomProps = {
-  state: RoomSnapshot;
+export type CasinoGameRoomProps<State extends RoomSnapshot = RoomSnapshot> = {
+  state: State;
   pending: boolean;
   feedback: string;
   send(command: RoomCommand): boolean;
@@ -18,11 +18,11 @@ export type CasinoGameRoomProps = {
 };
 
 /** 画面の枠から渡るものを、待機画面の形にまとめる。 */
-export function waitingRoomProps(
+export function waitingRoomProps<State extends RoomSnapshot>(
   { session, lobby, reportScene }: GameViewProps,
-  state: RoomSnapshot,
-): CasinoGameRoomProps | null {
-  if (!lobby || !state.room || !state.role) return null;
+  state: State,
+): CasinoGameRoomProps<State> | null {
+  if (!lobby || !state.role) return null;
   return {
     state,
     pending: session.roomPending,

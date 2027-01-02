@@ -6,7 +6,7 @@ import { createBluffFlow } from "./bluff-flow.ts";
 import type { RoomContext, RoomHost, Seat } from "./context.ts";
 import { createMatchFlow } from "./match-flow.ts";
 
-export type { Accepted, RoomHost, RoundDriver, Seat } from "./context.ts";
+export type { Accepted, RoomHost, RoundDriver, Seat, SendTableMessage } from "./context.ts";
 
 /** ROULETTEの進行の入口。 */
 export function createRouletteProgress(room: RoomHost) {

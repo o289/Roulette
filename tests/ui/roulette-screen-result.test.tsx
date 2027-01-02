@@ -105,7 +105,9 @@ test("順位戦の結果では再対戦と設定に戻るを送り、順位戦�
 });
 
 test("ゲーム画面の外の結果には、設定に戻るがない", async () => {
-  await openTable(results({ floor: undefined }));
+  const table = await openTable(results());
+  assert.ok(button("ゲーム設定へ戻る"));
+  await table.update(results({ floor: { phase: "floor", targetGameId: null, transitionId: 2 } }));
   assert.ok(noButton("ゲーム設定へ戻る"));
 });
 
@@ -130,4 +132,8 @@ test("「ロビーへ戻る」は、返事が来るまで二重に送らない",
   await click("ロビーへ戻る");
   await click("ロビーへ戻る");
   assert.equal(table.send.mock.calls.length, 1);
+  // 返事が届いた後は、もう一度送れる。
+  returnGate.settle("returnToFloor");
+  await click("ロビーへ戻る");
+  assert.equal(table.send.mock.calls.length, 2);
 });

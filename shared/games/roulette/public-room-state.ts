@@ -4,7 +4,7 @@ import type { GameSettings } from "./settings.ts";
 
 import type { ChipOwner } from "../common/state/chip-model.ts";
 
-export type RoomRole = "host" | "participant";
+export type { RoomRole } from "../../protocol.ts";
 
 export type PublicRoomSettings = {
   readonly phase: "waiting" | "playing" | "finished";

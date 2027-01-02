@@ -25,8 +25,10 @@ export function createDevDedicatedRooms(
     create: DedicatedRoomFactory,
     roomId: string,
   ): DedicatedRoomTransport<unknown> {
-    return {
+    const transport: DedicatedRoomTransport<unknown> = {
       start(seed) {
+        // 前の試合の部屋が残っていれば、予約を残さないように片付ける。
+        void transport.reset();
         const room = create(seed as never, scheduler);
         if (!room.startFromCommon()) {
           room.dispose();
@@ -40,7 +42,16 @@ export function createDevDedicatedRooms(
         active.get(roomId)?.delete(gameId);
       },
       canReturn: () => canReturnFromPhase(find(gameId, roomId)?.getPhase()),
+      leave: (owner, nextHost) =>
+        find(gameId, roomId)?.leave?.(owner, nextHost) ?? { allowed: true, keepRoom: false },
+      abort: () => find(gameId, roomId)?.abort?.() ?? true,
+      next: (seed) => find(gameId, roomId)?.next?.(seed as never) ?? false,
+      status: () => {
+        const room = find(gameId, roomId);
+        return { phase: room?.getPhase() ?? null, request: room?.getRequest?.() };
+      },
     };
+    return transport;
   }
 
   return {

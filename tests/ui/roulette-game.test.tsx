@@ -6,8 +6,9 @@ import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
 import type { RoomSnapshot } from "../../shared/protocol.ts";
 import { RouletteGame } from "../../src/games/roulette/roulette-game.tsx";
 import type { TableDebugApi } from "../../src/games/roulette/table-debug.ts";
-import type { RoomListener, RoomSession } from "../../src/game/use-room-session.ts";
+import type { RoomSession } from "../../src/game/use-room-session.ts";
 import { tableScene } from "./helpers/fake-integrated-scene.ts";
+import { rouletteLink } from "./helpers/roulette-link.ts";
 import { useScreenTest } from "./helpers/screen.ts";
 
 vi.mock(
@@ -76,21 +77,20 @@ async function openTable(initial: RoomSnapshot) {
   const completeSettlement = vi.fn();
   const reportScene = vi.fn();
   let debug: TableDebugApi | null = null;
-  let listener!: RoomListener;
+  const link = rouletteLink(
+    (command) => (send as (value: unknown) => boolean)(command),
+    completeSettlement,
+  );
   const fixed = {
-    entry: undefined,
+    entry: { roomId: "ABC123", connectDedicated: link.connect },
     roomStatus: "",
     setRoomStatus: vi.fn(),
     roomPending: false,
     chipLimited: false,
     replaced: false,
     returnGate: { request: vi.fn(), reset: vi.fn(), settle: vi.fn() },
-    connection: { current: { completeSettlement, endPractice: vi.fn() } },
-    lastWheelFrame: { current: null },
-    listen: (next: RoomListener) => {
-      listener = next;
-      return () => {};
-    },
+    connection: { current: { abortMatch: vi.fn() } },
+    listen: () => () => {},
     send,
   };
   const memory = {};
@@ -99,7 +99,7 @@ async function openTable(initial: RoomSnapshot) {
   };
   const element = (room: RoomSnapshot) => (
     <RouletteGame
-      session={{ ...fixed, room } as unknown as RoomSession}
+      session={{ ...fixed, room: link.split(room).common } as unknown as RoomSession}
       reportScene={reportScene}
       memory={memory}
       onDebugApi={onDebugApi}
@@ -109,14 +109,19 @@ async function openTable(initial: RoomSnapshot) {
   await act(async () => {
     view = render(element(initial));
   });
+  await link.deliver(link.split(initial).table);
   return {
     send,
     completeSettlement,
     reportScene,
     debug: () => debug!,
-    listener: () => listener,
+    /** 卓から状態の知らせを届ける。 */
+    receive: (room: RoomSnapshot) => link.deliver(link.split(room).table),
     close: () => view.unmount(),
-    update: (room: RoomSnapshot) => act(async () => view.rerender(element(room))),
+    async update(room: RoomSnapshot) {
+      await act(async () => view.rerender(element(room)));
+      await link.deliver(link.split(room).table, "undo");
+    },
     scene: () => tableScene.instances.at(-1)!,
   };
 }
@@ -355,14 +360,7 @@ test("受付が終わった知らせが届くと、ドラッグを取り消し�
   await act(async () => {
     fireEvent.pointerDown(board(), { pointerId: 1, isPrimary: true, button: 0 });
   });
-  await act(async () => {
-    table.listener().state({
-      kind: "state",
-      betting: false,
-      clearSelection: true,
-      state: { owner: "red" },
-    } as unknown as Parameters<RoomListener["state"]>[0]);
-  });
+  await table.receive(roomState({ deathmatch: match({}, { confirmed: true }) }));
   assert.equal(table.scene().cancelBoardDrag.mock.calls.length, 1);
   assert.match(selectedCount()!, /選択：0枚/);
   await act(async () => {

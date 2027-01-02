@@ -1,42 +1,21 @@
-import type {
-  DeathmatchState,
-  DeathmatchStatistics,
-  PublicRoomSettings,
-} from "../../../shared/games/roulette/public-room-state.ts";
-import {
-  DEFAULT_GAME_SETTINGS,
-  readGameSettings,
-} from "../../../shared/games/roulette/settings.ts";
 import type { NpcRoster } from "../../../shared/games/common/npc.ts";
-import type { CasinoFloorSnapshot, RoomSnapshot } from "../../../shared/protocol.ts";
-import type { RoomRound } from "../../../shared/games/roulette/roulette-protocol.ts";
 import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
-import {
-  createPlayerRound,
-  EMPTY_CHIP_COUNTS,
-} from "../../../shared/games/common/state/player-chip-wallet.ts";
-import type { SettlementPlan } from "../../../shared/games/common/state/roulette-settlement.ts";
-import type { WheelPhysicsState } from "../../../shared/games/common/wheel/wheel-physics.ts";
-import type { BluffRound } from "../games/roulette/modes/bluff/round.ts";
-import type { BetLedger } from "../games/roulette/bets.ts";
-import { resetRouletteState, rouletteSnapshot } from "../games/roulette/shared-room-state.ts";
+import type { CasinoFloorSnapshot, RoomSnapshot } from "../../../shared/protocol.ts";
+import { defaultRoomSettings } from "../casino-games/registry.ts";
 
 export type CasinoFloorState = CasinoFloorSnapshot;
 
 export interface RoomState {
   floor: CasinoFloorState;
-  room?: PublicRoomSettings;
-  bluff?: BluffRound;
-  deathmatch?: DeathmatchState;
-  practice?: Omit<NonNullable<RoomSnapshot["practice"]>, "playerCount">;
-  statistics?: DeathmatchStatistics;
+  /** 古い命令を断るための番号。 */
+  round: { id: number };
   hostToken?: string;
   npcs?: NpcRoster;
-  ledger: BetLedger;
   sessions: Partial<Record<ChipOwner, string>>;
-  round: RoomRound;
-  wheel: WheelPhysicsState | null;
-  settlement: SettlementPlan | null;
+  /** 「次の試合」を頼むたびに進む番号。 */
+  request?: number;
+  /** 返事も聞き直しの答えもなかった「次の試合」。次に頼む前に、聞き直す。 */
+  unanswered?: { request: number; members: ChipOwner[] };
 }
 
 export function createRoomState(): RoomState {
@@ -49,11 +28,8 @@ export function createRoomState(): RoomState {
       required: [],
       ready: [],
     },
-    ledger: createPlayerRound(),
     sessions: {},
-    round: { id: 1, phase: "open" },
-    wheel: null,
-    settlement: null,
+    round: { id: 1 },
   };
 }
 
@@ -61,21 +37,13 @@ export function createWaitingRoomState(hostToken: string): RoomState {
   const initial = createRoomState();
   return {
     ...initial,
-    floor: { ...initial.floor, settings: DEFAULT_GAME_SETTINGS },
-    ledger: createPlayerRound(() => EMPTY_CHIP_COUNTS),
-    room: { phase: "waiting", settings: DEFAULT_GAME_SETTINGS },
+    floor: { ...initial.floor, settings: defaultRoomSettings() },
     hostToken,
   };
 }
 
-/** 試合の状態を消して地図に戻す。渡さなければ、選んでいたルール設定を残す。 */
-export function resetGameToWaiting(
-  state: RoomState,
-  // フロアに別のゲームの設定がある時は、今の試合の設定を残す。
-  settings = readGameSettings(state.floor.settings) ??
-    readGameSettings(state.room?.settings) ??
-    DEFAULT_GAME_SETTINGS,
-) {
+/** 地図に戻す。渡した設定は、地図に戻った後も残る。 */
+export function resetToFloor(state: RoomState, settings: unknown) {
   state.floor = {
     phase: "floor",
     transitionId: state.floor.transitionId + 1,
@@ -85,7 +53,7 @@ export function resetGameToWaiting(
     ready: [],
     settings,
   };
-  resetRouletteState(state, settings);
+  state.round = { id: state.round.id + 1 };
 }
 
 export function roomSnapshot(
@@ -94,13 +62,14 @@ export function roomSnapshot(
   players: readonly ChipOwner[],
   serverTime: number,
 ): RoomSnapshot {
+  const hosted = state.hostToken !== undefined;
   return {
     // 締め切りや演出の時刻があるのは、参加者を募る部屋だけ。
-    ...(state.room && { serverTime }),
+    ...(hosted && { serverTime }),
     floor: state.floor,
-    ...rouletteSnapshot(state, owner, players),
+    round: state.round,
     owner,
-    ...(state.room && {
+    ...(hosted && {
       ...(state.npcs && { npcs: state.npcs }),
       players,
       role: state.sessions[owner] === state.hostToken ? "host" : "participant",

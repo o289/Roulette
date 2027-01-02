@@ -1,49 +1,55 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { setImmediate as nextTurn } from "node:timers/promises";
-import type { RoomMessage } from "../../shared/protocol.ts";
 import { playSampleRound } from "../../src/app/dev-lab/sample-round.ts";
 import { createLocalRoom } from "../../src/network/local-room.ts";
 import { createVirtualScheduler } from "./helpers/virtual-scheduler.ts";
 
-function subscribeAll(local: ReturnType<typeof createLocalRoom>) {
-  const received: RoomMessage[] = [];
-  local.entry.subscribe(
-    (message) => received.push(message),
-    () => {},
-  );
-  return received;
+type Reply = {
+  type: string;
+  accepted?: string;
+  state?: { round: { id: number; phase: string }; bets: unknown[] };
+};
+
+/** 画面と同じように、ブラウザの中の卓につなぐ。 */
+function connectTable(local: ReturnType<typeof createLocalRoom>) {
+  const received: Reply[] = [];
+  const connection = local.entry.connectDedicated!({
+    gameId: "roulette",
+    onMessage: (reply: unknown) => received.push(reply as Reply),
+    onRetry: () => {},
+  });
+  return { received, connection };
 }
 
 test("ブラウザ内の卓は、購読時に最新の状態を渡し、返信は送った処理が終わってから届く", async () => {
   const virtual = createVirtualScheduler();
   const local = createLocalRoom(virtual.scheduler);
-  const received = subscribeAll(local);
-  assert.equal(received.length, 0, "購読の直後は、まだ届かない");
+  const { received, connection } = connectTable(local);
+  assert.equal(received.length, 0, "接続の直後は、まだ届かない");
   await nextTurn();
-  const joined = received[0];
-  assert.equal(joined?.type, "joined");
-  assert.ok(joined.type === "joined");
-  assert.deepEqual(joined.state.round, { id: 1, phase: "open" });
+  assert.equal(received[0]?.type, "joined");
+  const first = received.find((reply) => reply.state)!;
+  assert.deepEqual(first.state!.round, { id: 1, phase: "open" });
 
   const before = received.length;
   assert.equal(
-    local.entry.connection.send({ type: "place", betId: "straight:17", values: [10] }, 1),
+    connection.send({ type: "place", betId: "straight:17", values: [10], roundId: 1 }),
     true,
   );
   assert.equal(received.length, before, "送った処理の中では、返信は届かない");
   await nextTurn();
-  const reply = received[received.length - 1];
-  assert.ok(reply.type === "state");
+  const reply = received[received.length - 1]!;
+  assert.equal(reply.type, "state");
   assert.equal(reply.accepted, "place");
-  assert.equal(reply.state.bets.length, 1);
+  assert.equal(reply.state!.bets.length, 1);
   local.dispose();
 });
 
 test("開発パネルのサンプルのBETを置いて始めると、本番と同じ進行で、精算と次のラウンドまで進む", async () => {
   const virtual = createVirtualScheduler();
   const local = createLocalRoom(virtual.scheduler);
-  const received = subscribeAll(local);
+  const { received, connection } = connectTable(local);
   await nextTurn();
 
   playSampleRound(local);
@@ -64,7 +70,7 @@ test("開発パネルのサンプルのBETを置いて始めると、本番と�
   for (const { bet } of settling.settlement.winning) assert.ok(placedBetIds.has(bet.id));
   assert.ok(received.filter((message) => message.type === "wheel").length > 30);
 
-  local.entry.connection.completeSettlement(settling.round.id);
+  connection.post({ type: "settlementDone", roundId: settling.round.id });
   await nextTurn();
   const next = local.state();
   assert.deepEqual(next?.round, { id: 2, phase: "open" });
@@ -75,11 +81,11 @@ test("開発パネルのサンプルのBETを置いて始めると、本番と�
 test("廃棄した卓は、購読者へメッセージを届けない", async () => {
   const virtual = createVirtualScheduler();
   const local = createLocalRoom(virtual.scheduler);
-  const received = subscribeAll(local);
+  const { received, connection } = connectTable(local);
   await nextTurn();
   local.dispose();
   const count = received.length;
-  local.entry.connection.send({ type: "place", betId: "straight:17", values: [10] }, 1);
+  connection.send({ type: "place", betId: "straight:17", values: [10], roundId: 1 });
   await nextTurn();
   assert.equal(received.length, count);
 });

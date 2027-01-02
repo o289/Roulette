@@ -2,7 +2,7 @@ import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import type { Plugin } from "vite-plus";
 import { WebSocketServer } from "ws";
-import { ROOM_ID, ROOMS_PATH, isRoomId } from "../../shared/protocol.ts";
+import { ROOMS_PATH, isRoomId } from "../../shared/protocol.ts";
 import { attachRoomConnection } from "./connection.ts";
 import { createRoomRegistry } from "./room-registry.ts";
 import { dedicatedGameAt } from "../core/casino-games/registry.ts";
@@ -67,7 +67,7 @@ export function rouletteRoom(): Plugin {
           });
           return;
         }
-        const active = id === ROOM_ID ? registry.getOrCreate(id) : registry.get(id);
+        const active = registry.get(id);
         if (!active) {
           sockets.handleUpgrade(request, socket, head, (peer) => {
             peer.send(JSON.stringify({ type: "error", code: "not_found" }));
@@ -76,12 +76,7 @@ export function rouletteRoom(): Plugin {
           return;
         }
         sockets.handleUpgrade(request, socket, head, (peer) => {
-          const { room, runtime } = active;
-          attachRoomConnection(
-            peer,
-            (send) => room.connect(send, runtime.playRound),
-            nodeScheduler,
-          );
+          attachRoomConnection(peer, active.room.connect, nodeScheduler);
         });
       };
       httpServer.on("upgrade", upgrade);

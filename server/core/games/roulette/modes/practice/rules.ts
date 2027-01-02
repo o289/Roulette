@@ -5,9 +5,9 @@ import {
 import type { RoomRound } from "../../../../../../shared/games/roulette/roulette-protocol.ts";
 import type { ChipOwner } from "../../../../../../shared/games/common/state/chip-model.ts";
 import { createPlayerRound } from "../../../../../../shared/games/common/state/player-chip-wallet.ts";
-import type { RoomState } from "../../../../room/room-state.ts";
+import type { RouletteState } from "../../room-state.ts";
 
-export type PracticeState = NonNullable<RoomState["practice"]>;
+export type PracticeState = NonNullable<RouletteState["practice"]>;
 
 export function startPractice() {
   return {
@@ -38,13 +38,6 @@ export function canClosePracticeBets(
 
 export function continuePractice(practice: PracticeState): PracticeState {
   return { confirmed: [], roundNumber: practice.roundNumber + 1 };
-}
-
-export function canEndPractice(
-  isHost: boolean,
-  practice: PracticeState | undefined,
-): practice is PracticeState {
-  return isHost && Boolean(practice);
 }
 
 export function endPracticeSettings(settings: GameSettings | undefined): GameSettings {

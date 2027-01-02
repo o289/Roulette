@@ -77,7 +77,7 @@ Open `/` to view the integrated roulette wheel, betting layout, and chip trays o
 
 The integrated scene loads `public/table/casino-table.glb`, `public/roulette/roulette-wheel.glb`, `public/roulette/roulette-ball.glb`, and `public/chips/casino-chip.glb`, with `public/roulette/salon.hdr` as the shared environment image. The table model includes a walnut top and legs, green felt, a padded armrest, brass trim, and divided chip trays. The betting layout is drawn as a canvas texture from shared data; it is not a GLB. The table GLB is 3.0 × 1.48 m, with the felt at Y=0 and tray contact surfaces at Y=0.016 m.
 
-The four camera buttons switch between table, wheel, betting layout, and result views. Select denominations in the bottom panel, then drag the selected chips from the player tray to the board. Undo and fullscreen are available in both modes. In development, `/` shows the player selector, round controls, FPS, and rendering counters. Open `/?room=roulette` for the shared table.
+The four camera buttons switch between table, wheel, betting layout, and result views. Select denominations in the bottom panel, then drag the selected chips from the player tray to the board. Undo and fullscreen are available in both modes. In development, `/` shows the player selector, round controls, FPS, and rendering counters. To play at a table, create a room from `/?demo=prod` and start the game.
 
 The BET panel displays the full balance. Select denominations to stack the chosen chips on the felt in front of the board. Drag any stack or tap a wager to place the entire selection. You can verify the control in the development table at `/`.
 
@@ -110,8 +110,7 @@ build the Pages WebSocket URL and allows the production `pages.dev` origin
 on the Worker. The account needs an active `workers.dev` subdomain, and the
 token needs permission to read the subdomain, deploy Workers, and manage Pages.
 
-Production rooms are limited as follows. The fixed development table
-(`/?room=roulette`) is not served. A room with nobody connected for 24 hours is
+Production rooms are limited as follows. A room with nobody connected for 24 hours is
 deleted with its saved data. Creating rooms is limited to 5 per minute for each
 client IP address by the Workers Rate Limiting binding (`ratelimits` in
 `server/prod/wrangler.jsonc`, Wrangler 4.36.0 or later). Its counts are
@@ -119,8 +118,11 @@ approximate and kept per Cloudflare location, and people who share an address
 share the limit.
 
 Open `/` on the deployed Pages project to enter the casino. Click the VIP doors and use the reception desk to create a room or join using its ID. Demos and debug controls are available in development.
-The Durable Object saves bets, balances, and reconnect tokens. If the runtime
-restarts mid-spin, the table keeps its bets and offers a retry.
+The common room (`ROOMS`) saves members and reconnect tokens, and the ROULETTE
+table (`ROULETTE_ROOMS`) saves bets and balances. If the runtime restarts
+mid-spin, the table keeps its bets and offers a retry. A room saved by the
+previous version with a ROULETTE match in progress returns to the casino floor
+with its members and NPCs.
 
 After the workflow reaches the default branch, run it manually from `main`
 with `target=pages`, `target=worker`, or `target=all`.

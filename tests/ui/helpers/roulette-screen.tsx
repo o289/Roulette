@@ -2,10 +2,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, vi } from "vite-plus/test";
 import { DEFAULT_GAME_SETTINGS } from "../../../shared/games/roulette/settings.ts";
-import type { RoomSnapshot } from "../../../shared/protocol.ts";
+import type { ViewState as RoomSnapshot } from "../../server/helpers/roulette-view.ts";
 import { RouletteGame } from "../../../src/games/roulette/roulette-game.tsx";
 import type { RoomListener, RoomSession } from "../../../src/game/use-room-session.ts";
 import { tableScene } from "./fake-integrated-scene.ts";
+import { rouletteLink } from "./roulette-link.ts";
 import { useScreenTest } from "./screen.ts";
 
 /** 各テストの前の準備。 */
@@ -88,32 +89,41 @@ export const practice = (confirmed: string[] = []) => ({
 
 export const inGame = { phase: "game", targetGameId: "roulette", transitionId: 1 };
 
-/** 画面を開く。`update` で部屋の状態と、接続の状況を差し替える。 */
+/**
+ * 画面を開く。`update` で部屋の状態と、接続の状況を差し替える。
+ * 卓の状態は、本番と同じく卓の接続の知らせで届ける。卓の命令と、共通の部屋の命令は、どちらも `send` に集める。
+ */
 export async function openTable(
   initial: RoomSnapshot | undefined,
-  session: Record<string, unknown> = {},
+  { chipLimited, ...session }: Record<string, unknown> = {},
 ) {
   const send = vi.fn((_command: unknown) => true);
   const completeSettlement = vi.fn();
-  const endPractice = vi.fn();
+  const abortMatch = vi.fn();
   const setRoomStatus = vi.fn();
+  const link = rouletteLink(
+    (command) => ((session.send ?? send) as typeof send)(command),
+    completeSettlement,
+  );
+  const { tables, connect, split } = link;
   let listener!: RoomListener;
   const fixed = {
-    entry: undefined,
+    entry: { roomId: "ABC123", connectDedicated: connect },
     roomStatus: "",
     setRoomStatus,
     roomPending: false,
-    chipLimited: false,
     replaced: false,
     returnGate: { request: (run: () => boolean) => void run(), reset() {}, settle() {} },
-    connection: { current: { completeSettlement, endPractice } },
-    lastWheelFrame: { current: null },
+    connection: { current: { abortMatch } },
     listen: (next: RoomListener) => {
       listener = next;
       return () => {};
     },
     send,
     ...session,
+    ...(Boolean(session.entry) && {
+      entry: { ...(session.entry as object), connectDedicated: connect },
+    }),
   };
   const memory = {};
   const lobby = {
@@ -124,7 +134,7 @@ export async function openTable(
     inviteUrl: "",
     leaveError: false,
   };
-  const element = (room: RoomSnapshot | undefined, changes: Record<string, unknown>) => (
+  const element = (room: object | undefined, changes: Record<string, unknown>) => (
     <RouletteGame
       session={{ ...fixed, ...changes, room } as unknown as RoomSession}
       lobby={lobby}
@@ -133,17 +143,47 @@ export async function openTable(
     />
   );
   let view!: ReturnType<typeof render>;
+  const first = split(initial);
   await act(async () => {
-    view = render(element(initial, {}));
+    view = render(element(first.common, {}));
   });
+  await link.deliver(first.table);
+  if (chipLimited) await tables.receive({ type: "error", code: "chip_limit" });
   return {
-    send,
+    send: (session.send ?? send) as typeof send,
     completeSettlement,
-    endPractice,
+    abortMatch,
     setRoomStatus,
-    listener: () => listener,
-    update: (room: RoomSnapshot, changes: Record<string, unknown> = {}) =>
-      act(async () => view.rerender(element(room, changes))),
+    tables,
+    /** 卓と共通の部屋の知らせを受けた画面と同じことを起こす。 */
+    listener: () => ({
+      wheel: (frame: unknown) =>
+        tables.link().onMessage({
+          type: "wheel",
+          roundId: (link.last().round as { id: number }).id,
+          frame,
+        }),
+      state: (update: { betting?: boolean; state: { wheel?: unknown } }) =>
+        tables.link().onMessage({
+          type: "state",
+          state: {
+            ...link.last(),
+            ...(update.betting && {
+              round: { id: (link.last().round as { id: number }).id, phase: "open" },
+              settlement: null,
+            }),
+            ...(update.state.wheel !== undefined && { wheel: update.state.wheel }),
+          },
+        }),
+      disconnect: () => tables.link().onRetry(),
+    }),
+    commonListener: () => listener,
+    async update(room: RoomSnapshot, changes: Record<string, unknown> = {}) {
+      const next = split(room);
+      await act(async () => view.rerender(element(next.common, changes)));
+      // 返事を待っていた命令は、次の状態で返事が届いたことにする。選んだコインは消えない命令にする。
+      await link.deliver(next.table, "undo");
+    },
     scene: () => tableScene.instances.at(-1)!,
   };
 }

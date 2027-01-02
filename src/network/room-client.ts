@@ -1,5 +1,4 @@
 import {
-  ROOM_ID,
   ROOMS_PATH,
   isRoomId,
   roomSocketPath,
@@ -8,19 +7,15 @@ import {
   type RoomMessage,
   type RoomRequest,
 } from "../../shared/protocol.ts";
+import type { CasinoGameId } from "../../shared/casino-games.ts";
 import { resetServerClock, syncServerClock } from "./server-clock.ts";
-// ROULETTE は共通の部屋で動くため、ここで足す(読み込みのテストの例外)。
-import { rouletteActions, withWheelFrame } from "./roulette-room-client.ts";
 
 const ACTIVE_ROOM_KEY = "roulette-active-room";
 
 export function readActiveRoom(): string | null {
   try {
     const roomId = sessionStorage.getItem(ACTIVE_ROOM_KEY);
-    return roomId &&
-      roomId !== ROOM_ID &&
-      isRoomId(roomId) &&
-      sessionStorage.getItem(`roulette-room:${roomId}`)
+    return roomId && isRoomId(roomId) && sessionStorage.getItem(`roulette-room:${roomId}`)
       ? roomId
       : null;
   } catch {
@@ -65,7 +60,7 @@ export async function createRoom(signal?: AbortSignal): Promise<CreatedRoom> {
 export function connectRoom(
   onMessage: (message: RoomMessage) => void,
   onDisconnect: () => void,
-  roomId = ROOM_ID,
+  roomId: string,
   initialToken?: string,
 ) {
   const endpoint = import.meta.env.PROD ? import.meta.env.VITE_ROOM_WS_URL : location.href;
@@ -163,7 +158,10 @@ export function connectRoom(
       timeout = window.setTimeout(() => socket.close(), 8000);
       return true;
     },
-    ...rouletteActions(post),
+    /** 進行中の試合をやめる。返事を待っている間も送れる。 */
+    abortMatch() {
+      return post({ type: "abortMatch" });
+    },
     leave(roundId?: number) {
       return post({ type: "leave", roundId });
     },
@@ -207,8 +205,21 @@ export async function restoreRoom(roomId: string, signal: AbortSignal): Promise<
 type RoomListener = (message: RoomMessage) => void;
 type RoomConnection = ReturnType<typeof connectRoom>;
 
+/** ゲーム専用の部屋との接続。 */
+export type DedicatedConnection = {
+  send(message: object): boolean;
+  post(message: object): boolean;
+  close(): void;
+};
+
 export type EnteredRoom = {
   roomId: string;
+  /** ゲーム専用の部屋につなぐ。省略した場合は、画面が WebSocket でつなぐ。 */
+  connectDedicated?(handlers: {
+    gameId: CasinoGameId;
+    onMessage(reply: unknown): void;
+    onRetry(): void;
+  }): DedicatedConnection;
   connection: RoomConnection;
   subscribe: (onMessage: RoomListener, onDisconnect: () => void) => () => void;
 };
@@ -264,8 +275,6 @@ export function enterRoom(
           }
         } else if (message.type === "left" || message.type === "roomClosed") {
           terminal = message;
-        } else if (message.type === "wheel" && snapshot) {
-          snapshot = { ...snapshot, state: withWheelFrame(snapshot.state, message) };
         } else if (message.type === "state" && snapshot) {
           snapshot = { ...snapshot, state: message.state };
         } else if (!admitted && message.type === "error") {

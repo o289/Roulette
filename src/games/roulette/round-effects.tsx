@@ -1,4 +1,4 @@
-import type { RoomSnapshot } from "../../../shared/protocol.ts";
+import type { RouletteViewSnapshot } from "../../../shared/games/roulette/roulette-protocol.ts";
 import { EliminationOverlay } from "./presentation/deathmatch/elimination.tsx";
 import { NoMoreBets } from "../common/presentation/no-more-bets.tsx";
 import { JewelCounter, JewelReveal } from "./presentation/jewel-race/jewel-presentation.tsx";
@@ -23,7 +23,7 @@ export function RoundEffects({
   resultNumber,
   onRevealed,
 }: {
-  room: RoomSnapshot | undefined;
+  room: RouletteViewSnapshot | undefined;
   owner: ChipOwner;
   audio: AudioContext | null;
   /** 開発パネルから、受付終了の演出を流しているか。 */

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { setImmediate as nextTurn } from "node:timers/promises";
-import type { RoomSnapshot } from "../../shared/protocol.ts";
+import type { ViewState as RoomSnapshot } from "./helpers/roulette-view.ts";
 import { createWheelRuntime } from "../../server/core/games/roulette/wheel-runtime.ts";
 import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 import { rouletteRoom } from "./helpers/roulette-room.ts";

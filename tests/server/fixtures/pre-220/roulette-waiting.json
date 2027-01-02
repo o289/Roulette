@@ -1,0 +1,131 @@
+{
+  "state": {
+    "floor": {
+      "phase": "floor",
+      "transitionId": 0,
+      "targetGameId": null,
+      "status": "idle",
+      "required": [],
+      "ready": [],
+      "settings": {
+        "mode": "simple",
+        "values": {
+          "rounds": 10,
+          "initialFunds": 5000,
+          "minimumBet": 250,
+          "betDurationSeconds": 60
+        },
+        "variant": "american"
+      }
+    },
+    "ledger": {
+      "wallets": {
+        "red": {
+          "held": {
+            "5": 0,
+            "10": 0,
+            "25": 0,
+            "100": 0,
+            "500": 0,
+            "1000": 0,
+            "2.5": 0
+          },
+          "selected": []
+        },
+        "blue": {
+          "held": {
+            "5": 0,
+            "10": 0,
+            "25": 0,
+            "100": 0,
+            "500": 0,
+            "1000": 0,
+            "2.5": 0
+          },
+          "selected": []
+        },
+        "green": {
+          "held": {
+            "5": 0,
+            "10": 0,
+            "25": 0,
+            "100": 0,
+            "500": 0,
+            "1000": 0,
+            "2.5": 0
+          },
+          "selected": []
+        },
+        "black": {
+          "held": {
+            "5": 0,
+            "10": 0,
+            "25": 0,
+            "100": 0,
+            "500": 0,
+            "1000": 0,
+            "2.5": 0
+          },
+          "selected": []
+        },
+        "gold": {
+          "held": {
+            "5": 0,
+            "10": 0,
+            "25": 0,
+            "100": 0,
+            "500": 0,
+            "1000": 0,
+            "2.5": 0
+          },
+          "selected": []
+        },
+        "purple": {
+          "held": {
+            "5": 0,
+            "10": 0,
+            "25": 0,
+            "100": 0,
+            "500": 0,
+            "1000": 0,
+            "2.5": 0
+          },
+          "selected": []
+        }
+      },
+      "bets": []
+    },
+    "sessions": {
+      "red": "00000000-0000-4000-8000-000000000000",
+      "blue": "1109071d-09ce-466e-8908-ceaa73f9c906"
+    },
+    "round": {
+      "id": 1,
+      "phase": "open"
+    },
+    "wheel": null,
+    "settlement": null,
+    "room": {
+      "phase": "waiting",
+      "settings": {
+        "mode": "deathmatch",
+        "values": {
+          "initialFunds": 5000,
+          "initialMinimumBet": 250,
+          "minimumBetIncrease": 250,
+          "increaseInterval": 1,
+          "betDurationSeconds": 60
+        }
+      }
+    },
+    "hostToken": "00000000-0000-4000-8000-000000000000",
+    "npcs": {
+      "green": {
+        "number": 1,
+        "preference": "random"
+      }
+    }
+  },
+  "alarmAt": null,
+  "expiresAt": 1798848000000
+}

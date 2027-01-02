@@ -117,7 +117,7 @@ test("練習の終了はホストにだけ出て、押すと終了を頼む", as
   assert.ok(noButton("練習を終了"));
   await table.update(roomState({ practice: practice() }));
   await click("練習を終了");
-  assert.equal(table.endPractice.mock.calls.length, 1);
+  assert.equal(table.abortMatch.mock.calls.length, 1);
 });
 
 test("練習のBET受付中は「BETを確定」が出て、押すと確定を送る", async () => {

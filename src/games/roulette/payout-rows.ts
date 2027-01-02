@@ -1,4 +1,4 @@
-import type { RoomSnapshot } from "../../../shared/protocol.ts";
+import type { RouletteViewSnapshot } from "../../../shared/games/roulette/roulette-protocol.ts";
 import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import type { SettlementPlan } from "../../../shared/games/common/state/roulette-settlement.ts";
 import {
@@ -50,7 +50,7 @@ export function showsPayoutSummary({
   mode,
   practicing,
 }: {
-  mode: NonNullable<RoomSnapshot["room"]>["settings"]["mode"] | undefined;
+  mode: NonNullable<RouletteViewSnapshot["room"]>["settings"]["mode"] | undefined;
   practicing: boolean;
 }): boolean {
   return mode !== "bluff" && !practicing;

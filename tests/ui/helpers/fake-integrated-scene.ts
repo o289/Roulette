@@ -6,6 +6,9 @@ export const tableScene = {
   instances: [] as IntegratedTableScene[],
   /** true にすると、卓の準備が失敗する。 */
   failing: false,
+  /** true にすると、次に作る卓の準備を終わらせず、`failHeld` を呼んだ時に失敗にする。 */
+  holdReady: false,
+  failHeld: () => {},
   /** 精算の演出が終わるまでの約束。終わらない演出にする時に差し替える。 */
   settlement: (): Promise<void> => Promise.resolve(),
   /** true にすると、視点の切り替えの終わりを、`finishCamera` まで知らせない。 */
@@ -19,6 +22,8 @@ export const tableScene = {
     this.cameraMoves.length = 0;
     this.instances.length = 0;
     this.failing = false;
+    this.holdReady = false;
+    this.failHeld = () => {};
     this.settlement = () => Promise.resolve();
   },
 };
@@ -47,9 +52,11 @@ export class IntegratedTableScene {
   readonly cancelBoardDrag = vi.fn();
 
   constructor() {
-    this.ready = tableScene.failing
-      ? Promise.reject(new Error("3Dの準備に失敗"))
-      : Promise.resolve();
+    const failure = new Error("3Dの準備に失敗");
+    if (tableScene.holdReady) {
+      tableScene.holdReady = false;
+      this.ready = new Promise((_, reject) => (tableScene.failHeld = () => reject(failure)));
+    } else this.ready = tableScene.failing ? Promise.reject(failure) : Promise.resolve();
     this.ready.catch(() => {});
     tableScene.instances.push(this);
     return new Proxy(this, {

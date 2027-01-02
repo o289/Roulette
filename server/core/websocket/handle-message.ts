@@ -2,8 +2,6 @@ import type { RoomRequest } from "../../../shared/protocol.ts";
 import { isNpcPreference } from "../../../shared/games/common/npc.ts";
 import { CHIP_OWNERS, type ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import { CASINO_GAMES, type CasinoGameId } from "../../../shared/casino-games.ts";
-// ROULETTE は共通の部屋で動くため、ここから読み取りを呼ぶ(読み込みのテストの例外)。
-import { parseRouletteRequest } from "./parse-roulette-request.ts";
 
 /** 受け取った文字列を、部屋への命令として読み取る。形が違う時は null。 */
 export function parseRoomRequest(raw: string): RoomRequest | null {
@@ -105,7 +103,9 @@ export function parseRoomRequest(raw: string): RoomRequest | null {
     case "returnToWaiting":
     case "returnToSettings":
       return roundId !== null && !("settings" in message) ? { type: message.type, roundId } : null;
+    case "abortMatch":
+      return { type: "abortMatch" };
     default:
-      return parseRouletteRequest(message, roundId);
+      return null;
   }
 }
