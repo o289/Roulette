@@ -15,6 +15,7 @@
     "test:scaffold": "vp test run tests/scripts",
     "test:e2e": "playwright test",
     "check_app_before_push": "node --experimental-strip-types scripts/check-app-before-push.ts",
+    "figures:plan": "node --experimental-strip-types scripts/plan-figures/render.ts",
     "scaffold:mode": "node --experimental-strip-types scripts/scaffold-mode.ts",
     "scaffold:game": "node --experimental-strip-types scripts/scaffold-game.ts",
     "scaffold:asset": "node --experimental-strip-types scripts/scaffold-asset.ts",
