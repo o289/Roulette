@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { RouletteVariant } from "../../../shared/games/common/roulette.ts";
-import type { RoomSnapshot } from "../../../shared/protocol.ts";
+import type { RouletteViewSnapshot } from "../../../shared/games/roulette/roulette-protocol.ts";
 import type { GameViewProps } from "../../game/game-client.ts";
 import type { IntegratedTableScene, TableFocus } from "./scene/integrated-scene.ts";
 
@@ -71,7 +71,7 @@ export function useCameraByPhase({
   variant,
 }: {
   camera: Pick<ReturnType<typeof useTableCamera>, "chooseFocus" | "selectedFocus">;
-  roomPhase: RoomSnapshot["round"]["phase"] | undefined;
+  roomPhase: RouletteViewSnapshot["round"]["phase"] | undefined;
   roomRoundId: number | undefined;
   waiting: boolean;
   sceneReady: boolean;

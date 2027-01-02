@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { ROOM_ID } from "../../shared/protocol.ts";
 import {
   clearActiveRoom,
   readActiveRoom,
@@ -8,9 +7,6 @@ import {
   type EnteredRoom,
 } from "../network/room-client.ts";
 
-const IntegratedTableDemo = lazy(() =>
-  import("../game/GameView.tsx").then((module) => ({ default: module.IntegratedTableDemo })),
-);
 const Room = lazy(() => import("./routes/room.tsx").then((module) => ({ default: module.Room })));
 import { WebglGate } from "../game/presentation/webgl-error/webgl-error.tsx";
 import { canUseWebgl } from "../game/scene/webgl-support.ts";
@@ -32,15 +28,11 @@ export function App() {
 
   return (
     <Suspense fallback={null}>
-      {import.meta.env.PROD || query.get("demo") === "prod" ? (
-        production
-      ) : roomId === ROOM_ID ? (
-        <IntegratedTableDemo />
-      ) : roomId ? (
-        production
-      ) : (
-        DevLab && <DevLab demo={query.get("demo")} />
-      )}
+      {import.meta.env.PROD || query.get("demo") === "prod"
+        ? production
+        : roomId
+          ? production
+          : DevLab && <DevLab demo={query.get("demo")} />}
     </Suspense>
   );
 }

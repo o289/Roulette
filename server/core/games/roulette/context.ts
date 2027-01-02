@@ -1,11 +1,15 @@
-import type { RoomMessage } from "../../../../shared/protocol.ts";
 import type { RouletteVariant } from "../../../../shared/games/common/roulette.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
-import type { SendRoomMessage } from "../../ports/connection.ts";
+import type {
+  RouletteCommand,
+  RouletteTableMessage,
+} from "../../../../shared/games/roulette/roulette-protocol.ts";
 import type { Scheduler } from "../../ports/scheduler.ts";
-import type { RoomState } from "../../room/room-state.ts";
+import type { RouletteState } from "./room-state.ts";
 
-export type Seat = { owner: ChipOwner; token: string; send: SendRoomMessage | null };
+export type SendTableMessage = (message: RouletteTableMessage) => void;
+
+export type Seat = { owner: ChipOwner; token: string; send: SendTableMessage | null };
 
 /** 回転と時間の予約を受け持つ、外側の係。 */
 export type RoundDriver = {
@@ -15,18 +19,18 @@ export type RoundDriver = {
   prepareBluff?(roundId: number): void;
 };
 
-export type Accepted = Extract<RoomMessage, { type: "state" }>["accepted"];
+export type Accepted = RouletteCommand["type"];
 
-/** 共通の部屋が、ROULETTEの進行へ渡すもの。 */
+/** 卓が、ROULETTEの進行へ渡すもの。 */
 export type RoomHost = {
-  state: RoomState;
+  state: RouletteState;
   seats: ReadonlyMap<ChipOwner, Seat>;
   now(): number;
   random(): number;
   npcRandom(): number;
   isDeleted(): boolean;
   driver(): RoundDriver | undefined;
-  publishState(sender?: Seat, accepted?: Accepted, skip?: Seat): void;
+  publishState(sender?: Seat, accepted?: Accepted): void;
 };
 
 /** 進行の中の各部品が使うもの。 */

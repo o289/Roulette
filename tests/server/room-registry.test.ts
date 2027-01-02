@@ -5,7 +5,10 @@ import { createRoomRegistry } from "../../server/dev/room-registry.ts";
 import { nodeScheduler } from "../../server/dev/runtime.ts";
 import { selectGameMode } from "../../shared/games/roulette/settings.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
-import type { RoomMessage, RoomRequest } from "../../shared/protocol.ts";
+import type {
+  ViewMessage as RoomMessage,
+  ViewRequest as RoomRequest,
+} from "./helpers/roulette-view.ts";
 
 const RED = "outside:1-3-5-7-9-12-14-16-18-19-21-23-25-27-30-32-34-36";
 
@@ -28,7 +31,7 @@ test("開発サーバーの部屋は回転まで進み、ホストが退出す�
   /** 共通の部屋に入り、試合が始まったら同じ合言葉で卓につなぐ。 */
   const connect = (session?: string) => {
     const messages: RoomMessage[] = [];
-    const connection = room.connect((message) => messages.push(message));
+    const connection = room.connect((message) => messages.push(message as unknown as RoomMessage));
     const send = (request: RoomRequest) => connection.receive(JSON.stringify(request));
     send({ type: "join", token: session });
     const joined = messages.find((message) => message.type === "joined")!;

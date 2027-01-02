@@ -22,7 +22,10 @@ import {
 } from "../../shared/games/roulette/settings.ts";
 import type { ChipOwner } from "../../shared/games/common/state/chip-model.ts";
 import { createPlayerRound } from "../../shared/games/common/state/player-chip-wallet.ts";
-import type { RoomCommand, RoomMessage } from "../../shared/protocol.ts";
+import type {
+  ViewCommand as RoomCommand,
+  ViewMessage as RoomMessage,
+} from "./helpers/roulette-view.ts";
 import type { ViewState as RoomSnapshot } from "./helpers/roulette-view.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 

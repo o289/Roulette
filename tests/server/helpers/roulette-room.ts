@@ -33,14 +33,15 @@ import type {
   RoomRound,
   RouletteSnapshotFields,
 } from "../../../shared/games/roulette/roulette-protocol.ts";
-import type {
-  CasinoFloorSnapshot,
-  RoomCommand,
-  RoomMessage,
-  RoomRequest,
-  RoomSnapshot,
-} from "../../../shared/protocol.ts";
-import { isTableCommand, mergeState, toTarget, type Common, type Table } from "./roulette-view.ts";
+import type { CasinoFloorSnapshot, RoomCommand, RoomRequest } from "../../../shared/protocol.ts";
+import {
+  isTableCommand,
+  mergeState,
+  toTarget,
+  type Common,
+  type Table,
+  type ViewMessage,
+} from "./roulette-view.ts";
 
 /** 共通の部屋と卓の状態を、1つにまとめて読み書きする形。 */
 export type RouletteTestState = {
@@ -59,11 +60,7 @@ export type RouletteTestState = {
   settlement: SettlementPlan | null;
 };
 
-type View = RoomSnapshot & RouletteSnapshotFields;
-export type ViewMessage =
-  | Exclude<RoomMessage, { type: "joined" } | { type: "state" }>
-  | { type: "joined"; token: string; state: View }
-  | { type: "state"; state: View; accepted?: Extract<RoomMessage, { type: "state" }>["accepted"] };
+export type { ViewMessage };
 
 type TableRoom = ReturnType<typeof createRouletteRoom>;
 type TableState = Parameters<typeof createRouletteRoom>[0];

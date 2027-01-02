@@ -12,7 +12,7 @@ import { useRoomSession } from "./use-room-session.ts";
 const NOT_READY: SceneReport = { ready: false, failed: false };
 
 type ShellProps = Partial<Pick<GameViewProps, "onSceneReady" | "onSceneFailure">> & {
-  entry?: EnteredRoom;
+  entry: EnteredRoom;
   onLeave?: () => void;
   lobby?: Lobby;
   /** ゲームの画面だけが使う値。枠は中身を見ずに、そのまま渡す。 */
@@ -20,13 +20,7 @@ type ShellProps = Partial<Pick<GameViewProps, "onSceneReady" | "onSceneFailure">
 };
 
 /** 全ゲーム共通の枠。部屋へつなぎ、ゲームの画面かカジノフロアを描く。 */
-export function IntegratedTableDemo({
-  entry,
-  onLeave,
-  lobby,
-  gameProps,
-  ...props
-}: ShellProps = {}) {
+export function IntegratedTableDemo({ entry, onLeave, lobby, gameProps, ...props }: ShellProps) {
   const session = useRoomSession({ entry, onLeave });
   const { room } = session;
   const [scene, setScene] = useState(NOT_READY);
@@ -49,7 +43,7 @@ export function IntegratedTableDemo({
     attempt.current = next;
     setScene(NOT_READY);
   }, [room?.floor]);
-  const floorShown = lobby && room?.room && room.role && room.floor && room.floor.phase !== "game";
+  const floorShown = lobby && room?.role && room.floor && room.floor.phase !== "game";
 
   return (
     <main className="integrated-demo">

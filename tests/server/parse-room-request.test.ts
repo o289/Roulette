@@ -4,7 +4,7 @@ import { parseRoomRequest } from "../../server/core/websocket/handle-message.ts"
 import { parseRouletteRequest } from "../../server/core/websocket/parse-roulette-request.ts";
 import { roundAlarmDelay } from "../../server/prod/roulette-alarm.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
-import type { RoomRequest } from "../../shared/protocol.ts";
+import type { ViewRequest as RoomRequest } from "./helpers/roulette-view.ts";
 import {
   BET_CLOSE_MS,
   MAX_SETTLEMENT_WAIT_MS,

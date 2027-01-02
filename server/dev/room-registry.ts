@@ -1,13 +1,8 @@
 import { generateRoomId, ROOM_ID_ATTEMPTS } from "../core/room/room-id.ts";
 import { createRoom } from "../core/room/room-service.ts";
-import {
-  createRoomState,
-  createWaitingRoomState,
-  type RoomState,
-} from "../core/room/room-state.ts";
+import { createWaitingRoomState, type RoomState } from "../core/room/room-state.ts";
 import type { RoomStore } from "../core/ports/room-store.ts";
-// ROULETTE は共通の部屋で動くため、部屋ごとにホイールの実行を持つ(読み込みのテストの例外)。
-import { createRouletteRuntime } from "./roulette-runtime.ts";
+import { nodeScheduler } from "./runtime.ts";
 import type { CasinoGameBindings } from "../core/casino-games/registry.ts";
 
 function createMemoryRoomStore(): RoomStore {
@@ -26,13 +21,11 @@ function createMemoryRoomStore(): RoomStore {
   };
 }
 
-type ActiveRoom = {
-  room: ReturnType<typeof createRoom>;
-  runtime: ReturnType<typeof createRouletteRuntime>;
-};
+type ActiveRoom = { room: ReturnType<typeof createRoom> };
 
 export function createRoomRegistry(
-  logger: Parameters<typeof createRouletteRuntime>[1],
+  /** 呼び出しの形を保つための記録先。部屋の記録は、今はここでは出さない。 */
+  _logger: Pick<Console, "error">,
   store = createMemoryRoomStore(),
   hooks: {
     games?(roomId: string): CasinoGameBindings;
@@ -50,14 +43,14 @@ export function createRoomRegistry(
         if (store.getOrCreate(roomId, () => state) !== state) continue;
         const room = createRoom(state, undefined, {
           casinoGames: hooks.games?.(roomId),
+          after: nodeScheduler.after,
           onDelete() {
             hooks.onDelete?.(roomId);
-            activeRooms.get(roomId)?.runtime.dispose();
             activeRooms.delete(roomId);
             store.delete(roomId);
           },
         });
-        activeRooms.set(roomId, { room, runtime: createRouletteRuntime(room, logger) });
+        activeRooms.set(roomId, { room });
         return { roomId, token };
       }
       return null;
@@ -65,23 +58,8 @@ export function createRoomRegistry(
     get(id: string) {
       return activeRooms.get(id);
     },
-    getOrCreate(id: string): ActiveRoom {
-      const existing = activeRooms.get(id);
-      if (existing) return existing;
-
-      const room = createRoom(store.getOrCreate(id, createRoomState), undefined, {
-        casinoGames: hooks.games?.(id),
-        onDelete: () => hooks.onDelete?.(id),
-      });
-      const active = { room, runtime: createRouletteRuntime(room, logger) };
-      activeRooms.set(id, active);
-      return active;
-    },
     dispose() {
-      for (const [id, { runtime }] of activeRooms) {
-        runtime.dispose();
-        store.delete(id);
-      }
+      for (const id of activeRooms.keys()) store.delete(id);
       activeRooms.clear();
     },
   };

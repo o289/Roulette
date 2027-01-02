@@ -1,4 +1,4 @@
-import type { RoomRequest } from "../../../shared/protocol.ts";
+import type { RouletteRequest } from "../../../shared/games/roulette/roulette-protocol.ts";
 import {
   CHIP_OWNERS,
   type ChipOwner,
@@ -6,7 +6,7 @@ import {
 } from "../../../shared/games/common/state/chip-model.ts";
 
 /**
- * ROULETTE だけの命令(BET、回転、精算、ROULETTE のモード)を読み取る。違う形なら null。
+ * ROULETTE の卓が受ける命令(BET、回転、精算、ROULETTE のモード)を読み取る。違う形なら null。
  *
  * @param message JSONから読んだ、type を持つ値
  * @param roundId 読み取った回の番号。ない時は null
@@ -16,10 +16,8 @@ import {
 export function parseRouletteRequest(
   message: object & { type: unknown },
   roundId: number | null,
-): RoomRequest | null {
+): RouletteRequest | null {
   switch (message.type) {
-    case "endPractice":
-      return { type: "endPractice" };
     case "place": {
       if (!("betId" in message) || typeof message.betId !== "string" || !("values" in message))
         return null;

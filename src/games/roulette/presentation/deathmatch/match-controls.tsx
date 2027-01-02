@@ -1,6 +1,9 @@
 import { getGameMode } from "../../../../../shared/games/roulette/settings.ts";
 import { requiredStake } from "../../../../../shared/games/roulette/public-room-state.ts";
-import type { RoomCommand, RoomSnapshot } from "../../../../../shared/protocol.ts";
+import type {
+  RouletteCommand,
+  RouletteViewSnapshot,
+} from "../../../../../shared/games/roulette/roulette-protocol.ts";
 import {
   CHIP_OWNERS,
   type ChipOwner,
@@ -16,9 +19,9 @@ export function MatchControls({
   canBet,
   send,
 }: {
-  state: RoomSnapshot;
+  state: RouletteViewSnapshot;
   canBet: boolean;
-  send(command: RoomCommand): boolean;
+  send(command: RouletteCommand): boolean;
 }) {
   const { room, deathmatch: match, owner, role, round } = state;
   if (!room || !role || !match) return null;

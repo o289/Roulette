@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EMPTY_PURSE } from "../../../shared/games/common/chip-purse.ts";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import {
   type SplenderSettings,
@@ -43,21 +42,15 @@ const PHASE_LABELS: Record<SplenderPhase, string> = {
 };
 /** 開発用の卓では共通ルームを使わない。待機画面は開かないので、中身は空でよい。 */
 const NO_ROOM: RoomSnapshot = {
-  round: { id: 0, phase: "open" },
-  wheel: null,
+  round: { id: 0 },
   serverTime: 0,
-  settlement: null,
-  bets: [],
   owner: "red",
-  held: EMPTY_PURSE,
 };
 
 /** 待機画面の確認用。本番の開始待機の画面に、ホストと NPC 1人の部屋を渡す(表示の確認だけ)。 */
 const WAITING_ROOM: RoomSnapshot = {
   ...NO_ROOM,
   role: "host",
-  // SPLENDER の画面は部屋の設定(ROULETTE のもの)を見ないので、空にする。
-  room: { phase: "waiting", settings: {} } as RoomSnapshot["room"],
   floor: {
     phase: "game",
     transitionId: 1,

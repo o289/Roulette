@@ -1,4 +1,5 @@
-// ROULETTE だけの命令と状態(BET、回転、精算、ROULETTE のモード)。
+// ROULETTE の卓(専用の部屋)の命令、状態、知らせ(BET、回転、精算、ROULETTE のモード)。
+import type { RoomSnapshot } from "../../protocol.ts";
 import type {
   DeathmatchState,
   DeathmatchStatistics,
@@ -23,7 +24,10 @@ export type RouletteCommand =
       count?: number;
     };
 
-export type RouletteRequest = { type: "settlementDone"; roundId: number } | { type: "endPractice" };
+/** 卓が受ける命令。回の番号を付けて送る。参加の命令だけは、番号がない。 */
+export type RouletteRequest =
+  | (RouletteCommand & { roundId: number })
+  | { type: "settlementDone"; roundId: number };
 
 export type RoomRound =
   | {
@@ -64,9 +68,18 @@ export type RouletteSnapshotFields = {
   bluff?: BluffView;
 };
 
-export type RouletteMessage = { type: "wheel"; roundId: number; frame: WheelPhysicsState };
+/** 卓が配る状態。参加者と役割は、共通の部屋の状態が持つ。 */
+export type RouletteTableSnapshot = {
+  serverTime?: number;
+  owner: ChipOwner;
+} & RouletteSnapshotFields;
 
-export type RouletteErrorCode = "chip_limit";
+/** 画面が使う形。共通の部屋の状態と、卓の状態を1つにまとめたもの。 */
+export type RouletteViewSnapshot = RoomSnapshot & RouletteSnapshotFields;
 
-/** 状態の知らせで「受け付けた」と返す、ROULETTE だけの依頼。 */
-export type RouletteAccepted = "endPractice";
+/** 卓からの知らせ。 */
+export type RouletteTableMessage =
+  | { type: "joined"; token: string }
+  | { type: "state"; state: RouletteTableSnapshot; accepted?: RouletteCommand["type"] }
+  | { type: "wheel"; roundId: number; frame: WheelPhysicsState }
+  | { type: "error"; code: "invalid" | "rejected" | "full" | "not_found" | "chip_limit" };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import type { RoomRequest } from "../../shared/protocol.ts";
+import type { ViewRequest as RoomRequest } from "./helpers/roulette-view.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 import {
   rouletteRoom,

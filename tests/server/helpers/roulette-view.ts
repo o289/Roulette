@@ -7,8 +7,18 @@ import {
   DEFAULT_GAME_SETTINGS,
   readGameSettings,
 } from "../../../shared/games/roulette/settings.ts";
-import type { RouletteSnapshotFields } from "../../../shared/games/roulette/roulette-protocol.ts";
-import type { RoomRequest, RoomSnapshot } from "../../../shared/protocol.ts";
+import type {
+  RouletteCommand,
+  RouletteRequest,
+  RouletteSnapshotFields,
+  RouletteTableMessage,
+} from "../../../shared/games/roulette/roulette-protocol.ts";
+import type {
+  RoomCommand,
+  RoomMessage,
+  RoomRequest,
+  RoomSnapshot,
+} from "../../../shared/protocol.ts";
 
 /** 卓の命令。共通の部屋ではなく、卓の接続へ送る。 */
 const TABLE_COMMANDS = new Set([
@@ -81,3 +91,22 @@ export function toTarget<Request extends RoomRequest | { type: string; roundId?:
 
 /** 共通の部屋と卓をまとめた状態。型を分けた後も、テストはこの形で読む。 */
 export type ViewState = RoomSnapshot & RouletteSnapshotFields;
+
+/** テストが1つの接続のように送る命令(共通の部屋の命令と、卓の命令)。 */
+export type ViewCommand = RoomCommand | RouletteCommand;
+
+export type ViewRequest =
+  | RoomRequest
+  | (RouletteCommand & { roundId: number })
+  | Extract<RouletteRequest, { type: "settlementDone" }>;
+
+/** テストが1つにまとめて読む知らせ。 */
+export type ViewMessage =
+  | Exclude<RoomMessage, { type: "joined" } | { type: "state" }>
+  | Extract<RouletteTableMessage, { type: "wheel" | "error" }>
+  | { type: "joined"; token: string; state: ViewState }
+  | {
+      type: "state";
+      state: ViewState;
+      accepted?: Extract<RoomMessage, { type: "state" }>["accepted"] | RouletteCommand["type"];
+    };

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
+import type { RouletteViewSnapshot } from "../../../shared/games/roulette/roulette-protocol.ts";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import type { RouletteVariant } from "../../../shared/games/common/roulette.ts";
 import type { RouletteBet } from "../../../shared/games/common/board/board-model.ts";
@@ -86,7 +87,7 @@ export function useTableScene({
   awaitingRoom: boolean;
   floorIdle: boolean;
   variant: RouletteVariant;
-  lastWheelFrame: RefObject<RoomSnapshot["wheel"]>;
+  lastWheelFrame: RefObject<RouletteViewSnapshot["wheel"]>;
   onSceneReady?: () => void;
   onSceneFailure?: () => void;
   closeAudio(): void;

@@ -323,71 +323,85 @@ const leaveAndAbort = async (game: {
   assert.ok(game.room.tableRequests.includes("/abort"));
 };
 
-test("共通の部屋は、BETなどROULETTEだけの命令を受け付けない(本番の窓口: 練習のゲストの退出と中止)", async () => {
+test("共通の部屋は、BETなどROULETTEだけの命令を受け付けない(本番: 練習のゲストの退出と中止が、卓の /leave と /abort を通る)", async () => {
   await leaveAndAbort(await startedRoom(practiceSettings));
 });
 
-test("卓に試合がない時も、退出と練習の終了ができる(本番の窓口)", async () => {
+test("卓に試合がない時も、退出と練習の終了ができる(本番: 卓を片付けた後)", async () => {
   const game = await startedRoom(practiceSettings);
   await game.room.table.reset();
   await leaveAndAbort(game);
 });
 
 for (const [name, lose] of [
-  ["順位戦の再戦では、ROULETTEの卓はNPCの性格を引き継ぎ、つながっている人の接続を切らない", false],
-  ["再戦が始まったのに返事が届かない時は、卓に聞き直して、いない人の席を空ける", true],
+  [
+    "順位戦の再戦では、ROULETTEの卓はNPCの性格を引き継ぎ、つながっている人の接続を切らない(本番: /next で始める)",
+    false,
+  ],
+  ["卓への /next の返事が届かない時は、/status で聞き直して、再戦を成立させる(本番)", true],
 ] as const)
-  test(`${name}(本番の窓口)`, async () => {
-    // ホイールの回転まで進める。準備(WASM)は本物の非同期なので setImmediate は偽物にせず、
-    // ホイールが時間を測る performance は偽物の時計に合わせる(prod-room-round と同じ)。
-    await (await WheelPhysics.create("european")).dispose();
-    vi.restoreAllMocks();
-    vi.useRealTimers();
-    vi.useFakeTimers({
-      toFake: ["Date", "performance", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
-    });
-    const simple = selectGameMode(undefined, SIMPLE);
-    const game = await startedRoom({
-      ...simple,
-      values: { ...simple.values, rounds: 3 },
-    } as GameSettings);
-    const { room, host, guest, id } = game;
-    const table = () => latest(host.sent) as unknown as { room: { phase: string }; round: Round };
-    // 3ラウンドを遊び、順位戦の結果の画面にする。
-    for (let step = 0; step < 3000 && table().round.phase !== "finished"; step++) {
-      const { id: roundId, phase } = table().round;
-      if (phase === "open" && step % 20 === 0)
-        for (const player of [host, guest]) {
-          player.send({ type: "place", roundId, betId: "straight:1", values: [500] });
-          player.send({ type: "confirmBet", roundId });
-        }
-      await vi.advanceTimersByTimeAsync(500);
-      await new Promise((resolve) => setImmediate(resolve));
-      await room.wake();
-    }
-    assert.equal(table().round.phase, "finished");
-    const joined = () => guest.sent.filter((message) => message.type === "joined").length;
-    const before = joined();
-    if (lose) room.lost.add("/next");
+  test(
+    name,
+    async () => {
+      // ホイールの回転まで進める。準備(WASM)は本物の非同期なので setImmediate は偽物にせず、
+      // ホイールが時間を測る performance は偽物の時計に合わせる(prod-room-round と同じ)。
+      await (await WheelPhysics.create("european")).dispose();
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+      vi.useFakeTimers({
+        toFake: [
+          "Date",
+          "performance",
+          "setTimeout",
+          "clearTimeout",
+          "setInterval",
+          "clearInterval",
+        ],
+      });
+      const simple = selectGameMode(undefined, SIMPLE);
+      const game = await startedRoom({
+        ...simple,
+        values: { ...simple.values, rounds: 3 },
+      } as GameSettings);
+      const { room, host, guest, id } = game;
+      const table = () => latest(host.sent) as unknown as { room: { phase: string }; round: Round };
+      // 3ラウンドを遊び、順位戦の結果の画面にする。
+      for (let step = 0; step < 3000 && table().round.phase !== "finished"; step++) {
+        const { id: roundId, phase } = table().round;
+        if (phase === "open" && step % 20 === 0)
+          for (const player of [host, guest]) {
+            player.send({ type: "place", roundId, betId: "straight:1", values: [500] });
+            player.send({ type: "confirmBet", roundId });
+          }
+        await vi.advanceTimersByTimeAsync(500);
+        await new Promise((resolve) => setImmediate(resolve));
+        await room.wake();
+      }
+      assert.equal(table().round.phase, "finished");
+      const joined = () => guest.sent.filter((message) => message.type === "joined").length;
+      const before = joined();
+      if (lose) room.lost.add("/next");
 
-    host.send({ type: "rematch", roundId: id() });
-    await vi.advanceTimersByTimeAsync(0);
-    assert.equal(table().room.phase, "playing");
-    assert.equal(latest(guest.sent).floor?.started, true);
-    assert.equal(
-      (latest(guest.sent) as unknown as { room: { phase: string } }).room.phase,
-      "playing",
-    );
-    assert.equal(joined(), before, "入り直しになっている");
-    assert.ok(room.tableRequests.includes("/next"));
-    assert.equal(room.tableRequests.filter((path) => path === "/start").length, 1);
-    assert.equal(room.tableRequests.includes("/status"), lose);
-    assert.equal(typeof ((await room.table.status()) as { request?: number }).request, "number");
-    const answered = [...host.sent].reverse().find((message) => message.type === "state");
-    assert.equal(answered?.type === "state" && answered.accepted !== undefined, true);
-  }, 60_000);
+      host.send({ type: "rematch", roundId: id() });
+      await vi.advanceTimersByTimeAsync(0);
+      assert.equal(table().room.phase, "playing");
+      assert.equal(latest(guest.sent).floor?.started, true);
+      assert.equal(
+        (latest(guest.sent) as unknown as { room: { phase: string } }).room.phase,
+        "playing",
+      );
+      assert.equal(joined(), before, "入り直しになっている");
+      assert.ok(room.tableRequests.includes("/next"));
+      assert.equal(room.tableRequests.filter((path) => path === "/start").length, 1);
+      assert.equal(room.tableRequests.includes("/status"), lose);
+      assert.equal(typeof ((await room.table.status()) as { request?: number }).request, "number");
+      const answered = [...host.sent].reverse().find((message) => message.type === "state");
+      assert.equal(answered?.type === "state" && answered.accepted, "rematch");
+    },
+    60_000,
+  );
 
-test("開始の時の保存に失敗すると、専用の部屋の開始も失敗する(SPLENDER と GRAND SEVEN の status は段階だけ)", async () => {
+test("開始の時の保存に失敗すると、専用の部屋の開始も失敗する(保存の失敗は起こさず、SPLENDER と GRAND SEVEN の /status は段階だけを返す)", async () => {
   const splender = await prodSplenderRoom();
   await splender.start(splenderSeed());
   assert.deepEqual(Object.keys(await splender.status()), ["phase"]);

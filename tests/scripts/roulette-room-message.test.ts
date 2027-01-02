@@ -5,7 +5,7 @@ import {
   rouletteStateAfterDisconnect,
   rouletteStateChanges,
 } from "../../src/games/roulette/roulette-room-message.ts";
-import type { RoomMessage } from "../../shared/protocol.ts";
+import type { ViewMessage as RoomMessage } from "../server/helpers/roulette-view.ts";
 import type { ViewState as RoomSnapshot } from "../server/helpers/roulette-view.ts";
 
 type StateMessage = Extract<RoomMessage, { type: "joined" } | { type: "state" }>;

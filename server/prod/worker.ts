@@ -10,6 +10,7 @@ import { dedicatedGameAt } from "../core/casino-games/registry.ts";
 import { DEDICATED_ROOM_BINDINGS } from "./dedicated-room-names.ts";
 
 export { RouletteRoom } from "./room-object.ts";
+export { RouletteTableRoom } from "./roulette-room-object.ts";
 export { SplenderRouletteRoom } from "./splender-room-object.ts";
 export { GrandSevenRoom } from "./grand-seven-room-object.ts";
 // scaffold:game-room-exports

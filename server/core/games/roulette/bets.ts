@@ -4,7 +4,7 @@ import {
   type RouletteVariant,
 } from "../../../../shared/games/common/roulette.ts";
 import { runBetCommand, type BetBook } from "../../betting/bet-flow.ts";
-import type { RoomCommand } from "../../../../shared/protocol.ts";
+import type { RouletteCommand } from "../../../../shared/games/roulette/roulette-protocol.ts";
 import {
   CHIP_DENOMINATIONS,
   type ChipOwner,
@@ -20,7 +20,7 @@ import {
 } from "../../../../shared/games/common/state/roulette-settlement.ts";
 
 export type BetLedger = ReturnType<typeof createPlayerRound>;
-type RoomBetCommand = Extract<RoomCommand, { type: "place" }> | { type: "undo" };
+type RoomBetCommand = Extract<RouletteCommand, { type: "place" }> | { type: "undo" };
 const openingWallets = createPlayerRound().wallets;
 
 /** ROULETTE の台帳(チップ1枚ずつ)を、共通のBETの流れ(`bet-flow.ts`)に渡すアダプター。 */

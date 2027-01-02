@@ -6,7 +6,7 @@ import {
 } from "../../../../../shared/games/roulette/modes/bluff.ts";
 import type { NpcRoster } from "../../../../../shared/games/common/npc.ts";
 import { pocketLabel } from "../../../../../shared/games/common/roulette.ts";
-import type { RoomCommand } from "../../../../../shared/protocol.ts";
+import type { RouletteCommand } from "../../../../../shared/games/roulette/roulette-protocol.ts";
 import {
   CHIP_OWNERS,
   type ChipOwner,
@@ -26,7 +26,7 @@ type Props = {
   host?: boolean;
   pending?: boolean;
   error?: string;
-  send?(command: RoomCommand): boolean;
+  send?(command: RouletteCommand): boolean;
   audio?: AudioContext | null;
 };
 const amount = new Intl.NumberFormat("ja-JP");

@@ -1,6 +1,7 @@
 /**
- * 共通の部屋で動く間の、ROULETTE の状態の組み立てと片付け。
+ * ROULETTE の卓の状態の組み立て、作り直し、配る形。
  */
+import type { NpcRoster } from "../../../../shared/games/common/npc.ts";
 import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
 import {
   createPlayerRound,
@@ -8,14 +9,51 @@ import {
 } from "../../../../shared/games/common/state/player-chip-wallet.ts";
 import type { SettlementPlan } from "../../../../shared/games/common/state/roulette-settlement.ts";
 import { purseTotal } from "../../../../shared/games/common/chip-purse.ts";
-import type { PublicRoomSettings } from "../../../../shared/games/roulette/public-room-state.ts";
-import type { RouletteSnapshotFields } from "../../../../shared/games/roulette/roulette-protocol.ts";
-import type { RoomState } from "../../room/room-state.ts";
-import { settleBets } from "./bets.ts";
-import { publicBluff } from "./modes/bluff/round.ts";
+import type { WheelPhysicsState } from "../../../../shared/games/common/wheel/wheel-physics.ts";
+import type {
+  DeathmatchState,
+  DeathmatchStatistics,
+  PublicRoomSettings,
+} from "../../../../shared/games/roulette/public-room-state.ts";
+import type {
+  RoomRound,
+  RouletteSnapshotFields,
+} from "../../../../shared/games/roulette/roulette-protocol.ts";
+import { settleBets, type BetLedger } from "./bets.ts";
+import { publicBluff, type BluffRound } from "./modes/bluff/round.ts";
+
+export type RouletteState = {
+  /** 参加者を募る部屋だけが持つ。ない卓は、参加者を決めずに BET から始める。 */
+  room?: PublicRoomSettings;
+  bluff?: BluffRound;
+  deathmatch?: DeathmatchState;
+  practice?: Omit<NonNullable<RouletteSnapshotFields["practice"]>, "playerCount">;
+  statistics?: DeathmatchStatistics;
+  hostToken?: string;
+  npcs?: NpcRoster;
+  ledger: BetLedger;
+  sessions: Partial<Record<ChipOwner, string>>;
+  round: RoomRound;
+  wheel: WheelPhysicsState | null;
+  settlement: SettlementPlan | null;
+  /** 共通の部屋が「次の試合」を頼んだ番号のうち、最後に始まったもの。 */
+  request?: number;
+  /** 開始の内容が再戦か。開始すると消す。 */
+  replay?: boolean;
+};
+
+export function createRouletteState(): RouletteState {
+  return {
+    ledger: createPlayerRound(),
+    sessions: {},
+    round: { id: 1, phase: "open" },
+    wheel: null,
+    settlement: null,
+  };
+}
 
 /** 試合の状態を消し、待機の状態にする。 */
-export function resetRouletteState(state: RoomState, settings: PublicRoomSettings["settings"]) {
+export function resetRouletteState(state: RouletteState, settings: PublicRoomSettings["settings"]) {
   state.bluff = undefined;
   state.practice = undefined;
   state.deathmatch = undefined;
@@ -29,7 +67,7 @@ export function resetRouletteState(state: RoomState, settings: PublicRoomSetting
 
 /** 配当を受け取った後の手持ち。台帳は変えずに、精算表のために先に計算する。 */
 function holdingsAfter(
-  ledger: RoomState["ledger"],
+  ledger: BetLedger,
   settlement: SettlementPlan,
   players: readonly ChipOwner[],
 ): Partial<Record<ChipOwner, number>> {
@@ -42,9 +80,9 @@ function holdingsAfter(
   );
 }
 
-/** 部屋の状態のうち、ROULETTE の項目。 */
+/** その席の人に配る、卓の状態の項目。 */
 export function rouletteSnapshot(
-  state: RoomState,
+  state: RouletteState,
   owner: ChipOwner,
   players: readonly ChipOwner[],
 ): RouletteSnapshotFields {

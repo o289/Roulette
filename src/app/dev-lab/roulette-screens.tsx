@@ -5,7 +5,7 @@ import { RouletteRoom } from "../../games/roulette/roulette-room.tsx";
 import { createLocalRoom, type LocalRoom } from "../../network/local-room.ts";
 import { DEATHMATCH } from "../../../shared/games/roulette/modes/deathmatch.ts";
 import { selectGameMode, type GameSettings } from "../../../shared/games/roulette/settings.ts";
-import type { RoomSnapshot } from "../../../shared/protocol.ts";
+import type { RouletteViewSnapshot } from "../../../shared/games/roulette/roulette-protocol.ts";
 import "../../styles/room.css";
 import "../../styles/elimination.css";
 
@@ -40,7 +40,7 @@ function Screen({
   children,
 }: {
   room: LocalRoom;
-  children: (state: RoomSnapshot) => React.ReactNode;
+  children: (state: RouletteViewSnapshot) => React.ReactNode;
 }) {
   const state = useSyncExternalStore(room.subscribeState, room.state);
   return state ? <main className="roulette-screen-lab">{children(state)}</main> : null;

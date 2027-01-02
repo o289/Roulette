@@ -46,7 +46,13 @@ async function openRoom() {
   const socket = FakeSocket.made[0]!;
   socket.onopen!();
   socket.receive(joined);
-  const room = await entering;
+  const entered = await entering;
+  // 共通の接続の送信は、共通の部屋の命令の型。待ち方の確認は命令の中身によらないので、型だけ広げる。
+  const room = entered as unknown as Omit<typeof entered, "connection"> & {
+    connection: Omit<typeof entered.connection, "send"> & {
+      send(command: { type: string }, roundId: number): boolean;
+    };
+  };
   return { room, socket };
 }
 

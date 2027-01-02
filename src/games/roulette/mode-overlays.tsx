@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { DeathmatchState } from "../../../shared/games/roulette/public-room-state.ts";
-import type { RoomSnapshot } from "../../../shared/protocol.ts";
+import type { RouletteViewSnapshot } from "../../../shared/games/roulette/roulette-protocol.ts";
 import type { RouletteSession } from "./roulette-session.ts";
 import {
   TargetAssets,
@@ -33,7 +33,7 @@ export function PracticePanel({
   onConfirm,
   endButton,
 }: {
-  practice: NonNullable<RoomSnapshot["practice"]>;
+  practice: NonNullable<RouletteViewSnapshot["practice"]>;
   bets: readonly PlacedBetChip[];
   owner: ChipOwner;
   /** BET受付中か。 */

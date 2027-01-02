@@ -297,7 +297,7 @@ export function createMatchFlow(
         throw new RangeError("Invalid winning pocket for the table");
       }
       state.wheel = frame;
-      broadcast(seats.values(), () => ({ type: "wheel", roundId, frame }));
+      broadcast(seats.values(), () => ({ type: "wheel" as const, roundId, frame }));
     },
     failSpin(roundId: number) {
       if (

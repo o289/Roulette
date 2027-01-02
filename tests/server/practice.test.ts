@@ -16,7 +16,7 @@ import {
   type GameSettings,
 } from "../../shared/games/roulette/settings.ts";
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
-import type { RoomCommand } from "../../shared/protocol.ts";
+import type { ViewCommand as RoomCommand } from "./helpers/roulette-view.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 import { chipValue } from "../../shared/games/common/state/chip-exchange.ts";
 

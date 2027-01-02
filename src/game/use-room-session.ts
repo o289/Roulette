@@ -1,28 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { CasinoGameId } from "../../shared/casino-games.ts";
 import type { RoomCommand, RoomMessage, RoomSnapshot } from "../../shared/protocol.ts";
-import { connectRoom, type EnteredRoom } from "../network/room-client.ts";
+import type { connectRoom, EnteredRoom } from "../network/room-client.ts";
 import { createReturnGate } from "../games/common/presentation/match-result-actions-model.ts";
-import {
-  interpretRoomMessage,
-  nextRoomState,
-  roomAfterDisconnect,
-  type RoomUpdate,
-} from "./room-message.ts";
-// ROULETTE は共通の画面で動くため、ここから ROULETTE だけの状態を読む(読み込みのテストの例外)。
-import {
-  receiveWheel,
-  useRouletteRoom,
-  type RouletteRoomListener,
-} from "../games/roulette/use-roulette-room.ts";
+import { interpretRoomMessage, nextRoomState, type RoomUpdate } from "./room-message.ts";
 
 /** ゲームの画面が、知らせや切断に合わせて行う後片付け。 */
-export type RoomListener = RouletteRoomListener & {
+export type RoomListener = {
   state(update: Extract<RoomUpdate, { kind: "state" }>): void;
   disconnect(): void;
 };
 
 /** どのゲームでも使う、部屋への接続と、部屋の状態。 */
-export function useRoomSession({ entry, onLeave }: { entry?: EnteredRoom; onLeave?: () => void }) {
+export function useRoomSession({ entry, onLeave }: { entry: EnteredRoom; onLeave?: () => void }) {
   const [room, setRoom] = useState<RoomSnapshot>();
   const [roomStatus, setRoomStatus] = useState("接続中");
   const [roomPending, setRoomPending] = useState(false);
@@ -45,8 +35,22 @@ export function useRoomSession({ entry, onLeave }: { entry?: EnteredRoom; onLeav
     },
     [roomRoundId],
   );
-  const { chipLimited, setChipLimited, lastWheelFrame, resolveSettings, saveSettings } =
-    useRouletteRoom(send);
+  const settingsRequest = useRef<((saved: boolean) => void) | null>(null);
+  const resolveSettings = useCallback((saved: boolean) => {
+    settingsRequest.current?.(saved);
+    settingsRequest.current = null;
+  }, []);
+  /** ゲームのルール設定を保存する。反映の返事が来たら true。 */
+  const saveSettings = useCallback(
+    (gameId: CasinoGameId, settings: unknown) => {
+      if (!send({ type: "updateSelectedGameSettings", gameId, settings }))
+        return Promise.resolve(false);
+      return new Promise<boolean>((resolve) => {
+        settingsRequest.current = resolve;
+      });
+    },
+    [send],
+  );
 
   useEffect(() => {
     if (import.meta.env.PROD && !import.meta.env.VITE_ROOM_WS_URL) {
@@ -54,13 +58,9 @@ export function useRoomSession({ entry, onLeave }: { entry?: EnteredRoom; onLeav
       return;
     }
     const receive = (message: RoomMessage) => {
-      const update = interpretRoomMessage(message, Boolean(entry));
+      const update = interpretRoomMessage(message, true);
       if (update.kind === "leave") {
         onLeave?.();
-        return;
-      }
-      if (update.kind === "wheel") {
-        receiveWheel(update, { lastWheelFrame, listeners: listeners.current, setRoom });
         return;
       }
       if (update.kind !== "state") {
@@ -68,45 +68,34 @@ export function useRoomSession({ entry, onLeave }: { entry?: EnteredRoom; onLeav
         resolveSettings(false);
         setRoomPending(false);
         if (update.kind === "replaced") setReplaced(true);
-        else if (update.kind === "chipLimit") setChipLimited(true);
         else setRoomStatus(update.status);
         return;
       }
-      lastWheelFrame.current = update.state.wheel;
       setRoom((current) => nextRoomState(current, update.state));
       for (const listener of listeners.current) listener.state(update);
-      if (update.settingsSaved) resolveSettings(true);
+      if (update.accepted === "updateSelectedGameSettings") resolveSettings(true);
       if (message.type === "state") returnGate.settle(update.accepted);
       if (update.answered) {
         setRoomPending(false);
         setRoomStatus("");
-        setChipLimited(false);
       }
     };
     const disconnect = () => {
       returnGate.reset();
       resolveSettings(false);
       for (const listener of listeners.current) listener.disconnect();
-      setRoom(roomAfterDisconnect);
+      setRoom(undefined);
       setRoomPending(false);
       setRoomStatus("再接続中");
     };
-    if (entry) {
-      connection.current = entry.connection;
-      const unsubscribe = entry.subscribe(receive, disconnect);
-      return () => {
-        connection.current = null;
-        resolveSettings(false);
-        unsubscribe();
-      };
-    }
-    const opened = connectRoom(receive, disconnect);
-    connection.current = opened;
+    connection.current = entry.connection;
+    const unsubscribe = entry.subscribe(receive, disconnect);
     return () => {
       connection.current = null;
-      opened.close();
+      resolveSettings(false);
+      unsubscribe();
     };
-  }, [entry, onLeave, returnGate, resolveSettings, lastWheelFrame, setChipLimited]);
+  }, [entry, onLeave, returnGate, resolveSettings]);
 
   return {
     entry,
@@ -114,11 +103,9 @@ export function useRoomSession({ entry, onLeave }: { entry?: EnteredRoom; onLeav
     roomStatus,
     setRoomStatus,
     roomPending,
-    chipLimited,
     replaced,
     returnGate,
     connection,
-    lastWheelFrame,
     listen,
     send,
     saveSettings,

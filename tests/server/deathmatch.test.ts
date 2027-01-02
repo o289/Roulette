@@ -19,7 +19,10 @@ import { applyBetCommand } from "../../server/core/games/roulette/bets.ts";
 import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
 import { ELIMINATION_MS, SHOWDOWN_MS } from "../../shared/round-timing.ts";
 import { DEFAULT_GAME_SETTINGS } from "../../shared/games/roulette/settings.ts";
-import type { RoomCommand, RoomRequest } from "../../shared/protocol.ts";
+import type {
+  ViewCommand as RoomCommand,
+  ViewRequest as RoomRequest,
+} from "./helpers/roulette-view.ts";
 import type { WheelPhysicsState } from "../../shared/games/common/wheel/wheel-physics.ts";
 import {
   createPlayerRound,
