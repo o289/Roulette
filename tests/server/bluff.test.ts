@@ -89,7 +89,8 @@ function setup(random = () => 0) {
   }
   const host = connect(token);
   host.send({
-    type: "updateSettings",
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
     settings: {
       ...settings,
       values: {

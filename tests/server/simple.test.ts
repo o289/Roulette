@@ -83,7 +83,8 @@ function setup() {
   }
   const host = connect(token);
   host.send({
-    type: "updateSettings",
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
     settings: { ...defaults, values: { ...defaults.values, rounds: 3, betDurationSeconds: 15 } },
   });
   return { host, connect, room, state, pending, advance, settle, time: () => time };

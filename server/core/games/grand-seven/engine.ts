@@ -16,7 +16,6 @@ export function createGrandSevenGameRoom(
   transport: DedicatedRoomTransport<GrandSevenSeed>,
 ): CasinoGameRoom {
   return {
-    tracksExternalMatch: true,
     closeAdmissionDuringTransition: true,
     parseSettings: readSettings,
     async start({ host, members, npcs, settings }) {

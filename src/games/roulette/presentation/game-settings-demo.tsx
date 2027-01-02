@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { LabControls } from "../../common/presentation/lab-controls.tsx";
-import { confirmRoomSettings } from "../../../../server/core/games/roulette/room-settings.ts";
 import {
   DEFAULT_GAME_SETTINGS,
   readGameSettings,
@@ -48,9 +47,9 @@ export default function GameSettingsDemo({ participant }: { participant: boolean
   }
 
   async function confirm(candidate: GameSettings) {
-    const next = confirmRoomSettings(current.current, role, candidate);
-    if (!next) return false;
-    publish(next);
+    const settings = readGameSettings(candidate);
+    if (role !== "host" || current.current.phase !== "waiting" || !settings) return false;
+    publish({ ...current.current, settings });
     return true;
   }
 

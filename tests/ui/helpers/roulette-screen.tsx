@@ -113,7 +113,6 @@ export async function openTable(
       return () => {};
     },
     send,
-    saveSettings: vi.fn(),
     ...session,
   };
   const memory = {};

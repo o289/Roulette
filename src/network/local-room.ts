@@ -52,7 +52,8 @@ function seatedRoomState(): RoomState {
 
 /** 本番の部屋を作った直後と同じ、ホストがいて、ルール設定と NPC の追加ができる卓。 */
 function hostedRoomState(hostToken: string): RoomState {
-  return { ...createWaitingRoomState(hostToken), floor: seatedRoomState().floor };
+  const waiting = createWaitingRoomState(hostToken);
+  return { ...waiting, floor: { ...seatedRoomState().floor, settings: waiting.floor.settings } };
 }
 
 /**

@@ -15,8 +15,13 @@ export type CasinoGameStart = {
 export type CasinoGameRoom = {
   start(context: CasinoGameStart): boolean | Promise<boolean>;
   afterStart?(): void;
-  tracksExternalMatch?: boolean;
   parseSettings?(settings: unknown): object | undefined;
+  /** 形の違う設定への返事。省略した場合は、操作を断る返事(rejected)。 */
+  invalidSettingsCode?: "invalid";
+  /** この設定で NPC を足せるか。省略した場合は足せる。 */
+  allowsNpcs?(settings: unknown): boolean;
+  /** 開始の印がある部屋で、もう一度始められるか。省略した場合は始められない。 */
+  canStartAgain?(): boolean;
   closeAdmissionDuringTransition?: boolean;
   canReturn?(): boolean | Promise<boolean>;
   reset?(): void | Promise<void>;

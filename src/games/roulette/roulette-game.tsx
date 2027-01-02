@@ -28,6 +28,7 @@ import { rouletteSession } from "./roulette-session.ts";
 import { useRoundSettlement, useSettlementState } from "./use-round-settlement.ts";
 import { matchOutcome } from "./match-outcome.ts";
 import { TableControls } from "./table-controls.tsx";
+import { waitingSettings } from "./waiting-settings.ts";
 
 const EMPTY_BETS: readonly PlacedBetChip[] = [];
 
@@ -56,7 +57,9 @@ export function RouletteGame(props: RouletteViewProps) {
   const bet = useBetState(scene);
   const { dragging, chipHover, clearChipHover, cancelBetPointer, closeGuide, open, closing } = bet;
   const { betPhase, guideOpen, exchangeOpen, closeExchange, round, updateRound } = bet;
-  const variant = room?.room?.settings.variant ?? DEFAULT_ROULETTE_VARIANT;
+  const settings =
+    room?.room?.phase === "waiting" ? waitingSettings(room.floor) : room?.room?.settings;
+  const variant = settings?.variant ?? DEFAULT_ROULETTE_VARIANT;
   const awaitingRoom = Boolean(entry && !room);
   const bets = room?.bets ?? EMPTY_BETS;
   const roomRoundId = room?.round.id;
@@ -275,7 +278,13 @@ export function RouletteGame(props: RouletteViewProps) {
           onExchange={(order) => sendRoomCommand({ type: "exchange", ...order })}
         />
       )}
-      {waitingProps && <RouletteRoom key={room?.floor?.transitionId} {...waitingProps} />}
+      {waitingProps && (
+        <RouletteRoom
+          key={room?.floor?.transitionId}
+          {...waitingProps}
+          saveSettings={session.saveSettings}
+        />
+      )}
       {outcomeShown && (
         <BetOutcomePanel
           bets={bets}

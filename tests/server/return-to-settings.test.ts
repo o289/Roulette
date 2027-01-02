@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { rouletteRoom, waitingRouletteState } from "./helpers/roulette-room.ts";
-import { selectGameMode } from "../../shared/games/roulette/settings.ts";
+import { selectGameMode, type GameSettings } from "../../shared/games/roulette/settings.ts";
 import { SIMPLE } from "../../shared/games/roulette/modes/simple.ts";
 import { TARGET_RACE } from "../../shared/games/roulette/modes/target-race.ts";
 import type { RoomCommand } from "../../shared/protocol.ts";
@@ -32,7 +32,7 @@ function startedRoom() {
     targetGameId: "roulette",
     status: "ready",
   };
-  host.send({ type: "updateSettings", settings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings });
   host.send({ type: "addNpc" });
   host.send({ type: "startGame" });
   assert.equal(state.room?.phase, "playing");
@@ -61,7 +61,7 @@ test("試合終了後にホストが戻ると、参加者・NPC・ルール設�
   const floor = state.floor;
   host.send({ type: "returnToSettings" });
   assert.equal(state.room?.phase, "waiting");
-  assert.deepEqual(state.room?.settings, settings);
+  assert.deepEqual(state.floor.settings, settings);
   assert.equal(state.floor.phase, "game");
   assert.equal(state.floor.targetGameId, "roulette");
   assert.equal(state.floor.transitionId, floor.transitionId);
@@ -107,10 +107,11 @@ test("待機画面に戻った後、ルールを変えて新しい試合を始�
   finish();
   host.send({ type: "returnToSettings" });
   const next = selectGameMode(undefined, TARGET_RACE);
-  host.send({ type: "updateSettings", settings: next });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings: next });
   host.send({ type: "startGame" });
   assert.equal(state.room?.phase, "playing");
   assert.equal(state.room?.settings.mode, next.mode);
+  assert.equal((state.floor.settings as GameSettings | undefined)?.mode, next.mode);
   assert.equal(state.deathmatch?.roundNumber, 1);
   assert.equal(state.deathmatch?.result, null);
 });

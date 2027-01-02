@@ -48,7 +48,6 @@ export default function ScreenDemo() {
             host
             pending={false}
             feedback=""
-            saveSettings={async () => true}
             send={() => true}
             roomId="DEMO00"
             onInvite={nothing}

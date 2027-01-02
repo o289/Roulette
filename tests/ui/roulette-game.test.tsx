@@ -92,7 +92,6 @@ async function openTable(initial: RoomSnapshot) {
       return () => {};
     },
     send,
-    saveSettings: vi.fn(),
   };
   const memory = {};
   const onDebugApi = (api: TableDebugApi | null) => {

@@ -37,7 +37,7 @@ test("ホストが入室を開始し、各参加者の準備完了後にゲー�
   host.send({ type: "returnToFloor", transitionId: 1 });
   assert.equal(state.floor.phase, "floor");
   assert.equal(state.floor.status, "idle");
-  assert.deepEqual(state.room?.settings, DEFAULT_GAME_SETTINGS);
+  assert.deepEqual(state.floor.settings, DEFAULT_GAME_SETTINGS);
   assert.equal(state.npcs, undefined);
 });
 
@@ -161,7 +161,7 @@ test("結果画面からのフロア帰還は既定設定とNPC初期状態へ�
   state.npcs = { blue: { number: 1, preference: "aggressive" } };
   hostRequest({ type: "returnToFloor", transitionId: state.floor.transitionId });
   assert.equal(state.room?.phase, "waiting");
-  assert.deepEqual(state.room?.settings, DEFAULT_GAME_SETTINGS);
+  assert.deepEqual(state.floor.settings, DEFAULT_GAME_SETTINGS);
   assert.equal(state.npcs, undefined);
   assert.deepEqual(state.round, { id: 2, phase: "open" });
 });

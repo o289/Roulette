@@ -258,7 +258,8 @@ test("戦略は全ポケットの配当を使い、資金で賄えるBETを返�
 test("NPCの計画と締切BETは選んだジュエリー区分を維持する", () => {
   const { host, state, elapse } = setup();
   host.command({
-    type: "updateSettings",
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
     settings: { ...DEFAULT_GAME_SETTINGS, variant: "jewelry" },
   });
   for (let index = 0; index < 5; index++) host.command({ type: "addNpc" });
@@ -282,7 +283,8 @@ test("NPCの計画と締切BETは選んだジュエリー区分を維持する",
 test("締切時の自動BETは全宝石枠へ追加し、他の区分と混在させない", () => {
   const { host, state, elapse } = setup();
   host.command({
-    type: "updateSettings",
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
     settings: { ...DEFAULT_GAME_SETTINGS, variant: "jewelry" },
   });
   for (let index = 0; index < 5; index++) host.command({ type: "addNpc" });

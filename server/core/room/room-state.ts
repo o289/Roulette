@@ -3,7 +3,10 @@ import type {
   DeathmatchStatistics,
   PublicRoomSettings,
 } from "../../../shared/games/roulette/public-room-state.ts";
-import { DEFAULT_GAME_SETTINGS } from "../../../shared/games/roulette/settings.ts";
+import {
+  DEFAULT_GAME_SETTINGS,
+  readGameSettings,
+} from "../../../shared/games/roulette/settings.ts";
 import type { NpcRoster } from "../../../shared/games/common/npc.ts";
 import type { CasinoFloorSnapshot, RoomSnapshot } from "../../../shared/protocol.ts";
 import type { RoomRound } from "../../../shared/games/roulette/roulette-protocol.ts";
@@ -55,17 +58,23 @@ export function createRoomState(): RoomState {
 }
 
 export function createWaitingRoomState(hostToken: string): RoomState {
+  const initial = createRoomState();
   return {
-    ...createRoomState(),
+    ...initial,
+    floor: { ...initial.floor, settings: DEFAULT_GAME_SETTINGS },
     ledger: createPlayerRound(() => EMPTY_CHIP_COUNTS),
     room: { phase: "waiting", settings: DEFAULT_GAME_SETTINGS },
     hostToken,
   };
 }
 
+/** 試合の状態を消して地図に戻す。渡さなければ、選んでいたルール設定を残す。 */
 export function resetGameToWaiting(
   state: RoomState,
-  settings = state.room?.settings ?? DEFAULT_GAME_SETTINGS,
+  // フロアに別のゲームの設定がある時は、今の試合の設定を残す。
+  settings = readGameSettings(state.floor.settings) ??
+    readGameSettings(state.room?.settings) ??
+    DEFAULT_GAME_SETTINGS,
 ) {
   state.floor = {
     phase: "floor",
@@ -74,6 +83,7 @@ export function resetGameToWaiting(
     status: "idle",
     required: [],
     ready: [],
+    settings,
   };
   resetRouletteState(state, settings);
 }

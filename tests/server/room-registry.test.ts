@@ -34,7 +34,12 @@ test("開発サーバーの部屋は回転まで進み、ホストが退出す�
         { type: "state" }
       >
     ).state.round.id;
-  host({ type: "updateSettings", roundId: 1, settings: selectGameMode(undefined, SIMPLE) });
+  host({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    roundId: 1,
+    settings: selectGameMode(undefined, SIMPLE),
+  });
   host({ type: "startGame", roundId: 1 });
   for (const send of [host, guest]) {
     send({ type: "place", roundId: roundId(), betId: RED, values: [100, 100, 100] });

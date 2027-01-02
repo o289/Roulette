@@ -88,7 +88,6 @@ test("練習モードでは、2.5を賭けられる(額面ボタンから置く)
     lastWheelFrame: { current: null },
     listen: () => () => {},
     send,
-    saveSettings: vi.fn(),
     room: {
       round: { id: 1, phase: "open" },
       wheel: null,

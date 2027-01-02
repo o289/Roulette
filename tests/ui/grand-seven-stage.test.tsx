@@ -203,7 +203,7 @@ test("試合の開始と再戦で、3D画面を作り直さない", async () => 
       },
     } as unknown as RoomSnapshot;
     const props = {
-      session: { room, roomPending: false, roomStatus: "", send: () => true, saveSettings() {} },
+      session: { room, roomPending: false, roomStatus: "", send: () => true },
       lobby: {
         roomId: "ROOM42",
         inviteUrl: "",

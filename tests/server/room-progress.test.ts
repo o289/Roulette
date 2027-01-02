@@ -129,7 +129,7 @@ function voting(players: number) {
   const game = setup();
   game.bind();
   const host = game.connect(game.token);
-  host.send({ type: "updateSettings", settings: bluffSettings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings: bluffSettings });
   const guests = Array.from({ length: players - 1 }, () => game.connect());
   host.send({ type: "startGame" });
   game.tick(BLUFF_TIMING.role + 15000);
@@ -205,7 +205,11 @@ test("練習のBET受付中に退出すると、その人のBETが消え、残�
   const game = setup();
   game.bind();
   const host = game.connect(game.token);
-  host.send({ type: "updateSettings", settings: selectGameMode(undefined, PRACTICE) });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: selectGameMode(undefined, PRACTICE),
+  });
   const blue = game.connect();
   const green = game.connect();
   host.send({ type: "startGame" });
@@ -247,7 +251,7 @@ test("BLUFFで投票する人がNPCだけになると、すぐ開票する", () 
   const game = setup();
   game.bind();
   const host = game.connect(game.token);
-  host.send({ type: "updateSettings", settings: bluffSettings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings: bluffSettings });
   for (let i = 0; i < 3; i += 1) host.send({ type: "addNpc" });
   host.send({ type: "startGame" });
   game.tick(BLUFF_TIMING.role + 15000);
@@ -266,7 +270,7 @@ test("BLUFFの回転の準備に失敗するとやり直しになり、ホスト
   const game = setup({ spinFails: () => fail });
   game.bind();
   const host = game.connect(game.token);
-  host.send({ type: "updateSettings", settings: bluffSettings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings: bluffSettings });
   game.connect();
   game.connect();
   host.send({ type: "startGame" });
@@ -295,7 +299,11 @@ test("締め切りのタイマーが早く動いた場合は、締め切らず�
   const game = setup();
   game.bind();
   const host = game.connect(game.token);
-  host.send({ type: "updateSettings", settings: selectGameMode(undefined, SIMPLE) });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: selectGameMode(undefined, SIMPLE),
+  });
   game.connect();
   host.send({ type: "startGame" });
   const remaining = game.state.deathmatch!.endsAt! - 1000;
@@ -310,7 +318,7 @@ test("BLUFF・脱落・順位のタイマーが早く動いた場合は、段階
   const game = setup();
   game.bind();
   const host = game.connect(game.token);
-  host.send({ type: "updateSettings", settings: bluffSettings });
+  host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings: bluffSettings });
   const blue = game.connect();
   host.send({ type: "addNpc" });
   host.send({ type: "startGame" });
@@ -358,7 +366,11 @@ test("演出を待つ参加者がいない精算は、すぐ順位の発表に�
   const game = setup();
   game.bind();
   const host = game.connect(game.token);
-  host.send({ type: "updateSettings", settings: selectGameMode(undefined, SIMPLE) });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: selectGameMode(undefined, SIMPLE),
+  });
   const guest = game.connect();
   host.send({ type: "startGame" });
   game.tick(game.state.deathmatch!.endsAt! - 1000);
@@ -373,7 +385,11 @@ test("テーブルにない当たり番号は受け付けない", () => {
   const game = setup();
   game.bind();
   const host = game.connect(game.token);
-  host.send({ type: "updateSettings", settings: selectGameMode(undefined, SIMPLE) });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: selectGameMode(undefined, SIMPLE),
+  });
   game.connect();
   host.send({ type: "startGame" });
   game.tick(game.state.deathmatch!.endsAt! - 1000);

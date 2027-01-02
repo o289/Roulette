@@ -36,6 +36,17 @@ export function upgradeOldChipRoom(state: RoomState) {
   return true;
 }
 
+/**
+ * `floor.settings` のない保存(公開前の形)は、待機中の設定を `room.settings` に持つので、移す。
+ * 別のゲームの画面にいる部屋には移さない。
+ */
+export function moveOldRoomSettings(state: RoomState) {
+  const { floor, room } = state;
+  const elsewhere = floor.phase === "game" && floor.targetGameId !== "roulette";
+  if (floor.settings !== undefined || !room || elsewhere) return;
+  state.floor = { ...floor, settings: room.settings };
+}
+
 /** 回転の途中で読み直した部屋を復旧する。BLUFF は続きを再生し、ほかはやり直しにする。 */
 export function resumeRouletteSpin(
   room: ReturnType<typeof createRoom>,

@@ -111,7 +111,11 @@ test("合言葉が違う人は、接続中の席を取れない", () => {
 test("配当の演出中に入り直しても、古い接続の完了を待たない", () => {
   const { connect, host, room, state } = game();
   const guest = connect();
-  host.send({ type: "updateSettings", settings: { mode: "practice", values: {} } });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: { mode: "practice", values: {} },
+  });
   host.send({ type: "startGame" });
   host.send({ type: "confirmBet" });
   guest.send({ type: "confirmBet" });

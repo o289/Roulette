@@ -100,7 +100,8 @@ test("ROULETTE で2.5を含むBETが、配当まで正しい金額になる", ()
   const { state, room, host, connect, showResult } = setup();
   const guest = connect();
   host.send({
-    type: "updateSettings",
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
     settings: selectGameMode(undefined, DEATHMATCH),
   });
   host.send({ type: "startGame" });
@@ -183,7 +184,8 @@ test("BLUFF で2.5だけ賭けて時間切れになっても、不足分が自�
   connect();
   const settings = selectGameMode(undefined, BLUFF);
   host.send({
-    type: "updateSettings",
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
     settings: { ...settings, values: { ...settings.values, minimumBet: 100 } },
   });
   host.send({ type: "startGame" });
@@ -227,7 +229,11 @@ test("自動BETが端数のために5を崩しても、手持ちと賭け金の�
 test("練習モードでは、2.5を賭けられる", () => {
   const { state, host, connect } = setup();
   connect();
-  host.send({ type: "updateSettings", settings: { mode: "practice", values: {} } });
+  host.send({
+    type: "updateSelectedGameSettings",
+    gameId: "roulette",
+    settings: { mode: "practice", values: {} },
+  });
   host.send({ type: "startGame" });
   assert.ok(state.practice);
   host.send({ type: "place", betId: "straight:1", values: [2.5] as never });

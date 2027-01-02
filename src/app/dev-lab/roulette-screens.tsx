@@ -4,7 +4,7 @@ import { MatchControls } from "../../games/roulette/presentation/deathmatch/matc
 import { RouletteRoom } from "../../games/roulette/roulette-room.tsx";
 import { createLocalRoom, type LocalRoom } from "../../network/local-room.ts";
 import { DEATHMATCH } from "../../../shared/games/roulette/modes/deathmatch.ts";
-import { selectGameMode } from "../../../shared/games/roulette/settings.ts";
+import { selectGameMode, type GameSettings } from "../../../shared/games/roulette/settings.ts";
 import type { RoomSnapshot } from "../../../shared/protocol.ts";
 import "../../styles/room.css";
 import "../../styles/elimination.css";
@@ -24,9 +24,13 @@ function useHostedRoom(setUp?: (room: LocalRoom) => void) {
   return room;
 }
 
+/** 本番と同じコマンドで、ルール設定を変える。 */
+const saveSettings = (room: LocalRoom, settings: GameSettings) =>
+  room.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings });
+
 /** 本番と同じコマンドで、NPC 1人を加えてデスマッチを始める。 */
 function startDeathmatch(room: LocalRoom) {
-  room.send({ type: "updateSettings", settings: selectGameMode(undefined, DEATHMATCH) });
+  saveSettings(room, selectGameMode(undefined, DEATHMATCH));
   room.send({ type: "addNpc" });
   room.send({ type: "startGame" });
 }
@@ -53,7 +57,7 @@ export function WaitingRoomLab() {
           roomId="LOCAL"
           host={state.role === "host"}
           pending={false}
-          saveSettings={async (settings) => room.send({ type: "updateSettings", settings })}
+          saveSettings={async (settings) => saveSettings(room, settings)}
           send={room.send}
           onInvite={() => {}}
           onLeave={() => {}}
