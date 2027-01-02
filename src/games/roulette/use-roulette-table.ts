@@ -59,9 +59,12 @@ export function useRouletteTable(entry: EnteredRoom, connected: boolean) {
       setPending(false);
       setChipLimited(false);
     };
+    /** 参加の返事の後、最初の状態がまだ届いていない。 */
+    let entering = false;
     const receive = (reply: unknown) => {
       const message = reply as RouletteTableMessage;
       if (message.type === "joined") {
+        entering = true;
         setPending(false);
         setStatus("");
         return;
@@ -86,7 +89,10 @@ export function useRouletteTable(entry: EnteredRoom, connected: boolean) {
       lastWheelFrame.current = state.wheel;
       // 1つの接続から届くので、順番は入れ替わらない。
       setTable(state);
-      const update = { ...rouletteStateChanges(message, state, accepted), state };
+      // 参加して最初の状態は、参加の知らせとして読む(選んでいたチップを消す)。
+      const notice = entering ? { type: "joined" } : message;
+      entering = false;
+      const update = { ...rouletteStateChanges(notice, state, accepted), state };
       for (const listener of listeners.current) listener.state(update);
       if (accepted) {
         setPending(false);

@@ -40,13 +40,6 @@ export function continuePractice(practice: PracticeState): PracticeState {
   return { confirmed: [], roundNumber: practice.roundNumber + 1 };
 }
 
-export function canEndPractice(
-  isHost: boolean,
-  practice: PracticeState | undefined,
-): practice is PracticeState {
-  return isHost && Boolean(practice);
-}
-
 export function endPracticeSettings(settings: GameSettings | undefined): GameSettings {
   const variant = settings?.variant;
   return { ...DEFAULT_GAME_SETTINGS, ...(variant && { variant }) };

@@ -3,7 +3,16 @@ import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
 import { PRACTICE } from "../../shared/games/roulette/modes/practice.ts";
 import { selectGameMode } from "../../shared/games/roulette/settings.ts";
-import { ROOM, commonWithTable, deferred, enter, settle } from "./helpers/roulette-table.ts";
+import { createRoom } from "../../server/core/room/room-service.ts";
+import { createWaitingRoomState } from "../../server/core/room/room-state.ts";
+import {
+  RED_TOKEN,
+  ROOM,
+  commonWithTable,
+  deferred,
+  enter,
+  settle,
+} from "./helpers/roulette-table.ts";
 
 const rejected = { type: "error", code: "rejected" };
 const practice = selectGameMode(undefined, PRACTICE);
@@ -169,6 +178,84 @@ test("開始の返事の前にホストが切断しても、同じ合言葉で�
   assert.equal(game.table(again).latest().owner, "blue");
 });
 
+/** 卓の開始の返事を、`answer` を呼ぶまで待たせる。`fail` なら、開始に失敗させる。 */
+function slowStart() {
+  const gate = deferred<boolean>();
+  const game = commonWithTable((real) => ({
+    async start(seed) {
+      if (await gate.promise) throw new Error("unavailable");
+      await real.start(seed);
+    },
+  }));
+  game.host.send({ type: "updateSelectedGameSettings", gameId: "roulette", settings: practice });
+  game.host.send({ type: "startGame" });
+  return {
+    ...game,
+    async answer({ fail = false } = {}) {
+      gate.resolve(fail);
+      await settle();
+    },
+  };
+}
+
+test("開始の返事を待つ間のホスト以外の退出は断り、共通の席と卓の参加者が食い違わない", async () => {
+  const game = slowStart();
+  game.guest.send({ type: "leave" });
+  assert.deepEqual(game.guest.last(), rejected);
+  assert.equal(game.state.sessions.blue, game.guest.token);
+  await game.answer();
+  assert.equal(game.guest.latest().floor?.started, true, "断られた人にも、開始が届く");
+  assert.equal(game.table(game.guest).latest().owner, "blue");
+  assert.equal(game.table(game.host).latest().practice?.playerCount, 2);
+  // 始まった後は、いつもの退出ができ、卓の参加者からも外れる。
+  game.guest.send({ type: "leave" });
+  await settle();
+  assert.deepEqual(game.guest.last(), { type: "left" });
+  assert.equal(game.state.sessions.blue, undefined);
+  assert.equal(game.table(game.host).latest().practice?.playerCount, 1);
+});
+
+test("開始の返事を待つ間に断った退出は、開始が失敗した後にもう一度送ると完了する", async () => {
+  const game = slowStart();
+  game.guest.send({ type: "leave" });
+  assert.deepEqual(game.guest.last(), rejected);
+  await game.answer({ fail: true });
+  assert.ok(!game.state.floor.started);
+  game.guest.send({ type: "leave" });
+  assert.deepEqual(game.guest.last(), { type: "left" });
+  assert.equal(game.state.sessions.blue, undefined);
+});
+
+test("開始の返事を待つ間でも、ホストは退出でき、後から始まった卓は片付ける", async () => {
+  const game = slowStart();
+  game.host.send({ type: "leave" });
+  assert.deepEqual(game.host.last(), { type: "left" });
+  assert.deepEqual(game.guest.last(), { type: "roomClosed" });
+  await game.answer();
+  assert.equal(game.deleted(), 1);
+  assert.equal(game.dedicated.find("roulette", ROOM), undefined);
+});
+
+test("SPLENDER の開始の返事を待つ間の退出は、今までどおり受け付ける", async () => {
+  const gate = deferred<void>();
+  const state = createWaitingRoomState(RED_TOKEN);
+  state.floor = { phase: "game", targetGameId: "splender-roulette", transitionId: 1 } as never;
+  const room = createRoom(state, undefined, {
+    casinoGames: {
+      "splender-roulette": { start: () => gate.promise, canReturn: () => true, reset() {} },
+    },
+  });
+  const host = enter(room, RED_TOKEN);
+  const guest = enter(room);
+  host.send({ type: "startSelectedGame", gameId: "splender-roulette" });
+  guest.send({ type: "leave" });
+  assert.deepEqual(guest.last(), { type: "left" });
+  assert.equal(state.sessions.blue, undefined);
+  gate.resolve();
+  await settle();
+  assert.equal(state.floor.started, true);
+});
+
 const broken = () => Promise.reject(new Error("unavailable"));
 
 test("卓に連絡できない時は、戻る操作と練習の終了を断り、状態を変えない", async () => {
@@ -268,6 +355,19 @@ test("再戦に失敗すると、結果の画面のまま席も変わらず、�
   assert.equal(game.host.last()?.accepted, "rematch");
   assert.equal(game.state.sessions[game.absent.latest().owner], undefined);
   assert.ok(game.requests[1]! > game.requests[0]!, "頼むたびに番号が進む");
+});
+
+test("次の試合の返事を待つ間のホスト以外の退出は断り、参加者の席が残る", async () => {
+  const gate = deferred<boolean>();
+  const game = results(() => gate.promise);
+  game.host.send({ type: "rematch" });
+  game.guest.send({ type: "leave" });
+  assert.deepEqual(game.guest.last(), rejected);
+  assert.equal(game.state.sessions.blue, game.guest.token);
+  gate.resolve(true);
+  await settle();
+  assert.equal(game.host.last()?.accepted, "rematch");
+  assert.equal(game.state.sessions.blue, game.guest.token);
 });
 
 test("再戦が始まったのに返事が届かない時は、卓に聞き直して、いない人の席を空ける", async () => {

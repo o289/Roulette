@@ -104,7 +104,7 @@ const games = [
 
 for (const [name, open, seed] of games) {
   test(`開始の時の保存に失敗すると、専用の部屋の開始も失敗する(${name})`, async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const room = await open();
     room.storage.failing = true;
     const started = await Promise.resolve()
@@ -114,6 +114,9 @@ for (const [name, open, seed] of games) {
         () => false,
       );
     assert.equal(started, false);
+    assert.ok(logged.mock.calls.some((entry) => entry.some((value) => value instanceof Error)));
+    // 始めた試合は残さない。
+    assert.equal(((await room.status()) as { phase: string | null }).phase, null);
   });
 }
 
@@ -155,7 +158,7 @@ test("専用の部屋の保存に失敗すると、理由が記録に残る(GRAN
 
 type SplenderSaved = { match: { players: { bets: object[] }[] } };
 
-test("ROULETTEの卓の保存は、同じチップをまとめた形にし、読み直すと元に戻る(SPLENDERの部屋も同じ形)", async () => {
+test("SPLENDER の専用の部屋の保存は、同じチップをまとめた形にし、読み直すと元に戻る", async () => {
   const first = await prodSplenderRoom();
   await first.start(splenderSeed());
   // SPLENDER の今の BET の番号はまとまらない形なので、連番のチップを保存に足して確かめる。
@@ -323,7 +326,7 @@ const leaveAndAbort = async (game: {
   assert.ok(game.room.tableRequests.includes("/abort"));
 };
 
-test("共通の部屋は、BETなどROULETTEだけの命令を受け付けない(本番: 練習のゲストの退出と中止が、卓の /leave と /abort を通る)", async () => {
+test("本番でも、練習のゲストの退出と中止が、卓の /leave と /abort を通る", async () => {
   await leaveAndAbort(await startedRoom(practiceSettings));
 });
 
@@ -401,7 +404,7 @@ for (const [name, lose] of [
     60_000,
   );
 
-test("開始の時の保存に失敗すると、専用の部屋の開始も失敗する(保存の失敗は起こさず、SPLENDER と GRAND SEVEN の /status は段階だけを返す)", async () => {
+test("SPLENDER と GRAND SEVEN の専用の部屋の /status は、段階だけを返す", async () => {
   const splender = await prodSplenderRoom();
   await splender.start(splenderSeed());
   assert.deepEqual(Object.keys(await splender.status()), ["phase"]);

@@ -58,6 +58,15 @@ test("チップの上限の知らせは、卓の返事が来たら消す", async
   assert.doesNotMatch(notice(), /上限に|枚まで置けます/);
 });
 
+test("チップの上限の知らせが返ると、返事を待つのをやめる", async () => {
+  const { table } = await openTable();
+  const add = () => screen.getByRole<HTMLButtonElement>("button", { name: "100のコインを追加" });
+  await act(async () => screen.getByRole("button", { name: "BETを確定" }).click());
+  assert.equal(add().disabled, true);
+  await table.receive({ type: "error", code: "chip_limit" });
+  assert.equal(add().disabled, false);
+});
+
 test("卓が断った命令は、操作を反映できなかったと出す", async () => {
   const { table } = await openTable();
   await table.receive({ type: "error", code: "rejected" });
@@ -92,7 +101,9 @@ test("試合中は、ラウンド番号と段階の名前を出す", async () =>
   const prefix = "卓 ABC123 · 接続済み · Player 1";
   for (const [phase, name, extra] of phases) {
     await show({ round: { id: 7, phase, ...extra } });
-    assert.ok(feedback().startsWith(`${prefix} · ラウンド 7 · ${name}`), `${phase}: ${feedback()}`);
+    // 当選番号がある段階は、画面の続きに番号が付く。
+    const number = extra ? " · 当選 17" : "";
+    assert.equal(feedback(), `${prefix} · ラウンド 7 · ${name}${number}`);
   }
   await show({ round: { id: 7, phase: "spinning" }, wheel: { finished: true } });
   assert.ok(feedback().endsWith("着地済み・結果待ち"));

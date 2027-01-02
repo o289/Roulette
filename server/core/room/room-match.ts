@@ -1,6 +1,7 @@
 /**
  * 共通の部屋から、試合を持つゲームの部屋へ頼む操作(開始、次の試合、退出、中止、戻る)。
  * 返事を待つ間は、ほかの開始、戻る、NPCの操作を断る。
+ * 開始の返事を待つ間は、退出を聞く部屋のホスト以外の退出も断る。
  */
 import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import type { RoomMessage } from "../../../shared/protocol.ts";
@@ -182,6 +183,8 @@ export function createRoomMatch(host: RoomMatchHost) {
   function leave(seat: Seat, reject: () => void, left: () => void) {
     if (leaving.has(seat)) return reject();
     const gameRoom = host.gameRoom();
+    // 開始の参加者は集めた後なので、ここで抜けると、いない人がゲームの部屋に残る。
+    if (starting && !isHost(seat) && gameRoom?.leave) return reject();
     const done = (keepRoom: boolean) => {
       left();
       remove(seat, keepRoom);

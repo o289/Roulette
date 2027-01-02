@@ -81,7 +81,7 @@ test("別の接続に引き継がれた画面は、卓の接続も閉じ、つ�
   assert.equal(table.links.length, 1);
 });
 
-test("卓の接続が切れている間は操作できず、再接続中と出る(卓の命令の返事を待つ間も操作できない)", async () => {
+test("卓の命令の返事を待つ間は操作できず、返事かエラーで戻る", async () => {
   const table = fakeTableConnector();
   const room = await openRoom({ connectDedicated: table.connect });
   await room.state(commonState(true));
@@ -100,6 +100,29 @@ test("卓の接続が切れている間は操作できず、再接続中と出�
   assert.equal(addCoin()?.disabled, true);
   await table.receive({ type: "error", code: "rejected" });
   assert.equal(addCoin()?.disabled, false);
+});
+
+test("選んだチップは、卓の接続が切れてつなぎ直すと消える", async () => {
+  const table = fakeTableConnector();
+  const room = await openRoom({ connectDedicated: table.connect });
+  await room.state(commonState(true));
+  await table.open(tableState());
+  const select = () => act(async () => void fireEvent.click(addCoin()!));
+  const selected = () => addCoin()!.textContent!.match(/選択：(\d+)枚/)![1];
+  await select();
+  assert.equal(selected(), "1");
+  await table.drop();
+  await table.open(tableState());
+  assert.equal(selected(), "0");
+  // つなぎ直した後の、2つ目より後の状態では消さない。
+  await select();
+  await table.receive({ type: "state", state: tableState() });
+  assert.equal(selected(), "1");
+  // 共通の接続が切れてつなぎ直した場合も、消える。
+  await room.drop();
+  await room.state(commonState(true));
+  await table.open(tableState());
+  assert.equal(selected(), "0");
 });
 
 class FakeSocket {
@@ -138,6 +161,8 @@ test("ROULETTEの卓の命令に8秒返事がないと、つなぎ直す", async
     assert.match(String(socket.url), /\/api\/rooms\/ABC123\/roulette\/ws$/);
     const reply = async (message: object) => act(async () => socket.receive(message));
     await act(async () => socket.onopen!());
+    // 共通の部屋で保存した合言葉で、卓に参加する。
+    assert.deepEqual(socket.sent, [{ type: "join", name: "参加者", token: "secret" }]);
     await reply({ type: "joined", token: "secret" });
     await reply({ type: "state", state: tableState({ serverTime: Date.now() }) });
     const confirm = () =>
@@ -153,7 +178,11 @@ test("ROULETTEの卓の命令に8秒返事がないと、つなぎ直す", async
     await act(() => vi.advanceTimersByTimeAsync(20_000));
     assert.equal(FakeSocket.made.length, 1);
     await confirm();
-    await act(() => vi.advanceTimersByTimeAsync(7_999));
+    await act(() => vi.advanceTimersByTimeAsync(4_000));
+    // 返事の印がない状態やコマが届いても、返事を待つ時間は延びず、終わりもしない。
+    await reply({ type: "state", state: tableState({ serverTime: Date.now() }) });
+    await reply({ type: "wheel", roundId: 2, frame: { finished: false } });
+    await act(() => vi.advanceTimersByTimeAsync(3_999));
     assert.equal(socket.readyState, FakeSocket.OPEN);
     await act(() => vi.advanceTimersByTimeAsync(1));
     assert.equal(socket.readyState, 3);
