@@ -85,3 +85,38 @@ test("SPLENDER の台にウィールが収まる", async () => {
   const boardLeft = board.x - BOARD_METERS.width / 2;
   assert.ok(wheel.x + radius < boardLeft, "ウィールが賭ける盤に重なる");
 });
+
+/** 台の左右の外端から部品までの距離(幅2.82の台の値)。台を広げても変えない。 */
+const EDGE_GAPS = [
+  { name: "Armrest_Leather_Rounded_Capsule", count: 1, gap: 0.025 },
+  { name: "Armrest_Outer_Brass_Piping", count: 1, gap: 0.045 },
+  { name: "Armrest_Inner_Brass_Piping", count: 1, gap: 0.095 },
+  { name: "Lower_Brass_Reveal", count: 1, gap: 0.013 },
+  { name: "Side_Apron_", count: 2, gap: 0.25 },
+  { name: "End_Apron_", count: 2, gap: 0.185 },
+  { name: "Tapered_Walnut_Leg", count: 4, gap: 0.207 },
+];
+
+test("ROULETTE の台の肘掛け、縁、幕板、脚は、左右の外端からの距離が今と同じ", async () => {
+  const table = await loadShapes("../../public/table/casino-table.glb");
+  const tableBox = new THREE.Box3().setFromPoints(pointsOf(table));
+  for (const { name, count, gap } of EDGE_GAPS) {
+    const parts = meshesOf(table).filter((mesh) => mesh.name.startsWith(name));
+    assert.equal(parts.length, count, `${name} の数`);
+    const sides = new Set<string>();
+    for (const part of parts) {
+      const box = new THREE.Box3().setFromPoints(trianglesOf(part).flat());
+      const center = (box.min.x + box.max.x) / 2;
+      // 片側だけの部品はその側を、左右に渡る部品は両側を測る。
+      if (center < 0.5) {
+        near(box.min.x - tableBox.min.x, gap, 0.003, `左の外端から ${part.name} まで`);
+        sides.add("左");
+      }
+      if (center > -0.5) {
+        near(tableBox.max.x - box.max.x, gap, 0.003, `右の外端から ${part.name} まで`);
+        sides.add("右");
+      }
+    }
+    assert.equal(sides.size, 2, `${name} が左右の片側にしかない`);
+  }
+});

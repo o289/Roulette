@@ -188,8 +188,8 @@ assert.ok(
   `GLB felt datum must be Y=0 (actual ${feltBounds.max.y})`,
 );
 assert.ok(
-  feltBounds.min.x <= -1.29 &&
-    feltBounds.max.x >= 1.29 &&
+  feltBounds.min.x <= -1.44 &&
+    feltBounds.max.x >= 1.44 &&
     feltBounds.min.z <= -0.62 &&
     feltBounds.max.z >= 0.62,
   "GLB felt must span the agreed X/Z playing surface",

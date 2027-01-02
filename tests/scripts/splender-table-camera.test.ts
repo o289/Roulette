@@ -151,7 +151,7 @@ type Frame = {
 const TOP = [0, 0, -1] as const;
 /** ボールの位置の例(結果の視点は、ボールを向く)。 */
 const BALL = new THREE.Vector3(-1.4, 0.104, 0.18);
-/** 今の視点の値(この Issue で変えないもの)。 */
+/** 今の視点の値。この Issue(#234)で変えないもの。wheel の幅と高さだけは、#251 のウィールの大きさに合わせる。 */
 const UNCHANGED: Record<Exclude<SplenderView, "table"> | "result", Frame> = {
   wheel: {
     center: [-1.67, 0.074, 0.1],

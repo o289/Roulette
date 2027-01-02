@@ -76,3 +76,17 @@ test("3つのGLBの形が、寸法の値と合う", async () => {
       );
   }
 });
+
+test("ウィールの形の値は、外径約94cm、ふちからポケットの底まで約11cmで、GLBのふちの高さと合う", async () => {
+  const { outerRadius, trackWallTop, pockets } = wheelGeometry;
+  near(outerRadius, 0.47, 0.005, "外側の半径");
+  near(trackWallTop - pockets.floorHeight, 0.11, 0.01, "ふちからポケットの底まで");
+  for (const file of FILES) {
+    const scene = await loadShapes(`../../public/roulette/${file}`);
+    const fixed = scene.getObjectByName("WheelFixed");
+    assert.ok(fixed, `${file}: WheelFixed がない`);
+    const top = new THREE.Box3().setFromObject(fixed).max.y;
+    // ふちの上には、約5mmの丸い飾りがある。
+    near(top, trackWallTop + 0.005, 0.001, `${file} のふちの上端`);
+  }
+});
