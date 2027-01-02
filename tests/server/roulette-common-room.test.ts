@@ -513,3 +513,35 @@ test("精算中の手持ちの一覧には、BETを置いた後で切れた人�
   assert.equal(host.snapshot().round.phase, "settling");
   assert.ok(guest.owner in host.snapshot().holdings!);
 });
+
+test("精算中の手持ちの一覧には、BETを置いていない人も含まれる", () => {
+  const game = setup();
+  const host = game.connect(HOST);
+  const guest = game.connect();
+  host.send(mode(PRACTICE));
+  host.send({ type: "startGame" });
+  guest.send({ type: "place", betId: BET, values: [100] });
+  settle(game);
+  assert.equal(host.snapshot().round.phase, "settling");
+  assert.ok(host.owner in host.snapshot().holdings!);
+});
+
+test("待機に戻る操作と練習の終了は、受け付けた印が命令した人に届く", () => {
+  const { connect, state } = setup();
+  const host = connect(HOST);
+  connect();
+  const accepted = () => {
+    const message = host.last();
+    assert.equal(message?.type, "state");
+    return message.accepted;
+  };
+  host.send(mode(PRACTICE));
+  host.send({ type: "startGame" });
+  host.send({ type: "endPractice" } as unknown as RoomCommand);
+  assert.equal(accepted(), "endPractice");
+  host.send(mode(SIMPLE));
+  host.send({ type: "startGame" });
+  finish(state);
+  host.send({ type: "returnToWaiting" });
+  assert.equal(accepted(), "returnToWaiting");
+});
