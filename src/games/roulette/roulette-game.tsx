@@ -7,7 +7,7 @@ import { MatchOutcome } from "./presentation/deathmatch/match-results.tsx";
 import { PayoutSummaryPresentation } from "../common/presentation/payout-summary/payout-summary-presentation.tsx";
 import { BetOutcomePanel } from "../common/presentation/bet-outcome/bet-outcome-panel.tsx";
 import { BetGuide } from "../common/presentation/bet-guide.tsx";
-import { BetStackTooltip } from "./presentation/bet-stack-tooltip.tsx";
+import { BetStackTooltip } from "../common/presentation/bet-stack-tooltip.tsx";
 import { EMPTY_CHIP_COUNTS } from "../../../shared/games/common/state/player-chip-wallet.ts";
 
 import { DEFAULT_ROULETTE_VARIANT, pocketLabel } from "../../../shared/games/common/roulette.ts";

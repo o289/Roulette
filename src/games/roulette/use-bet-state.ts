@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from "react";
 import { serverNow } from "../../network/server-clock.ts";
-import type { BetStackHover } from "./presentation/bet-stack-tooltip.tsx";
+import type { BetStackHover } from "../common/presentation/bet-stack-tooltip.tsx";
 import type { IntegratedTableScene } from "./scene/integrated-scene.ts";
 import type { ChipDenomination, ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
 import {

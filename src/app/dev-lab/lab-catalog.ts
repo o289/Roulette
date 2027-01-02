@@ -96,6 +96,7 @@ export const LAB_CATALOG = [
       button("精算表"),
       button("行動の効果音"),
       button("ルール設定"),
+      button("シルクロードの商店街"),
       // scaffold:asset-catalog:splender-roulette
     ],
   },

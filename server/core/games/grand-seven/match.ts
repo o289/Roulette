@@ -1,4 +1,7 @@
-import type { ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
+import {
+  AUTO_AMOUNT_UNIT,
+  type ChipOwner,
+} from "../../../../shared/games/common/state/chip-model.ts";
 import type { GrandSevenCard, GrandSevenFace } from "../../../../shared/games/grand-seven/cards.ts";
 import type {
   GrandSevenResult,
@@ -95,7 +98,9 @@ export function startRound(match: Match, random: () => number) {
   return match.players.map((player) => {
     // 不足分は場が補い、後で回収しない(要件12)。
     // 掛けてから割ると、上限の近くで整数の精度を超えるので、割合の逆数で割る。
-    const amount = Math.max(MIN_BET, Math.floor(player.balance / (100 / AUTO_BET_PERCENT)));
+    // 10%は、5単位に切り捨てる。
+    const units = Math.floor(player.balance / ((100 / AUTO_BET_PERCENT) * AUTO_AMOUNT_UNIT));
+    const amount = Math.max(MIN_BET, units * AUTO_AMOUNT_UNIT);
     Object.assign(player, emptyHand(), {
       actions: [],
       frozen: false,

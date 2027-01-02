@@ -22,6 +22,8 @@ type DedicatedRoomObjectRules<Checkpoint, Seed, Reply extends OutgoingMessage> =
   /** 共通の部屋から届いた開始の内容を確かめる。違う形なら null。 */
   readSeed(input: unknown): Seed | null;
   fromSeed(seed: Seed): Checkpoint;
+  /** 続きから使えない古い形の保存か。そうなら、保存と予約を消して、開始前にする。 */
+  outdated(checkpoint: Checkpoint): boolean;
   /** 開始していない部屋への接続に返す。 */
   notFound: Reply;
 };
@@ -55,7 +57,9 @@ export function createDedicatedRoomObject<Checkpoint, Seed, Reply extends Outgoi
 
   void context.blockConcurrencyWhile(async () => {
     const saved = await context.storage.get<Checkpoint>(rules.key);
-    if (saved) bind(saved);
+    if (!saved) return;
+    if (rules.outdated(saved)) await discard();
+    else bind(saved);
   });
 
   async function start(request: Request) {

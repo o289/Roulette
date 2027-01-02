@@ -134,7 +134,7 @@ test("サーバーが共通精算計画を送り、再生完了を待って残�
   assert.equal(resumed.snapshot().settlement, null);
   assert.deepEqual(resumed.snapshot().held, {
     ...openingA,
-    10: openingA[10] + 5,
+    25: openingA[25] + 2,
     100: openingA[100] + 3,
   });
   assert.deepEqual(b.snapshot().held, { ...openingB, 10: openingB[10] - 1 });
@@ -171,7 +171,7 @@ test("再生完了通知がなくても精算タイムアウト後に進行す�
   assert.equal(player.snapshot().round.phase, "settling");
   room.expireSettlement(1);
   assert.deepEqual(player.snapshot().round, { id: 2, phase: "open" });
-  assert.equal(player.snapshot().held[100], 123);
+  assert.equal(player.snapshot().held[100], 43);
 });
 
 test("保存した部屋から残高・BET・席トークンを復元する", () => {

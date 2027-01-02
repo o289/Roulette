@@ -16,7 +16,11 @@ import { ROOM_ID } from "../../shared/protocol.ts";
 import { ROOM_IDLE_MS, workerScheduler } from "./runtime.ts";
 // ROULETTE は共通の部屋で動くため、ここから処理を呼ぶ(読み込みのテストの例外)。
 import { rouletteAlarmAt, runRouletteAlarm } from "./roulette-alarm.ts";
-import { canReleaseRouletteSeat, resumeRouletteSpin } from "./roulette-restore.ts";
+import {
+  canReleaseRouletteSeat,
+  resumeRouletteSpin,
+  upgradeOldChipRoom,
+} from "./roulette-restore.ts";
 import { dedicatedRoomBindings, discardDedicatedRooms } from "./dedicated-room-binding.ts";
 import { unpackCheckpoint } from "./checkpoint-pack.ts";
 import { saveCheckpoint } from "./save-checkpoint.ts";
@@ -75,10 +79,15 @@ export class RouletteRoom {
           delete this.state.sessions[owner];
         }
       }
+      // 席の片付けは読み込んだままの状態で行い、部屋を組み立てる前に古い形を直す。
+      const upgraded = !!saved && upgradeOldChipRoom(this.state);
+      // 前の段階の時刻は使わない。
+      if (upgraded) this.alarmAt = null;
       const phase = this.state.round.phase;
       this.bindRoom();
+      if (upgraded) await this.save(this.state);
       // 期限のない時に保存した部屋は、起きたこの時点から期限を数える。
-      if (saved && saved.expiresAt === undefined) await this.schedule();
+      if (upgraded || (saved && saved.expiresAt === undefined)) await this.schedule();
       if (phase === "spinning") resumeRouletteSpin(this.room, this.runtime, this.state.round.id);
     });
   }

@@ -247,9 +247,11 @@ test("追加BETのチップは押すたびに送り、戻すと消すも送る�
   await click(chip("100"));
   await receive(makeState({ mine: mine({ pendingBet: 200, maxBet: 150, canCashOut: false }) }));
   await openChips();
-  assert.equal(chip("1").disabled, false);
+  assert.equal(chip("5").disabled, false);
   assert.equal(chip("10").disabled, false);
+  assert.equal(chip("25").disabled, false);
   assert.equal(chip("100").disabled, false);
+  assert.equal(chip("500").disabled, true);
   assert.equal(chip("1,000").disabled, true);
   assert.doesNotMatch(text(), /保有/);
   await click(button("1つ戻す"));

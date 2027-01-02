@@ -11,6 +11,7 @@ import {
 } from "../../shared/games/splender-roulette/splender-roulette.ts";
 import { createDedicatedRoomObject } from "./dedicated-room-object.ts";
 import { workerScheduler } from "./runtime.ts";
+import { hasOldChipCounts } from "./old-chip-save.ts";
 
 function readSeed(input: unknown): SplenderRoomSeed | null {
   const seed = input as SplenderRoomSeed | null;
@@ -37,6 +38,9 @@ export class SplenderRouletteRoom {
           createSplenderRoom(checkpoint, workerScheduler, save, Math.random, true),
         readSeed,
         fromSeed: newSplenderRoomFromSeed,
+        // 試合のない保存は金額を持たないので、そのまま使う。
+        outdated: ({ match }) =>
+          !!match?.players.some(({ balance }) => hasOldChipCounts(balance.coin)),
         notFound: { type: "error", code: "not_found" },
       },
     );

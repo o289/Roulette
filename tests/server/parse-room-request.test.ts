@@ -32,7 +32,7 @@ const accepted: RoomRequest[] = [
   { type: "addNpc", roundId },
   { type: "removeNpc", roundId, owner: "blue" },
   { type: "configureNpc", roundId, owner: "blue", preference: "random" },
-  { type: "place", roundId, betId: "straight:1", values: [1, 10] },
+  { type: "place", roundId, betId: "straight:1", values: [5, 10] },
   { type: "undo", roundId },
   { type: "start", roundId },
   { type: "confirmBet", roundId },

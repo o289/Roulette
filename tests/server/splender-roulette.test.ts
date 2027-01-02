@@ -68,7 +68,7 @@ const bet = (betId: string, asset: Bet["asset"], amount = 1): Bet => ({
 });
 const coinsOf = (player: { balance: { coin: ChipPurse } }) => purseTotal(player.balance.coin);
 // 小さな額面のBETを置くため、初期コイン(合計は同じ)を細かい額面に両替した状態にする。
-const smallChips = (): ChipPurse => ({ 1: 100, 10: 90, 100: 20, 1000: 7 });
+const smallChips = (): ChipPurse => ({ 2.5: 0, 5: 100, 10: 40, 25: 40, 100: 6, 500: 1, 1000: 7 });
 const withSmallChips = (game: ReturnType<typeof open>) => {
   for (const player of game.players) player.balance.coin = smallChips();
 };
@@ -181,7 +181,7 @@ test("BETは資産とJewelry領域を固定し、通常宝石と万能宝石の�
   const placed = { ...balance, ruby: 25 };
   assert(canAddBet([], inside, balance));
   assert(canAddBet([inside], bet(outside.id, "ruby"), placed));
-  assert(!canAddBet([inside], bet(outside.id, "coin"), placed));
+  assert(!canAddBet([inside], bet(outside.id, "coin", 5), placed));
   assert(!canAddBet([inside], bet("all-jewels", "ruby"), placed));
   assert(!canAddBet([bet(outside.id, "ruby")], bet(dozen.id, "ruby"), { ...balance, ruby: 29 }));
   assert(!canAddBet([], bet(dozen.id, "wild"), balance));
@@ -195,7 +195,7 @@ test("BETは資産とJewelry領域を固定し、通常宝石と万能宝石の�
     payout: 180,
     converted: 125,
     priority: 1,
-    coins: { 1: 0, 10: 0, 100: 0, 1000: 0 },
+    coins: { 2.5: 0, 5: 0, 10: 0, 25: 0, 100: 0, 500: 0, 1000: 0 },
   });
   assert.equal(returnMultiplier(getBoardBet("straight:38", "jewelry")!, "wild"), 18);
   assert.equal(evaluateBets([bet("straight:1", "wild", 12)], 1).payout, 216);

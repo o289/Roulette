@@ -22,7 +22,7 @@ import { BET_CLOSE_MS } from "../../shared/round-timing.ts";
 
 // ---------- ROULETTE(台帳。`server/core/games/roulette/bets.ts` の `applyBetCommand`) ----------
 
-const place = (betId: string, values: readonly (1 | 10 | 100 | 1000)[]) =>
+const place = (betId: string, values: readonly (5 | 10 | 100 | 1000)[]) =>
   ({ type: "place", betId, values }) as const;
 
 test("ROULETTE: 置くと、額面ごとの保有から引かれ、同じ組(batchId)で台帳に入る", () => {
@@ -31,7 +31,7 @@ test("ROULETTE: 置くと、額面ごとの保有から引かれ、同じ組(bat
   assert.notEqual(next, start);
   assert.equal(next.wallets.red.held[100], start.wallets.red.held[100] - 1);
   assert.equal(next.wallets.red.held[10], start.wallets.red.held[10] - 2);
-  assert.equal(next.wallets.red.held[1], start.wallets.red.held[1]);
+  assert.equal(next.wallets.red.held[5], start.wallets.red.held[5]);
   assert.equal(next.bets.length, 3);
   assert.deepEqual(
     next.bets.map(({ owner, betId, amount }) => [owner, betId, amount]),
@@ -54,7 +54,7 @@ test("ROULETTE: 置けないBETは、台帳を変えずに、同じ台帳を返�
     place("straight:99", [10]), // 存在しないBET先
     place("straight:17", []), // 空の列
     place("straight:17", tooMany), // 保有を超える枚数
-    place("straight:17", [5 as never]), // 額面にない値
+    place("straight:17", [3 as never]), // 額面にない値
   ]) {
     assert.equal(applyBetCommand(start, "red", command), start);
   }
@@ -156,7 +156,7 @@ const sit: SplenderSeat[] = [
   { id: "blue", name: "青", connected: true },
 ];
 const open = () => createMatch("game", defaultSplenderSettings(), sit, 1000, random, splenderNpc);
-const placeCoin = (betId: string, values: (1 | 10 | 100 | 1000)[]) =>
+const placeCoin = (betId: string, values: (5 | 10 | 100 | 1000)[]) =>
   ({ type: "place", betId, bet: { asset: "coin", values } }) as const;
 const player = (match: ReturnType<typeof open>, id: "red" | "blue") =>
   match.players.find((record) => record.id === id)!;

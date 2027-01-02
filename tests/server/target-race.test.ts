@@ -178,7 +178,7 @@ test("ラウンド上限を設けず、最後に同時脱落した組だけを�
   const continuing = TARGET_RACE_RULES.settle(
     settings,
     match,
-    wallet({ blue: 5000, green: 3500, black: 1 }),
+    wallet({ blue: 5000, green: 3500, black: 5 }),
     100,
     10,
   );
@@ -186,7 +186,7 @@ test("ラウンド上限を設けず、最後に同時脱落した組だけを�
   assert.equal(continuing.players.black?.eliminated, false);
   assert.equal(continuing.competition?.settledRounds, 100);
   assert.deepEqual(
-    TARGET_RACE_RULES.settle(settings, match, wallet({ black: 1 }), 100, 10).result?.winners,
+    TARGET_RACE_RULES.settle(settings, match, wallet({ black: 5 }), 100, 10).result?.winners,
     ["black"],
   );
   const allOut = TARGET_RACE_RULES.settle(settings, match, wallet({}), 100, 10);
@@ -265,14 +265,14 @@ test("全性格のNPCが3種類のホイールで有効な目標戦略を選ん�
   }
   const almostEliminated = {
     ...match,
-    players: { ...match.players, red: { ...match.players.red!, assets: 37 } },
+    players: { ...match.players, red: { ...match.players.red!, assets: 35 } },
   };
   const closed = closeBetting(
     almostEliminated,
-    wallet({ red: 37, blue: 5000, green: 5000, black: 5000 }),
+    wallet({ red: 35, blue: 5000, green: 5000, black: 5000 }),
     () => 0.25,
     "jewelry",
   );
-  assert.equal(closed?.match.players.red?.stake, 37);
+  assert.equal(closed?.match.players.red?.stake, 35);
   assert.equal(closed?.match.players.red?.eliminated, false);
 });

@@ -38,13 +38,12 @@ for face in mesh.polygons:
     face.use_smooth = face.index > 0
 dolly = bpy.data.objects.new("Dolly", mesh)
 bpy.context.collection.objects.link(dolly)
-acrylic = bpy.data.materials.new("Clear acrylic")
-acrylic.use_nodes = True
-surface = acrylic.node_tree.nodes.get("Principled BSDF")
-surface.inputs["Base Color"].default_value = (1, 1, 1, 1)
-surface.inputs["Transmission Weight"].default_value = 1
-surface.inputs["IOR"].default_value = 1.49
-surface.inputs["Roughness"].default_value = .09
-mesh.materials.append(acrylic)
+silver = bpy.data.materials.new("Silver")
+silver.use_nodes = True
+surface = silver.node_tree.nodes.get("Principled BSDF")
+surface.inputs["Base Color"].default_value = (.91, .92, .93, 1)
+surface.inputs["Metallic"].default_value = 1
+surface.inputs["Roughness"].default_value = .25
+mesh.materials.append(silver)
 root = Path(__file__).resolve().parents[2]
 bpy.ops.export_scene.gltf(filepath=str(root / "public/table/dolly.glb"), export_format="GLB")

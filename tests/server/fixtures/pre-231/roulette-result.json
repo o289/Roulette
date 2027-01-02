@@ -1,0 +1,226 @@
+{
+  "state": {
+    "floor": {
+      "phase": "floor",
+      "transitionId": 0,
+      "targetGameId": null,
+      "status": "idle",
+      "required": [],
+      "ready": []
+    },
+    "ledger": {
+      "bets": [
+        {
+          "$run": {
+            "owner": "green",
+            "betId": "outside:19-20-21-22-23-24-25-26-27-28-29-30-31-32-33-34-35-36",
+            "amount": 100,
+            "batchId": "80dd42fb-c1c6-4f52-ba68-c608cd5d0991"
+          },
+          "prefix": "80dd42fb-c1c6-4f52-ba68-c608cd5d0991:",
+          "from": 0,
+          "count": 5
+        },
+        {
+          "$run": {
+            "owner": "green",
+            "betId": "outside:19-20-21-22-23-24-25-26-27-28-29-30-31-32-33-34-35-36",
+            "amount": 10,
+            "batchId": "80dd42fb-c1c6-4f52-ba68-c608cd5d0991"
+          },
+          "prefix": "80dd42fb-c1c6-4f52-ba68-c608cd5d0991:",
+          "from": 5,
+          "count": 8
+        },
+        {
+          "$run": {
+            "owner": "green",
+            "betId": "outside:19-20-21-22-23-24-25-26-27-28-29-30-31-32-33-34-35-36",
+            "amount": 1,
+            "batchId": "80dd42fb-c1c6-4f52-ba68-c608cd5d0991"
+          },
+          "prefix": "80dd42fb-c1c6-4f52-ba68-c608cd5d0991:",
+          "from": 13,
+          "count": 9
+        },
+        {
+          "$run": {
+            "owner": "green",
+            "betId": "street:10-11-12",
+            "amount": 100,
+            "batchId": "059841c9-ba74-4a42-930d-908a0730e6d6"
+          },
+          "prefix": "059841c9-ba74-4a42-930d-908a0730e6d6:",
+          "from": 0,
+          "count": 4
+        },
+        {
+          "$run": {
+            "owner": "green",
+            "betId": "street:10-11-12",
+            "amount": 10,
+            "batchId": "059841c9-ba74-4a42-930d-908a0730e6d6"
+          },
+          "prefix": "059841c9-ba74-4a42-930d-908a0730e6d6:",
+          "from": 4,
+          "count": 5
+        },
+        {
+          "$run": {
+            "owner": "green",
+            "betId": "street:10-11-12",
+            "amount": 1,
+            "batchId": "059841c9-ba74-4a42-930d-908a0730e6d6"
+          },
+          "prefix": "059841c9-ba74-4a42-930d-908a0730e6d6:",
+          "from": 9,
+          "count": 5
+        },
+        {
+          "$run": {
+            "owner": "red",
+            "betId": "corner:4-5-7-8",
+            "amount": 100,
+            "batchId": "bacfcc7e-0ae6-484e-8a5b-82df8cc48ad1"
+          },
+          "prefix": "bacfcc7e-0ae6-484e-8a5b-82df8cc48ad1:",
+          "from": 0,
+          "count": 2
+        },
+        {
+          "$run": {
+            "owner": "red",
+            "betId": "corner:4-5-7-8",
+            "amount": 10,
+            "batchId": "bacfcc7e-0ae6-484e-8a5b-82df8cc48ad1"
+          },
+          "prefix": "bacfcc7e-0ae6-484e-8a5b-82df8cc48ad1:",
+          "from": 2,
+          "count": 5
+        },
+        {
+          "$run": {
+            "owner": "blue",
+            "betId": "outside:19-20-21-22-23-24-25-26-27-28-29-30-31-32-33-34-35-36",
+            "amount": 100,
+            "batchId": "1abdf483-ca56-4e57-8878-bb436a93f2bb"
+          },
+          "prefix": "1abdf483-ca56-4e57-8878-bb436a93f2bb:",
+          "from": 0,
+          "count": 2
+        },
+        {
+          "$run": {
+            "owner": "blue",
+            "betId": "outside:19-20-21-22-23-24-25-26-27-28-29-30-31-32-33-34-35-36",
+            "amount": 10,
+            "batchId": "1abdf483-ca56-4e57-8878-bb436a93f2bb"
+          },
+          "prefix": "1abdf483-ca56-4e57-8878-bb436a93f2bb:",
+          "from": 2,
+          "count": 5
+        }
+      ],
+      "wallets": {
+        "red": { "held": { "1": 50, "10": 40, "100": 23, "1000": 2 }, "selected": [] },
+        "blue": { "held": { "1": 50, "10": 40, "100": 23, "1000": 2 }, "selected": [] },
+        "green": { "held": { "1": 36, "10": 32, "100": 16, "1000": 2 }, "selected": [] },
+        "black": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] },
+        "gold": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] },
+        "purple": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] }
+      }
+    },
+    "sessions": {
+      "red": "00000000-0000-4000-8000-000000000000",
+      "blue": "38fb404c-e2b7-439c-a3f3-d98e65ba93af"
+    },
+    "round": { "id": 2, "phase": "result", "number": 11 },
+    "wheel": {
+      "ball": { "x": 0.26954132318496704, "y": 0.029727470129728317, "z": 0.07848474383354187 },
+      "ballSpeed": 0.09347508470400953,
+      "rotorAngle": -6.785623716010007,
+      "rotorSpeed": -0.3640104862064925,
+      "elapsed": 18.472916666667885,
+      "spinning": false,
+      "finished": true,
+      "result": 11,
+      "localRadius": 0.2807354269039081,
+      "relativeSpeed": 0.013126492641692812,
+      "ballRotation": {
+        "x": -0.057395610958337784,
+        "y": 0.9069411158561707,
+        "z": 0.272719144821167,
+        "w": 0.3158923387527466
+      }
+    },
+    "settlement": null,
+    "room": {
+      "phase": "playing",
+      "settings": {
+        "mode": "simple",
+        "values": {
+          "rounds": 10,
+          "initialFunds": 5000,
+          "minimumBet": 250,
+          "betDurationSeconds": 60
+        }
+      }
+    },
+    "hostToken": "00000000-0000-4000-8000-000000000000",
+    "npcs": { "green": { "number": 1, "preference": "random", "personality": "strategic" } },
+    "deathmatch": {
+      "roundNumber": 1,
+      "minimumBet": 250,
+      "nextMinimumBet": 250,
+      "endsAt": null,
+      "players": {
+        "red": {
+          "confirmed": true,
+          "eliminated": false,
+          "assets": 5000,
+          "totalBet": 250,
+          "stake": 250,
+          "autoBet": 250
+        },
+        "blue": {
+          "confirmed": true,
+          "eliminated": false,
+          "assets": 5000,
+          "totalBet": 250,
+          "stake": 250,
+          "autoBet": 250
+        },
+        "green": {
+          "confirmed": true,
+          "eliminated": false,
+          "assets": 5000,
+          "totalBet": 1044,
+          "stake": 1044,
+          "autoBet": 0
+        }
+      },
+      "result": null,
+      "competition": {
+        "roundLimit": 10,
+        "initialFunds": 5000,
+        "standings": [
+          { "owner": "red", "rank": 1, "assets": 5000, "totalBet": 0, "eliminated": false },
+          { "owner": "blue", "rank": 1, "assets": 5000, "totalBet": 0, "eliminated": false },
+          { "owner": "green", "rank": 1, "assets": 5000, "totalBet": 0, "eliminated": false }
+        ],
+        "settledRounds": 0
+      },
+      "npcs": { "green": { "number": 1, "preference": "random", "personality": "strategic" } }
+    },
+    "statistics": {
+      "maxPayout": 0,
+      "series": {
+        "red": [{ "round": 0, "assets": 5000 }],
+        "blue": [{ "round": 0, "assets": 5000 }],
+        "green": [{ "round": 0, "assets": 5000 }]
+      }
+    }
+  },
+  "alarmAt": 1798761685480,
+  "expiresAt": 1798848000000
+}

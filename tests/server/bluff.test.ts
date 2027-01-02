@@ -280,14 +280,14 @@ test("当選した場所へのBETは、配当に元金を含めて記録する",
         batchId: "b",
         owner: "red",
         betId: "outside:1-3-5-7-9-12-14-16-18-19-21-23-25-27-30-32-34-36",
-        amount: 1,
+        amount: 5,
       },
     ],
     1,
     "european",
     {},
   );
-  assert.equal(evidence[0].payout, 362);
+  assert.equal(evidence[0].payout, 370);
 });
 
 /** red をうそつき役にした1ラウンドを精算する。`seats` は [賭け金, 配当, 投票先]。 */
@@ -421,11 +421,11 @@ test("追加の支払いは残っている資産までで、うそつきは実�
   });
 });
 
-test("賭け金の半分に端数が出ると、切り捨てる", () => {
+test("賭け金の半分に端数が出ると、2.5単位に切り捨てる", () => {
   const result = payout("red", {
-    red: [101, 0, null],
-    blue: [101, 0, "red"],
-    green: [101, 0, null],
+    red: [102.5, 0, null],
+    blue: [102.5, 0, "red"],
+    green: [102.5, 0, null],
   });
   assert.deepEqual(result, {
     paid: { red: 50, blue: 50 },
@@ -434,7 +434,7 @@ test("賭け金の半分に端数が出ると、切り捨てる", () => {
 });
 
 test("追加の支払いは、大きいチップを両替して資産から引く", () => {
-  const round = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 0, 1000: 1 }));
+  const round = createPlayerRound(() => ({ 2.5: 0, 5: 0, 10: 0, 25: 0, 100: 0, 500: 0, 1000: 1 }));
   const settled = updatePlayerRound(round, {
     type: "settle",
     bets: round.bets,
@@ -479,7 +479,9 @@ test("NPCの投票を自動確定し、生存者2人以下で終了、ホスト�
     },
   };
   state.ledger = createPlayerRound((owner) =>
-    owner === "blue" ? { 1: 0, 10: 0, 100: 1, 1000: 0 } : state.ledger.wallets[owner].held,
+    owner === "blue"
+      ? { 2.5: 0, 5: 0, 10: 0, 25: 0, 100: 1, 500: 0, 1000: 0 }
+      : state.ledger.wallets[owner].held,
   );
   tick(BLUFF_TIMING.role);
   host.send({ type: "place", betId: "straight:1", values: [100] });

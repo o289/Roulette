@@ -61,6 +61,17 @@ const cardsCenter = {
     2,
 };
 
+/** 部屋のある卓の卓全体の視点(真上から30度、距離8.8、16:9で縦の画角26.99度)。 */
+const ROOM_TILT = THREE.MathUtils.degToRad(30);
+const ROOM_DISTANCE = 8.8;
+const roomHeight = 2 * ROOM_DISTANCE * Math.tan(THREE.MathUtils.degToRad(26.99 / 2));
+const ROOM_TABLE: CameraFrame = {
+  center: [0.1, -0.05, -0.12],
+  offset: [0, ROOM_DISTANCE * Math.cos(ROOM_TILT), ROOM_DISTANCE * Math.sin(ROOM_TILT)],
+  width: (roomHeight * 16) / 9,
+  height: roomHeight,
+};
+
 const FRAMES: Record<Focus, CameraFrame> = {
   table: { center: [0, -0.11, 0.03], offset: [0, 3.9, 3.05], width: 5.36, height: 2.08 },
   wheel: {
@@ -146,10 +157,7 @@ export class SplenderTableCamera {
     this.fromRotation.copy(this.camera.quaternion);
     this.fromHeight = this.halfHeight;
     this.fromDistance = this.distance;
-    const frame: CameraFrame =
-      this.room && focus === "table"
-        ? { center: [0, 0.48, -1.95], offset: [0, 1.76, 6.68], width: 10.9, height: 6.55 }
-        : FRAMES[focus];
+    const frame = this.room && focus === "table" ? ROOM_TABLE : FRAMES[focus];
     const center = new THREE.Vector3(...frame.center);
     if (focus === "result" && resultPosition) center.copy(resultPosition);
     const offset = new THREE.Vector3(...frame.offset);

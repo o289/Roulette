@@ -17,6 +17,7 @@ import {
   type ChipDenomination,
   type ChipOwner,
   type ChipRecord,
+  CHIP_DENOMINATIONS,
 } from "../../../../shared/games/common/state/chip-model.ts";
 import type { ChipLayoutFactory } from "./chip-scene.ts";
 import type { StackSpec } from "../../../../shared/games/common/board/stack-spec.ts";
@@ -31,7 +32,6 @@ import {
 } from "./dealer-tray-layout.ts";
 import {
   DealerStock,
-  DEALER_OWNERS,
   DEALER_VALUES,
   type DirectPayout,
   type SettlementPlan,
@@ -43,6 +43,9 @@ import { PLAYER_CHIP_EXIT_Z } from "./selected-chip-layout.ts";
 import { TABLE_ANCHORS, TABLE_SIZE } from "./table-model.ts";
 
 import { groupPayouts, locateStraightPayout } from "./settlement-layout.ts";
+
+/** 置き場の在庫は誰のものでもない。チップの記録に必要な持ち主の欄を埋めるだけで、色には使わない。 */
+const DEALER_CHIP_OWNER: ChipOwner = "red";
 
 export type SettlementStage =
   | "place-dolly"
@@ -72,7 +75,8 @@ const UPRIGHT = Math.PI / 2;
 const record = (coin: SettlementCoin): ChipRecord => ({
   id: coin.id,
   owner: coin.owner,
-  denomination: coin.amount,
+  // 宝石のチップの単位は額面ではないが、宝石の見た目は額面を使わないので、そのまま渡す。
+  denomination: coin.amount as ChipDenomination,
   location: coin.betId,
 });
 
@@ -130,7 +134,7 @@ export class ChipSettlementScene {
   private straightPayout?: StraightPayoutLayout;
   private dollyTop = 0;
   private parkedIds?: ReadonlySet<string>;
-  private readonly incoming = new Map<string, number>();
+  private readonly incoming = new Map<ChipDenomination, number>();
   private running = false;
   private disposed = false;
   private signal?: AbortSignal;
@@ -166,13 +170,11 @@ export class ChipSettlementScene {
     return this.running;
   }
 
-  // 溝は色（グループ）×額面で並び、縦置きのコインは手前の壁から奥へ積まれる。
-  private dealerSlot(owner: ChipOwner, amount: ChipDenomination): CoinPoint {
+  // 溝は額面ごとに1列で、縦置きのコインは手前の壁から奥へ積まれる。
+  private dealerSlot(amount: ChipDenomination): CoinPoint {
     const { dealerOffset } = this.geometry;
     return {
-      x:
-        dealerChannelX(DEALER_OWNERS.indexOf(owner), DEALER_VALUES.indexOf(amount)) +
-        dealerOffset.x,
+      x: dealerChannelX(0, DEALER_VALUES.indexOf(amount)) + dealerOffset.x,
       y: bounds.floorY + RADIUS,
       z: (DEALER_FRONT_Z + DEALER_BACK_Z) / 2 + dealerOffset.z,
     };
@@ -298,22 +300,21 @@ export class ChipSettlementScene {
 
   private updateStock() {
     const slots: StackSpec[] = [];
-    for (const owner of DEALER_OWNERS)
-      for (const denomination of DEALER_VALUES) {
-        const at = this.dealerSlot(owner, denomination);
-        const count = this.stock.visibleCount(owner, denomination);
-        slots.push({
-          x: at.x,
-          z: this.rowEdge(at, count).z + (count * CHIP_THICKNESS_M) / 2,
-          uprightY: at.y,
-          chips: Array.from({ length: count }, (_, i) => ({
-            id: `dealer:${owner}:${denomination}:${i}`,
-            owner,
-            denomination,
-            location: "dealer",
-          })),
-        });
-      }
+    for (const denomination of DEALER_VALUES) {
+      const at = this.dealerSlot(denomination);
+      const count = this.stock.visibleCount(denomination);
+      slots.push({
+        x: at.x,
+        z: this.rowEdge(at, count).z + (count * CHIP_THICKNESS_M) / 2,
+        uprightY: at.y,
+        chips: Array.from({ length: count }, (_, i) => ({
+          id: `dealer:${denomination}:${i}`,
+          owner: DEALER_CHIP_OWNER,
+          denomination,
+          location: "dealer",
+        })),
+      });
+    }
     this.factory.replaceLayout(this.dealer, slots);
   }
 
@@ -354,7 +355,9 @@ export class ChipSettlementScene {
     if (delay) await this.motion.wait(delay);
     if (this.interrupted) return;
     const stacks = this.currentStacks(group.bet);
-    const denominations = new Map(group.coins.map((coin) => [coin.id, coin.amount]));
+    const denominations = new Map(
+      group.coins.map((coin) => [coin.id, coin.amount as ChipDenomination]),
+    );
     this.setBoard(this.live.filter((coin) => coin.betId !== group.bet.id));
     const clearance = this.stepClearance();
     await Promise.all(
@@ -394,7 +397,7 @@ export class ChipSettlementScene {
           batches.reverse().map(async ({ coins, index }, order) => {
             if (order) await this.motion.wait(order * Math.min(56, 400 / batches.length));
             if (this.interrupted) return;
-            const { owner, denomination } = coins[0];
+            const { denomination } = coins[0];
             const gem = this.gemKindOf(coins[0]);
             if (gem && this.geometry.gems) {
               // 宝石チップは、ディーラーの在庫には入れず、宝石トレイの溝へ戻す。
@@ -408,12 +411,11 @@ export class ChipSettlementScene {
               });
               return;
             }
-            const value = denomination ?? 1;
-            const key = `${owner}:${value}`;
-            const reserved = this.incoming.get(key) ?? 0;
-            this.incoming.set(key, reserved + coins.length);
-            const slot = this.dealerSlot(owner, value);
-            const stocked = this.stock.visibleCount(owner, value) + reserved;
+            const value = denomination ?? CHIP_DENOMINATIONS[0];
+            const reserved = this.incoming.get(value) ?? 0;
+            this.incoming.set(value, reserved + coins.length);
+            const slot = this.dealerSlot(value);
+            const stocked = this.stock.visibleCount(value) + reserved;
             const target = this.rowEdge(slot, stocked + coins.length);
             const stowUpright = coins.length <= dealerChannelRoom(stocked);
             await this.motion.fly({
@@ -426,8 +428,8 @@ export class ChipSettlementScene {
               toAngle: stowUpright ? UPRIGHT : 0,
             });
             if (this.interrupted) return;
-            this.incoming.set(key, (this.incoming.get(key) ?? 0) - coins.length);
-            this.stock.add(owner, value, coins.length);
+            this.incoming.set(value, (this.incoming.get(value) ?? 0) - coins.length);
+            this.stock.add(value, coins.length);
             this.stockDirty = true;
           }),
         );
@@ -541,9 +543,9 @@ export class ChipSettlementScene {
       : stacks.find((item) => item.chips.some((coin) => coin.owner === owner));
     const gem = this.gemKindOf(wave[0]);
     const gemSlot = gem ? this.geometry.gems?.slot(gem) : undefined;
-    const slot = gemSlot ?? this.dealerSlot(owner, value);
+    const slot = gemSlot ?? this.dealerSlot(value);
     if (!gemSlot) {
-      this.stock.take(owner, value, wave.length);
+      this.stock.take(value, wave.length);
       this.updateStock();
     }
     if (!stack) {
@@ -552,7 +554,7 @@ export class ChipSettlementScene {
       this.setBoard([...this.live, ...wave]);
       return;
     }
-    const remaining = this.stock.visibleCount(owner, value);
+    const remaining = this.stock.visibleCount(value);
     const exposed = this.rowEdge(slot, remaining + wave.length);
     const upright = !gemSlot && wave.length <= dealerChannelRoom(remaining);
     await this.motion.fly({
@@ -574,8 +576,8 @@ export class ChipSettlementScene {
         if (this.interrupted) return;
         const count = values.filter((value) => value === denomination).length;
         if (!count) continue;
-        const slot = this.dealerSlot(owner, denomination);
-        this.stock.take(owner, denomination, count);
+        const slot = this.dealerSlot(denomination);
+        this.stock.take(denomination, count);
         this.updateStock();
         await this.motion.fly({
           chips: Array.from({ length: count }, (_, index) => ({
@@ -601,7 +603,7 @@ export class ChipSettlementScene {
         if (this.interrupted) return;
         const count = values.filter((value) => value === denomination).length;
         if (!count) continue;
-        const slot = this.dealerSlot(owner, denomination);
+        const slot = this.dealerSlot(denomination);
         await this.motion.fly({
           chips: Array.from({ length: count }, (_, index) => ({
             id: `charge:${owner}:${denomination}:${index}`,
@@ -620,7 +622,7 @@ export class ChipSettlementScene {
           clearance: this.stepClearance(),
         });
         if (this.interrupted) return;
-        this.stock.add(owner, denomination, count);
+        this.stock.add(denomination, count);
         this.updateStock();
       }
     }

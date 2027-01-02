@@ -1,4 +1,5 @@
 import {
+  GEM_CHIP_AMOUNT,
   planSettlement,
   type PayoutPlayer,
   type SettlementCoin,
@@ -23,7 +24,7 @@ type OwnedBet = Omit<SplenderBet, "values"> & {
 
 /**
  * SPLENDER のBET(公開状態の `bets`)を、盤に置く実際のチップにする。
- * コインは置いた額面ごとに1枚、宝石は1個につき1枚(額面は1)。
+ * コインは置いた額面ごとに1枚、宝石は1個につき1枚(単位は1)。
  */
 export function splenderBoardChips(bets: readonly OwnedBet[]): SplenderPlacedChip[] {
   return bets.flatMap(({ id, owner, betId, asset, amount, values }) => {
@@ -32,7 +33,7 @@ export function splenderBoardChips(bets: readonly OwnedBet[]): SplenderPlacedChi
         ? values?.length
           ? values
           : makeDenominations(amount)
-        : Array.from({ length: amount }, () => 1);
+        : Array.from({ length: amount }, () => GEM_CHIP_AMOUNT);
     return amounts.map((value, index) => ({
       id: `${id}:${index}`,
       batchId: id,
@@ -80,7 +81,13 @@ export function planSplenderSettlement(
         do id = `payout:${nextId++}`;
         while (ids.has(id));
         payoutKinds.set(id, asset);
-        return { id, batchId: "round-payout", owner: player.owner, betId: entry.bet.id, amount: 1 };
+        return {
+          id,
+          batchId: "round-payout",
+          owner: player.owner,
+          betId: entry.bet.id,
+          amount: GEM_CHIP_AMOUNT,
+        };
       });
       return { ...player, payout, amount: payout.length };
     });

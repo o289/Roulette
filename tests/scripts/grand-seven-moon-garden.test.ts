@@ -5,6 +5,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { ASSET_REGISTRY } from "../../src/app/dev-lab/asset-registry.ts";
 import { cameraPose } from "../../src/games/grand-seven/scene/table-camera.ts";
+import { convexHull, overlaps } from "../helpers/footprint.ts";
+import { loadShapes, meshesOf, readGlb, trianglesOf } from "../helpers/glb.ts";
 
 const ROOM = "../../public/grand-seven/room.glb";
 const TABLE = "../../public/grand-seven/table.glb";
@@ -20,91 +22,6 @@ test("「moon-garden」は、grand-seven のアセットとして登録表に載
   for (const file of entry.source)
     assert.ok(existsSync(new URL(`../../${file}`, import.meta.url)), file);
 });
-
-type Primitive = {
-  attributes: { COLOR_0?: number };
-  material?: number;
-  mode?: number;
-  targets?: unknown[];
-};
-type Gltf = {
-  meshes?: { primitives: Primitive[] }[];
-  materials?: { alphaMode?: string; extensions?: Record<string, unknown> }[];
-  nodes?: { extensions?: Record<string, unknown> }[];
-  images?: unknown[];
-  textures?: unknown[];
-  animations?: unknown[];
-  skins?: unknown[];
-  extensions?: Record<string, unknown>;
-  extensionsUsed?: string[];
-};
-
-/** GLB を、中身の一覧(JSON)と、残りの部分(形の数値)に分ける。 */
-function readGlb(file: string) {
-  const bytes = readFileSync(new URL(file, import.meta.url));
-  assert.equal(bytes.toString("latin1", 0, 4), "glTF");
-  const length = bytes.readUInt32LE(12);
-  return {
-    json: JSON.parse(bytes.toString("utf8", 20, 20 + length)) as Gltf,
-    rest: bytes.subarray(20 + length),
-  };
-}
-
-/** 画面と同じ読み込み方で開く。形だけを見るので、ブラウザの外で読めない画像と材質は外す。 */
-async function loadShapes(file: string) {
-  const { json, rest } = readGlb(file);
-  delete json.images;
-  delete json.textures;
-  delete json.materials;
-  for (const mesh of json.meshes ?? [])
-    for (const primitive of mesh.primitives) delete primitive.material;
-  let text = JSON.stringify(json);
-  text += " ".repeat((4 - (Buffer.byteLength(text) % 4)) % 4);
-  const chunk = Buffer.from(text);
-  const header = Buffer.alloc(20);
-  header.write("glTF", 0);
-  header.writeUInt32LE(2, 4);
-  header.writeUInt32LE(20 + chunk.length + rest.length, 8);
-  header.writeUInt32LE(chunk.length, 12);
-  header.write("JSON", 16);
-  const glb = new Uint8Array(Buffer.concat([header, chunk, rest]));
-  const { scene } = await new GLTFLoader().parseAsync(glb.buffer, "");
-  scene.updateMatrixWorld(true);
-  return scene;
-}
-
-function meshesOf(root: THREE.Object3D) {
-  const meshes: THREE.Mesh[] = [];
-  root.traverse((object) => {
-    if (object instanceof THREE.Mesh) meshes.push(object);
-  });
-  return meshes;
-}
-
-/** 画面に置かれる形の、すべての三角形(置いた後の座標)。同じ形を複数置く場合は、置く数だけ返す。 */
-function trianglesOf(mesh: THREE.Mesh) {
-  const position = mesh.geometry.getAttribute("position");
-  const index = mesh.geometry.getIndex();
-  const count = (index ?? position).count;
-  const placements: THREE.Matrix4[] = [];
-  if (mesh instanceof THREE.InstancedMesh)
-    for (let i = 0; i < mesh.count; i++) {
-      const matrix = new THREE.Matrix4();
-      mesh.getMatrixAt(i, matrix);
-      placements.push(matrix.premultiply(mesh.matrixWorld));
-    }
-  else placements.push(mesh.matrixWorld);
-  return placements.flatMap((matrix) =>
-    Array.from({ length: count / 3 }, (_, triangle) =>
-      [0, 1, 2].map((corner) => {
-        const i = triangle * 3 + corner;
-        return new THREE.Vector3()
-          .fromBufferAttribute(position, index ? index.getX(i) : i)
-          .applyMatrix4(matrix);
-      }),
-    ),
-  );
-}
 
 test("部屋のGLBは、すべての形が頂点の色と照明を使わない材質で、画像・光源・半透明の材質・動きを持たない", () => {
   const { json } = readGlb(ROOM);
@@ -190,45 +107,6 @@ test("部屋の床は、縦横比3:4と21:9で、卓全体と6つの席の視点
       }
     }
 });
-
-type Point = readonly [x: number, z: number];
-
-/** 点の集まりを囲む、いちばん外側の凸の形(反時計回り)。 */
-function convexHull(points: Point[]) {
-  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const half = (list: Point[]) => {
-    const hull: Point[] = [];
-    for (const p of list) {
-      while (hull.length > 1) {
-        const [a, b] = [hull.at(-2)!, hull.at(-1)!];
-        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
-        hull.pop();
-      }
-      hull.push(p);
-    }
-    return hull.slice(0, -1);
-  };
-  return [...half(sorted), ...half([...sorted].reverse())];
-}
-
-/** 2つの凸の形の内側が重なるか(どちらかの辺の向きで離せれば、重ならない。接するだけは含めない)。 */
-function overlaps(a: readonly Point[], b: readonly Point[]) {
-  return [a, b].every((shape) =>
-    shape.every((start, i) => {
-      const end = shape[(i + 1) % shape.length]!;
-      const [x, z] = [start[1] - end[1], end[0] - start[0]];
-      const length = Math.hypot(x, z);
-      if (length < 1e-9) return true;
-      const range = (points: readonly Point[]) => {
-        const values = points.map((p) => (p[0] * x + p[1] * z) / length);
-        return [Math.min(...values), Math.max(...values)] as const;
-      };
-      const [aMin, aMax] = range(a);
-      const [bMin, bMax] = range(b);
-      return aMin < bMax - 1e-6 && bMin < aMax - 1e-6;
-    }),
-  );
-}
 
 test("部屋の床より高い物は、卓を上から見た範囲の外にある", async () => {
   // 卓の範囲は、今の卓のモデル(脚を含む)の全部の点を、上から見て囲んだ形。

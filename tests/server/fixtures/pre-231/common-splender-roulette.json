@@ -1,0 +1,48 @@
+{
+  "state": {
+    "floor": {
+      "phase": "game",
+      "transitionId": 1,
+      "targetGameId": "splender-roulette",
+      "status": "ready",
+      "required": ["red", "blue"],
+      "ready": ["red", "blue"],
+      "started": true
+    },
+    "ledger": {
+      "wallets": {
+        "red": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] },
+        "blue": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] },
+        "green": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] },
+        "black": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] },
+        "gold": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] },
+        "purple": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] }
+      },
+      "bets": []
+    },
+    "sessions": {
+      "red": "00000000-0000-4000-8000-000000000000",
+      "blue": "04626326-ff61-4b7e-8967-f7dcb36cee23"
+    },
+    "round": { "id": 1, "phase": "open" },
+    "wheel": null,
+    "settlement": null,
+    "room": {
+      "phase": "waiting",
+      "settings": {
+        "mode": "deathmatch",
+        "values": {
+          "initialFunds": 5000,
+          "initialMinimumBet": 250,
+          "minimumBetIncrease": 250,
+          "increaseInterval": 1,
+          "betDurationSeconds": 60
+        }
+      }
+    },
+    "hostToken": "00000000-0000-4000-8000-000000000000",
+    "npcs": { "green": { "number": 1, "preference": "random" } }
+  },
+  "alarmAt": null,
+  "expiresAt": 1798848000000
+}

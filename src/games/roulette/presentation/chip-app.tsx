@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { ChipDemoScene } from "../../common/scene/chip-scene.ts";
 import {
+  CHIP_DENOMINATION_COLORS,
+  CHIP_DENOMINATIONS,
   CHIP_DIAMETER_M,
   CHIP_OWNERS,
   CHIP_THICKNESS_M,
-  chipUnitValue,
   chipStackHeight,
+  type ChipDenomination,
   type ChipOwner,
   type ChipRecord,
 } from "../../../../shared/games/common/state/chip-model.ts";
@@ -14,20 +16,21 @@ import { LabControls } from "../../common/presentation/lab-controls.tsx";
 
 const OWNERS = Object.keys(CHIP_OWNERS) as ChipOwner[];
 const INITIAL_STACK: ChipRecord[] = [
-  { id: "shared-1", owner: "red", location: "shared-spot" },
-  { id: "shared-2", owner: "blue", location: "shared-spot" },
-  { id: "shared-3", owner: "green", location: "shared-spot" },
-  { id: "shared-4", owner: "purple", location: "shared-spot" },
+  { id: "shared-1", owner: "red", denomination: 5, location: "shared-spot" },
+  { id: "shared-2", owner: "blue", denomination: 25, location: "shared-spot" },
+  { id: "shared-3", owner: "green", denomination: 500, location: "shared-spot" },
+  { id: "shared-4", owner: "purple", denomination: 100, location: "shared-spot" },
 ];
+const format = (value: number) => value.toLocaleString("en-US");
 
 export function ChipDemo() {
   const host = useRef<HTMLDivElement>(null),
     scene = useRef<ChipDemoScene | null>(null),
     nextId = useRef(5);
   const [chips, setChips] = useState(INITIAL_STACK);
-  const counts = OWNERS.map((owner) => ({
-    owner,
-    count: chips.filter((chip) => chip.owner === owner).length,
+  const counts = CHIP_DENOMINATIONS.map((value) => ({
+    value,
+    count: chips.filter((chip) => chip.denomination === value).length,
   }));
 
   useEffect(() => {
@@ -44,11 +47,15 @@ export function ChipDemo() {
     scene.current?.setSharedStack(chips);
   }, [chips]);
 
-  const add = (owner: ChipOwner) =>
+  const add = (denomination: ChipDenomination) => {
+    const id = nextId.current++;
+    // 持ち主は順に替える。色が変わらないことを確認できる。
+    const owner = OWNERS[id % OWNERS.length];
     setChips((current) => [
       ...current,
-      { id: `shared-${nextId.current++}`, owner, location: "shared-spot" },
+      { id: `shared-${id}`, owner, denomination, location: "shared-spot" },
     ]);
+  };
   const undo = () => setChips((current) => current.slice(0, -1));
   const clear = () => setChips([]);
 
@@ -64,8 +71,8 @@ export function ChipDemo() {
           </span>
         </div>
         <div className="chips-tag">
-          <span className="live-dot" /> TABLE TOKENS <span className="tag-sep">/</span> PLAYER
-          COLORS
+          <span className="live-dot" /> TABLE TOKENS <span className="tag-sep">/</span>{" "}
+          DENOMINATIONS
         </div>
         <div className="chips-size">Ø 39 mm · 3.3 mm</div>
       </header>
@@ -74,26 +81,29 @@ export function ChipDemo() {
         <h1>カジノチップ</h1>
       </section>
       <div className="chip-owner-legend">
-        {OWNERS.map((owner) => (
-          <div className="owner-key" key={owner}>
-            <span className="owner-swatch" style={{ background: CHIP_OWNERS[owner].color }} />
-            <span>{ownerName(owner)}</span>
-            <b>{chipUnitValue(owner)} unit</b>
+        {CHIP_DENOMINATIONS.map((value) => (
+          <div className="owner-key" key={value}>
+            <span
+              className="owner-swatch"
+              style={{ background: CHIP_DENOMINATION_COLORS[value] }}
+            />
+            <span>コイン</span>
+            <b>{format(value)}</b>
           </div>
         ))}
       </div>
       <LabControls>
         <footer className="chip-controls">
           <div className="chip-action-row">
-            {OWNERS.map((owner) => (
+            {CHIP_DENOMINATIONS.map((value) => (
               <button
                 className="chip-add"
-                key={owner}
-                style={{ "--owner-color": CHIP_OWNERS[owner].color } as CSSProperties}
-                onClick={() => add(owner)}
+                key={value}
+                style={{ "--owner-color": CHIP_DENOMINATION_COLORS[value] } as CSSProperties}
+                onClick={() => add(value)}
               >
                 <span className="chip-add-swatch" />
-                {ownerName(owner)} <small>+1</small>
+                {format(value)} <small>+1</small>
               </button>
             ))}
             <span className="chip-control-divider" />
@@ -116,8 +126,8 @@ export function ChipDemo() {
               {counts
                 .filter((item) => item.count)
                 .map((item) => (
-                  <span key={item.owner} style={{ color: CHIP_OWNERS[item.owner].edge }}>
-                    {ownerName(item.owner)} ×{item.count}
+                  <span key={item.value}>
+                    {format(item.value)} ×{item.count}
                   </span>
                 ))}
             </div>
@@ -151,17 +161,4 @@ export function ChipDemo() {
       </aside>
     </main>
   );
-}
-
-function ownerName(owner: ChipOwner) {
-  return (
-    {
-      red: "ルージュ",
-      blue: "サファイア",
-      green: "エメラルド",
-      black: "オニキス",
-      gold: "ゴールド",
-      purple: "アメジスト",
-    } satisfies Record<ChipOwner, string>
-  )[owner];
 }

@@ -20,7 +20,6 @@ const BACKGROUND_CAMERA_FOCUS: readonly (readonly [TableFocus, string])[] = [
   ["board", "BET"],
   ["wheel", "ルーレット"],
   ["result", "当選ポケット"],
-  ["background", "背景全体"],
 ];
 const NO_METRICS: TableMetrics = {
   cssWidth: 0,
@@ -190,7 +189,15 @@ function TablePanel({ api, room }: { api: TableDebugApi; room: LocalRoom }) {
 
 /** 本番の両替の画面を、サンプルの保有コインで開く(卓の保有コインは変わらない)。 */
 function ExchangePreview({ onClose }: { onClose: () => void }) {
-  const [held, setHeld] = useState<ChipCounts>({ 1: 10, 10: 10, 100: 10, 1000: 5 });
+  const [held, setHeld] = useState<ChipCounts>({
+    2.5: 0,
+    5: 10,
+    10: 10,
+    25: 10,
+    100: 10,
+    500: 5,
+    1000: 5,
+  });
   return (
     <ChipExchangeDialog
       owner="red"
@@ -213,10 +220,6 @@ function BackgroundPanel({ api }: { api: TableDebugApi }) {
   const state = useSyncExternalStore(api.subscribe, api.getSnapshot);
   const { environment } = api;
   const [environmentVisible, setEnvironmentVisible] = useState(true),
-    [vipVisible, setVipVisible] = useState(true),
-    [farVisible, setFarVisible] = useState(true);
-  const [backgroundLights, setBackgroundLights] = useState(true),
-    [backgroundBrightness, setBackgroundBrightness] = useState(1),
     [tableBrightness, setTableBrightness] = useState(1);
   const [fogEnabled, setFogEnabled] = useState(false),
     [fogStrength, setFogStrength] = useState(0.04),
@@ -224,12 +227,6 @@ function BackgroundPanel({ api }: { api: TableDebugApi }) {
   useEffect(
     () => environment.setBackgroundVisible(environmentVisible),
     [environment, environmentVisible],
-  );
-  useEffect(() => environment.setVipVisible(vipVisible), [environment, vipVisible]);
-  useEffect(() => environment.setCasinoFloorVisible(farVisible), [environment, farVisible]);
-  useEffect(
-    () => environment.setBackgroundLighting(backgroundLights, backgroundBrightness),
-    [environment, backgroundLights, backgroundBrightness],
   );
   useEffect(() => environment.setTableLighting(tableBrightness), [environment, tableBrightness]);
   useEffect(
@@ -249,41 +246,6 @@ function BackgroundPanel({ api }: { api: TableDebugApi }) {
           onChange={(event) => setEnvironmentVisible(event.target.checked)}
         />{" "}
         背景ON
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={vipVisible}
-          onChange={(event) => setVipVisible(event.target.checked)}
-        />{" "}
-        VIPエリア
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={farVisible}
-          onChange={(event) => setFarVisible(event.target.checked)}
-        />{" "}
-        大型カジノ遠景
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={backgroundLights}
-          onChange={(event) => setBackgroundLights(event.target.checked)}
-        />{" "}
-        背景照明
-      </label>
-      <label>
-        背景明るさ{" "}
-        <input
-          type="range"
-          min="0"
-          max="2"
-          step=".1"
-          value={backgroundBrightness}
-          onChange={(event) => setBackgroundBrightness(Number(event.target.value))}
-        />
       </label>
       <label>
         テーブル明るさ{" "}

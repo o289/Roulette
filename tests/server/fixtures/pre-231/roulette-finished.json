@@ -1,0 +1,126 @@
+{
+  "state": {
+    "floor": {
+      "phase": "floor",
+      "transitionId": 0,
+      "targetGameId": null,
+      "status": "idle",
+      "required": [],
+      "ready": []
+    },
+    "ledger": {
+      "bets": [],
+      "wallets": {
+        "red": { "held": { "1": 50, "10": 30, "100": 19, "1000": 2 }, "selected": [] },
+        "blue": { "held": { "1": 50, "10": 40, "100": 23, "1000": 2 }, "selected": [] },
+        "green": { "held": { "1": 16, "10": 1, "100": 1, "1000": 0 }, "selected": [] },
+        "black": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] },
+        "gold": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] },
+        "purple": { "held": { "1": 0, "10": 0, "100": 0, "1000": 0 }, "selected": [] }
+      }
+    },
+    "sessions": {
+      "red": "00000000-0000-4000-8000-000000000000",
+      "blue": "3cc64bb7-159c-4365-8f06-201e19f1602e"
+    },
+    "round": { "id": 4, "phase": "finished", "number": 14 },
+    "wheel": {
+      "ball": { "x": -0.13109202682971954, "y": 0.029731357470154762, "z": 0.2516217529773712 },
+      "ballSpeed": 0.10811183653196635,
+      "rotorAngle": -6.948762169478304,
+      "rotorSpeed": -0.38210280389376583,
+      "elapsed": 18.44583333333453,
+      "spinning": false,
+      "finished": true,
+      "result": 14,
+      "localRadius": 0.2837227979379329,
+      "relativeSpeed": 0.0004202336353961761,
+      "ballRotation": {
+        "x": 0.04577633738517761,
+        "y": -0.7231025695800781,
+        "z": -0.30043458938598633,
+        "w": 0.6202953457832336
+      }
+    },
+    "settlement": null,
+    "room": {
+      "phase": "finished",
+      "settings": {
+        "mode": "simple",
+        "values": { "rounds": 3, "initialFunds": 5000, "minimumBet": 250, "betDurationSeconds": 60 }
+      }
+    },
+    "hostToken": "00000000-0000-4000-8000-000000000000",
+    "npcs": { "green": { "number": 1, "preference": "random", "personality": "gambler" } },
+    "deathmatch": {
+      "roundNumber": 3,
+      "minimumBet": 250,
+      "nextMinimumBet": 250,
+      "endsAt": null,
+      "players": {
+        "red": {
+          "confirmed": true,
+          "eliminated": false,
+          "assets": 4250,
+          "totalBet": 750,
+          "stake": 250,
+          "autoBet": 250
+        },
+        "blue": {
+          "confirmed": true,
+          "eliminated": false,
+          "assets": 4750,
+          "totalBet": 750,
+          "stake": 250,
+          "autoBet": 250
+        },
+        "green": {
+          "confirmed": true,
+          "eliminated": false,
+          "assets": 126,
+          "totalBet": 5000,
+          "stake": 73,
+          "autoBet": 0
+        }
+      },
+      "result": { "kind": "win", "winners": ["blue"] },
+      "competition": {
+        "roundLimit": 3,
+        "initialFunds": 5000,
+        "standings": [
+          { "owner": "blue", "rank": 1, "assets": 4750, "totalBet": 750, "eliminated": false },
+          { "owner": "red", "rank": 2, "assets": 4250, "totalBet": 750, "eliminated": false },
+          { "owner": "green", "rank": 3, "assets": 126, "totalBet": 5000, "eliminated": false }
+        ],
+        "settledRounds": 3
+      },
+      "npcs": { "green": { "number": 1, "preference": "random", "personality": "gambler" } },
+      "finishedAt": 1798762038020
+    },
+    "statistics": {
+      "maxPayout": 250,
+      "series": {
+        "red": [
+          { "round": 0, "assets": 5000 },
+          { "round": 1, "assets": 4750 },
+          { "round": 2, "assets": 4500 },
+          { "round": 3, "assets": 4250 }
+        ],
+        "blue": [
+          { "round": 0, "assets": 5000 },
+          { "round": 1, "assets": 4750 },
+          { "round": 2, "assets": 5000 },
+          { "round": 3, "assets": 4750 }
+        ],
+        "green": [
+          { "round": 0, "assets": 5000 },
+          { "round": 1, "assets": 2089 },
+          { "round": 2, "assets": 73 },
+          { "round": 3, "assets": 126 }
+        ]
+      }
+    }
+  },
+  "alarmAt": null,
+  "expiresAt": 1798848000000
+}

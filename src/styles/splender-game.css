@@ -54,6 +54,18 @@
   color: #f2e1c4;
   background: #170e0a;
 }
+/* 試合が届くまでの画面は、3D を画面いっぱいに出し、文は下地を付けて手前に重ねる。 */
+.splender-connecting > .splender-table-stage {
+  position: absolute;
+  inset: 0;
+}
+.splender-connecting > p:not(:empty) {
+  position: relative;
+  z-index: 1;
+  padding: 0.6rem 1rem;
+  border: 1px solid #b48d4e;
+  background: #170e0add;
+}
 .splender-room-mount {
   position: absolute;
   z-index: 4;
@@ -62,4 +74,13 @@
 .splender-room-mount:not(.is-visible) {
   visibility: hidden;
   pointer-events: none;
+}
+
+/* 額面6と宝石6の12ボタンが、枚数や名前を折り返さずに入る幅にする。 */
+.integrated-controls.splender-bet-controls {
+  width: min(840px, 96vw);
+}
+.splender-bet-controls :is(.bet-chip-counts, .bet-chip-name) {
+  font-size: 10px;
+  white-space: nowrap;
 }

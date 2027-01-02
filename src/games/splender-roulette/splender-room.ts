@@ -1,21 +1,17 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { loadRoomModel } from "../common/scene/room-model.ts";
 import { disposeObjectTree } from "../common/scene/table-assets.ts";
-import { SPLENDER_TABLE_LAYOUT } from "./table-camera.ts";
+import { SPLENDER_AREAS, type SplenderArea } from "./splender-area.ts";
 
-export async function loadSplenderRoom() {
-  const { scene: lounge } = await new GLTFLoader().loadAsync("/splender-roulette/room/lounge.glb");
-  lounge.name = "SPLENDER ROULETTE lounge";
-  lounge.position.y = -SPLENDER_TABLE_LAYOUT.outline.height;
-  lounge.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
-    const materials = Array.isArray(object.material) ? object.material : [object.material];
-    for (const material of materials) material.toneMapped = false;
-  });
+export async function loadSplenderRoom(area: SplenderArea = "day") {
+  const { label, file, lamp, sky } = SPLENDER_AREAS[area];
+  const model = await loadRoomModel(file);
+  model.name = `SPLENDER ROULETTE ${label}`;
 
-  const ambient = new THREE.HemisphereLight("#e9dec7", "#261a18", 0.86);
-  const tableLight = new THREE.SpotLight("#ffe6c0", 33, 9, Math.PI * 0.31, 0.58, 2);
-  tableLight.position.set(0, lounge.position.y + 3.68, 0.25);
+  const ambient = new THREE.HemisphereLight(new THREE.Color().setRGB(...sky), "#261a18", 0.86);
+  const lampColor = new THREE.Color().setRGB(...lamp);
+  const tableLight = new THREE.SpotLight(lampColor, 33, 9, Math.PI * 0.31, 0.58, 2);
+  tableLight.position.set(0, 2.88, 0.25);
   tableLight.target.position.set(0, -0.12, 0.03);
   tableLight.castShadow = true;
   tableLight.shadow.mapSize.set(1024, 1024);
@@ -25,12 +21,12 @@ export async function loadSplenderRoom() {
   tableLight.shadow.normalBias = 0.012;
 
   const root = new THREE.Group();
-  root.add(lounge, ambient, tableLight, tableLight.target);
+  root.add(model, ambient, tableLight, tableLight.target);
   return {
     root,
     dispose() {
       tableLight.shadow.dispose();
-      disposeObjectTree(lounge);
+      disposeObjectTree(model);
     },
   };
 }

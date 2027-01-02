@@ -15,7 +15,7 @@ const FIXED_DT = 1 / 480;
 const LAUNCH_SPEED = 3.1;
 const LAUNCH_SPEED_RANGE = 0.2;
 /** レーンを回る間の空気抵抗。大きいほど早く遅くなる。 */
-const BALL_LINEAR_DAMPING = 0.05;
+const BALL_LINEAR_DAMPING = 0.065;
 let rapierInitialization: Promise<void> | null = null;
 
 export type WheelPhysicsState = {

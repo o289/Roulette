@@ -9,6 +9,7 @@ import {
   type SplenderPublicPlayer,
 } from "../../../../shared/games/splender-roulette/splender-roulette.ts";
 import type { NpcPersonality } from "../../../../shared/games/common/npc.ts";
+import { AUTO_AMOUNT_UNIT, ceilToUnit } from "../../../../shared/games/common/state/chip-model.ts";
 import type {
   CardFace,
   CardGemKind,
@@ -148,7 +149,12 @@ function bet(match: Match, player: Player, random: () => number) {
       balance > protection ? balance - protection : asset === "wild" ? 0 : Math.floor(balance / 4);
     if (expendable <= 0) continue;
     const rate = Math.max(1, Math.round(100 * style.risk * (1 + urgency * 0.25)));
-    const amount = Math.min(Math.ceil((expendable * rate) / 100), balance);
+    const portion = (expendable * rate) / 100;
+    // コインは5の倍数にする(全額はそのまま)。宝石は個数のまま。
+    const amount = Math.min(
+      asset === "coin" ? ceilToUnit(portion, AUTO_AMOUNT_UNIT) : Math.ceil(portion),
+      balance,
+    );
     for (const option of positions) {
       if (asset === "wild" && outsideBet(option)) continue;
       const chance = option.numbers.length / pockets;

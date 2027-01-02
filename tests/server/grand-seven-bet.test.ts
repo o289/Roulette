@@ -37,7 +37,7 @@ function losingAllBut(table: Table, rest: number) {
   return table.nextEvent("roundStart");
 }
 
-test("ラウンドの開始で、所持の10%(端数切り捨て)が自動BETされ、累計BETに足される", () => {
+test("ラウンドの開始で、所持の10%(5単位に切り捨て)が自動BETされ、累計BETに足される", () => {
   const table = startTable();
   const { event, state } = table.nextEvent("roundStart");
   assert.deepEqual(
@@ -57,13 +57,13 @@ test("ラウンドの開始で、所持の10%(端数切り捨て)が自動BETさ
   table.turn("red", true);
   table.draw("red", TO_SIX.length);
   table.turn("red");
-  table.bet("red", 251);
+  table.bet("red", 255);
   table.ok("red", { type: "draw" });
   const next = table.nextEvent("roundStart").state;
-  // 4,500 - 251 = 4,249 の10%は 424.9。
-  assert.equal(table.player("red", next).autoBet, 424);
-  assert.equal(table.player("red", next).balance, 4_249 - 424);
-  assert.equal(table.player("red", next).totalBet, 500 + 251 + 424);
+  // 4,500 - 255 = 4,245 の10%は 424.5。5単位に切り捨てる。
+  assert.equal(table.player("red", next).autoBet, 420);
+  assert.equal(table.player("red", next).balance, 4_245 - 420);
+  assert.equal(table.player("red", next).totalBet, 500 + 255 + 420);
 });
 
 test("10%が250未満なら250をBETし、所持が250未満や0でも参加でき、不足分は後で回収しない", () => {
@@ -120,7 +120,7 @@ test("SECOND CHANCEを持つ間、FREEZEの間、所持が250未満の時は、�
   assertCannot(table, "red");
 });
 
-test("追加BETは1・10・100・1,000で積め、所持を超えては積めない", () => {
+test("追加BETは5・10・25・100・500・1,000で積め、所持を超えては積めない", () => {
   const { table, me } = sixNumbers();
   const mine = () => table.seats.get(me)!.state().mine;
   assert.equal(mine().maxBet, 4_500);
@@ -133,12 +133,13 @@ test("追加BETは1・10・100・1,000で積め、所持を超えては積めな
   seat.receive({ type: "command", gameId, decision, command: chip });
   assert.equal(mine().pendingBet, 200);
   table.ok(me, { type: "clearBet" });
-  for (const value of [1, 10, 100, 1000] as const) table.ok(me, { type: "betChip", value });
-  assert.equal(mine().pendingBet, 1_111);
-  assert.equal(mine().maxBet, 4_500 - 1_111);
-  table.bet(me, 4_500 - 1_111);
+  for (const value of [5, 10, 25, 100, 500, 1000] as const)
+    table.ok(me, { type: "betChip", value });
+  assert.equal(mine().pendingBet, 1_640);
+  assert.equal(mine().maxBet, 4_500 - 1_640);
+  table.bet(me, 4_500 - 1_640);
   assert.equal(mine().maxBet, 0);
-  assert.equal(table.command(me, { type: "betChip", value: 1 }), false);
+  assert.equal(table.command(me, { type: "betChip", value: 5 }), false);
   assert.equal(mine().pendingBet, 4_500);
 });
 
@@ -171,13 +172,13 @@ test("未確定が1〜249の間はDRAWできず、250以上か0ならできる",
   const { table, me } = sixNumbers("plus02", "plus04");
   const mine = () => table.seats.get(me)!.state().mine;
   assert.equal(mine().canDraw, true);
-  for (const amount of [1, 249]) {
+  for (const amount of [5, 245]) {
     table.bet(me, amount - mine().pendingBet);
     assert.equal(mine().canDraw, false, String(amount));
     assert.equal(table.command(me, { type: "draw" }), false, String(amount));
     assert.equal(table.player(me).bonuses.length, 0);
   }
-  table.bet(me, 1);
+  table.bet(me, 5);
   assert.equal(mine().pendingBet, 250);
   assert.equal(mine().canDraw, true);
   table.ok(me, { type: "draw" });

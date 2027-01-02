@@ -104,7 +104,7 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "roulette-background",
     "3d",
     "背景",
-    ["src/games/roulette/scene/casino-background.ts"],
+    ["src/games/roulette/scene/room-scene.ts"],
     "カジノ背景",
     {
       group: "other",
@@ -596,6 +596,13 @@ export const ASSET_REGISTRY: readonly AssetEntry[] = [
     "月夜の水盤の庭",
     ["src/games/grand-seven/scene/room-scene.ts"],
     "月夜の水盤の庭",
+  ),
+  splender(
+    "silk-road-market",
+    "3d",
+    "シルクロードの商店街",
+    ["src/games/splender-roulette/splender-room.ts"],
+    "シルクロードの商店街",
   ),
   // scaffold:asset-registry
 ];

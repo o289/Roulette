@@ -27,10 +27,15 @@ export type GrandSevenSeed = {
 };
 
 /** 保存する部屋の内容。 */
-export type GrandSevenRoomCheckpoint = GrandSevenSeed & { match: Match | null };
+export type GrandSevenRoomCheckpoint = GrandSevenSeed & {
+  match: Match | null;
+  /** 保存した時の、チップの額面の版。ないものは、額面1があった古い保存。 */
+  chipVersion?: number;
+};
+export const GRAND_SEVEN_CHIP_VERSION = 2;
 
 export function newGrandSevenRoom(seed: GrandSevenSeed): GrandSevenRoomCheckpoint {
-  return { ...structuredClone(seed), match: null };
+  return { ...structuredClone(seed), match: null, chipVersion: GRAND_SEVEN_CHIP_VERSION };
 }
 
 const owners = Object.keys(CHIP_OWNERS) as ChipOwner[];

@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 import {
   CHIP_DENOMINATIONS,
-  CHIP_OWNERS,
   type ChipDenomination,
   type ChipOwner,
 } from "../../../../shared/games/common/state/chip-model.ts";
@@ -9,6 +8,7 @@ import {
   countChips,
   type ChipCounts,
 } from "../../../../shared/games/common/state/player-chip-wallet.ts";
+import { ChipSwatch } from "./chip-swatch.tsx";
 
 /** 額面ボタンの後ろに足すボタン(SPLENDER ROULETTE の宝石チップなど)。 */
 export type BetChipOption = {
@@ -27,6 +27,7 @@ export type BetChipOption = {
 };
 
 type Props = {
+  /** 操作しているプレイヤー。チップの色は金額で決まるので、見た目には使わない。 */
   owner: ChipOwner;
   held: ChipCounts;
   unlimited?: boolean;
@@ -55,7 +56,6 @@ type Props = {
 
 const format = new Intl.NumberFormat("ja-JP");
 export function BetAmountControls({
-  owner,
   held,
   unlimited = false,
   selection,
@@ -79,17 +79,12 @@ export function BetAmountControls({
   const disabled = locked || dragging;
   const buttonCount = denominations.length + (extraOptions?.length ?? 0);
   return (
-    <div
-      className="bet-amount-controls"
-      style={{ "--chip-color": CHIP_OWNERS[owner].color } as CSSProperties}
-    >
+    <div className="bet-amount-controls">
       <div
         role="group"
         aria-label="額面を選択"
         className="bet-denominations"
-        style={
-          extraOptions?.length ? ({ "--bet-columns": buttonCount } as CSSProperties) : undefined
-        }
+        style={{ "--bet-columns": buttonCount } as CSSProperties}
       >
         {denominations.map((denomination) => (
           <button
@@ -104,7 +99,7 @@ export function BetAmountControls({
             aria-label={`${format.format(denomination)}のコインを追加`}
             aria-describedby={`bet-counts-${denomination}`}
           >
-            <span className="bet-value-chip">{format.format(denomination)}</span>
+            <ChipSwatch value={denomination} />
             <span className="bet-chip-counts" id={`bet-counts-${denomination}`}>
               {showHeld && (
                 <span>保有：{unlimited ? "∞" : format.format(held[denomination]) + "枚"}</span>

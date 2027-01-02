@@ -315,7 +315,7 @@ test("ROULETTEのBETの画面は、指した全宝石を20:1、宝石1点を53:1
       camera: { hideBetControls: false },
       hover: getBoardBet(betId, "jewelry"),
       owner: "red",
-      held: { 1: 0, 10: 0, 100: 0, 1000: 0 },
+      held: { 2.5: 0, 5: 0, 10: 0, 25: 0, 100: 0, 500: 0, 1000: 0 },
       bets: [],
       betInputReady: true,
       exchangeAvailable: false,

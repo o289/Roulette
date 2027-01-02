@@ -5,7 +5,11 @@ import type {
 import { compatibleAutoBetTargets } from "../../../../../../shared/games/common/roulette-rules.ts";
 import type { NpcPersonality } from "../../../../../../shared/games/common/npc.ts";
 import { boardBets } from "../../../../../../shared/games/common/board/board-model.ts";
-import type { ChipOwner } from "../../../../../../shared/games/common/state/chip-model.ts";
+import {
+  AUTO_AMOUNT_UNIT,
+  floorToUnit,
+  type ChipOwner,
+} from "../../../../../../shared/games/common/state/chip-model.ts";
 import { aggregateNpcBets, type NpcDecision } from "../deathmatch/npc-strategy.ts";
 import { chooseSimplePlan } from "../simple/npc-strategy.ts";
 
@@ -67,7 +71,10 @@ export function chooseLiarPlan(
     minimum,
     Math.min(
       player.assets,
-      Math.floor(player.assets * (traits.stake + distance * 0.3 + (distance / remaining) * 0.2)),
+      floorToUnit(
+        player.assets * (traits.stake + distance * 0.3 + (distance / remaining) * 0.2),
+        AUTO_AMOUNT_UNIT,
+      ),
     ),
   );
   const current =

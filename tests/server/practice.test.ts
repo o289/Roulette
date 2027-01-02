@@ -265,7 +265,7 @@ test("練習で切断した人が置いたBETは、そのラウンドに残る",
   );
 });
 
-const chips = (count: number) => Array<1>(count).fill(1);
+const chips = (count: number) => Array<5>(count).fill(5);
 const limitError = { type: "error", code: "chip_limit" };
 
 test("練習では、1人50枚まで盤に置ける", () => {

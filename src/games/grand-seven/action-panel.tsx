@@ -3,6 +3,7 @@ import type {
   GrandSevenCommand,
   GrandSevenPublicState,
 } from "../../../shared/games/grand-seven/protocol.ts";
+import { DENOMINATIONS_FROM_FIVE } from "../../../shared/games/common/state/chip-model.ts";
 import { BetAmountControls } from "../common/presentation/bet-amount-controls.tsx";
 import { formatChips } from "./chip-format.ts";
 import { useReached } from "./use-shown-state.ts";
@@ -34,8 +35,17 @@ export function GrandSevenActionPanel({
         <div className="gs-box gs-chips">
           <BetAmountControls
             owner={state.me}
+            denominations={DENOMINATIONS_FROM_FIVE}
             showHeld={false}
-            held={{ 1: held(1), 10: held(10), 100: held(100), 1000: held(1000) }}
+            held={{
+              2.5: 0,
+              5: held(5),
+              10: held(10),
+              25: held(25),
+              100: held(100),
+              500: held(500),
+              1000: held(1000),
+            }}
             selection={[]}
             total={{ label: "BET予定金額", value: formatChips(pendingBet) }}
             hasSelection={pendingBet > 0}

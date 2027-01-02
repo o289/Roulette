@@ -2,12 +2,12 @@ export const CHIP_DIAMETER_M = 0.039;
 export const CHIP_THICKNESS_M = 0.0033;
 
 export const CHIP_OWNERS = {
-  red: { name: "Rouge", color: "#8f1e20", edge: "#9e2727", face: "#611518" },
-  blue: { name: "Saphir", color: "#244b79", edge: "#2f5b8e", face: "#172c4b" },
-  green: { name: "Émeraude", color: "#17623e", edge: "#21754b", face: "#10442d" },
-  black: { name: "Onyx", color: "#24211f", edge: "#302c29", face: "#11100f" },
-  gold: { name: "Or", color: "#bb8021", edge: "#cb9636", face: "#80500e" },
-  purple: { name: "Améthyste", color: "#65336e", edge: "#794284", face: "#3f2048" },
+  red: { name: "Rouge", color: "#8f1e20" },
+  blue: { name: "Saphir", color: "#244b79" },
+  green: { name: "Émeraude", color: "#17623e" },
+  black: { name: "Onyx", color: "#24211f" },
+  gold: { name: "Or", color: "#bb8021" },
+  purple: { name: "Améthyste", color: "#65336e" },
 } as const;
 
 export type ChipOwner = keyof typeof CHIP_OWNERS;
@@ -28,11 +28,49 @@ export const DEFAULT_CHIP_UNIT_VALUES: Readonly<ChipUnitValues> = {
   gold: 1,
   purple: 1,
 };
-export const CHIP_DENOMINATIONS = [1, 10, 100, 1000] as const;
+export const CHIP_DENOMINATIONS = [2.5, 5, 10, 25, 100, 500, 1000] as const;
 export type ChipDenomination = (typeof CHIP_DENOMINATIONS)[number];
+/** すべての金額の最小の単位。2.5の倍数は、浮動小数点でも誤差なく足し引きできる。 */
+export const CHIP_AMOUNT_UNIT = 2.5;
+/** 2.5の額面ボタンがないゲーム(SPLENDER ROULETTE と GRAND SEVEN)の額面ボタン。 */
+export const DENOMINATIONS_FROM_FIVE: readonly ChipDenomination[] = CHIP_DENOMINATIONS.filter(
+  (value) => value !== CHIP_AMOUNT_UNIT,
+);
 export function isChipDenomination(value: number): value is ChipDenomination {
   return (CHIP_DENOMINATIONS as readonly number[]).includes(value);
 }
+/** チップの色は、置いた人ではなく金額で決まる。`scripts/chip-model/build.py` の確認画像も、ここを読む。 */
+export const CHIP_DENOMINATION_COLORS: Readonly<Record<ChipDenomination, string>> = {
+  2.5: "#77cff7",
+  5: "#ec6367",
+  10: "#a26cc5",
+  25: "#63c181",
+  100: "#6384e8",
+  500: "#f88bb6",
+  1000: "#616061",
+};
+/** 中央の金額の文字の色(額面の色を暗くした色)。 */
+export const CHIP_DENOMINATION_TEXT_COLORS: Readonly<Record<ChipDenomination, string>> = {
+  2.5: "#66747e",
+  5: "#996767",
+  10: "#756780",
+  25: "#66796b",
+  100: "#666b8e",
+  500: "#986675",
+  1000: "#656565",
+};
+/** 額面を持たないチップ(開発デモの選択表示など)の色。人の色は使わない。 */
+export const CHIP_BLANK_COLOR = "#b8ab90";
+export function chipColor(denomination: ChipDenomination | undefined) {
+  return denomination === undefined ? CHIP_BLANK_COLOR : CHIP_DENOMINATION_COLORS[denomination];
+}
+/** NPC と自動BETが、割合で決める額の単位。2.5は、端数やあまりが出た時だけ使う。 */
+export const AUTO_AMOUNT_UNIT = 5;
+export function isChipAmount(value: number) {
+  return value >= 0 && Number.isSafeInteger(value / CHIP_AMOUNT_UNIT);
+}
+export const floorToUnit = (amount: number, unit: number) => Math.floor(amount / unit) * unit;
+export const ceilToUnit = (amount: number, unit: number) => Math.ceil(amount / unit) * unit;
 export type ChipRecord = {
   id: string;
   owner: ChipOwner;

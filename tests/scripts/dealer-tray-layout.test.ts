@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import {
-  CHIP_DIAMETER_M,
-  CHIP_OWNERS,
-  CHIP_DENOMINATIONS,
-} from "../../shared/games/common/state/chip-model.ts";
+import { CHIP_DIAMETER_M, CHIP_DENOMINATIONS } from "../../shared/games/common/state/chip-model.ts";
 import { DEALER_STOCK_LIMITS } from "../../shared/games/common/state/roulette-settlement.ts";
 import {
   DEALER_CHANNEL_LENGTH_M,
@@ -17,8 +13,9 @@ import {
 } from "../../src/games/common/scene/dealer-tray-layout.ts";
 import { TABLE_ANCHORS, TRAY_SLOT_INSET } from "../../src/games/common/scene/table-model.ts";
 
-test("dealer tray has one channel per owner and denomination", () => {
-  assert.equal(DEALER_TRAY.groups, Object.keys(CHIP_OWNERS).length);
+test("ディーラー置き場は、額面ごとに1列ずつの7列を持つ", () => {
+  assert.equal(CHIP_DENOMINATIONS.length, 7);
+  assert.equal(DEALER_TRAY.groups, 1);
   assert.equal(DEALER_TRAY.channelsPerGroup, CHIP_DENOMINATIONS.length);
 });
 

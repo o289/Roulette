@@ -5,6 +5,7 @@ import type {
 } from "../../../../../shared/games/roulette/modes/standings.ts";
 import type { DeathmatchState } from "../../../../../shared/games/roulette/public-room-state.ts";
 import {
+  CHIP_AMOUNT_UNIT,
   CHIP_OWNERS,
   type ChipOwner,
 } from "../../../../../shared/games/common/state/chip-model.ts";
@@ -175,9 +176,14 @@ export function RankedLeaderboard({
         <ol>
           {standings.map((row) => {
             const previous = event?.previous.find((before) => before.owner === row.owner);
-            const amount = previous
-              ? Math.round(previous.assets + (row.assets - previous.assets) * progress)
-              : row.assets;
+            // 増減する途中の値は2.5単位にし、最後は実際の金額にする。
+            const amount =
+              previous && progress < 1
+                ? Math.round(
+                    (previous.assets + (row.assets - previous.assets) * progress) /
+                      CHIP_AMOUNT_UNIT,
+                  ) * CHIP_AMOUNT_UNIT
+                : row.assets;
             const movement = previous ? previous.rank - row.rank : 0;
             const lead = event?.newLeader === row.owner;
             return (

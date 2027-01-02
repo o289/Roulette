@@ -10,7 +10,11 @@ import {
 } from "../../../../../../shared/games/common/roulette.ts";
 import { getBoardBet } from "../../../../../../shared/games/common/board/board-model.ts";
 import type { PlacedBetChip } from "../../../../../../shared/games/common/state/board-bets.ts";
-import type { ChipOwner } from "../../../../../../shared/games/common/state/chip-model.ts";
+import {
+  CHIP_AMOUNT_UNIT,
+  floorToUnit,
+  type ChipOwner,
+} from "../../../../../../shared/games/common/state/chip-model.ts";
 import {
   makeDenominations,
   type SettlementPlan,
@@ -146,17 +150,23 @@ export function settleBluff(round: BluffRound, available: BluffFunds): readonly 
       .filter(({ owner }) => wrong.includes(owner))
       .map(({ owner, stake, payout }) => [
         owner,
-        Math.min(Math.floor(Math.max(stake, payout) / 2), payout + (available[owner] ?? 0)),
+        Math.min(
+          floorToUnit(Math.max(stake, payout) / 2, CHIP_AMOUNT_UNIT),
+          payout + (available[owner] ?? 0),
+        ),
       ]),
   );
   const collected = [...lost.values()].reduce((sum, amount) => sum + amount, 0);
-  const share = round.liar === null && correct.length ? Math.floor(collected / correct.length) : 0;
+  const share =
+    round.liar === null && correct.length
+      ? floorToUnit(collected / correct.length, CHIP_AMOUNT_UNIT)
+      : 0;
   return round.evidence.map(({ owner, stake, payout }) => {
     const transfer =
       owner === round.liar
         ? collected + (correct.length ? 0 : payout)
         : correct.includes(owner)
-          ? payout + Math.floor(stake / 2) + share
+          ? payout + floorToUnit(stake / 2, CHIP_AMOUNT_UNIT) + share
           : payout - (lost.get(owner) ?? 0);
     return {
       owner,

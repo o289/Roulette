@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { GEM_CHIP_AMOUNT } from "../../../shared/games/common/state/roulette-settlement.ts";
+import type { ChipDenomination } from "../../../shared/games/common/state/chip-model.ts";
 import type { WheelPhysicsState } from "../../../shared/games/common/wheel/wheel-physics.ts";
 import { RouletteWheel, type SceneSnapshot } from "../common/wheel/wheel-component.ts";
 import { createWheelFlow, snapFirstAndStopped } from "../common/wheel/wheel-flow.ts";
@@ -47,6 +49,7 @@ import {
   type TableMarketData,
 } from "./table-market.ts";
 import { loadSplenderRoom } from "./splender-room.ts";
+import type { SplenderArea } from "./splender-area.ts";
 import type { CardFace, CardLevel } from "../../../shared/games/splender-roulette/card-face.ts";
 import type { NobleFace } from "../../../shared/games/splender-roulette/noble-face.ts";
 import dealerTray from "../common/scene/dealer-tray-layout.json" with { type: "json" };
@@ -123,6 +126,7 @@ export class SplenderTableScene {
     onBetHover: (value: RouletteBet | null) => void,
     private room = false,
     private online = false,
+    private area?: SplenderArea,
   ) {
     this.controls = new SplenderTableCamera(room);
     this.scene.background = new THREE.Color("#1e1210");
@@ -187,7 +191,7 @@ export class SplenderTableScene {
       loadCardVisuals(),
       loadNobleVisuals(),
       this.wheel.initialize(),
-      this.room ? loadSplenderRoom() : Promise.resolve(null),
+      this.room ? loadSplenderRoom(this.area) : Promise.resolve(null),
     ]);
     const own = <T>(result: PromiseSettledResult<T>, dispose: (value: T) => void) => {
       if (result.status === "fulfilled") {
@@ -512,7 +516,7 @@ export class SplenderTableScene {
   beginBet(kind: TableChipKind) {
     if (!this.board || !this.canBet()) return false;
     this.dragKind = kind;
-    this.board.beginDrag("red", [1]);
+    this.board.beginDrag("red", [GEM_CHIP_AMOUNT as ChipDenomination]);
     return true;
   }
 
@@ -567,6 +571,11 @@ export class SplenderTableScene {
     this.board.beginDrag("red", undefined, false);
     this.draw();
     return true;
+  }
+
+  /** 指している位置に積まれたチップがある賭け場所(ROULETTE の卓と同じ)。 */
+  pickBetStack(x: number, y: number) {
+    return this.board?.pickCommittedStack(x, y) ?? null;
   }
 
   previewSelectedChipDrag(x: number, y: number) {

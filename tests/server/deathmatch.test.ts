@@ -103,10 +103,10 @@ function game() {
 
 test("設定値から初期所持コインと段階ごとの最低BET額を算出する", () => {
   assert.deepEqual([2500, 5000, 10000, 20000].map(initialChips), [
-    { 1: 30, 10: 27, 100: 12, 1000: 1 },
-    { 1: 50, 10: 45, 100: 25, 1000: 2 },
-    { 1: 100, 10: 90, 100: 50, 1000: 4 },
-    { 1: 200, 10: 180, 100: 100, 1000: 8 },
+    { 2.5: 0, 5: 6, 10: 7, 25: 8, 100: 12, 500: 0, 1000: 1 },
+    { 2.5: 0, 5: 8, 10: 11, 25: 14, 100: 25, 500: 0, 1000: 2 },
+    { 2.5: 0, 5: 16, 10: 22, 25: 28, 100: 50, 500: 0, 1000: 4 },
+    { 2.5: 0, 5: 30, 10: 45, 25: 56, 100: 100, 500: 0, 1000: 8 },
   ]);
   assert.deepEqual(
     [1, 2, 3, 4, 5].map((round) => minimumBet({ ...defaults, increaseInterval: 2 }, round)),
@@ -211,7 +211,7 @@ test("締切時に手動BETを維持して不足分だけ一度補い、再生�
 
 test("両替で価値を保ち、選んだBET先に必要な分だけ補う", () => {
   const { match } = startMatch(defaults, ["red", "blue"], 0);
-  let ledger = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 0, 1000: 1 }));
+  let ledger = createPlayerRound(() => ({ 2.5: 0, 5: 0, 10: 0, 25: 0, 100: 0, 500: 0, 1000: 1 }));
   const changed = exchangeChips(ledger, "red", 1000, 100);
   assert.equal(chipValue(changed.wallets.red.held), 1000);
   assert.deepEqual(
@@ -223,7 +223,15 @@ test("両替で価値を保ち、選んだBET先に必要な分だけ補う", ()
   assert.ok(closed);
   ledger = closed.ledger;
   assert.ok(ledger.bets.every((chip) => chip.betId === selected.id));
-  assert.deepEqual(ledger.wallets.red.held, { 1: 0, 10: 5, 100: 7, 1000: 0 });
+  assert.deepEqual(ledger.wallets.red.held, {
+    2.5: 0,
+    5: 0,
+    10: 0,
+    25: 2,
+    100: 2,
+    500: 1,
+    1000: 0,
+  });
   assert.equal(
     ledger.bets.filter(({ owner }) => owner === "red").reduce((sum, chip) => sum + chip.amount, 0),
     250,
@@ -247,9 +255,12 @@ test("最後に置かれたBETだけを数え、取り消しや両替で資産�
 test("同額での脱落を認め、先に脱落した観戦者を固定し、最後の同時脱落者を順位付けする", () => {
   const { match } = startMatch(defaults, ["red", "blue", "green"], 0);
   const ledger = createPlayerRound((owner) => ({
-    1: 0,
+    2.5: 0,
+    5: 0,
     10: 0,
+    25: 0,
     100: owner === "red" ? 5 : owner === "blue" ? 4 : 0,
+    500: 0,
     1000: 0,
   }));
   const soleSurvivor = finishRound(match, ledger, defaults, 0);
@@ -259,9 +270,12 @@ test("同額での脱落を認め、先に脱落した観戦者を固定し、�
   assert.deepEqual(soleSurvivor.result, { kind: "win", winners: ["red"] });
 
   const out = createPlayerRound((owner) => ({
-    1: owner === "red" ? 10 : 0,
+    2.5: 0,
+    5: owner === "red" ? 2 : 0,
     10: 0,
+    25: 0,
     100: 0,
+    500: 0,
     1000: 0,
   }));
   const previous = {
@@ -275,7 +289,7 @@ test("同額での脱落を認め、先に脱落した観戦者を固定し、�
   const ranked = finishRound(previous, out, defaults, 0);
   assert.deepEqual(ranked.result, { kind: "win", winners: ["red"] });
   assert.equal(ranked.players.green, previous.players.green);
-  const zero = createPlayerRound(() => ({ 1: 0, 10: 0, 100: 0, 1000: 0 }));
+  const zero = createPlayerRound(() => ({ 2.5: 0, 5: 0, 10: 0, 25: 0, 100: 0, 500: 0, 1000: 0 }));
   assert.deepEqual(finishRound(previous, zero, defaults, 0).result, {
     kind: "win",
     winners: ["blue"],
@@ -300,8 +314,9 @@ test("観戦者は席を保ち後続のBETを妨げない。結果画面でラ�
       1000,
       1000,
       ...Array<100>(25).fill(100),
-      ...Array<10>(45).fill(10),
-      ...Array<1>(50).fill(1),
+      ...Array<25>(14).fill(25),
+      ...Array<10>(11).fill(10),
+      ...Array<5>(8).fill(5),
     ],
   });
   host.send({ type: "confirmBet" });
@@ -309,7 +324,7 @@ test("観戦者は席を保ち後続のBETを妨げない。結果画面でラ�
   spectator.send({ type: "confirmBet" });
   room.expireSettlement(showResult());
   assert.equal(state.deathmatch?.players.green?.eliminated, true);
-  spectator.send({ type: "exchange", from: 10, to: 1 });
+  spectator.send({ type: "exchange", from: 10, to: 5 });
   assert.deepEqual(spectator.last(), { type: "error", code: "rejected" });
   assert.equal(host.snapshot().round.phase, "elimination");
   assert.equal(state.deathmatch?.endsAt, null);
@@ -320,7 +335,7 @@ test("観戦者は席を保ち後続のBETを妨げない。結果画面でラ�
   elapse(1);
   host.send({ type: "place", betId: "straight:0", values: [1000] });
   const holding = guest.snapshot().held;
-  const all = ([1000, 100, 10, 1] as const).flatMap((value) =>
+  const all = ([1000, 500, 100, 25, 10, 5, 2.5] as const).flatMap((value) =>
     Array<typeof value>(holding[value]).fill(value),
   );
   guest.send({ type: "place", betId: "straight:11", values: all });
@@ -356,24 +371,24 @@ test("観戦者は席を保ち後続のBETを妨げない。結果画面でラ�
 });
 
 test("一括両替で任意の額面を指定でき、選択中のコインを利用可能数から除外する", () => {
-  const held = { 1: 1250, 10: 45, 100: 25, 1000: 2 };
-  assert.equal(exchangeStep(1, 1000), 1000);
-  assert.equal(exchangeStep(1000, 1), 1);
-  assert.deepEqual(quoteExchange(held, 1, 1000, 1000, 250), {
+  const held = { 2.5: 500, 5: 0, 10: 45, 25: 0, 100: 25, 500: 0, 1000: 2 };
+  assert.equal(exchangeStep(2.5, 1000), 400);
+  assert.equal(exchangeStep(1000, 5), 1);
+  assert.deepEqual(quoteExchange(held, 2.5, 1000, 400, 100), {
     amount: 1000,
     received: 1,
-    held: { ...held, 1: 250, 1000: 3 },
+    held: { ...held, 2.5: 100, 1000: 3 },
   });
-  assert.equal(quoteExchange(held, 1, 1000, 1000, 251), null);
-  assert.equal(quoteExchange(held, 1, 1000, 1001), null);
+  assert.equal(quoteExchange(held, 2.5, 1000, 400, 101), null);
+  assert.equal(quoteExchange(held, 2.5, 1000, 401), null);
   for (const count of [0, -1, 0.5, NaN, Infinity, 3])
-    assert.equal(quoteExchange(held, 1000, 1, count), null);
+    assert.equal(quoteExchange(held, 1000, 5, count), null);
   assert.equal(quoteExchange(held, 100, 100, 1), null);
 
   let ledger = createPlayerRound(() => held);
   ledger = updatePlayerRound(ledger, { type: "select", owner: "red", value: 1000 });
-  assert.equal(exchangeChips(ledger, "red", 1000, 1, 2), ledger);
-  const changed = exchangeChips(ledger, "red", 1000, 1, 1);
+  assert.equal(exchangeChips(ledger, "red", 1000, 5, 2), ledger);
+  const changed = exchangeChips(ledger, "red", 1000, 5, 1);
   assert.deepEqual(changed.wallets.red.selected, [1000]);
   assert.equal(chipValue(changed.wallets.red.held), chipValue(held));
   assert.equal(changed.wallets.blue, ledger.wallets.blue);
@@ -386,7 +401,7 @@ test("締切前の一括両替を受け付け、締切時の操作を拒否す�
   host.send({ type: "place", betId: "straight:11", values: [100] });
   host.send({ type: "exchange", from: 100, to: 10, count: 4 });
   assert.equal(host.snapshot().held[100], 20);
-  assert.equal(host.snapshot().held[10], 85);
+  assert.equal(host.snapshot().held[10], 51);
   assert.equal(state.deathmatch?.players.red?.stake, 100);
   assert.equal(state.deathmatch?.players.red?.totalBet, 0);
   elapse(60_000);
@@ -435,8 +450,9 @@ test("全員脱落時に最後の参加者だけを含むショーダウンを�
     1000,
     1000,
     ...Array<100>(25).fill(100),
-    ...Array<10>(45).fill(10),
-    ...Array<1>(50).fill(1),
+    ...Array<25>(14).fill(25),
+    ...Array<10>(11).fill(10),
+    ...Array<5>(8).fill(5),
   ] as const;
   for (const member of [host, guest]) {
     member.send({ type: "place", betId: "straight:11", values: all });
