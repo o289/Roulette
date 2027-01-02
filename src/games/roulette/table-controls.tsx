@@ -5,7 +5,7 @@ import { ChipLimitNotice } from "./presentation/chip-limit-notice/chip-limit-not
 import { SpectatorPanel } from "./presentation/deathmatch/elimination.tsx";
 import type { PlacedBetChip } from "../../../shared/games/common/state/board-bets.ts";
 import type { ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
-import type { RoomSession } from "../../game/use-room-session.ts";
+import type { RouletteSession } from "./roulette-session.ts";
 import type { useBetInput } from "./use-bet-input.ts";
 import type { useBetState } from "./use-bet-state.ts";
 import type { useTableCamera } from "./use-table-camera.ts";
@@ -33,7 +33,7 @@ export function TableControls({
   controlsShown,
   enableGameAudio,
 }: {
-  session: Pick<RoomSession, "room" | "roomPending" | "chipLimited" | "send" | "setRoomStatus">;
+  session: Pick<RouletteSession, "room" | "roomPending" | "chipLimited" | "send" | "setRoomStatus">;
   bet: Pick<
     ReturnType<typeof useBetState>,
     | "open"

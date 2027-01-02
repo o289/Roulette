@@ -24,6 +24,7 @@ import { useCameraByPhase, useTableCamera } from "./use-table-camera.ts";
 import { useTableSync } from "./use-table-sync.ts";
 import { useBetState, useExchangeAutoClose } from "./use-bet-state.ts";
 import { useBetInput } from "./use-bet-input.ts";
+import { rouletteSession } from "./roulette-session.ts";
 import { useRoundSettlement, useSettlementState } from "./use-round-settlement.ts";
 import { matchOutcome } from "./match-outcome.ts";
 import { TableControls } from "./table-controls.tsx";
@@ -34,17 +35,17 @@ const EMPTY_BETS: readonly PlacedBetChip[] = [];
 export function RouletteGame(props: RouletteViewProps) {
   const { session, reportScene, memory, outcomePreview, onDebugApi } = props;
   const { onSceneReady, onSceneFailure } = props;
+  const roulette = rouletteSession(session);
   const {
     entry,
     room,
     roomStatus,
     roomPending,
-    connection: roomConnection,
     lastWheelFrame,
     listen,
     send: sendRoomCommand,
-  } = session;
-  const table = useTableSceneState(session.room?.floor);
+  } = roulette;
+  const table = useTableSceneState(room?.floor);
   const { host, scene, hover, sceneReady, sceneFailure, sceneInterrupted } = table;
   const { betCloseAudio, enableBetCloseAudio, enableGameAudio, closeBetCloseAudio } =
     useGameAudio(scene);
@@ -106,7 +107,7 @@ export function RouletteGame(props: RouletteViewProps) {
   const matchPlayer = room && match?.players[room.owner];
   const bluffView = room?.bluff;
   const bluffOverlay = Boolean(bluffView && bluffView.stage !== "betting");
-  const outcome = matchOutcome(outcomePreview, session, betCloseAudio.current);
+  const outcome = matchOutcome(outcomePreview, roulette, betCloseAudio.current);
   const betInputReady =
     roomPhase === "open" &&
     !roomPending &&
@@ -163,7 +164,7 @@ export function RouletteGame(props: RouletteViewProps) {
     settlement,
     table,
     camera,
-    session,
+    session: roulette,
     bets,
     variant,
     betCloseAudio,
@@ -181,7 +182,7 @@ export function RouletteGame(props: RouletteViewProps) {
     clearSettlementError: () => setSettlementError(""),
   });
   const endPracticeButton = practice && room?.role === "host" && (
-    <button type="button" onClick={() => roomConnection.current?.endPractice()}>
+    <button type="button" onClick={() => roulette.endPractice()}>
       練習を終了
     </button>
   );
@@ -242,7 +243,7 @@ export function RouletteGame(props: RouletteViewProps) {
           </nav>
         )}
         <TableControls
-          session={session}
+          session={roulette}
           bet={bet}
           input={input}
           camera={camera}
@@ -301,7 +302,7 @@ export function RouletteGame(props: RouletteViewProps) {
         />
       )}
       <ModeOverlays
-        session={session}
+        session={roulette}
         owner={owner}
         bets={bets}
         audio={betCloseAudio.current}

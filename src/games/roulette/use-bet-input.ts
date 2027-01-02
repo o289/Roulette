@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
 import type { ChipCounts } from "../../../shared/games/common/state/player-chip-wallet.ts";
 import type { ChipDenomination, ChipOwner } from "../../../shared/games/common/state/chip-model.ts";
-import type { RoomSession } from "../../game/use-room-session.ts";
+import type { RouletteSession } from "./roulette-session.ts";
 import type { useBetState } from "./use-bet-state.ts";
 import type { useTableCamera } from "./use-table-camera.ts";
 import type { useTableSceneState } from "./use-table-stage.ts";
@@ -53,7 +53,7 @@ export function useBetInput({
     ReturnType<typeof useTableCamera>,
     "chooseFocus" | "selectedFocus" | "betControlsBlockedByCamera"
   >;
-  send: RoomSession["send"];
+  send: RouletteSession["send"];
   owner: ChipOwner;
   held: ChipCounts;
   betInputReady: boolean;
