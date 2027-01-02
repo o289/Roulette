@@ -171,8 +171,8 @@ def track_surface():
 
 # track のこの番目の点から黒いボール溝にする(その内側は明るい木の面)。
 GROOVE_START = 5
-# この番目の点から外は、ふちの赤茶の木。黒い溝は細く見せる。
-RIM_START = 14
+# この番目の点から外は、ふちの赤茶の木。回る球の接点(半径0.45まで)は黒い溝に収める。
+RIM_START = 26
 
 
 def turn_track(fixed, materials):
