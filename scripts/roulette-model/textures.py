@@ -28,30 +28,35 @@ def noise(rng, x, y, size):
     return lower * (1-t) + upper * t
 
 
+def streaks(rng, x, y, columns, rows):
+    """Value noise with independent, integer cell counts so the map tiles both ways."""
+    values = rng.random((rows, columns))
+    u, v = x * columns, y * rows
+    a, b = np.floor(u).astype(int), np.floor(v).astype(int)
+    s, t = u - a, v - b
+    s, t = s * s * (3 - 2 * s), t * t * (3 - 2 * t)
+    lower = values[b % rows, a % columns] * (1-s) + values[b % rows, (a+1) % columns] * s
+    upper = values[(b+1) % rows, a % columns] * (1-s) + values[(b+1) % rows, (a+1) % columns] * s
+    return lower * (1-t) + upper * t
+
+
 def wood_maps(folder):
+    """Colour maps for the pale maple bowl and the red-brown mahogany body."""
     rng = np.random.default_rng(104729)
     y, x = np.mgrid[0:1024, 0:1024] / 1024
-    low = noise(rng, x, y, 6)
-    x_warp = x + .105 * noise(rng, x, y, 13)
-    y_warp = y + .115 * noise(rng, x, y, 11)
-    burl = noise(rng, x_warp, y_warp, 16)
-    curl = noise(rng, x_warp, y_warp, 32)
-    fine = noise(rng, x_warp, y_warp, 85)
-    pores = noise(rng, x * .55, y * 2.2, 121)
-    grain = np.sin(2*pi*(3.2*x + 4.3*y + 2.1*low + 1.3*burl + .45*curl))
-    figure = np.sin(2*pi*(7.5*burl + 3.8*low + .85*curl + 3*x + 2*y))
-    tone = (.40*burl + .21*low + .17*curl + .095*(grain+1)/2 +
-            .065*(figure+1)/2 + .06*fine)
-    tone = np.clip((tone - .20) * 1.53, 0, 1) ** 1.34
-    color = np.array([22, 9, 6]) + tone[..., None] * np.array([123, 48, 23])
-    png(folder / "walnut-color.png", color.astype(np.uint8))
-    height = .52 * tone + .29 * pores + .19 * (figure + 1) / 2
-    dy, dx = np.gradient(height)
-    normal = np.stack((-dx * 1.05, dy * 1.05, np.ones_like(height)), axis=-1)
-    normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
-    png(folder / "walnut-normal.png", ((normal + 1) * 127.5).astype(np.uint8))
-    roughness = (.235 + .12 * (1-tone) + .034 * pores) * 255
-    png(folder / "walnut-roughness.png", roughness.astype(np.uint8)[..., None])
+    warp = x + .018 * noise(rng, x, y, 5) + .006 * noise(rng, x, y, 17)
+    # 明るい木: 縦に通る細い木目と、横に走る淡い虎斑。
+    grain = .45 * streaks(rng, warp, y, 90, 4) + .35 * streaks(rng, warp, y, 260, 9) + .20 * streaks(rng, warp, y, 24, 3)
+    fleck = streaks(rng, x, y, 18, 90)
+    tone = np.clip((.80 * grain + .20 * fleck - .5) * 1.7 + .5, 0, 1)
+    color = np.array([150, 103, 42]) + tone[..., None] * np.array([36, 33, 22])
+    png(folder / "maple-color.png", color.astype(np.uint8))
+    # 外側の木: 横方向(盤を一周する向き)の木目。
+    warp = y + .030 * noise(rng, x, y, 6) + .008 * noise(rng, x, y, 19)
+    grain = .5 * streaks(rng, x, warp, 5, 70) + .3 * streaks(rng, x, warp, 11, 220) + .2 * streaks(rng, x, warp, 3, 14)
+    tone = np.clip((grain - .5) * 1.9 + .5, 0, 1)
+    color = np.array([44, 12, 10]) + tone[..., None] * np.array([34, 11, 8])
+    png(folder / "mahogany-color.png", color.astype(np.uint8))
 
 
 def hdr_environment(path: Path):

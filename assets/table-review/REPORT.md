@@ -22,11 +22,11 @@
 
 ## 寸法と配置
 
-テーブルはX/Z面に広がり、Y軸を高さに使います。フェルト面をY=0とし、テーブル寸法は幅2.82 m、奥行き1.48 mです。ルーレットはX=−0.85 m、半径0.415 m、ベット盤はX=0.40 m、幅1.55 m・奥行き0.678 mに配置しています。ディーラー側とプレイヤー側のトレイはX=0.40 m、Z=−0.465 m／+0.465 mです。チップが載るトレイ内側の高さはY=0.016 mです。
+テーブルはX/Z面に広がり、Y軸を高さに使います。フェルト面をY=0とし、テーブル寸法は幅3.0 m、奥行き1.48 mです。ルーレットはX=−0.89 m、半径0.47 m、ベット盤はX=0.40 m、幅1.55 m・奥行き0.678 mに配置しています。ディーラー側とプレイヤー側のトレイはX=0.40 m、Z=−0.465 m／+0.465 mです。チップが載るトレイ内側の高さはY=0.016 mです。
 
-GLBの実形状を調べると、外形はX=±1.41 m、Z=±0.74 m、Y=−0.80〜+0.0465 mでした。ルーレットと内側の真鍮レールの最小間隔は34 mmです。チップ寸法は直径39 mm、厚さ3.3 mmです。レイアウト値は [`src/game/scene/table-layout.json`](../../src/game/scene/table-layout.json) にまとめ、Blender生成コードとアプリ側で共有しています。
+GLBの実形状を調べると、外形はX=±1.50 m、Z=±0.74 m、Y=−0.80〜+0.0465 mでした。ルーレットと内側の真鍮レールの最小間隔は35 mmです。チップ寸法は直径39 mm、厚さ3.3 mmです。レイアウト値は [`src/game/scene/table-layout.json`](../../src/game/scene/table-layout.json) にまとめ、Blender生成コードとアプリ側で共有しています。
 
-最終テーブルGLBは36メッシュ、三角形16,348個、1,631,928バイトです。SHA-256: `b4d34d3f4800c9ee7101a7e2ff5afbc97a1ddd7875429afa83e236a1625c582d`。実行時モデルは [casino-table.glb](../../public/table/casino-table.glb)、Blender編集シーンは [table.blend](table.blend)、生成コードは [build.py](../../scripts/table-model/build.py) です。真鍮の上端を革の上面より1.5 mm高くし、同じ平面に重なる描画を解消しました。
+最終テーブルGLBは36メッシュ、三角形16,348個、1,630,536バイトです。SHA-256: `4867435f75917ba3641d52c338d613f8d6748679e8ffb7681c2e121c942c3050`。実行時モデルは [casino-table.glb](../../public/table/casino-table.glb)、Blender編集シーンは [table.blend](table.blend)、生成コードは [build.py](../../scripts/table-model/build.py) です。真鍮の上端を革の上面より1.5 mm高くし、同じ平面に重なる描画を解消しました。
 
 主な部品はウォールナットの天板と脚・幕板、深緑フェルト、丸みをつけた革張り風アームレスト、細い真鍮飾り、区画付きチップトレイです。Blenderの生成コードで形状と素材を作り、GLBにして実行時に読み込みます。実行時のテーブルGLBは [`../../public/table/casino-table.glb`](../../public/table/casino-table.glb) で、配信URLは `/table/casino-table.glb` です。
 

@@ -45,28 +45,36 @@ def turned(name, profile, material, parent, *, segments=144, closed=False,
             indices = (ring*columns+col, ring*columns+next_col,
                        next_ring*columns+next_col, next_ring*columns+col)
             faces.append(indices)
-            if grain == "turned":
-                uv_faces.append([(s*3/segments, .5+vertices[k][2]*4)
+            if grain == "maple":
+                # 8枚の扇形を突き板にする。木目は各扇の中心を通る向き。
+                sector = col // (segments // 8)
+                middle = (sector+.5)*tau/8
+                uv_faces.append([(.5+vertices[k][0]*cos(middle)-vertices[k][1]*sin(middle)+sector*.131,
+                                  .5+vertices[k][0]*sin(middle)+vertices[k][1]*cos(middle))
+                                 for k in indices])
+            elif grain == "turned":
+                uv_faces.append([(s*3/segments, .5+(vertices[k][2]+hypot(*vertices[k][:2]))*4)
                                  for s, k in zip((col, col+1, col+1, col), indices)])
             else:
-                sector = col // (segments // 8) if grain == "veneer" else 0
-                twist = sector*tau/8*1.27
-                coords = []
-                for k in indices:
-                    x, y, z = vertices[k]
-                    if grain == "housing":
-                        depth_scale = 1 + max(0, .16-z)*1.4
-                        x, y = x*depth_scale, y*depth_scale
-                    u = (x*cos(twist)-y*sin(twist))/1.02
-                    v = (x*sin(twist)+y*cos(twist))/1.02
-                    coords.append((.5+u+sector*.037, .5+v-sector*.027))
-                uv_faces.append(coords)
+                uv_faces.append([(.5+vertices[k][0]/1.02, .5+vertices[k][1]/1.02) for k in indices])
     obj = mesh(name, vertices, faces, material, parent, smooth=full)
     uv = obj.data.uv_layers.new(name="UVMap")
     for polygon, coords in zip(obj.data.polygons, uv_faces):
         for index, value in zip(polygon.loop_indices, coords):
             uv.data[index].uv = value
     return obj
+
+
+def inlay(name, a, profile, half, material, parent, lift=.00035):
+    """A narrow radial strip lying just above a turned profile."""
+    points = []
+    for (r0, h0), (r1, h1) in zip(profile, profile[1:]):
+        for step in range(0 if not points else 1, 5):
+            r, h = r0+(r1-r0)*step/4, h0+(h1-h0)*step/4
+            for side in (-half, half):
+                points.append((r*sin(a)+side*cos(a), r*cos(a)-side*sin(a), h+lift))
+    faces = [(i, i+2, i+3, i+1) for i in range(0, len(points)-2, 2)]
+    return mesh(name, points, faces, material, parent)
 
 
 def bead(name, r, h, width, height, material, parent):

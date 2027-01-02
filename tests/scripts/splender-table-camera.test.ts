@@ -117,6 +117,30 @@ test("部屋のある卓全体の視点は、正方形に近い画面では画�
   }
 });
 
+test("SPLENDER のウィールの視点で、ウィール全体が画面に入る", async () => {
+  const { wheel } = SPLENDER_TABLE_LAYOUT;
+  const model = await loadShapes("../../public/roulette/roulette-wheel-jewelry.glb");
+  for (const name of ["WheelFixed", "WheelRotor"])
+    model.getObjectByName(name)!.scale.setScalar(JEWELRY_WHEEL_SCALE);
+  model.position.set(wheel.x, wheel.y, wheel.z);
+  model.updateMatrixWorld(true);
+  const points = meshesOf(model).flatMap(trianglesOf).flat();
+  assert.ok(points.length > 0, "ウィールの形がない");
+  for (const room of [true, false])
+    for (const [width, height] of [
+      [1280, 720],
+      [1920, 1080],
+      [1024, 768],
+      [1024, 1024],
+      [768, 1024],
+    ] as const)
+      assertTableFits(
+        points,
+        cameraAt("wheel", width / height, { room }),
+        `ウィールの視点(${width}×${height}、部屋${room ? "あり" : "なし"})`,
+      );
+});
+
 type Frame = {
   center: readonly [number, number, number];
   offset: readonly [number, number, number];
@@ -127,14 +151,14 @@ type Frame = {
 const TOP = [0, 0, -1] as const;
 /** ボールの位置の例(結果の視点は、ボールを向く)。 */
 const BALL = new THREE.Vector3(-1.4, 0.104, 0.18);
-/** 今の視点の値(この Issue で変えないもの)。 */
+/** 今の視点の値。この Issue(#234)で変えないもの。wheel の幅と高さだけは、#251 のウィールの大きさに合わせる。 */
 const UNCHANGED: Record<Exclude<SplenderView, "table"> | "result", Frame> = {
   wheel: {
     center: [-1.67, 0.074, 0.1],
     offset: [0, 2, 0],
     up: TOP,
-    width: 1.05908,
-    height: 1.05908,
+    width: 1.19944,
+    height: 1.19944,
   },
   board: { center: [0, 0, 0.06], offset: [0, 2.25, 0], up: TOP, width: 1.69, height: 1.55 },
   market: { center: [1.785, 0, 0.313], offset: [0, 1.9, 0], up: TOP, width: 1.5, height: 0.98 },

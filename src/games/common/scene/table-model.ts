@@ -1,8 +1,13 @@
 import { CHIP_OWNERS, type ChipOwner } from "../../../../shared/games/common/state/chip-model.ts";
+import wheelGeometry from "../../../../shared/games/common/wheel/wheel-geometry.json" with { type: "json" };
 import layout from "./table-layout.json" with { type: "json" };
 
 export const TABLE_SIZE = Object.freeze(layout.size);
-export const TABLE_ANCHORS = Object.freeze(layout.anchors);
+// ウィールの半径は、物理と3Dモデルが使う寸法の値を読む(ここでは持たない)。
+export const TABLE_ANCHORS = Object.freeze({
+  ...layout.anchors,
+  wheel: { ...layout.anchors.wheel, radius: wheelGeometry.outerRadius },
+});
 export const TRAY_SURFACE_Y = layout.traySurfaceY;
 export const TRAY_SLOT_INSET = layout.traySlotInset;
 

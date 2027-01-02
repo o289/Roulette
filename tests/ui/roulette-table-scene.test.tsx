@@ -294,10 +294,41 @@ test("ROULETTEのBET盤とホイールの視点は、切り替え終わると今
   // ホイールは、真上から平行に映す。
   const wheel = switchView(scene, "wheel").camera;
   assert.ok(wheel instanceof THREE.OrthographicCamera);
-  near(wheel.position.toArray(), [-0.85, 1.72, 0], "ホイールの視点の位置");
+  near(wheel.position.toArray(), [-0.89, 1.72, 0], "ホイールの視点の位置");
   near([wheel.top], [wheelGeometry.outerRadius / 0.9], "ホイールの視点の映る高さ");
-  assertLooksAt(wheel, new THREE.Vector3(-0.85, 0.074, 0), "ホイールの視点");
+  assertLooksAt(wheel, new THREE.Vector3(-0.89, 0.074, 0), "ホイールの視点");
   scene.dispose();
+});
+
+test("ROULETTEのホイールの視点で、ウィール全体が画面に入る", async () => {
+  for (const [width, height] of [
+    [1280, 720],
+    [1920, 1080],
+    [1024, 768],
+    [1024, 1024],
+    [768, 1024],
+  ] as const) {
+    Object.assign(screen, { width, height });
+    const scene = open();
+    await scene.ready;
+    const { camera } = switchView(scene, "wheel");
+    camera.updateMatrixWorld();
+    const center = scene.wheel.root.position;
+    // 外側の縁の上端の一周。GLB の外径と寸法の一致は roulette-model-shape.test.ts で確かめる。
+    for (let degree = 0; degree < 360; degree += 5) {
+      const angle = THREE.MathUtils.degToRad(degree);
+      const point = new THREE.Vector3(
+        center.x + wheelGeometry.outerRadius * Math.cos(angle),
+        center.y + wheelGeometry.trackWallTop,
+        center.z + wheelGeometry.outerRadius * Math.sin(angle),
+      ).project(camera);
+      assert.ok(
+        Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && point.z < 1,
+        `${width}×${height} の ${degree}度で、ウィールが画面の外に出る`,
+      );
+    }
+    scene.dispose();
+  }
 });
 
 test("ROULETTEの結果の視点に切り替え終わると、カメラはボールを向き、位置と画角は結果の視点の値になる", async () => {
