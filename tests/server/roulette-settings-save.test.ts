@@ -77,3 +77,30 @@ test("公開前の形で保存した結果の画面の部屋を読み直すと�
   assert.deepEqual(state().floor?.settings, rouletteFinished.state.room.settings);
   assert.equal(rouletteFinished.state.room.settings.mode, "simple");
 });
+
+/** 公開前の形の保存で、SPLENDER への移動の途中か後の状態にする。 */
+async function oldSaveTowardSplender(phase: "floor" | "game", settings: GameSettings) {
+  const saved = await oldWaitingSave(settings);
+  Object.assign(saved.state.floor, { phase, targetGameId: "splender-roulette" });
+  return saved;
+}
+
+test("公開前の保存がSPLENDERの画面なら、ROULETTEの設定をフロアへ移さない", async () => {
+  const simple = selectGameMode(undefined, SIMPLE);
+  const { state } = await reload(await oldSaveTowardSplender("game", simple));
+  assert.equal(state().floor?.settings, undefined);
+});
+
+test("公開前の保存がSPLENDERへの移動に失敗して地図にいるなら、ROULETTEの設定をフロアへ移す", async () => {
+  const simple = selectGameMode(undefined, SIMPLE);
+  const { state } = await reload(await oldSaveTowardSplender("floor", simple));
+  assert.deepEqual(state().floor?.settings, simple);
+});
+
+test("フロアに設定がある保存は、読み直しても、古い試合の設定で上書きしない", async () => {
+  const saved = await oldWaitingSave(selectGameMode(undefined, SIMPLE));
+  const chosen = selectGameMode(undefined, PRACTICE);
+  saved.state.floor.settings = chosen;
+  const { state } = await reload(saved);
+  assert.deepEqual(state().floor?.settings, chosen);
+});

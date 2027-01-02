@@ -1,5 +1,4 @@
 import type { RoomRequest } from "../../../shared/protocol.ts";
-import { readGameSettings } from "../../../shared/games/roulette/settings.ts";
 import {
   CHIP_OWNERS,
   type ChipOwner,
@@ -12,7 +11,6 @@ import {
  * @param message JSONから読んだ、type を持つ値
  * @param roundId 読み取った回の番号。ない時は null
  * 使う部品:
- * - readGameSettings: 設定の形を確かめる
  * - isChipDenomination: コインの額かを確かめる
  */
 export function parseRouletteRequest(
@@ -43,11 +41,6 @@ export function parseRouletteRequest(
             choice: message.choice as ChipOwner | null,
           }
         : null;
-    case "updateSettings": {
-      if (roundId === null || !("settings" in message)) return null;
-      const settings = readGameSettings(message.settings);
-      return settings ? { type: "updateSettings", roundId, settings } : null;
-    }
     case "exchange": {
       if (roundId === null || !("from" in message) || !("to" in message)) return null;
       const { from, to } = message;

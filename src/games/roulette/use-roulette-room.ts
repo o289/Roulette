@@ -23,7 +23,8 @@ export function useRouletteRoom(send: (command: RoomCommand) => boolean) {
   }, []);
   const saveSettings = useCallback(
     (settings: GameSettings) => {
-      if (!send({ type: "updateSettings", settings })) return Promise.resolve(false);
+      if (!send({ type: "updateSelectedGameSettings", gameId: "roulette", settings }))
+        return Promise.resolve(false);
       return new Promise<boolean>((resolve) => {
         settingsRequest.current = resolve;
       });

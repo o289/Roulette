@@ -43,6 +43,6 @@ export function rouletteStateChanges(
       state.room?.phase === "waiting" ||
       done ||
       state.round.phase !== "open",
-    settingsSaved: accepted === "updateSettings",
+    settingsSaved: accepted === "updateSelectedGameSettings",
   };
 }

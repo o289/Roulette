@@ -8,7 +8,6 @@ import { resetGameToWaiting } from "../../room/room-state.ts";
 import { canReleaseSeat } from "./bets.ts";
 import { canEndPractice, endPracticeSettings } from "./modes/practice/rules.ts";
 import { createRouletteProgress, type RoomHost, type Seat } from "./progress.ts";
-import { confirmRoomSettings } from "./room-settings.ts";
 
 export function createRouletteSharedRoom(host: RoomHost) {
   const { state, publishState } = host;
@@ -24,7 +23,7 @@ export function createRouletteSharedRoom(host: RoomHost) {
   function resetFinishedMatch() {
     if (state.room?.phase !== "finished" || state.round.phase !== "finished") return false;
     progress.stop();
-    resetGameToWaiting(state, state.room.settings);
+    resetGameToWaiting(state);
     return true;
   }
 
@@ -107,20 +106,6 @@ export function createRouletteSharedRoom(host: RoomHost) {
       endPractice(seat);
       return true;
     },
-
-    /** 待機中のルール設定。受け付けられない場合は false。 */
-    updateSettings(seat: Seat, isHost: boolean, settings: unknown) {
-      if (!state.room) return false;
-      const room = confirmRoomSettings(state.room, isHost ? "host" : "participant", settings);
-      if (!room) return false;
-      state.room = room;
-      if (room.settings.mode === "practice") state.npcs = undefined;
-      publishState(seat, "updateSettings");
-      return true;
-    },
-
-    /** 練習では、NPCを操作できない。 */
-    forbidsNpc: () => state.room?.settings.mode === "practice",
 
     /** 試合中の命令(BLUFFの投票、回転、BET)。受け付けられない場合は false。 */
     handleMatchCommand(

@@ -26,13 +26,18 @@ export function createRouletteGameRoom({
   scheduleDeadline,
 }: RouletteRoomBindings): CasinoGameRoom {
   return {
-    start({ host, members, npcs, replay }) {
+    parseSettings: (value) => readGameSettings(value) ?? undefined,
+    invalidSettingsCode: "invalid",
+    // 練習は、NPCなしで遊ぶ。
+    allowsNpcs: (value) => readGameSettings(value)?.mode !== "practice",
+    canStartAgain: () => state.room?.phase === "finished",
+    start({ host, members, npcs, replay, settings: chosen }) {
       const driver = readDriver();
       if (!driver || !state.room || state.room.phase === "playing") return false;
       const rankedFinished =
         state.room.phase === "finished" && Boolean(state.deathmatch?.competition);
       if (replay !== rankedFinished) return false;
-      const settings = readGameSettings(state.room.settings);
+      const settings = readGameSettings(chosen);
       const humans = members.map(({ owner }) => owner);
       if (!settings || !humans.includes(host)) return false;
       const players =

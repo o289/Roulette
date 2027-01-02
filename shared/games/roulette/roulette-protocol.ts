@@ -5,7 +5,6 @@ import type {
   PublicRoomSettings,
 } from "./public-room-state.ts";
 import type { BluffView, BluffVote } from "./modes/bluff.ts";
-import type { GameSettings } from "./settings.ts";
 import type { SettlementPlan } from "../common/state/roulette-settlement.ts";
 import type { WheelPhysicsState } from "../common/wheel/wheel-physics.ts";
 import type { PlacedBetChip } from "../common/state/board-bets.ts";
@@ -17,7 +16,6 @@ export type RouletteCommand =
   | { type: "undo" | "start" | "confirmBet" }
   | { type: "selectBluffVote"; choice: BluffVote }
   | { type: "confirmBluffVote" | "closeBluffVote" }
-  | { type: "updateSettings"; settings: GameSettings }
   | {
       type: "exchange";
       from: ChipDenomination;

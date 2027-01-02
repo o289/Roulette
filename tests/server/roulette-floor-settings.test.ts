@@ -70,12 +70,12 @@ test("ROULETTEは、開始した後と再戦した後に、開始の印が立つ
 });
 
 for (const [name, settings, back] of [
-  ["待機に戻る", simple, { type: "returnToWaiting" }],
-  ["設定に戻る", simple, { type: "returnToSettings" }],
-  ["フロアに戻る", simple, { type: "returnToFloor" }],
-  ["練習の終了", selectGameMode(undefined, PRACTICE), { type: "endPractice" }],
+  ["待機に戻った", simple, { type: "returnToWaiting" }],
+  ["設定に戻った", simple, { type: "returnToSettings" }],
+  ["フロアに戻った", simple, { type: "returnToFloor" }],
+  ["練習を終了した", selectGameMode(undefined, PRACTICE), { type: "endPractice" }],
 ] as const)
-  test(`ROULETTEの開始の印は、${name}の後には立っていない`, () => {
+  test(`ROULETTEの開始の印は、${name}後には立っていない`, () => {
     const { state, host, finish, start } = setup();
     start(settings);
     assert.equal(state.floor.started, true);
@@ -132,4 +132,17 @@ test("SPLENDERとROULETTEのルール設定と練習の決まりは、ゲーム�
   state.floor = { ...state.floor, settings: practice };
   enter("splender-roulette");
   addNpc();
+});
+
+test("SPLENDERへの移動に失敗しても、残していた盤の区分は消えない", () => {
+  const { state, host, enter, start } = setup();
+  start({ ...selectGameMode(undefined, PRACTICE), variant: "american" });
+  host.send({ type: "endPractice" } as unknown as RoomCommand);
+  assert.equal(state.floor.phase, "floor");
+  const transitionId = state.floor.transitionId + 1;
+  host.send({ type: "enterGame", gameId: "splender-roulette", transitionId });
+  host.send({ type: "gameFailed", transitionId });
+  assert.equal(state.floor.status, "failed");
+  enter("roulette");
+  assert.equal(readGameSettings(state.floor.settings)?.variant, "american");
 });

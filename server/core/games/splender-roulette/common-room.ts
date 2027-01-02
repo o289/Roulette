@@ -12,7 +12,6 @@ const owners = Object.keys(CHIP_OWNERS) as (keyof typeof CHIP_OWNERS)[];
 
 export function createSplenderGameRoom(transport: SplenderRoomTransport): CasinoGameRoom {
   return {
-    tracksExternalMatch: true,
     closeAdmissionDuringTransition: true,
     canReturn: () => transport.canReturn(),
     reset: () => transport.reset(),

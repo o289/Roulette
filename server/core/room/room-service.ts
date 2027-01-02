@@ -49,6 +49,9 @@ export function createRoom(
   );
   const selectedGameRoom = () =>
     state.floor.targetGameId ? gameRooms[state.floor.targetGameId] : undefined;
+  /** 今いるゲーム。ゲーム画面にいない時は、既定のゲーム。 */
+  const currentGameId = () =>
+    (state.floor.phase === "game" ? state.floor.targetGameId : null) ?? DEFAULT_CASINO_GAME_ID;
   const seats = new Map<ChipOwner, Seat>();
   for (const owner of owners) {
     const token = state.sessions[owner];
@@ -122,7 +125,7 @@ export function createRoom(
     if (seat.token !== state.hostToken || floor.phase !== "game" || floorReturnPending)
       return false;
     if (!roulette.resetFinishedMatch()) return false;
-    state.floor = floor;
+    state.floor = { ...floor, started: false };
     publishState(seat, "returnToSettings");
     return true;
   }
@@ -244,9 +247,7 @@ export function createRoom(
           ) {
             const floor = state.floor;
             const usesSelection = "gameId" in command;
-            const gameId = usesSelection
-              ? command.gameId
-              : ((floor.phase === "game" ? floor.targetGameId : null) ?? DEFAULT_CASINO_GAME_ID);
+            const gameId = usesSelection ? command.gameId : currentGameId();
             const gameRoom = gameRooms[gameId];
             if (
               !isHost ||
@@ -254,11 +255,12 @@ export function createRoom(
               !state.room ||
               state.room.phase === "playing" ||
               floor.phase === "transitioning" ||
-              (usesSelection &&
-                (floor.phase !== "game" ||
-                  floor.targetGameId !== gameId ||
-                  state.room.phase !== "waiting")) ||
-              floor.started ||
+              (usesSelection && state.room.phase !== "waiting") ||
+              // 開始はゲーム画面だけ。設定は、既定のゲームならゲーム画面に入る前も受ける。
+              (command.type === "startSelectedGame" &&
+                (floor.phase !== "game" || floor.targetGameId !== gameId)) ||
+              (command.type === "updateSelectedGameSettings" && gameId !== currentGameId()) ||
+              (floor.started && !gameRoom?.canStartAgain?.()) ||
               gameStartPending ||
               floorReturnPending ||
               !gameRoom
@@ -266,8 +268,12 @@ export function createRoom(
               return reject();
             if (command.type === "updateSelectedGameSettings") {
               const settings = gameRoom.parseSettings?.(command.settings);
-              if (!settings) return reject();
+              if (!settings) {
+                const code = gameRoom.invalidSettingsCode;
+                return code ? send({ type: "error", code }) : reject();
+              }
               state.floor = { ...floor, settings };
+              if (gameRoom.allowsNpcs?.(settings) === false) state.npcs = undefined;
               publishState(seat, command.type);
               return;
             }
@@ -280,7 +286,7 @@ export function createRoom(
               if (!started) return reject();
               if (deleted || state.floor !== floor) return engine.reset?.();
               releaseAbsentSeats(members);
-              if (engine.tracksExternalMatch) state.floor = { ...floor, started: true };
+              state.floor = { ...floor, started: true };
               publishState(host, accepted);
               engine.afterStart?.();
             }
@@ -319,7 +325,10 @@ export function createRoom(
               return reject();
             if (!gameRooms[game.id]) return reject();
             const required = connectedOwners();
+            // 残していた設定は、移動に失敗しても消えないように、持ったまま移る。
+            const { settings } = state.floor;
             state.floor = {
+              settings,
               phase: "transitioning",
               transitionId: command.transitionId,
               targetGameId: game.id,
@@ -351,10 +360,15 @@ export function createRoom(
                 ? floor.ready
                 : [...floor.ready, seat.owner];
               if (ready.length === floor.required.length) cancelFloorTimeout?.();
+              const entered = ready.length === floor.required.length;
+              const { settings, ...rest } = floor;
+              // ゲームに入った時に、そのゲームで読めない設定(別のゲームのもの)を外す。
+              const kept = !entered || selectedGameRoom()?.parseSettings?.(settings);
               state.floor = {
-                ...floor,
-                phase: ready.length === floor.required.length ? "game" : "transitioning",
-                status: ready.length === floor.required.length ? "ready" : "loading",
+                ...rest,
+                ...(kept && { settings }),
+                phase: entered ? "game" : "transitioning",
+                status: entered ? "ready" : "loading",
                 ready,
               };
             }
@@ -413,10 +427,6 @@ export function createRoom(
             return;
           }
           if (command.roundId !== state.round.id) return reject();
-          if (command.type === "updateSettings") {
-            if (!roulette.updateSettings(seat, isHost, command.settings)) return reject();
-            return;
-          }
           if (
             command.type === "addNpc" ||
             command.type === "configureNpc" ||
@@ -427,7 +437,7 @@ export function createRoom(
               state.room?.phase !== "waiting" ||
               state.floor.started ||
               gameStartPending ||
-              roulette.forbidsNpc()
+              gameRooms[currentGameId()]?.allowsNpcs?.(state.floor.settings) === false
             )
               return reject();
             const roster = { ...state.npcs };

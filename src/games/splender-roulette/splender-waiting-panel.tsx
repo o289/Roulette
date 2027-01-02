@@ -53,7 +53,7 @@ export function SplenderWaitingPanel({
 }) {
   const players = room.players ?? [];
   const host = room.role === "host" && game.host === game.me;
-  const canManageNpc = host && room.room?.settings.mode !== "practice";
+  const canManageNpc = host;
   const canStart =
     host &&
     room.floor?.phase === "game" &&

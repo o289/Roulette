@@ -1,13 +1,11 @@
 import type { RoomCommand, RoomSnapshot } from "../../shared/protocol.ts";
 import type { GameViewProps, SceneReport } from "./game-client.ts";
-import type { RoomSession } from "./use-room-session.ts";
 
 /** 待機画面が使うもの。 */
 export type CasinoGameRoomProps = {
   state: RoomSnapshot;
   pending: boolean;
   feedback: string;
-  saveSettings: RoomSession["saveSettings"];
   send(command: RoomCommand): boolean;
   roomId: string;
   host: boolean;
@@ -29,7 +27,6 @@ export function waitingRoomProps(
     state,
     pending: session.roomPending,
     feedback: session.roomStatus,
-    saveSettings: session.saveSettings,
     send: session.send,
     roomId: lobby.roomId,
     host: state.role === "host",

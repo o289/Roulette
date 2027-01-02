@@ -18,6 +18,7 @@ import { ROOM_IDLE_MS, workerScheduler } from "./runtime.ts";
 import { rouletteAlarmAt, runRouletteAlarm } from "./roulette-alarm.ts";
 import {
   canReleaseRouletteSeat,
+  moveOldRoomSettings,
   resumeRouletteSpin,
   upgradeOldChipRoom,
 } from "./roulette-restore.ts";
@@ -79,6 +80,7 @@ export class RouletteRoom {
           delete this.state.sessions[owner];
         }
       }
+      if (saved) moveOldRoomSettings(this.state);
       // 席の片付けは読み込んだままの状態で行い、部屋を組み立てる前に古い形を直す。
       const upgraded = !!saved && upgradeOldChipRoom(this.state);
       // 前の段階の時刻は使わない。

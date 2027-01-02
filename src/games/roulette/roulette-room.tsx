@@ -11,6 +11,8 @@ import { settingsButtonLabel } from "./settings-button.ts";
 import { GameSettingsDialog } from "./presentation/game-settings.tsx";
 import { playerLabel } from "../common/player-label.ts";
 import { CHIP_OWNERS } from "../../../shared/games/common/state/chip-model.ts";
+import type { GameSettings } from "../../../shared/games/roulette/settings.ts";
+import { waitingSettings } from "./waiting-settings.ts";
 
 export function RouletteRoom({
   state,
@@ -23,13 +25,14 @@ export function RouletteRoom({
   inviteStatus,
   inviteUrl,
   leaveError,
-}: CasinoGameRoomProps) {
+}: CasinoGameRoomProps & { saveSettings(settings: GameSettings): Promise<boolean> }) {
   const [settingsOpenedAt, setSettingsOpenedAt] = useState<number>();
   if (!state.room || !state.role) return null;
   const count = state.players?.length ?? 0;
   const settingsOpen = settingsOpenedAt === state.round.id;
-  const manageNpc = host && state.room.settings.mode !== "practice";
-  const minimumPlayers = state.room.settings.mode === "bluff" ? 3 : 2;
+  const settings = waitingSettings(state.floor);
+  const manageNpc = host && settings.mode !== "practice";
+  const minimumPlayers = settings.mode === "bluff" ? 3 : 2;
   const canStart = !settingsOpen && !pending && count >= minimumPlayers;
   const settingsLabel = settingsButtonLabel(GAME_MODES, host);
 
@@ -155,7 +158,7 @@ export function RouletteRoom({
       </aside>
       <GameSettingsDialog
         open={settingsOpen}
-        room={state.room}
+        room={{ ...state.room, settings }}
         role={state.role}
         onDismiss={() => setSettingsOpenedAt(undefined)}
         onConfirm={saveSettings}
