@@ -8,7 +8,16 @@ import type { RoomMessage, RoomRequest } from "../../../shared/protocol.ts";
 import { isTableCommand, mergeState, toTarget, type Common, type Table } from "./roulette-view.ts";
 
 type Listener = (event: { data: string }) => void;
-type Socket = { sent: RoomMessage[]; listeners: Record<string, Listener> };
+type Socket = {
+  sent: RoomMessage[];
+  listeners: Record<string, Listener>;
+  /** サーバー側の接続。 */
+  server: { readyState: number };
+  /** `standard` は `accept()`(休止できない)、`hibernatable` は `acceptWebSocket()` で受けた。 */
+  accepted?: "standard" | "hibernatable";
+  /** サーバーが閉じた時の番号。 */
+  closedWith?: number;
+};
 
 // Workers にしかない WebSocket の組と応答を、送った内容を記録する代わりの物にする。
 function installSockets(sockets: Socket[]) {
@@ -25,17 +34,30 @@ function installSockets(sockets: Socket[]) {
       0 = {};
       1;
       constructor() {
-        const socket: Socket = { sent: [], listeners: {} };
+        const socket = { sent: [], listeners: {} } as unknown as Socket;
         sockets.push(socket);
-        this[1] = {
+        let attachment: unknown = null;
+        const server = {
           readyState: 1,
-          accept() {},
-          close() {},
+          accept() {
+            socket.accepted = "standard";
+          },
+          // 閉じる返事が届かない端末もあるので、閉じかけのままにする。
+          close(code?: number) {
+            server.readyState = 2;
+            socket.closedWith ??= code;
+          },
+          serializeAttachment: (value: unknown) => {
+            attachment = structuredClone(value);
+          },
+          deserializeAttachment: () => structuredClone(attachment),
           send: (data: string) => socket.sent.push(JSON.parse(data)),
           addEventListener: (type: string, run: Listener) => {
             socket.listeners[type] = run;
           },
         };
+        socket.server = server;
+        this[1] = server;
       }
     },
   });
@@ -125,6 +147,7 @@ type Player = {
 /**
  * 本番の部屋を、保存・予約・通信を記録する代わりの物の上で動かす。時刻は Date.now。
  * ROULETTE の卓も、同じ代わりの物の上で動かす。`savedTable` は、卓が保存していた内容。
+ * `hibernate` で共通の部屋を休止させると、次の知らせで、保存と接続だけを引き継いで起き直す。
  */
 export async function prodRoom({
   name,
@@ -148,7 +171,17 @@ export async function prodRoom({
   const table = await prodRouletteTable(savedTable, sockets);
   let alarmAt: number | null = null;
   let ready: Promise<unknown> = Promise.resolve();
+  /** 休止できる方法で受けた接続。閉じ終わったものは除く。 */
+  const hibernatable = new Set<Socket>();
+  /** 共通の部屋の接続。 */
+  const commonSockets = new Set<Socket>();
   const context = {
+    acceptWebSocket(server: Socket["server"]) {
+      const socket = sockets.find((entry) => entry.server === server)!;
+      socket.accepted = "hibernatable";
+      hibernatable.add(socket);
+    },
+    getWebSockets: () => [...hibernatable].map((socket) => socket.server),
     id: { name },
     storage: {
       get: async (key: string) => data.get(key),
@@ -232,12 +265,54 @@ export async function prodRoom({
       },
     ]),
   );
-  const room = new RouletteRoom(context as never, env as never);
-  await ready;
+  /** 動いている共通の部屋。休止している間はない。 */
+  let instance: RouletteRoom | undefined;
+  async function boot() {
+    instance = new RouletteRoom(context as never, env as never);
+    await ready;
+    return instance;
+  }
+  await boot();
+  const awake = async () => instance ?? (await boot());
+  /** 知らせを共通の部屋へ渡す。休止していれば、起こしてから渡す。 */
+  const deliver = (run: (room: RouletteRoom) => void): void | Promise<void> =>
+    instance ? run(instance) : boot().then(run);
+  /** 接続の受け方に合わせて、Cloudflare と同じ入口へ知らせる。 */
+  const message = (socket: Socket, data: unknown) =>
+    deliver((room) => {
+      if (socket.accepted === "hibernatable")
+        void (room as unknown as Hibernating).webSocketMessage(socket.server, data);
+      else socket.listeners.message?.({ data: data as string });
+    });
+  const closed = (socket: Socket) =>
+    deliver((room) => {
+      if (socket.accepted === "hibernatable")
+        void (room as unknown as Hibernating).webSocketClose(socket.server, 1000, "", true);
+      else socket.listeners.close?.({ data: "" });
+    });
+  const failed = (socket: Socket) =>
+    deliver((room) => {
+      if (socket.accepted === "hibernatable")
+        void (room as unknown as Hibernating).webSocketError?.(socket.server, new Error("切断"));
+      else socket.listeners.error?.({ data: "" });
+    });
+  /** 接続が切れて、接続の一覧から外れる。 */
+  const drop = (socket: Socket) => {
+    socket.server.readyState = 3;
+    hibernatable.delete(socket);
+    commonSockets.delete(socket);
+  };
 
-  async function connect(token?: string) {
+  async function connectSocket() {
+    const room = await awake();
     await room.fetch({ url: `https://x/api/rooms/${name}/ws`, method: "GET" } as never);
     const socket = sockets.at(-1)!;
+    commonSockets.add(socket);
+    return socket;
+  }
+
+  async function connect(token?: string) {
+    const socket = await connectSocket();
     const player: Player = { sent: [], token };
     let read = 0;
     const receive = () => {
@@ -258,7 +333,19 @@ export async function prodRoom({
         receive();
         return player.sent;
       },
-      send(request: RoomRequest | Loose) {
+      /** 共通の部屋が、この接続を閉じた時の番号。 */
+      get closedWith() {
+        return socket.closedWith;
+      },
+      /** 通信が切れる。共通の部屋への知らせは、`close` か `error` を呼んだ時に届く。 */
+      drop: () => drop(socket),
+      /** 通信が失敗して、共通の部屋へ error の知らせだけが届く。close の知らせは届かない。 */
+      error(): void | Promise<void> {
+        drop(socket);
+        return failed(socket);
+      },
+      /** 共通の部屋へ送る。休止している時は、終わるまで待つ。 */
+      send(request: RoomRequest | Loose): void | Promise<void> {
         receive();
         const sent = request as { type: string; roundId?: number };
         const visible = (player.tableState ?? player.commonState)?.round.id;
@@ -268,19 +355,29 @@ export async function prodRoom({
           pull();
           return;
         }
-        socket.listeners.message?.({
-          data: JSON.stringify(toTarget(sent, visible, player.commonState?.round.id)),
-        });
+        const delivered = message(
+          socket,
+          JSON.stringify(toTarget(sent, visible, player.commonState?.round.id)),
+        );
+        if (delivered) return delivered.then(receive);
         receive();
       },
-      close() {
-        socket.listeners.close?.({ data: "" });
+      /**
+       * 接続が切れて、共通の部屋へ close の知らせが届く。`listed` を渡すと、知らせを処理する間は、
+       * 切れた接続がその `readyState` のまま、接続の一覧に残る。
+       */
+      close(listed?: 1 | 3): void | Promise<void> {
+        if (listed === undefined) drop(socket);
+        else socket.server.readyState = listed;
+        const delivered = closed(socket);
         player.table?.close();
         closeTable(player);
         players.delete(player);
+        if (delivered) return delivered.then(() => drop(socket));
+        drop(socket);
       },
     };
-    socket.listeners.message?.({ data: JSON.stringify({ type: "join", token }) });
+    await message(socket, JSON.stringify({ type: "join", token }));
     receive();
     if (player.commonState) {
       players.add(player);
@@ -297,6 +394,37 @@ export async function prodRoom({
 
   return {
     connect,
+    /**
+     * 参加しない接続。`send` は、受け取った内容をそのまま共通の部屋へ渡す。
+     */
+    async open() {
+      const socket = await connectSocket();
+      return {
+        send: (data: unknown) => message(socket, data),
+        get sent() {
+          return socket.sent;
+        },
+        get closedWith() {
+          return socket.closedWith;
+        },
+      };
+    },
+    /**
+     * 共通の部屋を休止させ、メモリの内容を捨てる。
+     * Cloudflare と同じく、`accept()` で受けた接続が残っていると休止できない。
+     */
+    hibernate() {
+      const pinned = [...commonSockets].filter(
+        (socket) => socket.accepted === "standard" && socket.server.readyState === 1,
+      );
+      if (pinned.length) throw new Error("休止できない方法で受けた接続が残っている");
+      instance = undefined;
+    },
+    /** つながっている共通の部屋の接続の、受け方。 */
+    acceptedAs: () =>
+      [...commonSockets]
+        .filter((socket) => socket.server.readyState === 1)
+        .map((socket) => socket.accepted),
     /** ROULETTE の卓の保存と予約。 */
     table,
     splenderRequests,
@@ -305,19 +433,30 @@ export async function prodRoom({
     lost,
     saved: () => data.get("room"),
     alarmAt: () => alarmAt,
-    create: (token: string) =>
-      room.fetch({ url: "https://x/create", method: "POST", text: async () => token } as never),
+    create: async (token: string) =>
+      (await awake()).fetch({
+        url: "https://x/create",
+        method: "POST",
+        text: async () => token,
+      } as never),
     /** 予約の時刻が来ていれば、Cloudflare と同じように部屋と卓を起こす。 */
     async wake() {
       await table.wake();
       pull();
       if (alarmAt === null || alarmAt > Date.now()) return;
       alarmAt = null;
-      await room.alarm();
+      await (await awake()).alarm();
       await ready;
     },
   };
 }
+
+/** 休止できる接続の知らせを受ける入口。 */
+type Hibernating = {
+  webSocketMessage(socket: object, data: unknown): unknown;
+  webSocketClose(socket: object, code: number, reason: string, wasClean: boolean): unknown;
+  webSocketError?(socket: object, error: unknown): unknown;
+};
 
 /**
  * 本番のSPLENDERの専用卓を、保存・予約・通信を記録する代わりの物の上で動かす。時刻は Date.now。
